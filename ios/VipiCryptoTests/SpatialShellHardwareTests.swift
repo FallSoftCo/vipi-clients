@@ -470,7 +470,12 @@ final class SpatialShellHardwareTests: XCTestCase {
             )
             XCTAssertEqual(shell.broadcastsStore.localState.activePayloads.count, 1)
 
-            shell.openBroadcasts()
+            shell.openBroadcasts(focusedSenderId: "peer-alex")
+            XCTAssertEqual(shell.focusedBroadcastSenderId, "peer-alex")
+            shell.dismissContextualRitualMoment("2026-12-25:morning_sunrise")
+            shell.completeContextualRitualMoment("2026-12-25:goodnight_lantern")
+            XCTAssertTrue(shell.dismissedRitualMomentKeys.contains("2026-12-25:morning_sunrise"))
+            XCTAssertTrue(shell.completedRitualMomentKeys.contains("2026-12-25:goodnight_lantern"))
             shell.updateSearchQuery("balcony")
             shell.omnibar.tapOpenAtlas()
             XCTAssertEqual(shell.currentFloor, .plus1Broadcasts)
@@ -480,6 +485,10 @@ final class SpatialShellHardwareTests: XCTestCase {
                 defaults: testDefaults,
                 isAccountDeletion: true
             )
+
+            XCTAssertNil(shell.focusedBroadcastSenderId)
+            XCTAssertTrue(shell.dismissedRitualMomentKeys.isEmpty)
+            XCTAssertTrue(shell.completedRitualMomentKeys.isEmpty)
 
             XCTAssertEqual(shell.currentFloor, .zeroChats)
             XCTAssertEqual(shell.minus1SideRoom, .centerMe)

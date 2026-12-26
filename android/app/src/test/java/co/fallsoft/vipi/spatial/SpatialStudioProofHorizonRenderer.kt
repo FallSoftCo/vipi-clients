@@ -2,8 +2,8 @@ package co.fallsoft.vipi.spatial
 
 import co.fallsoft.vipi.horizon.HorizonArchitectureCatalog
 import co.fallsoft.vipi.horizon.HorizonBuildingPackCodec
+import co.fallsoft.vipi.horizon.HorizonConnectorPackCodec
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
-import co.fallsoft.vipi.horizon.HorizonPackGradient
 import co.fallsoft.vipi.horizon.HorizonPackPrimitive
 import co.fallsoft.vipi.horizon.HorizonPlaceScene
 import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
@@ -13,7 +13,9 @@ import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.HorizonSceneInput
 import co.fallsoft.vipi.horizon.HorizonSceneLayout
 import co.fallsoft.vipi.horizon.HorizonTimezonePanorama
+import co.fallsoft.vipi.horizon.HorizonTimezoneStop
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import java.awt.BasicStroke
 import java.awt.Color
@@ -21,7 +23,6 @@ import java.awt.Font
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.LinearGradientPaint
-import java.awt.Paint
 import java.awt.RadialGradientPaint
 import java.awt.geom.Ellipse2D
 import java.awt.geom.Path2D
@@ -68,11 +69,18 @@ internal object SpatialStudioProofHorizonRenderer {
                     activeParcel = activeSummary,
                 )
             )
+        val distinctPlaces =
+            HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
+                uiState.placeId,
+                uiState.peerPlaceIds,
+            )
         val placeScene = HorizonFlattenedWorldPainter.resolvePlaceScene(uiState.placeId)
         val geoFallback =
             if (placeScene != null) null
             else HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(uiState.placeId)
-        val activeStudio = !layout.isCalmEmptyDaySky && (placeScene != null || geoFallback != null)
+        val activeStudio =
+            !layout.isCalmEmptyDaySky &&
+                (distinctPlaces.size >= 2 || placeScene != null || geoFallback != null)
         val viewport =
             HorizonFlattenedWorldPainter.computePlaceSceneViewport(
                 canvasWidthPt = viewportWidthPt,
@@ -98,37 +106,52 @@ internal object SpatialStudioProofHorizonRenderer {
                 )
             )
             cg.translate(xPx, yPx)
-            drawHorizonSkyAndLampAwt(cg, wPx, hPx, layout, pxPerPt)
+            drawHorizonSkyAndLampAwt(cg, wPx, hPx, layout, pxPerPt, uiState, distinctPlaces)
 
             if (activeStudio) {
-                if (placeScene != null) {
-                    drawResponsivePlaceSceneAwt(
-                        cg,
-                        wPx,
-                        hPx,
-                        placeScene,
-                        viewport,
-                        pxPerPt,
-                        uiState,
-                        layout,
-                    )
-                } else if (geoFallback != null) {
-                    drawGeoBiomeFallbackAwt(
-                        cg,
-                        wPx,
-                        hPx,
-                        geoFallback,
-                        viewport,
-                        pxPerPt,
-                        uiState,
-                        layout,
-                    )
+                when {
+                    distinctPlaces.size >= 2 ->
+                        drawMultiPlacePanoramaAwt(
+                            cg,
+                            wPx,
+                            hPx,
+                            distinctPlaces,
+                            viewport,
+                            pxPerPt,
+                            uiState,
+                            layout,
+                        )
+                    placeScene != null ->
+                        drawResponsivePlaceSceneAwt(
+                            cg,
+                            wPx,
+                            hPx,
+                            placeScene,
+                            viewport,
+                            pxPerPt,
+                            uiState.localMinuteOfDay,
+                            uiState.aloneTimeActive,
+                            layout,
+                        )
+                    geoFallback != null ->
+                        drawGeoBiomeFallbackAwt(
+                            cg,
+                            wPx,
+                            hPx,
+                            geoFallback,
+                            viewport,
+                            pxPerPt,
+                            uiState.localMinuteOfDay,
+                            uiState.aloneTimeActive,
+                            layout,
+                        )
                 }
             }
 
             val wash = layout.skyWash
             val isNight = ((wash.zenithArgb ushr 16) and 0xFFL) < 88L
             for (orb in layout.peerOrbs) {
+                val isFocused = uiState.focusedPeerId == orb.peerId
                 val pose =
                     HorizonArchitectureCatalog.computeWalkPose(
                         orb.peerId,
@@ -160,15 +183,20 @@ internal object SpatialStudioProofHorizonRenderer {
                         if (layout.expandFraction > 0.35f) orb.displayName.substringBefore(' ')
                         else null,
                     rippleRings = orb.audioRippleRings,
+                    isFocused = isFocused,
                 )
             }
 
-            if (uiState.broadcastItems.isNotEmpty() && layout.expandFraction >= 0.18f) {
-                drawSpatialBroadcastStripAwt(cg, wPx, uiState, layout, pxPerPt)
+            if (
+                uiState.showInSpaceBroadcastStrip &&
+                    uiState.broadcastItems.isNotEmpty() &&
+                    layout.expandFraction >= 0.22f
+            ) {
+                drawSpatialBroadcastStripAwt(cg, wPx, hPx, uiState, pxPerPt)
             }
 
             layout.heldEnvelopePebble?.let { pebble ->
-                drawEnvelopePebbleAwt(
+                SpatialStudioBroadcastsProofChrome.drawEnvelopePebbleAwt(
                     cg,
                     pebble.centerXPt * pxPerPt,
                     pebble.centerYPt * pxPerPt,
@@ -200,23 +228,75 @@ internal object SpatialStudioProofHorizonRenderer {
         hPx: Int,
         layout: HorizonSceneLayout,
         pxPerPt: Float,
+        uiState: LivingHorizonUiState,
+        distinctPlaces: List<String>,
     ) {
         val wash = layout.skyWash
-        g.paint =
-            LinearGradientPaint(
-                0f,
-                0f,
-                0f,
-                hPx.toFloat().coerceAtLeast(2f),
-                floatArrayOf(0f, 0.34f, 0.68f, 1f),
-                arrayOf(
-                    SpatialStudioProofGraphics.argbColor(wash.zenithArgb),
-                    SpatialStudioProofGraphics.argbColor(wash.upperMidArgb),
-                    SpatialStudioProofGraphics.argbColor(wash.lowerMidArgb),
-                    SpatialStudioProofGraphics.argbColor(wash.horizonGlowArgb),
-                ),
-            )
-        g.fillRect(0, 0, wPx, hPx)
+        val stops =
+            if (uiState.timezoneStops.size >= 2) uiState.timezoneStops
+            else if (distinctPlaces.size >= 2) {
+                distinctPlaces.mapIndexed { idx, pid ->
+                    val geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
+                    HorizonTimezoneStop(
+                        xFrac = idx.toFloat() / (distinctPlaces.size - 1).coerceAtLeast(1),
+                        utcOffsetMinutes = geo?.utcOffsetMinutes ?: 0,
+                        cityLabel = geo?.name ?: pid,
+                    )
+                }
+            } else emptyList()
+
+        if (stops.size >= 2) {
+            val primaryOffset = stops.first().utcOffsetMinutes
+            val anchorUtc = uiState.localMinuteOfDay - primaryOffset
+            val stopSkies = stops.map { st ->
+                HorizonTimezonePanorama.sampleSkyColumn(
+                    st.xFrac.coerceIn(0f, 1f),
+                    anchorUtc,
+                    stops,
+                )
+            }
+            for (px in 0 until wPx) {
+                val xf = (px + 0.5f) / wPx.toFloat().coerceAtLeast(1f)
+                var seg = 0
+                while (seg < stops.size - 2 && xf > stops[seg + 1].xFrac) seg++
+                val x0 = stops[seg].xFrac
+                val x1 = stops[seg + 1].xFrac.coerceAtLeast(x0 + 0.001f)
+                val u = ((xf - x0) / (x1 - x0)).coerceIn(0f, 1f)
+                val t = u * u * (3f - 2f * u)
+                val s0 = stopSkies[seg]
+                val s1 = stopSkies[seg + 1]
+                g.paint =
+                    LinearGradientPaint(
+                        0f,
+                        0f,
+                        0f,
+                        hPx.toFloat().coerceAtLeast(2f),
+                        floatArrayOf(0f, 0.5f, 1f),
+                        arrayOf(
+                            lerpArgbAwt(s0.zenithArgb, s1.zenithArgb, t),
+                            lerpArgbAwt(s0.midArgb, s1.midArgb, t),
+                            lerpArgbAwt(s0.horizonArgb, s1.horizonArgb, t),
+                        ),
+                    )
+                g.fillRect(px, 0, 2, hPx)
+            }
+        } else {
+            g.paint =
+                LinearGradientPaint(
+                    0f,
+                    0f,
+                    0f,
+                    hPx.toFloat().coerceAtLeast(2f),
+                    floatArrayOf(0f, 0.34f, 0.68f, 1f),
+                    arrayOf(
+                        SpatialStudioProofGraphics.argbColor(wash.zenithArgb),
+                        SpatialStudioProofGraphics.argbColor(wash.upperMidArgb),
+                        SpatialStudioProofGraphics.argbColor(wash.lowerMidArgb),
+                        SpatialStudioProofGraphics.argbColor(wash.horizonGlowArgb),
+                    ),
+                )
+            g.fillRect(0, 0, wPx, hPx)
+        }
 
         val isNight = ((wash.zenithArgb ushr 16) and 0xFFL) < 88L
         val atmo =
@@ -307,6 +387,106 @@ internal object SpatialStudioProofHorizonRenderer {
         }
     }
 
+    private fun drawMultiPlacePanoramaAwt(
+        g: Graphics2D,
+        wPx: Int,
+        hPx: Int,
+        placeIds: List<String>,
+        viewport: HorizonPlaceSceneViewport,
+        pxPerPt: Float,
+        uiState: LivingHorizonUiState,
+        layout: HorizonSceneLayout,
+    ) {
+        val primaryOffset =
+            HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(placeIds.first())?.utcOffsetMinutes
+                ?: 0
+        val anchorUtc = uiState.localMinuteOfDay - primaryOffset
+        val segW = wPx.toFloat() / placeIds.size.toFloat()
+        val terrains = ArrayList<String>(placeIds.size)
+        placeIds.forEachIndexed { idx, pid ->
+            val geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
+            val stopMin = Math.floorMod(anchorUtc + (geo?.utcOffsetMinutes ?: primaryOffset), 1440)
+            val scene = HorizonFlattenedWorldPainter.resolvePlaceScene(pid)
+            val surf = geo?.foregroundSurface ?: "brownstone_sidewalk"
+            terrains +=
+                HorizonFlattenedWorldPainter.terrainWireName(
+                    HorizonFlattenedWorldPainter.terrainStyleFor(surf)
+                )
+            val leftPx = (idx * segW - if (idx > 0) 6f * pxPerPt else 0f).coerceAtLeast(0f)
+            val rightPx =
+                ((idx + 1) * segW + if (idx < placeIds.lastIndex) 6f * pxPerPt else 0f)
+                    .coerceAtMost(wPx.toFloat())
+            val sg = g.create() as Graphics2D
+            try {
+                sg.clip(
+                    Rectangle2D.Float(
+                        leftPx,
+                        0f,
+                        (rightPx - leftPx).coerceAtLeast(1f),
+                        hPx.toFloat(),
+                    )
+                )
+                if (scene != null) {
+                    drawResponsivePlaceSceneAwt(
+                        sg,
+                        wPx,
+                        hPx,
+                        scene,
+                        viewport,
+                        pxPerPt,
+                        stopMin,
+                        uiState.aloneTimeActive,
+                        layout,
+                    )
+                } else if (geo != null) {
+                    drawGeoBiomeFallbackAwt(
+                        sg,
+                        wPx,
+                        hPx,
+                        geo,
+                        viewport,
+                        pxPerPt,
+                        stopMin,
+                        uiState.aloneTimeActive,
+                        layout,
+                    )
+                }
+            } finally {
+                sg.dispose()
+            }
+        }
+        val groundYPx = viewport.promenadeFootYPt * pxPerPt
+        val connWidthPx = (88f * pxPerPt).coerceAtMost(segW * 0.55f)
+        for (seamIdx in 1 until placeIds.size) {
+            val resolved =
+                HorizonConnectorPackCodec.CONNECTORS_PACK_V1.resolveConnector(
+                    terrains[seamIdx - 1],
+                    terrains[seamIdx],
+                ) ?: continue
+            val rightGeo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(placeIds[seamIdx])
+            val seamMin =
+                Math.floorMod(anchorUtc + (rightGeo?.utcOffsetMinutes ?: primaryOffset), 1440)
+            val glow =
+                HorizonFlattenedWorldPainter.computeSolarNightGlow(seamMin, uiState.aloneTimeActive)
+            val conn = resolved.connector
+            val sc = (connWidthPx / conn.viewBoxW.coerceAtLeast(1f)).toDouble()
+            val cg = g.create() as Graphics2D
+            try {
+                cg.translate((seamIdx * segW).toDouble(), groundYPx - conn.groundY * sc)
+                cg.scale(if (resolved.mirrored) -sc else sc, sc)
+                cg.translate(-conn.viewBoxW * 0.5, 0.0)
+                for (p in conn.primitives) SpatialStudioProofGraphics.drawPackPrimAwt(cg, p, 0.94f)
+                if (glow > 0.01f) {
+                    for (p in conn.litPrimitives) {
+                        SpatialStudioProofGraphics.drawPackPrimAwt(cg, p, 0.94f * glow)
+                    }
+                }
+            } finally {
+                cg.dispose()
+            }
+        }
+    }
+
     private fun drawResponsivePlaceSceneAwt(
         g: Graphics2D,
         wPx: Int,
@@ -314,7 +494,8 @@ internal object SpatialStudioProofHorizonRenderer {
         scene: HorizonPlaceScene,
         viewport: HorizonPlaceSceneViewport,
         pxPerPt: Float,
-        uiState: LivingHorizonUiState,
+        localMinuteOfDay: Int,
+        aloneTimeActive: Boolean,
         layout: HorizonSceneLayout,
     ) {
         val scalePx = (viewport.scalePtPerUnit * pxPerPt).toDouble()
@@ -345,7 +526,7 @@ internal object SpatialStudioProofHorizonRenderer {
         }
 
         val rawGlow =
-            HorizonTimezonePanorama.localNightGlowFactor(uiState.localMinuteOfDay).coerceIn(0f, 1f)
+            HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay).coerceIn(0f, 1f)
         val skyHazeAlpha = HorizonFlattenedWorldPainter.skyHazeAlphaForNightGlow(rawGlow)
         val order = HorizonPlaceScenePackCodec.PLACE_SCENES_V1.layerOrder
         for (layer in order) {
@@ -372,7 +553,7 @@ internal object SpatialStudioProofHorizonRenderer {
                     ) {
                         continue
                     }
-                    drawPackPrimAwt(lg, prim, layerAlpha)
+                    SpatialStudioProofGraphics.drawPackPrimAwt(lg, prim, layerAlpha)
                 }
             } finally {
                 lg.dispose()
@@ -383,15 +564,15 @@ internal object SpatialStudioProofHorizonRenderer {
             g,
             wPx,
             hPx,
-            uiState.localMinuteOfDay,
-            uiState.aloneTimeActive,
+            localMinuteOfDay,
+            aloneTimeActive,
             layout.skyWash.lowerMidArgb,
         )
 
         val glow =
             HorizonFlattenedWorldPainter.computeSolarNightGlow(
-                uiState.localMinuteOfDay,
-                uiState.aloneTimeActive,
+                localMinuteOfDay,
+                aloneTimeActive,
             )
         val litPrims = scene.layerPrimitives("lit_night")
         if (glow > 0.005f && litPrims.isNotEmpty()) {
@@ -399,7 +580,7 @@ internal object SpatialStudioProofHorizonRenderer {
             try {
                 lg.translate(oxPx, oyPx)
                 lg.scale(scalePx, scalePx)
-                for (prim in litPrims) drawPackPrimAwt(lg, prim, glow)
+                for (prim in litPrims) SpatialStudioProofGraphics.drawPackPrimAwt(lg, prim, glow)
             } finally {
                 lg.dispose()
             }
@@ -413,7 +594,8 @@ internal object SpatialStudioProofHorizonRenderer {
         place: HorizonResolvedPlaceBiome,
         viewport: HorizonPlaceSceneViewport,
         pxPerPt: Float,
-        uiState: LivingHorizonUiState,
+        localMinuteOfDay: Int,
+        aloneTimeActive: Boolean,
         layout: HorizonSceneLayout,
     ) {
         val groundTopPx = ((viewport.promenadeFootYPt - 10f) * pxPerPt).roundToInt()
@@ -436,8 +618,8 @@ internal object SpatialStudioProofHorizonRenderer {
         val count = pool.size.coerceIn(2, place.baseBiome.profile.maxStructures.coerceAtMost(6))
         val glow =
             HorizonFlattenedWorldPainter.computeSolarNightGlow(
-                uiState.localMinuteOfDay,
-                uiState.aloneTimeActive,
+                localMinuteOfDay,
+                aloneTimeActive,
             )
         val targetW = (wPx / (count + 0.4f)).coerceIn(72f * pxPerPt, 168f * pxPerPt)
         for (idx in 0 until count) {
@@ -451,9 +633,11 @@ internal object SpatialStudioProofHorizonRenderer {
                     groundTopPx + 2.0 * pxPerPt - pack.groundY * sc,
                 )
                 bg.scale(sc, sc)
-                for (p in bld.primitives) drawPackPrimAwt(bg, p, 1f)
+                for (p in bld.primitives) SpatialStudioProofGraphics.drawPackPrimAwt(bg, p, 1f)
                 if (glow > 0.01f) {
-                    for (p in bld.litPrimitives) drawPackPrimAwt(bg, p, glow)
+                    for (p in bld.litPrimitives) {
+                        SpatialStudioProofGraphics.drawPackPrimAwt(bg, p, glow)
+                    }
                 }
             } finally {
                 bg.dispose()
@@ -463,8 +647,8 @@ internal object SpatialStudioProofHorizonRenderer {
             g,
             wPx,
             hPx,
-            uiState.localMinuteOfDay,
-            uiState.aloneTimeActive,
+            localMinuteOfDay,
+            aloneTimeActive,
             layout.skyWash.lowerMidArgb,
         )
     }
@@ -526,232 +710,80 @@ internal object SpatialStudioProofHorizonRenderer {
     private fun drawSpatialBroadcastStripAwt(
         g: Graphics2D,
         wPx: Int,
+        hPx: Int,
         uiState: LivingHorizonUiState,
-        layout: HorizonSceneLayout,
         pxPerPt: Float,
     ) {
-        val surface = SpatialStudioProofGraphics.SURFACE
-        val avatars = SpatialStudioProofGraphics.AVATARS
-        val topBase = ((if (layout.expandFraction < 0.6f) 8f else 14f) * pxPerPt).roundToInt()
+        val topBase = (hPx * 0.16f).roundToInt().coerceAtLeast((18f * pxPerPt).roundToInt())
         var curX = (16f * pxPerPt).roundToInt()
         uiState.broadcastItems.forEachIndexed { idx, item ->
-            val stagger = if (idx % 2 == 1) (10f * pxPerPt).roundToInt() else 0
+            val stagger = if (idx % 2 == 1) (12f * pxPerPt).roundToInt() else 0
             val py = topBase + stagger
             val first = item.senderName.substringBefore(' ')
-            g.font = Font("SansSerif", Font.BOLD, (12f * pxPerPt).roundToInt())
-            val tw = g.fontMetrics.stringWidth(first)
-            val pillH = (44f * pxPerPt).roundToInt()
-            val pillW = ((14f + 24f + 8f + 14f) * pxPerPt).roundToInt() + tw
-            if (curX < wPx) {
-                g.color = Color(surface.red, surface.green, surface.blue, 214)
-                g.fillRoundRect(curX, py, pillW, pillH, pillH, pillH)
-                val avD = (24f * pxPerPt).roundToInt()
-                val avX = curX + (14f * pxPerPt).roundToInt()
+            val snippet = uiState.broadcastSnippetsBySender[item.senderId]
+            g.font = Font("SansSerif", Font.BOLD, (12.5f * pxPerPt).roundToInt())
+            val nameW = g.fontMetrics.stringWidth(first)
+            g.font = Font("Serif", Font.ITALIC, (11.5f * pxPerPt).roundToInt())
+            val snipW = if (snippet != null) g.fontMetrics.stringWidth(snippet) else 0
+            val pillH = ((if (snippet != null) 48f else 44f) * pxPerPt).roundToInt()
+            val pillW = ((10f + 32f + 10f + 16f) * pxPerPt).roundToInt() + maxOf(nameW, snipW)
+            if (curX < wPx - 12) {
+                g.color = Color(28, 18, 24, 34)
+                g.fillRoundRect(curX + 2, py + 5, pillW, pillH, 36, 36)
+                g.color = Color(0xFF, 0xFD, 0xF9, 242)
+                g.fillRoundRect(curX, py, pillW, pillH, 36, 36)
+                g.color = if (item.isFresh) Color(0xC2, 0x4D, 0x3C, 136) else Color(53, 34, 51, 42)
+                g.stroke = BasicStroke(if (item.isFresh) 1.8f else 1.1f)
+                g.drawRoundRect(curX, py, pillW, pillH, 36, 36)
+
+                val avD = (32f * pxPerPt).roundToInt()
+                val avX = curX + (9f * pxPerPt).roundToInt()
                 val avY = py + (pillH - avD) / 2
-                g.color = avatars[Math.floorMod(item.avatarSlot, avatars.size)]
-                g.fillOval(avX, avY, avD, avD)
-                g.color = SpatialStudioProofGraphics.INK
-                g.font = Font("SansSerif", Font.BOLD, (9.5f * pxPerPt).roundToInt())
-                val mono = HorizonSceneGeometry.monogramFor(item.senderName)
-                val mw = g.fontMetrics.stringWidth(mono)
-                g.drawString(mono, avX + (avD - mw) / 2, avY + (avD * 0.68f).roundToInt())
-                g.font = Font("SansSerif", Font.BOLD, (12f * pxPerPt).roundToInt())
-                g.drawString(
-                    first,
-                    avX + avD + (8f * pxPerPt).roundToInt(),
-                    py + (pillH * 0.62f).roundToInt(),
+                val ens = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(item.avatarSlot)
+                SpatialStudioProofGraphics.drawMirrorScene(
+                    g = g,
+                    identity =
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = ens.speciesId,
+                            parts = ens.parts,
+                        ),
+                    x = avX.toDouble(),
+                    y = avY.toDouble(),
+                    width = avD.toDouble(),
+                    height = avD.toDouble(),
+                    framing = MirrorFraming.PORTRAIT,
+                    includeBackdrop = true,
                 )
-                val dotD = (5f * pxPerPt).roundToInt()
-                g.color = Color(surface.red, surface.green, surface.blue, 204)
-                g.fillOval(
-                    curX + (18f * pxPerPt).roundToInt(),
-                    py + pillH + (4f * pxPerPt).roundToInt(),
-                    dotD,
-                    dotD,
-                )
+                val tx = avX + avD + (9f * pxPerPt).roundToInt()
+                g.color = Color(0x22, 0x15, 0x1E)
+                g.font = Font("SansSerif", Font.BOLD, (12.5f * pxPerPt).roundToInt())
+                if (snippet != null) {
+                    g.drawString(first, tx, py + (pillH * 0.43f).roundToInt())
+                    g.color = Color(0x5B, 0x43, 0x50)
+                    g.font = Font("Serif", Font.ITALIC, (11.5f * pxPerPt).roundToInt())
+                    g.drawString(snippet, tx, py + (pillH * 0.78f).roundToInt())
+                } else {
+                    g.drawString(first, tx, py + (pillH * 0.62f).roundToInt())
+                }
+
+                val d1 = (7f * pxPerPt).roundToInt()
+                val d2 = (4.5f * pxPerPt).roundToInt()
+                g.color = Color(0xFF, 0xFD, 0xF9, 224)
+                g.fillOval(curX + (20f * pxPerPt).roundToInt(), py + pillH + 5, d1, d1)
+                g.fillOval(curX + (25f * pxPerPt).roundToInt(), py + pillH + 5 + d1 + 3, d2, d2)
             }
             curX += pillW + (12f * pxPerPt).roundToInt()
         }
     }
 
-    private fun drawEnvelopePebbleAwt(g: Graphics2D, cx: Float, cy: Float, pxPerPt: Float) {
-        val ink = SpatialStudioProofGraphics.INK
-        val w = (40f * pxPerPt).roundToInt()
-        val h = (27f * pxPerPt).roundToInt()
-        val eg = g.create() as Graphics2D
-        try {
-            eg.translate(cx.toDouble(), cy.toDouble())
-            eg.rotate(Math.toRadians(-6.0))
-            eg.color = Color(24, 16, 24, 48)
-            eg.fillOval(-w / 2 + 4, h / 2 - 4, w - 8, 9)
-            eg.color = Color(0xFF, 0xFB, 0xF3)
-            eg.fillRoundRect(-w / 2, -h / 2, w, h, 14, 14)
-            eg.color = Color(ink.red, ink.green, ink.blue, 86)
-            eg.stroke = BasicStroke(1.6f * pxPerPt, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-            eg.drawRoundRect(-w / 2, -h / 2, w, h, 14, 14)
-            val flap =
-                Path2D.Float().apply {
-                    moveTo(-w * 0.38f, -h * 0.30f)
-                    lineTo(0f, h * 0.08f)
-                    lineTo(w * 0.38f, -h * 0.30f)
-                }
-            eg.draw(flap)
-            val sr = (4.2f * pxPerPt).roundToInt()
-            eg.color = SpatialStudioProofGraphics.ACTION
-            eg.fillOval(-sr, (h * 0.08f).roundToInt() - sr, sr * 2, sr * 2)
-            eg.color = Color(0xFF, 0xE5, 0xA3, 190)
-            eg.fillOval(-sr / 2, (h * 0.08f).roundToInt() - sr / 2, sr, sr)
-        } finally {
-            eg.dispose()
-        }
-    }
-
-    private fun drawPackPrimAwt(g: Graphics2D, p: HorizonPackPrimitive, alphaScale: Float) {
-        val a = (p.alpha * alphaScale).coerceIn(0f, 1f)
-        if (a <= 0.004f) return
-        val paint = p.gradient?.let { buildPackPaint(it, a) }
-        val col =
-            if (paint == null) p.fillHex?.let { SpatialStudioProofGraphics.parseHexColor(it, a) }
-            else null
-        if (paint == null && col == null) return
-        if (paint != null) g.paint = paint else g.color = col
-        when (p) {
-            is HorizonPackPrimitive.Rect ->
-                if (p.rx > 0f) {
-                    g.fill(
-                        RoundRectangle2D.Double(
-                            p.x.toDouble(),
-                            p.y.toDouble(),
-                            p.w.toDouble(),
-                            p.h.toDouble(),
-                            (p.rx * 2f).toDouble(),
-                            (p.rx * 2f).toDouble(),
-                        )
-                    )
-                } else {
-                    g.fill(
-                        Rectangle2D.Double(
-                            p.x.toDouble(),
-                            p.y.toDouble(),
-                            p.w.toDouble(),
-                            p.h.toDouble(),
-                        )
-                    )
-                }
-            is HorizonPackPrimitive.Ellipse ->
-                g.fill(
-                    Ellipse2D.Double(
-                        (p.cx - p.rx).toDouble(),
-                        (p.cy - p.ry).toDouble(),
-                        (p.rx * 2f).toDouble(),
-                        (p.ry * 2f).toDouble(),
-                    )
-                )
-            is HorizonPackPrimitive.Path -> g.fill(parseSvgPathAwt(p.d))
-        }
-    }
-
-    private fun buildPackPaint(grad: HorizonPackGradient, alphaScale: Float): Paint? {
-        if (grad.stops.size < 2) return null
-        val sorted = grad.stops.sortedBy { it.offset }
-        val fracs = sorted.map { it.offset.coerceIn(0f, 1f) }.toFloatArray()
-        for (i in 1 until fracs.size) {
-            if (fracs[i] <= fracs[i - 1]) fracs[i] = (fracs[i - 1] + 0.0005f).coerceAtMost(1f)
-        }
-        val cols =
-            sorted
-                .map {
-                    SpatialStudioProofGraphics.parseHexColor(
-                        it.hex,
-                        (it.alpha * alphaScale).coerceIn(0f, 1f),
-                    ) ?: return null
-                }
-                .toTypedArray()
-        return if (grad.isRadial) {
-            RadialGradientPaint(grad.x0, grad.y0, grad.radius.coerceAtLeast(0.5f), fracs, cols)
-        } else {
-            if (grad.x0 == grad.x1 && grad.y0 == grad.y1) cols.first()
-            else LinearGradientPaint(grad.x0, grad.y0, grad.x1, grad.y1, fracs, cols)
-        }
-    }
-
-    private val SVG_TOKENS = Regex("[A-Za-z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?")
-
-    private fun parseSvgPathAwt(d: String): Path2D.Double {
-        val tokens = SVG_TOKENS.findAll(d).map { it.value }.toList()
-        val path = Path2D.Double()
-        var i = 0
-        var cmd = ' '
-        var cx = 0.0
-        var cy = 0.0
-        var sx = 0.0
-        var sy = 0.0
-        fun next(): Double? = if (i < tokens.size) tokens[i++].toDoubleOrNull() else null
-        while (i < tokens.size) {
-            val tok = tokens[i]
-            if (tok.length == 1 && tok[0].isLetter()) {
-                cmd = tok[0]
-                i++
-            }
-            val rel = cmd.isLowerCase()
-            when (cmd.uppercaseChar()) {
-                'M' -> {
-                    val x = (next() ?: break) + if (rel) cx else 0.0
-                    val y = (next() ?: break) + if (rel) cy else 0.0
-                    path.moveTo(x, y)
-                    cx = x
-                    cy = y
-                    sx = x
-                    sy = y
-                    cmd = if (rel) 'l' else 'L'
-                }
-                'L' -> {
-                    val x = (next() ?: break) + if (rel) cx else 0.0
-                    val y = (next() ?: break) + if (rel) cy else 0.0
-                    path.lineTo(x, y)
-                    cx = x
-                    cy = y
-                }
-                'H' -> {
-                    cx = (next() ?: break) + if (rel) cx else 0.0
-                    path.lineTo(cx, cy)
-                }
-                'V' -> {
-                    cy = (next() ?: break) + if (rel) cy else 0.0
-                    path.lineTo(cx, cy)
-                }
-                'Q' -> {
-                    val ox = if (rel) cx else 0.0
-                    val oy = if (rel) cy else 0.0
-                    val x1 = (next() ?: break) + ox
-                    val y1 = (next() ?: break) + oy
-                    val x = (next() ?: break) + ox
-                    val y = (next() ?: break) + oy
-                    path.quadTo(x1, y1, x, y)
-                    cx = x
-                    cy = y
-                }
-                'C' -> {
-                    val ox = if (rel) cx else 0.0
-                    val oy = if (rel) cy else 0.0
-                    val x1 = (next() ?: break) + ox
-                    val y1 = (next() ?: break) + oy
-                    val x2 = (next() ?: break) + ox
-                    val y2 = (next() ?: break) + oy
-                    val x = (next() ?: break) + ox
-                    val y = (next() ?: break) + oy
-                    path.curveTo(x1, y1, x2, y2, x, y)
-                    cx = x
-                    cy = y
-                }
-                'Z' -> {
-                    path.closePath()
-                    cx = sx
-                    cy = sy
-                }
-                else -> i++
-            }
-        }
-        return path
+    private fun lerpArgbAwt(a: Long, b: Long, t: Float): Color {
+        val ca = SpatialStudioProofGraphics.argbColor(a)
+        val cb = SpatialStudioProofGraphics.argbColor(b)
+        return Color(
+            (ca.red + (cb.red - ca.red) * t).roundToInt().coerceIn(0, 255),
+            (ca.green + (cb.green - ca.green) * t).roundToInt().coerceIn(0, 255),
+            (ca.blue + (cb.blue - ca.blue) * t).roundToInt().coerceIn(0, 255),
+        )
     }
 }

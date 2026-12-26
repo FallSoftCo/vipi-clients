@@ -38,63 +38,47 @@ enum HorizonFlattenedWorldPainter {
     nonisolated static let defaultPlaceId = "us/ny/nyc/brooklyn/williamsburg"
 
     nonisolated static let promenadeMirrorEnsembles: [PromenadeMirrorEnsemble] = [
-        PromenadeMirrorEnsemble(
+        .init(
             speciesId: "red_fox",
             parts: [
-                "glasses": "glasses_round", "outfit_outer": "trench_editorial", "scarf": "scarf_knit",
-                "shoes": "sneakers_canvas"
-            ]
-        ),
-        PromenadeMirrorEnsemble(
+                "glasses": "glasses_round", "outfit_outer": "trench_editorial",
+                "scarf": "scarf_knit", "shoes": "sneakers_canvas"
+            ]),
+        .init(
             speciesId: "triceratops",
-            parts: ["headwear": "bucket_hat", "outfit_outer": "quilted_vest", "prop_hand": "film_camera"]
-        ),
-        PromenadeMirrorEnsemble(
+            parts: ["headwear": "bucket_hat", "outfit_outer": "quilted_vest", "prop_hand": "film_camera"]),
+        .init(
             speciesId: "tuxedo_cat",
             parts: [
-                "headwear": "beret_guava", "glasses": "cat_eye_glasses", "outfit_base": "breton_tee",
-                "bottoms": "wide_trousers"
-            ]
-        ),
-        PromenadeMirrorEnsemble(
+                "headwear": "beret_guava", "glasses": "cat_eye_glasses",
+                "outfit_base": "breton_tee", "bottoms": "wide_trousers"
+            ]),
+        .init(
             speciesId: "barn_owl",
-            parts: ["glasses": "glasses_round", "outfit_outer": "turtleneck_blazer", "prop_hand": "open_book"]
-        ),
-        PromenadeMirrorEnsemble(
+            parts: ["glasses": "glasses_round", "outfit_outer": "turtleneck_blazer", "prop_hand": "open_book"]),
+        .init(
             speciesId: "shiba_inu",
             parts: [
-                "outfit_base": "cozy_cardigan", "scarf": "scarf_knit", "bottoms": "jeans_cuffed",
-                "prop_hand": "coffee_cup"
-            ]
-        ),
-        PromenadeMirrorEnsemble(
+                "outfit_base": "cozy_cardigan", "scarf": "scarf_knit",
+                "bottoms": "jeans_cuffed", "prop_hand": "coffee_cup"
+            ]),
+        .init(
             speciesId: "corgi",
-            parts: ["headwear": "beanie_knit", "outfit_base": "hoodie_cozy", "shoes": "chunky_sneakers"]
-        ),
-        PromenadeMirrorEnsemble(
-            speciesId: "red_panda",
-            parts: ["outfit_outer": "kimono_haori", "prop_hand": "boba_tea"]
-        ),
-        PromenadeMirrorEnsemble(
+            parts: ["headwear": "beanie_knit", "outfit_base": "hoodie_cozy", "shoes": "chunky_sneakers"]),
+        .init(speciesId: "red_panda", parts: ["outfit_outer": "kimono_haori", "prop_hand": "boba_tea"]),
+        .init(
             speciesId: "alpaca",
-            parts: ["headwear": "straw_sunhat", "outfit_outer": "serape_poncho", "prop_hand": "canvas_tote"]
-        ),
-        PromenadeMirrorEnsemble(
+            parts: ["headwear": "straw_sunhat", "outfit_outer": "serape_poncho", "prop_hand": "canvas_tote"]),
+        .init(
             speciesId: "capybara",
-            parts: ["glasses": "glasses_round", "outfit_base": "fisherman_cable_knit", "bottoms": "wide_trousers"]
-        ),
-        PromenadeMirrorEnsemble(
+            parts: ["glasses": "glasses_round", "outfit_base": "fisherman_cable_knit", "bottoms": "wide_trousers"]),
+        .init(
             speciesId: "fennec_fox",
-            parts: ["outfit_base": "linen_tunic", "outfit_outer": "crossbody_messenger", "shoes": "hiking_boots"]
-        ),
-        PromenadeMirrorEnsemble(
-            speciesId: "axolotl",
-            parts: ["outfit_outer": "waxed_rain_slicker", "shoes": "rubber_wellies"]
-        ),
-        PromenadeMirrorEnsemble(
+            parts: ["outfit_base": "linen_tunic", "outfit_outer": "crossbody_messenger", "shoes": "hiking_boots"]),
+        .init(speciesId: "axolotl", parts: ["outfit_outer": "waxed_rain_slicker", "shoes": "rubber_wellies"]),
+        .init(
             speciesId: "octopus",
-            parts: ["headwear": "beret_guava", "glasses": "cat_eye_glasses", "scarf": "scarf_knit"]
-        )
+            parts: ["headwear": "beret_guava", "glasses": "cat_eye_glasses", "scarf": "scarf_knit"])
     ]
 
     nonisolated static func promenadeEnsemble(forSlot slot: Int) -> PromenadeMirrorEnsemble {
@@ -103,20 +87,13 @@ enum HorizonFlattenedWorldPainter {
     }
 
     nonisolated private static let placeIdPrefixAliases: [(String, String)] = [
-        ("us/ny/nyc", "us/nyc"),
-        ("us/ca/la", "us/la"),
-        ("us/il/chicago", "us/chicago"),
-        ("us/ma/boston", "us/boston"),
-        ("us/tx/austin", "us/austin"),
-        ("us/co/denver", "us/denver"),
-        ("us/hi/honolulu", "us/honolulu")
+        ("us/ny/nyc", "us/nyc"), ("us/ca/la", "us/la"), ("us/il/chicago", "us/chicago"),
+        ("us/ma/boston", "us/boston"), ("us/tx/austin", "us/austin"),
+        ("us/co/denver", "us/denver"), ("us/hi/honolulu", "us/honolulu")
     ]
 
     nonisolated static func normalizePlaceId(_ rawPlaceId: String) -> String {
-        let cleaned =
-            rawPlaceId
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
+        let cleaned = rawPlaceId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         if cleaned.isEmpty { return "" }
         for (aliasPrefix, canonicalPrefix) in placeIdPrefixAliases {
@@ -210,7 +187,7 @@ enum HorizonFlattenedWorldPainter {
         let scale = max(widthFitScale, heightTargetScale)
         let originX = (safeW - vbW * scale) * 0.5
         let originY = footYPt - walkSceneY * scale
-        let charH = HorizonSceneGeometry.lerpCGFloat(26, 52, e)
+        let charH = HorizonSceneGeometry.lerpCGFloat(34, 64, e)
         return HorizonPlaceSceneViewport(
             scalePtPerUnit: scale,
             originXPt: originX,
@@ -220,6 +197,31 @@ enum HorizonFlattenedWorldPainter {
             characterHeightPt: charH,
             sceneBottomYPt: originY + vbH * scale
         )
+    }
+
+    nonisolated static func resolveFocusedPeerAnchorXFrac(
+        layout: HorizonSceneLayout,
+        focusedPeerId: String?
+    ) -> CGFloat {
+        guard let focusedPeerId, !focusedPeerId.isEmpty,
+            let orb = layout.peerOrbs.first(where: { $0.peerId == focusedPeerId })
+        else { return 0.5 }
+        return min(0.86, max(0.14, orb.centerXPt / max(160, layout.canvasWidthPt)))
+    }
+
+    nonisolated static func distinctNormalizedPlaceIds(
+        primaryPlaceId: String,
+        peerPlaceIds: [String]
+    ) -> [String] {
+        var out: [String] = []
+        for raw in [primaryPlaceId] + peerPlaceIds {
+            let norm = normalizePlaceId(raw)
+            if !norm.isEmpty && !out.contains(norm) {
+                out.append(norm)
+                if out.count == 4 { break }
+            }
+        }
+        return out
     }
     nonisolated static func terrainStyle(for surface: String) -> HorizonTerrainStyle {
         switch surface {
@@ -533,6 +535,57 @@ enum HorizonFlattenedWorldPainter {
         )
     }
 
+    nonisolated static func drawMultiPlacePanorama(
+        placeIds: [String],
+        viewport: HorizonPlaceSceneViewport,
+        localMinuteOfDay: Int,
+        expandFraction: CGFloat,
+        skyWash: HorizonSkyWash,
+        aloneTimeActive: Bool = false,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        guard !placeIds.isEmpty else { return }
+        let primaryOffset = resolveGeoBiomeFallback(placeIds[0])?.utcOffsetMinutes ?? 0
+        let anchorUtc = localMinuteOfDay - primaryOffset
+        let segW = size.width / CGFloat(placeIds.count)
+        var terrains: [String] = []
+
+        for (idx, pid) in placeIds.enumerated() {
+            let geo = resolveGeoBiomeFallback(pid)
+            let rawMin = anchorUtc + (geo?.utcOffsetMinutes ?? primaryOffset)
+            let stopMin = ((rawMin % 1440) + 1440) % 1440
+            let scene = resolvePlaceScene(pid)
+            terrains.append(terrainWireName(for: terrainStyle(for: geo?.foregroundSurface ?? "brownstone_sidewalk")))
+            let left = max(0, CGFloat(idx) * segW - (idx > 0 ? 6 : 0))
+            let right = min(size.width, CGFloat(idx + 1) * segW + (idx + 1 < placeIds.count ? 6 : 0))
+            var sliceCtx = context
+            sliceCtx.clip(to: Path(CGRect(x: left, y: 0, width: max(1, right - left), height: size.height)))
+            if let scene {
+                drawResponsivePlaceScene(
+                    scene, viewport: viewport, localMinuteOfDay: stopMin, expandFraction: expandFraction,
+                    skyWash: skyWash, aloneTimeActive: aloneTimeActive, in: &sliceCtx, size: size)
+            } else if let geo {
+                drawGeoBiomeFallbackScene(
+                    geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,
+                    aloneTimeActive: aloneTimeActive, in: &sliceCtx, size: size)
+            }
+        }
+        let connW = min(88, segW * 0.55)
+        for seamIdx in 1..<placeIds.count {
+            guard
+                let conn = HorizonConnectorPackCodec.connectorsPackV1.resolveConnector(
+                    leftTerrain: terrains[seamIdx - 1], rightTerrain: terrains[seamIdx])
+            else { continue }
+            let rightOff = resolveGeoBiomeFallback(placeIds[seamIdx])?.utcOffsetMinutes ?? primaryOffset
+            let seamMin = (((anchorUtc + rightOff) % 1440) + 1440) % 1440
+            drawConnector(
+                conn, seamX: CGFloat(seamIdx) * segW, groundY: viewport.promenadeFootYPt, targetWidth: connW,
+                nightGlow: computeSolarNightGlow(localMinuteOfDay: seamMin, aloneTimeActive: aloneTimeActive),
+                opacity: 0.94, in: &context)
+        }
+    }
+
     nonisolated private static func drawSolarAndSanctuaryGlaze(
         localMinuteOfDay: Int,
         aloneTimeActive: Bool,
@@ -624,21 +677,11 @@ enum HorizonFlattenedWorldPainter {
 
     nonisolated private static func rgba(_ v: UInt32, alpha: Double) -> Color {
         Color(
-            .sRGB,
-            red: Double((v >> 16) & 0xFF) / 255.0,
-            green: Double((v >> 8) & 0xFF) / 255.0,
-            blue: Double(v & 0xFF) / 255.0,
-            opacity: alpha
-        )
+            .sRGB, red: Double((v >> 16) & 0xFF) / 255.0,
+            green: Double((v >> 8) & 0xFF) / 255.0, blue: Double(v & 0xFF) / 255.0, opacity: alpha)
     }
 
     nonisolated private static func argb(_ v: UInt32) -> Color {
-        Color(
-            .sRGB,
-            red: Double((v >> 16) & 0xFF) / 255.0,
-            green: Double((v >> 8) & 0xFF) / 255.0,
-            blue: Double(v & 0xFF) / 255.0,
-            opacity: Double((v >> 24) & 0xFF) / 255.0
-        )
+        rgba(v, alpha: Double((v >> 24) & 0xFF) / 255.0)
     }
 }

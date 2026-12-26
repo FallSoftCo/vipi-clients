@@ -7,49 +7,58 @@ import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
 import co.fallsoft.vipi.broadcasts.BroadcastsDeckEngine
 import co.fallsoft.vipi.broadcasts.BroadcastsInnerCodec
 import co.fallsoft.vipi.broadcasts.BroadcastsLocalState
-import co.fallsoft.vipi.broadcasts.DailyRitualProceduralCatalog
-import co.fallsoft.vipi.broadcasts.DailyRitualSceneSpec
+import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
-import co.fallsoft.vipi.broadcasts.RitualClusterEntry
-import co.fallsoft.vipi.broadcasts.RitualKeepsakeLedger
-import co.fallsoft.vipi.horizon.HorizonSceneGeometry
-import co.fallsoft.vipi.mirror.MirrorFraming
-import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
+import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
+import co.fallsoft.vipi.horizon.HorizonPeerPresence
+import co.fallsoft.vipi.horizon.HorizonPresenceZone
+import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.spatial.SpatialStudioBroadcastsProofChrome.DockContact
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
 import java.awt.GradientPaint
 import java.awt.Graphics2D
 import java.awt.LinearGradientPaint
-import java.awt.geom.Ellipse2D
-import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.math.roundToInt
 
 /**
- * High-resolution (`2640×1980`) UX evaluation proof board renderer for Floor `+1` Broadcasts &
- * Daily Rituals floating in open sky across Daylight and Dusk.
+ * High-resolution (`2680×2020`) UX evaluation proof board renderer for **Floor `+1` Full-View
+ * Broadcasts Over the Full-Screen Living Horizon**:
+ * 1. **Golden-Hour Contact Spotlight (`Maya Lin · Williamsburg · 17:45`)** — spotlighted `#01 Red
+ *    Fox` character on the street linked by an upward alabaster speech-tail & luminous pointer beam
+ *    to her warm serif Postcard Moment + tactile reactions + private 1:1 reply + floating bottom
+ *    contact avatar toolbar,
+ * 2. **Horizontal Contact Focus Switch (`Kenji Sato · Marrakech / Kyoto Night · 22:15`)** —
+ *    spotlight & speech-tail shift to Kenji on the lantern-lit Night Horizon with his warm sunset
+ *    Voice Postcard (`0:18` waveform + `> 13:1` italic Serif whisper),
+ * 3. **Joyful `+ Post` Floating Postcard Sheet Over Park Slope Dusk Horizon** — warm 2-mode
+ *    composer (`Postcard Note` · `Voice Postcard`, zero Daily Ritual clutter!) floating over the
+ *    live streetscape.
  */
 internal object SpatialStudioBroadcastsProofBoard {
     fun renderFloorPlus1BroadcastsProof(outFile: File) {
-        val w = 2640
-        val h = 1980
+        val w = 2680
+        val h = 2020
         val (img, g) = SpatialStudioProofGraphics.newBoard(w, h)
         SpatialStudioProofGraphics.drawBoardTitle(
             g = g,
             title =
-                "Floor +1 · Broadcasts & Daily Rituals — Open-Sky Floating Postcards Across Daylight & Dusk",
+                "Floor +1 · Full-View Broadcasts Over the Full-Screen Living Horizon — Warm Postcards & Contact-Docked Toolbar",
             subtitle =
-                "Continuous Horizon Solar Sky · Single-layer editorial postcards floating in horizontal space · >= 44dp/pt hairline rail & actions · zero corner boxes or nested cards",
+                "Full-screen live Living Horizon behind thumb-height contact toolbar · Spotlighted street character tethered via speech-tail to >13:1 warm Serif postcard · Daily Rituals moved to Floor 0",
             width = w,
         )
 
-        val nowMs = 1_766_651_400_000L
+        val nowMs = 1_766_684_700_000L // 17:45 UTC
         val mayaId = "33333333-3333-4333-8333-333333333333"
         val kenjiId = "44444444-4444-4444-8444-444444444444"
         val sofiaId = "55555555-5555-4555-8555-555555555555"
+        val omarId = "66666666-6666-4666-8666-666666666666"
         val selfId = "11111111-1111-4111-8111-111111111111"
 
         val momentRec =
@@ -59,7 +68,7 @@ internal object SpatialStudioBroadcastsProofBoard {
                 envelope =
                     BroadcastInnerEnvelope(
                         broadcastId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-                        sentAtMs = nowMs - 7_200_000L,
+                        sentAtMs = nowMs - 5_400_000L,
                         expiresAtMs = nowMs + 18 * 3_600_000L,
                         audienceSubsetId = "circle.close",
                         keyEpoch = 1,
@@ -70,8 +79,9 @@ internal object SpatialStudioBroadcastsProofBoard {
                                 mimeType = "image/jpeg",
                                 widthPx = 1440,
                                 heightPx = 1080,
-                                caption = "First pour-over by the sunny Williamsburg window sill.",
-                                thumbnailRef = "moment.jpg",
+                                caption =
+                                    "Golden light on the Williamsburg pier — cardamom buns before sunset.",
+                                thumbnailRef = "pier_sunset.jpg",
                             ),
                     ),
                 receivedAtMs = nowMs - 3_600_000L,
@@ -83,7 +93,7 @@ internal object SpatialStudioBroadcastsProofBoard {
                 envelope =
                     BroadcastInnerEnvelope(
                         broadcastId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-                        sentAtMs = nowMs - 5_400_000L,
+                        sentAtMs = nowMs - 3_600_000L,
                         expiresAtMs = nowMs + 19 * 3_600_000L,
                         audienceSubsetId = "circle.close",
                         keyEpoch = 1,
@@ -95,32 +105,32 @@ internal object SpatialStudioBroadcastsProofBoard {
                                 durationMs = 18_000L,
                                 waveformSamples =
                                     listOf(
-                                        24,
-                                        42,
-                                        68,
-                                        86,
+                                        26,
+                                        44,
                                         72,
-                                        50,
-                                        62,
-                                        92,
-                                        80,
-                                        58,
-                                        38,
-                                        54,
-                                        78,
-                                        94,
-                                        66,
-                                        46,
-                                        60,
+                                        88,
                                         74,
                                         52,
-                                        34,
+                                        64,
+                                        94,
+                                        82,
+                                        60,
+                                        40,
+                                        56,
+                                        80,
+                                        96,
+                                        68,
+                                        48,
+                                        62,
+                                        76,
+                                        54,
+                                        36,
                                     ),
                                 transcriptHint =
-                                    "Walking past the river tram—thought of our Kyoto afternoon.",
+                                    "Late-night udon by the canal — rain tapping on the paper lanterns.",
                             ),
                     ),
-                receivedAtMs = nowMs - 5_000_000L,
+                receivedAtMs = nowMs - 3_200_000L,
             )
         val statusRec =
             DecryptedBroadcastRecord(
@@ -129,7 +139,7 @@ internal object SpatialStudioBroadcastsProofBoard {
                 envelope =
                     BroadcastInnerEnvelope(
                         broadcastId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-                        sentAtMs = nowMs - 3_600_000L,
+                        sentAtMs = nowMs - 2_400_000L,
                         expiresAtMs = nowMs + 20 * 3_600_000L,
                         audienceSubsetId = "circle.close",
                         keyEpoch = 1,
@@ -137,646 +147,611 @@ internal object SpatialStudioBroadcastsProofBoard {
                             BroadcastInnerContent.StatusNote(
                                 text =
                                     BroadcastsInnerCodec.truncateStatusNote(
-                                        "Quiet evening reading in the warm botanical conservatory"
+                                        "Quiet afternoon reading in the warm conservatory"
                                     ),
                                 moodEmoji = "🍵",
                             ),
                     ),
-                receivedAtMs = nowMs - 3_500_000L,
+                receivedAtMs = nowMs - 2_300_000L,
             )
-        val morningRitual =
+        val ritualRec =
             DecryptedBroadcastRecord(
                 authenticatedSenderId = sofiaId,
                 senderDisplayName = "Sofia Alvarez",
                 envelope =
                     BroadcastInnerEnvelope(
                         broadcastId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-                        sentAtMs = nowMs - 2_400_000L,
+                        sentAtMs = nowMs - 1_800_000L,
                         expiresAtMs = nowMs + 12 * 3_600_000L,
                         audienceSubsetId = "circle.close",
                         keyEpoch = 1,
                         content =
                             BroadcastInnerContent.GreetingRitual(
-                                ritualKind = GreetingRitualKind.MORNING,
-                                sceneId = "sunrise_bloom",
-                                note = "Warm sunlight across the courtyard today.",
+                                GreetingRitualKind.GOODNIGHT,
+                                "paper_lanterns",
+                                "Goodnight!",
                             ),
                     ),
-                receivedAtMs = nowMs - 2_300_000L,
-            )
-        val nightRitual =
-            DecryptedBroadcastRecord(
-                authenticatedSenderId = kenjiId,
-                senderDisplayName = "Kenji Sato",
-                envelope =
-                    BroadcastInnerEnvelope(
-                        broadcastId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-                        sentAtMs = nowMs - 1_200_000L,
-                        expiresAtMs = nowMs + 12 * 3_600_000L,
-                        audienceSubsetId = "circle.close",
-                        keyEpoch = 1,
-                        content =
-                            BroadcastInnerContent.GreetingRitual(
-                                ritualKind = GreetingRitualKind.GOODNIGHT,
-                                sceneId = "paper_lanterns",
-                                note = "Lanterns lit along Kamo River—goodnight.",
-                            ),
-                    ),
-                receivedAtMs = nowMs - 1_100_000L,
-            )
-        val digestRec =
-            DecryptedBroadcastRecord(
-                authenticatedSenderId = selfId,
-                senderDisplayName = "Vipi",
-                envelope =
-                    BroadcastInnerEnvelope(
-                        broadcastId = "ffffffff-ffff-4fff-8fff-ffffffffffff",
-                        sentAtMs = nowMs - 600_000L,
-                        expiresAtMs = nowMs + 22 * 3_600_000L,
-                        audienceSubsetId = "circle.close",
-                        keyEpoch = 1,
-                        content =
-                            BroadcastInnerContent.SundayDigest(
-                                weekStartIsoDate = "2026-12-20",
-                                highlightsCount = 4,
-                                friendDisplayNames =
-                                    listOf("Maya Lin", "Kenji Sato", "Sofia Alvarez"),
-                                summaryLine =
-                                    "A calm week of pour-over mornings, river tram postcards, and cross-timezone greetings.",
-                            ),
-                    ),
-                receivedAtMs = nowMs - 500_000L,
+                receivedAtMs = nowMs - 1_700_000L,
             )
 
-        val bState =
-            BroadcastsLocalState()
-                .withPeerTimezone(kenjiId, "Asia/Tokyo", nowMs)
-                .withPeerTimezone(sofiaId, "Europe/Madrid", nowMs)
-        var ledger = RitualKeepsakeLedger(optedIn = true)
-        for (i in 1..30) ledger = ledger.recordRitual(kenjiId, "k-$i", GreetingRitualKind.GOODNIGHT)
         val deck =
             BroadcastsDeckEngine.buildBroadcastDeck(
-                records =
-                    listOf(
-                        momentRec,
-                        voiceRec,
-                        statusRec,
-                        morningRitual,
-                        nightRitual,
-                        digestRec,
-                    ),
+                records = listOf(momentRec, voiceRec, statusRec, ritualRec),
                 nowMs = nowMs,
                 localZoneId = "UTC",
-                peerTimezoneHints = bState.peerTimezoneHints,
+                peerTimezoneHints = BroadcastsLocalState().peerTimezoneHints,
                 selfUserId = selfId,
             )
+        // Verify DailyRitualMomentPolicy strips RitualClusterCard completely from Floor +1!
+        val floor1Cards = DailyRitualMomentPolicy.floor1BroadcastCards(deck)
+        check(floor1Cards.none { it is BroadcastDeckCard.RitualClusterCard })
+
         val dmReply =
             (BroadcastsDeckEngine.buildPrivateDmReplyStub(
                     momentRec,
                     selfId,
-                    "Save me a cup before studio!",
+                    "Save me a cardamom bun — walking over!",
                     nowMs,
                 ) as BroadcastCodecResult.Ok)
                 .value
-        val ritualCluster =
-            deck.cards.filterIsInstance<BroadcastDeckCard.RitualClusterCard>().first()
-        val digestCard = deck.cards.filterIsInstance<BroadcastDeckCard.SundayDigestCard>().first()
 
-        drawFloor1SkyBand(
+        val peers =
+            listOf(
+                HorizonPeerPresence(
+                    mayaId,
+                    "Maya Lin",
+                    HorizonPresenceZone.CAFE,
+                    isWalkieReady = true,
+                    avatarSlot = 0,
+                ),
+                HorizonPeerPresence(
+                    kenjiId,
+                    "Kenji Sato",
+                    HorizonPresenceZone.PARK,
+                    avatarSlot = 3,
+                ),
+                HorizonPeerPresence(
+                    sofiaId,
+                    "Sofia Alvarez",
+                    HorizonPresenceZone.STUDY,
+                    isWalkieReady = true,
+                    avatarSlot = 2,
+                ),
+                HorizonPeerPresence(
+                    omarId,
+                    "Omar Haddad",
+                    HorizonPresenceZone.HOME,
+                    avatarSlot = 1,
+                ),
+            )
+        val contacts =
+            listOf(
+                DockContact(mayaId, "Maya", 0, true),
+                DockContact(kenjiId, "Kenji", 3, true),
+                DockContact(sofiaId, "Sofia", 2, false),
+                DockContact(omarId, "Omar", 1, true),
+            )
+
+        // Screen 1: Golden-Hour Contact Spotlight (Maya Lin · Williamsburg · 17:45)
+        drawFloor1PhoneScreen(
             g = g,
             x = 68,
-            y = 148,
-            w = w - 136,
-            h = 876,
-            minuteOfDay = 8 * 60 + 30,
-            bandTitle = "Daylight Solar Sky · 08:30 (Continuous with Floor +0.5 Morning Horizon)",
-            activeIndex = 0,
-            totalCards = deck.cards.size,
-            darkSky = false,
-        ) { bx, by, bw, bh ->
-            val cw = (bw - 120) / 3
-            val cy = by + 136
-            val ch = bh - 168
-            drawPostcardMoment(g, bx + 32, cy, cw, ch, momentRec, dmReply.replyText)
-            drawPostcardVoice(g, bx + 32 + cw + 28, cy, cw, ch, voiceRec)
-            drawPostcardRitual(
-                g,
-                bx + 32 + (cw + 28) * 2,
-                cy,
-                cw,
-                ch,
-                DailyRitualProceduralCatalog.resolve("sunrise_bloom", GreetingRitualKind.MORNING),
-                ritualCluster.entries
-                    .filter { it.ritualKind == GreetingRitualKind.MORNING }
-                    .ifEmpty { ritualCluster.entries.take(1) },
-                ledger,
-                "Send Good Morning",
+            y = 154,
+            caption = "1 · Golden-Hour Spotlight & Tether (Maya · Williamsburg 17:45)",
+            placeId = "us/ny/nyc/brooklyn/williamsburg",
+            placeBadge = "Williamsburg · 17:45",
+            minuteOfDay = 17 * 60 + 45,
+            peers = peers,
+            focusedPeerId = mayaId,
+            contacts = contacts,
+            composerOpen = false,
+        ) { cg, sx, sy, sw, sh, anchorXFrac ->
+            val cardH = 668
+            val cardY = sy + sh - 134 - cardH - 18
+            SpatialStudioBroadcastsProofChrome.drawPointerBeamAndSpeechTail(
+                cg,
+                sx,
+                sw,
+                cardY,
+                anchorXFrac,
+            )
+            drawWarmTetheredMomentCard(
+                g = cg,
+                x = sx + 28,
+                y = cardY,
+                w = sw - 56,
+                h = cardH,
+                rec = momentRec,
+                subtitle = "Williamsburg · 17:45 · 18h left",
+                replyText = dmReply.replyText,
+                replySent = true,
             )
         }
 
-        drawFloor1SkyBand(
+        // Screen 2: Horizontal Focus Switch (Kenji Sato · Marrakech / Kyoto Night · 22:15)
+        drawFloor1PhoneScreen(
             g = g,
-            x = 68,
-            y = 1058,
-            w = w - 136,
-            h = 876,
-            minuteOfDay = 20 * 60 + 15,
-            bandTitle =
-                "Dusk / Starry Evening Sky · 20:15 (Continuous with Floor +0.5 Dusk Horizon)",
-            activeIndex = 3,
-            totalCards = deck.cards.size,
-            darkSky = true,
-        ) { bx, by, bw, bh ->
-            val cw = (bw - 120) / 3
-            val cy = by + 136
-            val ch = bh - 168
-            drawPostcardStatus(g, bx + 32, cy, cw, ch, statusRec)
-            drawPostcardRitual(
-                g,
-                bx + 32 + cw + 28,
-                cy,
-                cw,
-                ch,
-                DailyRitualProceduralCatalog.resolve(
-                    "paper_lanterns",
-                    GreetingRitualKind.GOODNIGHT,
-                ),
-                ritualCluster.entries
-                    .filter { it.ritualKind == GreetingRitualKind.GOODNIGHT }
-                    .ifEmpty { ritualCluster.entries.takeLast(1) },
-                ledger,
-                "Send Goodnight",
+            x = 940,
+            y = 154,
+            caption = "2 · Contact Switch Over Night Horizon (Kenji · Voice Postcard 22:15)",
+            placeId = "ma/marrakech/medina/jemaa",
+            placeBadge = "Jemaa Lanterns · 22:15",
+            minuteOfDay = 22 * 60 + 15,
+            peers = peers,
+            focusedPeerId = kenjiId,
+            contacts = contacts,
+            composerOpen = false,
+        ) { cg, sx, sy, sw, sh, anchorXFrac ->
+            val cardH = 588
+            val cardY = sy + sh - 134 - cardH - 18
+            SpatialStudioBroadcastsProofChrome.drawPointerBeamAndSpeechTail(
+                cg,
+                sx,
+                sw,
+                cardY,
+                anchorXFrac,
             )
-            drawPostcardDigest(g, bx + 32 + (cw + 28) * 2, cy, cw, ch, digestCard)
+            drawWarmTetheredVoiceCard(
+                g = cg,
+                x = sx + 28,
+                y = cardY,
+                w = sw - 56,
+                h = cardH,
+                rec = voiceRec,
+                subtitle = "Kyoto · 22:15 · 19h left",
+            )
+        }
+
+        // Screen 3: Joyful `+ Post` Floating Postcard Sheet Over Park Slope Dusk Horizon
+        drawFloor1PhoneScreen(
+            g = g,
+            x = 1812,
+            y = 154,
+            caption = "3 · Quick '+ Post' Floating Postcard Sheet (Park Slope Dusk 19:40)",
+            placeId = "us/nyc/brooklyn/park_slope",
+            placeBadge = "Park Slope · 19:40",
+            minuteOfDay = 19 * 60 + 40,
+            peers = peers,
+            focusedPeerId = null,
+            contacts = contacts,
+            composerOpen = true,
+        ) { cg, sx, sy, sw, sh, _ ->
+            val sheetH = 618
+            val sheetY = sy + sh - 134 - sheetH - 18
+            drawWarmFloatingComposerSheet(cg, sx + 28, sheetY, sw - 56, sheetH)
         }
 
         g.dispose()
         ImageIO.write(img, "PNG", outFile)
     }
 
-    private fun drawFloor1SkyBand(
+    private fun drawFloor1PhoneScreen(
         g: Graphics2D,
         x: Int,
         y: Int,
-        w: Int,
-        h: Int,
+        caption: String,
+        placeId: String,
+        placeBadge: String,
         minuteOfDay: Int,
-        bandTitle: String,
-        activeIndex: Int,
-        totalCards: Int,
-        darkSky: Boolean,
-        content: (Int, Int, Int, Int) -> Unit,
+        peers: List<HorizonPeerPresence>,
+        focusedPeerId: String?,
+        contacts: List<DockContact>,
+        composerOpen: Boolean,
+        drawOverlayCard: (Graphics2D, Int, Int, Int, Int, Float) -> Unit,
     ) {
-        val wash =
-            HorizonSceneGeometry.resolveSkyWash(
-                minuteOfDay,
-                darkTheme = darkSky,
-                aloneTimeActive = false,
-                activeRitualWindow = darkSky,
-                expandFraction = 1f,
-            )
+        g.color = SpatialStudioProofGraphics.INK
+        g.font = Font("Serif", Font.BOLD, 22)
+        g.drawString(caption, x, y + 24)
+
+        val pxPerPt = 2.05f
+        val phoneW = (390f * pxPerPt).roundToInt()
+        val phoneH = (844f * pxPerPt).roundToInt()
+        val py = y + 44
+        SpatialStudioProofGraphics.drawPhoneCardShell(
+            g,
+            x,
+            py,
+            phoneW,
+            phoneH,
+            SpatialStudioProofGraphics.PARCHMENT,
+        )
+
         val cg = g.create() as Graphics2D
         try {
             cg.clip(
                 RoundRectangle2D.Double(
                     x.toDouble(),
-                    y.toDouble(),
-                    w.toDouble(),
-                    h.toDouble(),
-                    34.0,
-                    34.0,
+                    py.toDouble(),
+                    phoneW.toDouble(),
+                    phoneH.toDouble(),
+                    38.0,
+                    38.0,
                 )
             )
-            val skyColors =
-                if (!darkSky) {
-                    arrayOf(
-                        Color(0xF9, 0xE2, 0xD2),
-                        Color(0xFD, 0xEB, 0xDC),
-                        SpatialStudioProofGraphics.argbColor(wash.horizonGlowArgb),
-                        Color(0xFF, 0xF8, 0xEF),
-                    )
-                } else {
-                    arrayOf(
-                        SpatialStudioProofGraphics.argbColor(wash.zenithArgb),
-                        SpatialStudioProofGraphics.argbColor(wash.upperMidArgb),
-                        SpatialStudioProofGraphics.argbColor(wash.lowerMidArgb),
-                        SpatialStudioProofGraphics.argbColor(wash.horizonGlowArgb),
-                    )
-                }
+            // 1. Elevated Living Horizon streetscape in upper 54% (456pt of 844pt) so the v6.2
+            //    neighborhood buildings AND spotlighted street friends stand 100% visible right
+            //    above the broadcast card, flowing seamlessly into a grounded promenade apron!
+            val stageHeightPt = 456f
+            val (layout, _) =
+                SpatialStudioProofHorizonRenderer.drawLiveHorizonViewport(
+                    g = cg,
+                    xPx = x,
+                    yPx = py,
+                    viewportWidthPt = 390f,
+                    uiState =
+                        LivingHorizonUiState(
+                            expandFraction = 1f,
+                            fullFillHeightDp = stageHeightPt,
+                            localMinuteOfDay = minuteOfDay,
+                            peers = peers,
+                            focusedPeerId = focusedPeerId,
+                            showInSpaceBroadcastStrip = false,
+                            placeId = placeId,
+                        ),
+                    pxPerPt = pxPerPt,
+                    cornerRadiusPx = 0.0,
+                )
+            val stageHPx = (stageHeightPt * pxPerPt).roundToInt()
+            val glowCol = SpatialStudioProofGraphics.argbColor(layout.skyWash.horizonGlowArgb)
+            val apronTop =
+                Color(
+                    (glowCol.red * 0.42f).roundToInt().coerceIn(22, 92),
+                    (glowCol.green * 0.36f).roundToInt().coerceIn(18, 78),
+                    (glowCol.blue * 0.42f).roundToInt().coerceIn(24, 92),
+                )
+            val apronBot =
+                Color(
+                    (apronTop.red * 0.62f).roundToInt(),
+                    (apronTop.green * 0.58f).roundToInt(),
+                    (apronTop.blue * 0.66f).roundToInt(),
+                )
             cg.paint =
                 LinearGradientPaint(
-                    x.toFloat(),
-                    y.toFloat(),
-                    x.toFloat(),
-                    (y + h).toFloat(),
-                    floatArrayOf(0f, 0.36f, 0.72f, 1f),
-                    skyColors,
+                    0f,
+                    (py + stageHPx - 6).toFloat(),
+                    0f,
+                    (py + phoneH).toFloat(),
+                    floatArrayOf(0f, 1f),
+                    arrayOf(apronTop, apronBot),
                 )
-            cg.fillRect(x, y, w, h)
-            cg.color = SpatialStudioProofGraphics.argbColor(wash.lampHaloArgb, 0.24f)
-            cg.fillOval(x + w - 460, y - 90, 420, 420)
-            val ridge =
-                Path2D.Float().apply {
-                    moveTo(x.toFloat(), y + h * 0.91f)
-                    quadTo(x + w * 0.34f, y + h * 0.85f, x + w * 0.68f, y + h * 0.90f)
-                    quadTo(x + w * 0.86f, y + h * 0.93f, (x + w).toFloat(), y + h * 0.88f)
-                    lineTo((x + w).toFloat(), (y + h).toFloat())
-                    lineTo(x.toFloat(), (y + h).toFloat())
-                    closePath()
-                }
-            cg.color = SpatialStudioProofGraphics.argbColor(wash.distantHillArgb, 0.26f)
-            cg.fill(ridge)
+            cg.fillRect(x, py + stageHPx - 2, phoneW, phoneH - stageHPx + 4)
 
-            val chromeInk = if (darkSky) Color(0xFA, 0xF0, 0xE8) else SpatialStudioProofGraphics.INK
-            val chromeSub =
-                if (darkSky) Color(0xD8, 0xC6, 0xCE) else SpatialStudioProofGraphics.SECONDARY
-            val chromeAction =
-                if (darkSky) Color(0xF6, 0xB8, 0xA8) else SpatialStudioProofGraphics.ACTION
-            cg.color = chromeInk
-            cg.font = Font("SansSerif", Font.PLAIN, 21)
-            cg.drawString("↓ Back to Horizon", x + 36, y + 48)
-            cg.color = chromeSub
-            cg.font = Font("SansSerif", Font.BOLD, 18)
-            val mid = "${activeIndex + 1} / $totalCards  ·  $bandTitle"
-            cg.drawString(mid, x + (w - cg.fontMetrics.stringWidth(mid)) / 2, y + 48)
-            cg.color = chromeAction
-            cg.font = Font("SansSerif", Font.BOLD, 21)
-            val share = "+ Share to Circle"
-            cg.drawString(share, x + w - 36 - cg.fontMetrics.stringWidth(share), y + 48)
+            // Re-draw spotlighted character badge on top of seam if slightly overlapping
+            val anchorXFrac =
+                HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(layout, focusedPeerId)
 
-            var rx = x + 36
-            for (i in 0 until totalCards) {
-                val segW = if (i == activeIndex) 210 else 64
-                cg.color =
-                    if (i == activeIndex) chromeAction
-                    else Color(chromeInk.red, chromeInk.green, chromeInk.blue, 54)
-                cg.fillRoundRect(rx, y + 86, segW, 5, 5, 5)
-                rx += segW + 12
-            }
+            // 2. Whisper-minimal top floating circular `⌄` dismiss + warm place/clock pill
+            SpatialStudioBroadcastsProofChrome.drawFloatingTopChromeAwt(
+                cg,
+                x,
+                py,
+                phoneW,
+                placeBadge,
+            )
 
-            cg.color = Color(255, 253, 248, 216)
-            cg.fillRoundRect(x + w - 20, y + 166, 72, h - 228, 36, 36)
-            content(x, y, w, h)
+            // 3. Tethered Postcard Reader OR Floating `+ Post` Sheet
+            drawOverlayCard(cg, x, py, phoneW, phoneH, anchorXFrac)
+
+            // 4. Thumb-height floating capsule Bottom Contact Toolbar
+            SpatialStudioBroadcastsProofChrome.drawBottomContactToolbarAwt(
+                g = cg,
+                x = x + 24,
+                y = py + phoneH - 122,
+                w = phoneW - 48,
+                contacts = contacts,
+                focusedPeerId = focusedPeerId,
+                composerOpen = composerOpen,
+            )
         } finally {
             cg.dispose()
         }
         g.color = SpatialStudioProofGraphics.EDGE
-        g.stroke = BasicStroke(1.5f)
-        g.drawRoundRect(x, y, w, h, 34, 34)
+        g.stroke = BasicStroke(1.8f)
+        g.drawRoundRect(x, py, phoneW, phoneH, 38, 38)
     }
 
-    private fun drawPostcardShell(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
-        g.color = Color(36, 22, 32, 26)
-        g.fillRoundRect(x + 3, y + 7, w, h, 36, 36)
-        g.color = SpatialStudioProofGraphics.SURFACE
-        g.fillRoundRect(x, y, w, h, 36, 36)
-        g.color = SpatialStudioProofGraphics.EDGE
-        g.stroke = BasicStroke(1.5f)
-        g.drawRoundRect(x, y, w, h, 36, 36)
-    }
-
-    private fun drawPostcardHeader(
+    private fun drawWarmPostcardCardStock(
         g: Graphics2D,
         x: Int,
         y: Int,
         w: Int,
-        name: String,
-        speciesId: String,
-        expiry: String,
+        h: Int,
+        headerTintTop: Color,
     ) {
-        SpatialStudioProofGraphics.drawMirrorScene(
-            g = g,
-            identity =
-                MirrorIdentityDescriptor(
-                    revision = 1L,
-                    speciesId = speciesId,
-                    parts = mapOf("glasses" to "glasses_round"),
-                ),
-            x = x.toDouble(),
-            y = y.toDouble(),
-            width = 48.0,
-            height = 48.0,
-            framing = MirrorFraming.PORTRAIT,
-            includeBackdrop = true,
+        g.color = Color(22, 14, 20, 56)
+        g.fillRoundRect(x + 3, y + 10, w, h, 52, 52)
+        g.color = Color(0xFF, 0xFD, 0xF9)
+        g.fillRoundRect(x, y, w, h, 52, 52)
+
+        val hg = g.create() as Graphics2D
+        hg.clip(
+            RoundRectangle2D.Float(x.toFloat(), y.toFloat(), w.toFloat(), h.toFloat(), 52f, 52f)
         )
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("SansSerif", Font.BOLD, 21)
-        g.drawString(name, x + 62, y + 32)
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 18)
-        g.drawString(expiry, x + w - g.fontMetrics.stringWidth(expiry), y + 31)
+        hg.paint =
+            GradientPaint(
+                x.toFloat(),
+                y.toFloat(),
+                headerTintTop,
+                x.toFloat(),
+                (y + 150).toFloat(),
+                Color(0xFF, 0xFD, 0xF9, 0),
+            )
+        hg.fillRect(x, y, w, 150)
+        hg.dispose()
+
+        g.color = Color(0xC2, 0x4D, 0x3C, 54)
+        g.stroke = BasicStroke(1.8f)
+        g.drawRoundRect(x, y, w, h, 52, 52)
     }
 
-    private fun drawPostcardReplyFooter(
+    private fun drawContactCardHeaderAwt(
+        g: Graphics2D,
+        x: Int,
+        y: Int,
+        name: String,
+        subtitle: String,
+        slot: Int,
+    ) {
+        g.color = Color(0xC2, 0x4D, 0x3C, 68)
+        g.fillOval(x - 3, y - 3, 86, 86)
+        SpatialStudioProofGraphics.drawPortraitSlot(g, slot, x, y, 80)
+        g.color = Color(0x22, 0x15, 0x1E)
+        g.font = Font("SansSerif", Font.BOLD, 28)
+        g.drawString(name, x + 98, y + 36)
+        g.color = Color(0x63, 0x4A, 0x56)
+        g.font = Font("Serif", Font.PLAIN, 21)
+        g.drawString(subtitle, x + 98, y + 68)
+    }
+
+    private fun drawReactionsAndReplyBarAwt(
         g: Graphics2D,
         x: Int,
         y: Int,
         w: Int,
-        text: String,
-        placeholder: Boolean,
+        activeReactionIdx: Int,
+        replyText: String,
+        sentState: Boolean,
     ) {
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x, y, w, 1)
-        g.color =
-            if (placeholder) SpatialStudioProofGraphics.SECONDARY
-            else SpatialStudioProofGraphics.INK
-        g.font = Font("SansSerif", Font.PLAIN, 19)
-        g.drawString(text, x, y + 40)
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.font = Font("SansSerif", Font.BOLD, 19)
-        val cta = "Reply 1:1"
-        g.drawString(cta, x + w - g.fontMetrics.stringWidth(cta), y + 40)
+        val counts = listOf("3", "1", "2")
+        var rx = x
+        counts.forEachIndexed { idx, cnt ->
+            val active = idx == activeReactionIdx
+            val pw = 98
+            g.color = if (active) Color(0xFA, 0xE3, 0xD6) else Color(0xF6, 0xEE, 0xE4)
+            g.fillRoundRect(rx, y, pw, 52, 52, 52)
+            g.color = if (active) Color(0xC2, 0x4D, 0x3C) else Color(53, 34, 51, 34)
+            g.stroke = BasicStroke(if (active) 1.8f else 1.2f)
+            g.drawRoundRect(rx, y, pw, 52, 52, 52)
+            SpatialStudioProofGraphics.drawWarmReactionGlyph(g, idx, rx + 26, y + 26)
+            g.color = if (active) Color(0x9C, 0x34, 0x26) else Color(0x22, 0x15, 0x1E)
+            g.font = Font("SansSerif", Font.BOLD, 20)
+            g.drawString(cnt, rx + 56, y + 33)
+            rx += pw + 12
+        }
+
+        val pillY = y + 68
+        val pillH = 74
+        g.color = Color(0xF7, 0xF0, 0xE6)
+        g.fillRoundRect(x, pillY, w, pillH, 74, 74)
+        g.color = Color(53, 34, 51, 36)
+        g.stroke = BasicStroke(1.3f)
+        g.drawRoundRect(x, pillY, w, pillH, 74, 74)
+        g.color = if (sentState) Color(0x22, 0x15, 0x1E) else Color(0x6B, 0x53, 0x5E)
+        g.font = Font("SansSerif", if (sentState) Font.BOLD else Font.PLAIN, 21)
+        g.drawString(replyText, x + 26, pillY + 45)
+
+        val btnD = 56
+        val bx = x + w - btnD - 9
+        val by = pillY + (pillH - btnD) / 2
+        g.color = Color(0xC2, 0x4D, 0x3C)
+        g.fillOval(bx, by, btnD, btnD)
+        g.color = Color(0xFF, 0xFC, 0xF7)
+        g.font = Font("SansSerif", Font.BOLD, 26)
+        g.drawString("↑", bx + 20, by + 37)
     }
 
-    private fun drawPostcardMoment(
+    private fun drawWarmTetheredMomentCard(
         g: Graphics2D,
         x: Int,
         y: Int,
         w: Int,
         h: Int,
         rec: DecryptedBroadcastRecord,
-        reply: String,
+        subtitle: String,
+        replyText: String,
+        replySent: Boolean,
     ) {
-        drawPostcardShell(g, x, y, w, h)
-        drawPostcardHeader(g, x + 36, y + 32, w - 72, rec.senderDisplayName, "red_fox", "18h left")
-        val px = x + 36
-        val py = y + 102
-        val pw = w - 72
-        val ph = 360
-        val cg = g.create() as Graphics2D
-        cg.clip(
-            RoundRectangle2D.Float(px.toFloat(), py.toFloat(), pw.toFloat(), ph.toFloat(), 28f, 28f)
+        drawWarmPostcardCardStock(g, x, y, w, h, Color(0xFD, 0xE3, 0xCE))
+        drawContactCardHeaderAwt(g, x + 32, y + 26, rec.senderDisplayName, subtitle, slot = 0)
+
+        val px = x + 32
+        val py = y + 124
+        val pw = w - 64
+        val ph = 246
+        val pg = g.create() as Graphics2D
+        pg.clip(
+            RoundRectangle2D.Float(px.toFloat(), py.toFloat(), pw.toFloat(), ph.toFloat(), 32f, 32f)
         )
-        cg.paint =
+        pg.paint =
             GradientPaint(
                 px.toFloat(),
                 py.toFloat(),
-                Color(0xFB, 0xE2, 0xD1),
-                (px + pw).toFloat(),
+                Color(0xFC, 0xC9, 0x9C),
+                px.toFloat(),
                 (py + ph).toFloat(),
-                Color(0xEA, 0xCC, 0xBC),
+                Color(0xE3, 0x8D, 0x6B),
             )
-        cg.fillRect(px, py, pw, ph)
-        cg.color = Color(0xFF, 0xF9, 0xEE, 200)
-        cg.fillOval(px + pw - 210, py + 24, 172, 172)
-        cg.color = Color(0x87, 0x38, 0x52, 46)
-        cg.fillRect(px, py + ph - 88, pw, 88)
-        cg.color = Color(0x7B, 0x9A, 0x6D, 130)
-        cg.fillOval(px + pw - 246, py + 148, 86, 118)
-        cg.color = Color(0xC2, 0x7A, 0x5C)
-        cg.fillRoundRect(px + pw - 232, py + 234, 58, 48, 12, 12)
-        cg.color = Color(0x64, 0x33, 0x4E)
-        cg.fillRoundRect(px + 216, py + 174, 124, 106, 28, 28)
-        cg.stroke = BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-        cg.drawOval(px + 326, py + 194, 36, 58)
-        val steam =
-            Path2D.Float().apply {
-                moveTo(px + 278f, py + 158f)
-                curveTo(px + 260f, py + 124f, px + 298f, py + 106f, px + 278f, py + 76f)
-            }
-        cg.color = Color(0xFF, 0xFD, 0xF8, 205)
-        cg.stroke = BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-        cg.draw(steam)
-        cg.dispose()
+        pg.fillRect(px, py, pw, ph)
+        pg.color = Color(0xFF, 0xF5, 0xDC, 220)
+        pg.fillOval(px + pw - 190, py + 22, 132, 132)
+        pg.color = Color(0x4E, 0x35, 0x3D, 165)
+        pg.fillRect(px, py + ph - 68, pw, 68)
+        // Warm ceramic cup & cardamom bun on pier rail
+        pg.color = Color(0xFF, 0xF9, 0xF0)
+        pg.fillOval(px + 92, py + 156, 152, 42)
+        pg.color = Color(0xC9, 0x7A, 0x3E)
+        pg.fillOval(px + 118, py + 126, 98, 56)
+        pg.color = Color(0x7A, 0x33, 0x42)
+        pg.fillRoundRect(px + 286, py + 114, 96, 84, 24, 24)
+        pg.dispose()
 
-        val cap = (rec.envelope.content as BroadcastInnerContent.CircleMoment).caption.orEmpty()
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.PLAIN, 25)
-        SpatialStudioProofGraphics.drawWrapped(g, cap, x + 36, py + ph + 52, w - 72, 36)
-        drawPostcardReplyFooter(g, x + 36, y + h - 78, w - 72, reply, placeholder = false)
+        val caption = (rec.envelope.content as BroadcastInnerContent.CircleMoment).caption.orEmpty()
+        g.color = Color(0x22, 0x15, 0x1E)
+        g.font = Font("Serif", Font.PLAIN, 28)
+        SpatialStudioProofGraphics.drawWrapped(g, caption, x + 32, py + ph + 44, w - 64, 38)
+
+        drawReactionsAndReplyBarAwt(
+            g = g,
+            x = x + 32,
+            y = y + h - 168,
+            w = w - 64,
+            activeReactionIdx = 0,
+            replyText = replyText,
+            sentState = replySent,
+        )
     }
 
-    private fun drawPostcardVoice(
+    private fun drawWarmTetheredVoiceCard(
         g: Graphics2D,
         x: Int,
         y: Int,
         w: Int,
         h: Int,
         rec: DecryptedBroadcastRecord,
+        subtitle: String,
     ) {
-        drawPostcardShell(g, x, y, w, h)
-        drawPostcardHeader(
-            g,
-            x + 36,
-            y + 32,
-            w - 72,
-            rec.senderDisplayName,
-            "shiba_inu",
-            "19h left",
-        )
-        val wy = y + 250
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.fillOval(x + 36, wy - 38, 76, 76)
-        g.color = SpatialStudioProofGraphics.ON_ACTION
+        drawWarmPostcardCardStock(g, x, y, w, h, Color(0xFA, 0xDF, 0xB9))
+        drawContactCardHeaderAwt(g, x + 32, y + 26, rec.senderDisplayName, subtitle, slot = 3)
+
+        val wy = y + 186
+        g.color = Color(0xFA, 0xEF, 0xE2)
+        g.fillRoundRect(x + 32, wy - 52, w - 64, 104, 34, 34)
+        g.color = Color(0xC2, 0x4D, 0x3C)
+        g.fillOval(x + 50, wy - 38, 76, 76)
+        g.color = Color(0xFF, 0xFC, 0xF7)
         g.font = Font("SansSerif", Font.BOLD, 24)
-        g.drawString("❚❚", x + 62, wy + 9)
-        val samples = (rec.envelope.content as BroadcastInnerContent.VoicePostcard).waveformSamples
-        val barsX = x + 136
-        val barsW = w - 246
-        val step = barsW.toFloat() / samples.size
-        samples.forEachIndexed { i, s ->
-            val bh = (96f * (s / 100f)).toInt().coerceAtLeast(12)
-            g.color = if (i < 11) SpatialStudioProofGraphics.ACTION else Color(152, 123, 129, 140)
+        g.drawString("❚❚", x + 76, wy + 9)
+
+        val vp = rec.envelope.content as BroadcastInnerContent.VoicePostcard
+        val barsX = x + 146
+        val barsW = w - 280
+        val step = barsW.toFloat() / vp.waveformSamples.size
+        vp.waveformSamples.forEachIndexed { idx, s ->
+            val bh = (72f * (s / 100f)).toInt().coerceAtLeast(12)
+            g.color = if (idx < 12) Color(0xC2, 0x4D, 0x3C) else Color(0xD8, 0xA4, 0x7F)
             g.fillRoundRect(
-                (barsX + i * step).toInt(),
+                (barsX + idx * step).toInt(),
                 wy - bh / 2,
-                (step * 0.56f).toInt().coerceAtLeast(8),
+                (step * 0.58f).toInt().coerceAtLeast(8),
                 bh,
                 8,
                 8,
             )
         }
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 20)
-        g.drawString("18s", x + w - 82, wy + 7)
-        g.font = Font("Serif", Font.ITALIC, 25)
+        g.color = Color(0x5B, 0x43, 0x50)
+        g.font = Font("SansSerif", Font.BOLD, 20)
+        g.drawString("0:18", x + w - 108, wy + 8)
+
+        g.color = Color(0x22, 0x15, 0x1E)
+        g.font = Font("Serif", Font.ITALIC, 30)
         SpatialStudioProofGraphics.drawWrapped(
-            g,
-            (rec.envelope.content as BroadcastInnerContent.VoicePostcard).transcriptHint.orEmpty(),
-            x + 36,
-            y + 392,
-            w - 72,
-            38,
+            g = g,
+            text = "“${vp.transcriptHint.orEmpty()}”",
+            x = x + 32,
+            startY = y + 292,
+            maxW = w - 64,
+            lineH = 42,
         )
-        drawPostcardReplyFooter(
-            g,
-            x + 36,
-            y + h - 78,
-            w - 72,
-            "Reply privately in 1:1 chat…",
-            placeholder = true,
+
+        drawReactionsAndReplyBarAwt(
+            g = g,
+            x = x + 32,
+            y = y + h - 168,
+            w = w - 64,
+            activeReactionIdx = 2,
+            replyText = "Reply privately to Kenji…",
+            sentState = false,
         )
     }
 
-    private fun drawPostcardStatus(
-        g: Graphics2D,
-        x: Int,
-        y: Int,
-        w: Int,
-        h: Int,
-        rec: DecryptedBroadcastRecord,
-    ) {
-        drawPostcardShell(g, x, y, w, h)
-        drawPostcardHeader(
-            g,
-            x + 36,
-            y + 32,
-            w - 72,
-            rec.senderDisplayName,
-            "tuxedo_cat",
-            "20h left",
-        )
-        val note = rec.envelope.content as BroadcastInnerContent.StatusNote
-        g.color = Color(0x64, 0x3A, 0x48)
-        g.fillRoundRect(x + 36, y + 158, 52, 34, 18, 18)
-        g.color = Color(0x7B, 0x9A, 0x6D)
-        g.fillOval(x + 40, y + 153, 44, 13)
-        g.color = Color(0xBC, 0x9C, 0x8F)
-        g.stroke = BasicStroke(2.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-        g.drawArc(x + 50, y + 136, 10, 14, 70, 210)
-        g.drawArc(x + 64, y + 134, 10, 16, 70, 210)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.PLAIN, 40)
-        SpatialStudioProofGraphics.drawWrapped(g, note.text, x + 36, y + 258, w - 72, 54)
-        drawPostcardReplyFooter(
-            g,
-            x + 36,
-            y + h - 78,
-            w - 72,
-            "Reply privately in 1:1 chat…",
-            placeholder = true,
-        )
-    }
+    private fun drawWarmFloatingComposerSheet(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
+        drawWarmPostcardCardStock(g, x, y, w, h, Color(0xFD, 0xE2, 0xCF))
+        g.color = Color(0x22, 0x15, 0x1E)
+        g.font = Font("Serif", Font.BOLD, 32)
+        g.drawString("Send a postcard", x + 34, y + 60)
 
-    private fun drawPostcardRitual(
-        g: Graphics2D,
-        x: Int,
-        y: Int,
-        w: Int,
-        h: Int,
-        spec: DailyRitualSceneSpec,
-        entries: List<RitualClusterEntry>,
-        ledger: RitualKeepsakeLedger,
-        ctaLabel: String,
-    ) {
-        drawPostcardShell(g, x, y, w, h)
-        val sx = x + 36
-        val sy = y + 36
-        val sw = w - 72
-        val sh = 276
-        val cg = g.create() as Graphics2D
-        cg.clip(
-            RoundRectangle2D.Float(sx.toFloat(), sy.toFloat(), sw.toFloat(), sh.toFloat(), 28f, 28f)
-        )
-        cg.paint =
-            GradientPaint(
-                sx.toFloat(),
-                sy.toFloat(),
-                SpatialStudioProofGraphics.argbColor(spec.skyTopArgb),
-                sx.toFloat(),
-                (sy + sh).toFloat(),
-                SpatialStudioProofGraphics.argbColor(spec.skyHorizonArgb),
-            )
-        cg.fillRect(sx, sy, sw, sh)
-        if (spec.sceneId == "sunrise_bloom") {
-            cg.color = SpatialStudioProofGraphics.argbColor(spec.accentSecondaryArgb, 0.36f)
-            cg.fill(Ellipse2D.Float(sx + sw * 0.5f - 104f, sy + sh * 0.58f - 104f, 208f, 208f))
-            cg.color = SpatialStudioProofGraphics.argbColor(spec.accentPrimaryArgb, 0.88f)
-            cg.fill(Ellipse2D.Float(sx + sw * 0.5f - 58f, sy + sh * 0.58f - 58f, 116f, 116f))
-            val hill =
-                Path2D.Float().apply {
-                    moveTo(sx.toFloat(), sy + sh * 0.76f)
-                    quadTo(sx + sw * 0.32f, sy + sh * 0.58f, sx + sw * 0.65f, sy + sh * 0.74f)
-                    quadTo(sx + sw * 0.84f, sy + sh * 0.82f, (sx + sw).toFloat(), sy + sh * 0.70f)
-                    lineTo((sx + sw).toFloat(), (sy + sh).toFloat())
-                    lineTo(sx.toFloat(), (sy + sh).toFloat())
-                    closePath()
-                }
-            cg.color = SpatialStudioProofGraphics.argbColor(spec.silhouetteArgb, 0.24f)
-            cg.fill(hill)
-            cg.stroke = BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-            for ((nx, ny) in spec.motifPositions) {
-                val bx = (sx + sw * nx).toInt()
-                val by = (sy + sh * ny).toInt()
-                cg.color = SpatialStudioProofGraphics.argbColor(spec.silhouetteArgb, 0.58f)
-                cg.drawLine(bx, sy + sh, bx, by)
-                cg.color = SpatialStudioProofGraphics.argbColor(spec.accentPrimaryArgb)
-                cg.fillOval(bx - 12, by - 12, 24, 24)
-                cg.color = SpatialStudioProofGraphics.argbColor(spec.accentSecondaryArgb)
-                cg.fillOval(bx - 5, by - 5, 10, 10)
-            }
-        } else {
-            cg.color = SpatialStudioProofGraphics.argbColor(spec.silhouetteArgb, 0.38f)
-            cg.fillRect(sx, sy + (sh * 0.74f).toInt(), sw, (sh * 0.26f).toInt())
-            for ((nx, ny) in spec.motifPositions) {
-                val lx = (sx + sw * nx).toInt()
-                val ly = (sy + sh * ny).toInt()
-                cg.color = SpatialStudioProofGraphics.argbColor(spec.accentSecondaryArgb, 0.28f)
-                cg.fillOval(lx - 44, ly - 44, 88, 88)
-                cg.color = SpatialStudioProofGraphics.argbColor(spec.accentPrimaryArgb)
-                cg.fillRoundRect(lx - 20, ly - 28, 40, 56, 16, 16)
-                cg.color = SpatialStudioProofGraphics.argbColor(spec.accentSecondaryArgb, 0.42f)
-                cg.fillOval(lx - 24, sy + (sh * 0.82f).toInt(), 48, 12)
-            }
-        }
-        cg.dispose()
+        g.color = Color(0xF3, 0xE9, 0xDF)
+        g.fillOval(x + w - 92, y + 22, 58, 58)
+        g.color = Color(0x5B, 0x43, 0x50)
+        g.font = Font("SansSerif", Font.BOLD, 22)
+        g.drawString("✕", x + w - 71, y + 59)
 
-        val entry = entries.first()
-        val ry = sy + sh + 42
-        g.color = SpatialStudioProofGraphics.INK
+        // 2-mode pill toggle (Postcard Note · Voice Postcard — zero Daily Ritual clutter!)
+        val tabY = y + 96
+        val tabW = (w - 80) / 2
+        g.color = Color(0xC2, 0x4D, 0x3C)
+        g.fillRoundRect(x + 34, tabY, tabW, 60, 60, 60)
+        g.color = Color(0xFF, 0xFC, 0xF7)
         g.font = Font("SansSerif", Font.BOLD, 21)
-        g.drawString(entry.senderDisplayName, sx, ry)
-        DailyRitualProceduralCatalog.formatCrossTimezoneClock(entry.crossTimezoneBridge)?.let { tz
-            ->
-            g.color = SpatialStudioProofGraphics.SECONDARY
-            g.font = Font("SansSerif", Font.PLAIN, 18)
-            g.drawString(tz, sx + 168, ry)
-        }
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.font = Font("SansSerif", Font.BOLD, 18)
-        g.drawString("Reply 1:1", sx + sw - g.fontMetrics.stringWidth("Reply 1:1"), ry)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.PLAIN, 23)
-        SpatialStudioProofGraphics.drawWrapped(g, entry.note.orEmpty(), sx, ry + 42, sw, 32)
-        ledger.unlockedMilestones(entry.senderId).maxOrNull()?.let { ms ->
-            g.color = SpatialStudioProofGraphics.SECONDARY
-            g.font = Font("SansSerif", Font.PLAIN, 16)
-            g.drawString("$ms shared greetings keepsake", sx, ry + 84)
+        g.drawString(
+            "Postcard Note",
+            x + 34 + (tabW - g.fontMetrics.stringWidth("Postcard Note")) / 2,
+            tabY + 38,
+        )
+
+        val tab2X = x + 34 + tabW + 12
+        g.color = Color(0xF4, 0xEC, 0xE2)
+        g.fillRoundRect(tab2X, tabY, tabW, 60, 60, 60)
+        g.color = Color(0x22, 0x15, 0x1E)
+        g.drawString(
+            "Voice Postcard",
+            tab2X + (tabW - g.fontMetrics.stringWidth("Voice Postcard")) / 2,
+            tabY + 38,
+        )
+
+        // Warm circular mood medallions (crisp vector glyphs — zero Linux font tofu!)
+        val my = tabY + 84
+        for (idx in 0 until 6) {
+            val mx = x + 34 + idx * 96
+            val active = idx == 4
+            g.color = if (active) Color(0xFA, 0xDF, 0xCF) else Color(0xF6, 0xEF, 0xE6)
+            g.fillOval(mx, my, 76, 76)
+            g.color = if (active) Color(0xC2, 0x4D, 0x3C) else Color(53, 34, 51, 28)
+            g.stroke = BasicStroke(if (active) 2.2f else 1.1f)
+            g.drawOval(mx, my, 76, 76)
+            SpatialStudioProofGraphics.drawWarmMoodGlyph(g, idx, mx + 38, my + 38)
         }
 
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(sx, y + h - 78, sw, 1)
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.font = Font("SansSerif", Font.BOLD, 21)
-        g.drawString(ctaLabel, sx, y + h - 36)
-    }
-
-    private fun drawPostcardDigest(
-        g: Graphics2D,
-        x: Int,
-        y: Int,
-        w: Int,
-        h: Int,
-        card: BroadcastDeckCard.SundayDigestCard,
-    ) {
-        drawPostcardShell(g, x, y, w, h)
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 19)
-        g.drawString("Week of ${card.digest.weekStartIsoDate}", x + 36, y + 62)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.PLAIN, 36)
+        // Handwritten-feel warm Serif note draft area
+        val noteY = my + 102
+        val noteH = 198
+        g.color = Color(0xFB, 0xF6, 0xEE)
+        g.fillRoundRect(x + 34, noteY, w - 68, noteH, 32, 32)
+        g.color = Color(53, 34, 51, 34)
+        g.stroke = BasicStroke(1.3f)
+        g.drawRoundRect(x + 34, noteY, w - 68, noteH, 32, 32)
+        g.color = Color(0x22, 0x15, 0x1E)
+        g.font = Font("Serif", Font.PLAIN, 30)
         SpatialStudioProofGraphics.drawWrapped(
-            g,
-            card.digest.summaryLine,
-            x + 36,
-            y + 178,
-            w - 72,
-            52,
+            g = g,
+            text = "Rooftop jazz drifting over Park Slope — kettle is on.",
+            x = x + 58,
+            startY = noteY + 58,
+            maxW = w - 116,
+            lineH = 44,
         )
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + 36, y + h - 78, w - 72, 1)
-        g.color = SpatialStudioProofGraphics.SECONDARY
+
+        val fy = y + h - 88
+        g.color = Color(0x63, 0x4A, 0x56)
         g.font = Font("SansSerif", Font.PLAIN, 20)
-        g.drawString(card.digest.friendDisplayNames.joinToString(" · "), x + 36, y + h - 36)
+        g.drawString("53 / 60 · Vanishes gently in 24h", x + 38, fy + 42)
+
+        val shareW = 176
+        g.color = Color(0xC2, 0x4D, 0x3C)
+        g.fillRoundRect(x + w - 34 - shareW, fy, shareW, 64, 64, 64)
+        g.color = Color(0xFF, 0xFC, 0xF7)
+        g.font = Font("SansSerif", Font.BOLD, 23)
+        g.drawString("Share", x + w - 34 - shareW + 54, fy + 41)
     }
 }

@@ -12,6 +12,9 @@ public struct LivingHorizonUiState: Equatable, Sendable {
     public var compactedRiver: Bool
     public var peers: [HorizonPeerPresence]
     public var broadcastItems: [HorizonBroadcastBubbleItem]
+    public var broadcastSnippetsBySender: [String: String]
+    public var focusedPeerId: String?
+    public var showInSpaceBroadcastStrip: Bool
     public var heldAlertCount: Int
     public var commuteDelayMinutes: Int
     public var parcelSession: HorizonParcelSessionState
@@ -28,6 +31,9 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         compactedRiver: Bool = false,
         peers: [HorizonPeerPresence] = [],
         broadcastItems: [HorizonBroadcastBubbleItem] = [],
+        broadcastSnippetsBySender: [String: String] = [:],
+        focusedPeerId: String? = nil,
+        showInSpaceBroadcastStrip: Bool = true,
         heldAlertCount: Int = 0,
         commuteDelayMinutes: Int = 0,
         parcelSession: HorizonParcelSessionState = HorizonParcelSessionState(),
@@ -43,6 +49,9 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         self.compactedRiver = compactedRiver
         self.peers = peers
         self.broadcastItems = broadcastItems
+        self.broadcastSnippetsBySender = broadcastSnippetsBySender
+        self.focusedPeerId = focusedPeerId
+        self.showInSpaceBroadcastStrip = showInSpaceBroadcastStrip
         self.heldAlertCount = heldAlertCount
         self.commuteDelayMinutes = commuteDelayMinutes
         self.parcelSession = parcelSession
@@ -58,6 +67,7 @@ public struct LivingHorizonActions {
     public let onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Void
     public let onPeerOrbTapped: (String) -> Void
     public let onBroadcastClusterTapped: () -> Void
+    public let onBroadcastSenderTapped: ((String) -> Void)?
     public let onHeldAlertsPebbleTapped: () -> Void
     public let onWayfinderShimmerTapped: () -> Void
     public let onToggleHorizonStage: () -> Void
@@ -67,6 +77,7 @@ public struct LivingHorizonActions {
         onRoutineAdjusted: @escaping (HorizonRoutineDragAdjustment) -> Void = { _ in },
         onPeerOrbTapped: @escaping (String) -> Void = { _ in },
         onBroadcastClusterTapped: @escaping () -> Void = {},
+        onBroadcastSenderTapped: ((String) -> Void)? = nil,
         onHeldAlertsPebbleTapped: @escaping () -> Void = {},
         onWayfinderShimmerTapped: @escaping () -> Void = {},
         onToggleHorizonStage: @escaping () -> Void = {},
@@ -75,6 +86,7 @@ public struct LivingHorizonActions {
         self.onRoutineAdjusted = onRoutineAdjusted
         self.onPeerOrbTapped = onPeerOrbTapped
         self.onBroadcastClusterTapped = onBroadcastClusterTapped
+        self.onBroadcastSenderTapped = onBroadcastSenderTapped
         self.onHeldAlertsPebbleTapped = onHeldAlertsPebbleTapped
         self.onWayfinderShimmerTapped = onWayfinderShimmerTapped
         self.onToggleHorizonStage = onToggleHorizonStage
@@ -83,9 +95,6 @@ public struct LivingHorizonActions {
 }
 
 /// Floor `+0.5` Continuous 1:1 Scroll-to-Fill 2D Watercolor Living Horizon SwiftUI Canvas.
-///
-/// Strictly visual-first: zero dashboard lists, zero empty ghost-town placeholders, `120ms`
-/// `accessibilityReduceMotion` cross-fade, VoiceOver actions, Dynamic Type `AX3`, and RTL parity.
 public struct LivingHorizonCanvas: View {
     public let state: LivingHorizonUiState
     public let actions: LivingHorizonActions
@@ -105,13 +114,8 @@ public struct LivingHorizonCanvas: View {
         self.reduceMotionOverride = reduceMotionOverride
     }
 
-    private var reduceMotion: Bool {
-        reduceMotionOverride ?? systemReduceMotion
-    }
-
-    private var isRtl: Bool {
-        layoutDirection == .rightToLeft
-    }
+    private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
+    private var isRtl: Bool { layoutDirection == .rightToLeft }
 
     private var estimatedHeight: CGFloat {
         let activeCount = state.peers.filter { $0.resolvedStructure(nowMs: 0) != nil }.count
@@ -134,12 +138,16 @@ public struct LivingHorizonCanvas: View {
         GeometryReader { proxy in
             let width = max(proxy.size.width, 160)
             let layout = buildSceneLayout(viewportWidth: width)
+            let distinctPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
+                primaryPlaceId: state.placeId, peerPlaceIds: state.peerPlaceIds)
             let resolvedPlaceScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
             let resolvedGeoBiome =
                 resolvedPlaceScene == nil
                 ? HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
                 : nil
-            let activeStudioScene = !layout.isCalmEmptyDaySky && (resolvedPlaceScene != nil || resolvedGeoBiome != nil)
+            let activeStudioScene =
+                !layout.isCalmEmptyDaySky
+                && (distinctPlaces.count >= 2 || resolvedPlaceScene != nil || resolvedGeoBiome != nil)
             let placeViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
                 canvasWidthPt: width,
                 canvasHeightPt: layout.canvasHeightPt,
@@ -155,6 +163,7 @@ public struct LivingHorizonCanvas: View {
                 HorizonWatercolorBackdropCanvas(
                     layout: layout,
                     state: state,
+                    distinctPlaceIds: distinctPlaces,
                     resolvedPlaceScene: resolvedPlaceScene,
                     resolvedGeoBiome: resolvedGeoBiome,
                     placeViewport: placeViewport,
@@ -171,14 +180,23 @@ public struct LivingHorizonCanvas: View {
                         layout: layout,
                         footYPtOverride: footYOverride,
                         characterHeightPtOverride: charHeightOverride,
+                        isFocused: state.focusedPeerId == orb.peerId,
                         onTap: { actions.onPeerOrbTapped(orb.peerId) }
                     )
                 }
-                if !state.broadcastItems.isEmpty && layout.expandFraction >= 0.18 {
+                if state.showInSpaceBroadcastStrip && !state.broadcastItems.isEmpty && layout.expandFraction >= 0.18 {
                     HorizonSpatialBroadcastStrip(
                         items: state.broadcastItems,
+                        snippetsBySender: state.broadcastSnippetsBySender,
+                        canvasHeightPt: layout.canvasHeightPt,
                         expandFraction: layout.expandFraction,
-                        onTap: actions.onBroadcastClusterTapped
+                        onItemTap: { senderId in
+                            if let onSender = actions.onBroadcastSenderTapped {
+                                onSender(senderId)
+                            } else {
+                                actions.onBroadcastClusterTapped()
+                            }
+                        }
                     )
                 }
                 if let pebble = layout.heldEnvelopePebble {
@@ -245,6 +263,7 @@ public struct LivingHorizonCanvas: View {
 private struct HorizonWatercolorBackdropCanvas: View {
     let layout: HorizonSceneLayout
     let state: LivingHorizonUiState
+    let distinctPlaceIds: [String]
     let resolvedPlaceScene: HorizonPlaceScene?
     let resolvedGeoBiome: HorizonResolvedPlaceBiome?
     let placeViewport: HorizonPlaceSceneViewport
@@ -253,8 +272,8 @@ private struct HorizonWatercolorBackdropCanvas: View {
 
     private var effectiveTimezoneStops: [HorizonTimezoneStop] {
         if state.timezoneStops.count >= 2 { return state.timezoneStops }
-        guard !state.peerPlaceIds.isEmpty else { return [] }
-        let places = ([state.placeId] + state.peerPlaceIds).compactMap {
+        guard distinctPlaceIds.count >= 2 else { return [] }
+        let places = distinctPlaceIds.compactMap {
             HorizonFlattenedWorldPainter.resolveGeoBiomeFallback($0)
         }
         guard places.count >= 2 else { return [] }
@@ -295,7 +314,18 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 drawSolarArcAndLamp(in: &context)
 
                 if activeStudioScene {
-                    if let scene = resolvedPlaceScene {
+                    if distinctPlaceIds.count >= 2 {
+                        HorizonFlattenedWorldPainter.drawMultiPlacePanorama(
+                            placeIds: distinctPlaceIds,
+                            viewport: placeViewport,
+                            localMinuteOfDay: state.localMinuteOfDay,
+                            expandFraction: layout.expandFraction,
+                            skyWash: layout.skyWash,
+                            aloneTimeActive: state.aloneTimeActive,
+                            in: &context,
+                            size: size
+                        )
+                    } else if let scene = resolvedPlaceScene {
                         HorizonFlattenedWorldPainter.drawResponsivePlaceScene(
                             scene,
                             viewport: placeViewport,
@@ -356,6 +386,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         reduceMotion: reduceMotion,
                         footYPtOverride: footY,
                         characterHeightPtOverride: charH,
+                        isFocused: state.focusedPeerId == orb.peerId,
                         in: &context
                     )
                 }
@@ -380,7 +411,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
         let arc = Path(HorizonSilhouettePaths.solarArcPath(layout: layout))
         context.stroke(
             arc,
-            with: .color(argbColor(wash.structureInkArgb, opacity: 0.16)),
+            with: .color(horizonArgbColor(wash.structureInkArgb, opacity: 0.16)),
             style: StrokeStyle(lineWidth: 1.1, lineCap: .round, dash: [5, 6])
         )
 
@@ -393,8 +424,8 @@ private struct HorizonWatercolorBackdropCanvas: View {
             height: lamp.haloRadiusPt * 2
         )
         let haloGradient = Gradient(colors: [
-            argbColor(wash.lampHaloArgb, opacity: 0.52),
-            argbColor(wash.lampHaloArgb, opacity: 0.14),
+            horizonArgbColor(wash.lampHaloArgb, opacity: 0.52),
+            horizonArgbColor(wash.lampHaloArgb, opacity: 0.14),
             .clear
         ])
         context.fill(
@@ -413,7 +444,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
             width: lamp.radiusPt * 2,
             height: lamp.radiusPt * 2
         )
-        context.fill(Path(ellipseIn: coreRect), with: .color(argbColor(wash.lampCoreArgb)))
+        context.fill(Path(ellipseIn: coreRect), with: .color(horizonArgbColor(wash.lampCoreArgb)))
 
         if lamp.isMoonLamp {
             let cutDx = layout.isRtl ? (-lamp.radiusPt * 0.36) : (lamp.radiusPt * 0.36)
@@ -424,7 +455,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 width: cutRadius * 2,
                 height: cutRadius * 2
             )
-            context.fill(Path(ellipseIn: cutRect), with: .color(argbColor(wash.upperMidArgb)))
+            context.fill(Path(ellipseIn: cutRect), with: .color(horizonArgbColor(wash.upperMidArgb)))
         }
     }
 
@@ -445,7 +476,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
         }
         context.fill(
             dots,
-            with: .color(argbColor(wash.structureInkArgb, opacity: Double(wash.paperGrainAlpha)))
+            with: .color(horizonArgbColor(wash.structureInkArgb, opacity: Double(wash.paperGrainAlpha)))
         )
     }
 
@@ -458,236 +489,13 @@ private struct HorizonWatercolorBackdropCanvas: View {
         let glowAlpha = reduceMotion ? 0.62 : Double(0.42 + 0.32 * phase)
         context.stroke(
             road,
-            with: .color(argbColor(layout.skyWash.lampCoreArgb, opacity: glowAlpha)),
+            with: .color(horizonArgbColor(layout.skyWash.lampCoreArgb, opacity: glowAlpha)),
             style: StrokeStyle(lineWidth: 3.2, lineCap: .round)
         )
         context.stroke(
             road,
-            with: .color(argbColor(layout.skyWash.structureInkArgb, opacity: 0.42)),
+            with: .color(horizonArgbColor(layout.skyWash.structureInkArgb, opacity: 0.42)),
             style: StrokeStyle(lineWidth: 1.1, lineCap: .round, dash: [4, 4])
         )
     }
-}
-
-private struct HorizonLampInteractiveOverlay: View {
-    let layout: HorizonSceneLayout
-    let onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Void
-
-    @State private var lastHapticMinute: Int?
-
-    var body: some View {
-        let lamp = layout.lamp
-        let hitDiameter = max(lamp.haloRadiusPt * 2, 48)
-        Color.clear
-            .frame(width: hitDiameter, height: hitDiameter)
-            .contentShape(Circle())
-            .position(x: lamp.centerXPt, y: lamp.centerYPt)
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        let canvasX = lamp.centerXPt - hitDiameter * 0.5 + value.location.x
-                        let adj = HorizonSceneGeometry.mapDragXToRoutineAdjustment(
-                            touchXPt: canvasX,
-                            canvasWidthPt: layout.canvasWidthPt,
-                            isRtl: layout.isRtl
-                        )
-                        if lastHapticMinute != adj.quantizedMinuteOfDay {
-                            lastHapticMinute = adj.quantizedMinuteOfDay
-                            VipiHaptics.selectionChanged()
-                        }
-                        onRoutineAdjusted(adj)
-                    }
-            )
-            .accessibilityElement()
-            .accessibilityLabel(
-                lamp.isMoonLamp
-                    ? Text("Moon lamp, quiet routine at \(lamp.formattedClock). Drag or adjust to shift your routine.")
-                    : Text("Sun lamp, routine at \(lamp.formattedClock). Drag or adjust to shift your routine.")
-            )
-            .accessibilityAdjustableAction { direction in
-                let delta = (direction == .increment) ? 30 : -30
-                onRoutineAdjusted(
-                    HorizonSceneGeometry.stepRoutineMinute(
-                        currentMinuteOfDay: lamp.quantizedMinuteOfDay,
-                        deltaMinutes: delta
-                    )
-                )
-            }
-    }
-}
-
-private struct HorizonPromenadeFriendOverlay: View {
-    let orb: HorizonPeerOrbLayout
-    let layout: HorizonSceneLayout
-    let footYPtOverride: CGFloat?
-    let characterHeightPtOverride: CGFloat?
-    let onTap: () -> Void
-
-    var body: some View {
-        let metrics = HorizonArchitectureCatalog.promenadeMetrics(
-            canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
-        )
-        let charH = characterHeightPtOverride ?? metrics.characterHeightPt
-        let groundY = footYPtOverride ?? metrics.groundYPt
-        let hitW = max(charH * 0.85, 44)
-        let hitH = max(charH + 18, 44)
-        let centerY = groundY - charH * 0.5 + 2
-        Button(action: onTap) {
-            VStack {
-                Spacer(minLength: 0)
-                if layout.expandFraction > 0.35 {
-                    Text(verbatim: String(orb.displayName.split(separator: " ").first ?? Substring(orb.displayName)))
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
-                        .foregroundStyle(VipiDesign.ink)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(VipiDesign.surface.opacity(0.86), in: Capsule())
-                }
-            }
-            .frame(width: hitW, height: hitH)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .position(x: orb.centerXPt, y: centerY)
-        .accessibilityLabel(accessibilityText)
-    }
-
-    private var accessibilityText: Text {
-        let place = localizedPlaceString(orb.structureId)
-        if orb.isWalkieReady {
-            return Text("\(orb.displayName) at \(place), walkie ready")
-        }
-        return Text("\(orb.displayName) at \(place)")
-    }
-}
-
-/// Horizontally scrollable spatial strip distributing active `+1 Broadcasts` across the living
-/// Horizon sky as floating frosted postcard vignettes instead of a corner desktop badge.
-private struct HorizonSpatialBroadcastStrip: View {
-    let items: [HorizonBroadcastBubbleItem]
-    let expandFraction: CGFloat
-    let onTap: () -> Void
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 12) {
-                ForEach(Array(items.enumerated()), id: \.element.senderId) { idx, item in
-                    let mono = HorizonSceneGeometry.monogramFor(item.senderName)
-                    let name = String(item.senderName.split(separator: " ").first ?? Substring(item.senderName))
-                    Button(action: onTap) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text(verbatim: mono)
-                                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .frame(width: 24, height: 24)
-                                    .background(VipiPalette.avatar(item.avatarSlot % 4), in: Circle())
-                                Text(verbatim: name)
-                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(VipiDesign.surface.opacity(0.82), in: Capsule())
-                            Circle()
-                                .fill(VipiDesign.surface.opacity(0.78))
-                                .frame(width: 5, height: 5)
-                                .padding(.leading, 18)
-                        }
-                        .padding(.top, idx.isMultiple(of: 2) ? 0 : 10)
-                    }
-                    .buttonStyle(VipiPressStyle())
-                    .accessibilityLabel(Text("\(item.senderName) broadcast"))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, expandFraction < 0.6 ? 8 : 14)
-        }
-    }
-}
-
-private struct HorizonHeldPebbleOverlay: View {
-    let pebble: HorizonEnvelopePebbleLayout
-    let onTap: () -> Void
-
-    var body: some View {
-        Button(action: onTap) {
-            Canvas { context, size in
-                let rect = CGRect(origin: .zero, size: size)
-                let rounded = Path(roundedRect: rect, cornerRadius: size.height * 0.36)
-                context.fill(rounded, with: .color(VipiDesign.surface))
-                context.stroke(
-                    rounded,
-                    with: .color(VipiPalette.color(.outgoingEdge)),
-                    lineWidth: 1.2
-                )
-                var flap = Path()
-                flap.move(to: CGPoint(x: size.width * 0.18, y: size.height * 0.32))
-                flap.addLine(to: CGPoint(x: size.width * 0.50, y: size.height * 0.58))
-                flap.addLine(to: CGPoint(x: size.width * 0.82, y: size.height * 0.32))
-                context.stroke(
-                    flap,
-                    with: .color(VipiDesign.highlight),
-                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
-                )
-                let seal = CGRect(
-                    x: size.width * 0.50 - 3.2,
-                    y: size.height * 0.58 - 3.2,
-                    width: 6.4,
-                    height: 6.4
-                )
-                context.fill(Path(ellipseIn: seal), with: .color(VipiDesign.practiceFill))
-            }
-            .frame(width: pebble.widthPt, height: pebble.heightPt)
-            .frame(minWidth: 48, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(VipiPressStyle())
-        .position(x: pebble.centerXPt, y: pebble.centerYPt)
-        .accessibilityLabel(Text("\(Int64(pebble.heldCount)) held quiet alerts. Tap to peek"))
-    }
-}
-
-private struct HorizonWayfinderOverlay: View {
-    let shimmer: HorizonWayfinderShimmerLayout
-    let onTap: () -> Void
-
-    var body: some View {
-        let width = max(abs(shimmer.endXPt - shimmer.startXPt), 56)
-        let centerX = (shimmer.startXPt + shimmer.endXPt) * 0.5
-        Button(action: onTap) {
-            Color.clear
-                .frame(width: width, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .position(x: centerX, y: shimmer.baselineYPt)
-        .accessibilityLabel(
-            Text("Commute delayed \(Int64(shimmer.delayMinutes)) minutes. Tap for Wayfinder")
-        )
-    }
-}
-
-private func localizedPlaceString(_ id: HorizonStructureId) -> String {
-    switch id {
-    case .home: return String(localized: "Home")
-    case .office: return String(localized: "Studio & Work")
-    case .cafeBakery: return String(localized: "Café & Bakery")
-    case .park: return String(localized: "Park")
-    case .library: return String(localized: "Library")
-    case .gymPool: return String(localized: "Gym & Pool")
-    case .trainSubway: return String(localized: "Transit")
-    case .marketBazaar: return String(localized: "Market")
-    case .airport: return String(localized: "Travel")
-    case .sleeping: return String(localized: "Resting")
-    }
-}
-
-private func argbColor(_ argb: UInt32, opacity: Double = 1.0) -> Color {
-    let r = Double((argb >> 16) & 0xFF) / 255.0
-    let g = Double((argb >> 8) & 0xFF) / 255.0
-    let b = Double(argb & 0xFF) / 255.0
-    return Color(.sRGB, red: r, green: g, blue: b, opacity: opacity)
 }

@@ -39,13 +39,16 @@ import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
 import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
 import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
 import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
+import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
+import co.fallsoft.vipi.broadcasts.Floor0ContextualRitualStrip
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CustomSoundSettingsSection
+import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.mebot.MeBotContact
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
@@ -57,13 +60,77 @@ import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
+import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToInt
+
+@Composable
+internal fun SpatialFloorZeroContextualRitualSlot(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    horizonUiState: LivingHorizonUiState,
+) {
+    if (
+        coordinator.authTier != SpatialAuthTier.FULL_ACCOUNT ||
+            coordinator.horizonExpandFraction >= 0.15f ||
+            coordinator.inboxSearchQuery.isNotBlank()
+    ) {
+        return
+    }
+    val store = coordinator.broadcastsStore
+    val nowMs = System.currentTimeMillis()
+    val deck = remember(store.localState) { store.currentDeck(nowMs = nowMs) }
+    val moment =
+        remember(
+            deck,
+            horizonUiState.aloneTimeActive,
+            horizonUiState.commuteDelayMinutes,
+            coordinator.horizonSnapshot.riverScrollOffsetPt,
+            coordinator.dismissedRitualMomentKeys,
+            coordinator.completedRitualMomentKeys,
+        ) {
+            DailyRitualMomentPolicy.evaluate(
+                nowMs = nowMs,
+                localZoneId = ZoneId.systemDefault().id,
+                deck = deck,
+                hasActiveTransitSignal = horizonUiState.commuteDelayMinutes >= 6,
+                aloneTimeActive = horizonUiState.aloneTimeActive,
+                riverScrollOffsetPt = coordinator.horizonSnapshot.riverScrollOffsetPt,
+                dismissedMomentKeys = coordinator.dismissedRitualMomentKeys,
+                completedMomentKeys = coordinator.completedRitualMomentKeys,
+            )
+        } ?: return
+    val selfId = chat?.profile?.id?.toString() ?: "self"
+    val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
+    Floor0ContextualRitualStrip(
+        moment = moment,
+        onSendMoment = { chosen ->
+            val chosenKind = chosen.ritualKind
+            val payload =
+                if (chosenKind != null) {
+                    BroadcastInnerContent.GreetingRitual(
+                        ritualKind = chosenKind,
+                        sceneId = chosen.sceneId,
+                        inReplyToBroadcastId = chosen.leadReplyToBroadcastId,
+                    )
+                } else {
+                    BroadcastInnerContent.StatusNote(
+                        text = chosen.defaultStatusNote ?: "On my way",
+                        moodEmoji = "🚶",
+                    )
+                }
+            ingestLocalBroadcastContent(store, selfId, selfName, payload)
+            coordinator.completeContextualRitualMoment(chosen.momentKey)
+        },
+        onDismissMoment = { coordinator.dismissContextualRitualMoment(it) },
+    )
+}
 
 @Composable
 internal fun SpatialFloor1BroadcastsStage(
     coordinator: SpatialShellCoordinator,
     chat: ChatSession?,
+    horizonUiState: LivingHorizonUiState,
     reduceMotion: Boolean,
     onOpenDirectReply: (UUID) -> Unit,
 ) {
@@ -110,6 +177,10 @@ internal fun SpatialFloor1BroadcastsStage(
                     nowMs = nowMs,
                     aloneTimeActive =
                         coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
+                    initialFocusedSenderId = coordinator.focusedBroadcastSenderId,
+                    horizonPeers = horizonUiState.peers,
+                    placeId = horizonUiState.placeId,
+                    peerPlaceIds = horizonUiState.peerPlaceIds,
                 ),
             actions =
                 Floor1BroadcastsActions(

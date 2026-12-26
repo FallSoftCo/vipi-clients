@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ChatsInbox
 import co.fallsoft.vipi.chat.ChatsInboxSpatialHooks
@@ -165,7 +166,13 @@ internal fun SpatialShellRoot(
         SpatialFloor.PLUS_0_5_HORIZON ->
             SpatialFloorHorizonFullStage(coordinator, horizonUiState, horizonActions, reduceMotion)
         SpatialFloor.PLUS_1_BROADCASTS ->
-            SpatialFloor1BroadcastsStage(coordinator, chat, reduceMotion, openPeerFromSpatial)
+            SpatialFloor1BroadcastsStage(
+                coordinator = coordinator,
+                chat = chat,
+                horizonUiState = horizonUiState,
+                reduceMotion = reduceMotion,
+                onOpenDirectReply = openPeerFromSpatial,
+            )
         SpatialFloor.MINUS_1_ME ->
             SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
     }
@@ -271,6 +278,11 @@ private fun SpatialFloorZeroChatsContent(
                                 }
                     ) {
                         LivingHorizonCanvas(state = restingState, actions = horizonActions)
+                        SpatialFloorZeroContextualRitualSlot(
+                            coordinator = coordinator,
+                            chat = model.chat,
+                            horizonUiState = restingState,
+                        )
                         HorizonParcelUnwrapSlot(
                             session = coordinator.parcelSession,
                             actions = horizonActions.parcelActions,
@@ -528,6 +540,19 @@ private fun rememberLiveHorizonUiState(
                 )
             }
         }
+    val broadcastSnippets =
+        remember(deck.cards) {
+            buildMap {
+                for (card in DailyRitualMomentPolicy.floor1BroadcastCards(deck)) {
+                    val senderId = DailyRitualMomentPolicy.senderIdForCard(card) ?: continue
+                    if (senderId !in this) {
+                        DailyRitualMomentPolicy.previewSnippetForCard(card)?.let {
+                            put(senderId, it)
+                        }
+                    }
+                }
+            }
+        }
     return LivingHorizonUiState(
         expandFraction = coordinator.horizonExpandFraction,
         localMinuteOfDay = now.hour * 60 + now.minute,
@@ -535,6 +560,7 @@ private fun rememberLiveHorizonUiState(
         activeRitualWindow = deck.activeRitualWindow.isActive,
         peers = peers,
         broadcastItems = broadcastBubbles,
+        broadcastSnippetsBySender = broadcastSnippets,
         parcelSession = coordinator.parcelSession,
     )
 }
@@ -553,6 +579,10 @@ private fun rememberLiveHorizonActions(
             onBroadcastClusterTapped = {
                 onHaptic()
                 coordinator.openBroadcasts()
+            },
+            onBroadcastSenderTapped = { senderId ->
+                onHaptic()
+                coordinator.openBroadcasts(focusedSenderId = senderId)
             },
             onWayfinderShimmerTapped = { coordinator.openOmnibarWayfinder("") },
             onToggleHorizonStage = {

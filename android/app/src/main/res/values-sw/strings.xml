@@ -2084,4 +2084,16 @@
     <string name="alone_time_allow_through_count">Ruhusu kupita · %1$d</string>
     <string name="alone_time_quiet_ideas">Mawazo tulivu</string>
     <string name="alone_time_dial_a11y">Kipima muda tulivu, %1$s. Gusa au buruta kurekebisha</string>
+    <string name="ritual_strip_morning_prompt">Habari za asubuhi kwa mduara wako</string>
+    <string name="ritual_strip_morning_cta">Habari za asubuhi</string>
+    <string name="ritual_strip_night_prompt">Washa taa tulivu ya jioni</string>
+    <string name="ritual_strip_night_cta">Taa ya usiku mwema</string>
+    <string name="ritual_strip_transit_prompt">Unaelekea mjini?</string>
+    <string name="ritual_strip_transit_cta">Niko njiani</string>
+    <string name="ritual_strip_peers_morning">%1$s ameshiriki salamu za asubuhi</string>
+    <string name="ritual_strip_peers_night">%1$s amewasha taa ya usiku mwema</string>
+    <string name="ritual_strip_dismiss_a11y">Funga salamu ya kila siku</string>
+    <string name="broadcasts_toolbar_new">Chapisha</string>
+    <string name="broadcasts_reply_to_peer">Jibu kwa faragha kwa %1$s…</string>
+    <string name="broadcasts_postcard_note_tab">Ujumbe wa postikadi</string>
 </resources>

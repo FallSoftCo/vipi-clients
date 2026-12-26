@@ -1,7 +1,7 @@
 import SwiftUI
 import VipiCore
 
-/// Immutable UI projection driving Floor `+1 Broadcasts & Daily Rituals`.
+/// Immutable UI projection driving Floor `+1` Full-View Broadcasts over Full-Screen Living Horizon.
 public struct Floor1BroadcastsUiState: Equatable, Sendable {
     public let deck: BroadcastDeckResult
     public let keepsakeLedger: RitualKeepsakeLedger
@@ -11,6 +11,11 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
     public let aloneTimeActive: Bool
     public let playingVoiceBroadcastId: String?
     public let initialComposerOpen: Bool
+    public let initialFocusedSenderId: String?
+    public let horizonPeers: [HorizonPeerPresence]
+    public let placeId: String
+    public let peerPlaceIds: [String]
+    public let peerPlaceLabels: [String: String]
 
     public init(
         deck: BroadcastDeckResult,
@@ -20,7 +25,12 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
         localZoneId: String = TimeZone.current.identifier,
         aloneTimeActive: Bool = false,
         playingVoiceBroadcastId: String? = nil,
-        initialComposerOpen: Bool = false
+        initialComposerOpen: Bool = false,
+        initialFocusedSenderId: String? = nil,
+        horizonPeers: [HorizonPeerPresence] = [],
+        placeId: String = "us/ny/nyc/brooklyn/williamsburg",
+        peerPlaceIds: [String] = [],
+        peerPlaceLabels: [String: String] = [:]
     ) {
         self.deck = deck
         self.keepsakeLedger = keepsakeLedger
@@ -30,6 +40,11 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
         self.aloneTimeActive = aloneTimeActive
         self.playingVoiceBroadcastId = playingVoiceBroadcastId
         self.initialComposerOpen = initialComposerOpen
+        self.initialFocusedSenderId = initialFocusedSenderId
+        self.horizonPeers = horizonPeers
+        self.placeId = placeId
+        self.peerPlaceIds = peerPlaceIds
+        self.peerPlaceLabels = peerPlaceLabels
     }
 
     public var localMinuteOfDay: Int {
@@ -75,22 +90,28 @@ public struct Floor1BroadcastsActions {
     }
 }
 
-/// Floor `+1` Broadcasts & Daily Rituals open-space horizontal SwiftUI stream (Guava & Ink).
-///
-/// Restraint & Spatial UX invariants:
-/// - Renders directly across the **full open watercolor Solar Sky canvas** continuous with Floor
-///   `+0.5 Horizon` (`HorizonSceneGeometry.resolveSkyWash`) — never collated into a corner box.
-/// - Each item is ONE quiet single-layer postcard floating in horizontally scrollable space
-///   (zero nested cards-in-cards, zero ALL-CAPS eyebrows, zero helper-subtitle clutter).
+struct BroadcastToolbarContact: Equatable, Identifiable {
+    var id: String { senderId }
+    let senderId: String
+    let displayName: String
+    let avatarSlot: Int
+    let cardId: String
+    let cardIndex: Int
+    let hasUnseen: Bool
+}
+
+/// Floor `+1` Full-View Broadcasts overlaid onto the **Full-Screen Living Horizon** with a
+/// tactile bottom "toolbar"-style contact face-strip, upward speech-tail pointer tethering the
+/// active postcard directly to the spotlighted character on the street above, and `> 12:1`
+/// high-contrast warm serif readability. Daily Rituals live contextually on Floor `0`.
 public struct Floor1BroadcastsView: View {
     public let state: Floor1BroadcastsUiState
     public let actions: Floor1BroadcastsActions
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activeCardId: String?
     @State private var composerOpen: Bool = false
-    @State private var didInitializeComposer: Bool = false
+    @State private var didInitializeState: Bool = false
 
     public init(state: Floor1BroadcastsUiState, actions: Floor1BroadcastsActions) {
         self.state = state
@@ -98,68 +119,131 @@ public struct Floor1BroadcastsView: View {
     }
 
     public var body: some View {
-        let cards = state.deck.cards
+        let cards = DailyRitualMomentPolicy.floor1BroadcastCards(from: state.deck)
         let resolvedIndex = resolveActiveIndex(in: cards)
-        let skyWash = HorizonSceneGeometry.resolveSkyWash(
-            localMinuteOfDay: state.localMinuteOfDay,
-            darkTheme: colorScheme == .dark,
-            aloneTimeActive: state.aloneTimeActive,
-            activeRitualWindow: state.deck.activeRitualWindow.isActive,
-            expandFraction: 1
-        )
+        let contacts = Self.buildToolbarContacts(cards: cards, selfUserId: state.selfUserId)
+        let effectivePeers =
+            !state.horizonPeers.isEmpty
+            ? state.horizonPeers
+            : Self.synthesizeHorizonPeers(from: contacts)
+        let activeCard = cards.indices.contains(resolvedIndex) ? cards[resolvedIndex] : nil
+        let focusedSenderId = activeCard.flatMap {
+            DailyRitualMomentPolicy.senderId(for: $0, selfUserId: state.selfUserId)
+        }
 
-        ZStack {
-            Floor1OpenSpatialSkyCanvasView(skyWash: skyWash)
+        GeometryReader { proxy in
+            let fullW = max(240, proxy.size.width)
+            let fullH = max(480, proxy.size.height)
+            let stageH = max(280, fullH * 0.54)
+            let horizonLayout = HorizonSceneGeometry.resolveScene(
+                HorizonSceneInput(
+                    viewportWidthPt: fullW,
+                    viewportHeightPt: stageH,
+                    expandFraction: 1,
+                    localMinuteOfDay: state.localMinuteOfDay,
+                    peers: effectivePeers
+                )
+            )
+            let anchorXFrac = HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
+                layout: horizonLayout,
+                focusedPeerId: focusedSenderId
+            )
+            let glowArgb = horizonLayout.skyWash.horizonGlowArgb
+            let gr = Double((glowArgb >> 16) & 0xFF) / 255.0
+            let gg = Double((glowArgb >> 8) & 0xFF) / 255.0
+            let gb = Double(glowArgb & 0xFF) / 255.0
+            let apronTop = Color(red: gr, green: gg, blue: gb)
+            let apronBottom = Color(
+                red: min(max(gr * 0.34, 0.08), 0.32),
+                green: min(max(gg * 0.30, 0.06), 0.28),
+                blue: min(max(gb * 0.36, 0.09), 0.34)
+            )
+
+            ZStack(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    LivingHorizonCanvas(
+                        state: LivingHorizonUiState(
+                            expandFraction: 1,
+                            fullFillHeightPt: stageH,
+                            localMinuteOfDay: state.localMinuteOfDay,
+                            aloneTimeActive: state.aloneTimeActive,
+                            peers: effectivePeers,
+                            focusedPeerId: focusedSenderId,
+                            showInSpaceBroadcastStrip: false,
+                            placeId: state.placeId,
+                            peerPlaceIds: state.peerPlaceIds
+                        ),
+                        actions: LivingHorizonActions(
+                            onPeerOrbTapped: { peerId in
+                                if let idx = DailyRitualMomentPolicy.cardIndex(forSender: peerId, in: cards) {
+                                    stepToCard(at: idx, in: cards)
+                                }
+                            },
+                            onToggleHorizonStage: actions.onReturnToHorizon
+                        ),
+                        reduceMotionOverride: reduceMotion
+                    )
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(
+                    LinearGradient(
+                        colors: [apronTop, apronBottom],
+                        startPoint: .center,
+                        endPoint: .bottom
+                    )
+                )
                 .ignoresSafeArea()
 
-            VStack(spacing: 4) {
-                minimalHeaderBar(
-                    currentIndex: cards.isEmpty ? 0 : resolvedIndex + 1,
-                    totalCards: cards.count
-                )
-
-                if composerOpen {
-                    BroadcastComposerCardView(
-                        activeRitualWindow: state.deck.activeRitualWindow,
-                        onPublishStatusNote: { text, emoji in
-                            actions.onPublishStatusNote(text, emoji)
-                            composerOpen = false
-                        },
-                        onPublishVoicePostcard: { dur, wave in
-                            actions.onPublishVoicePostcard(dur, wave)
-                            composerOpen = false
-                        },
-                        onPublishRitual: { kind, scene, note in
-                            actions.onPublishRitual(kind, scene, note)
-                            composerOpen = false
-                        },
-                        onDismiss: { composerOpen = false }
+                VStack {
+                    floatingTopChrome(
+                        placeLabel: resolvePlaceDisplayName(for: focusedSenderId),
+                        minuteOfDay: state.localMinuteOfDay
                     )
-                    .padding(.horizontal, 24)
+                    Spacer()
                 }
 
-                if cards.isEmpty {
-                    calmEmptySkyState
-                        .padding(.horizontal, 32)
-                        .frame(maxHeight: .infinity)
-                } else {
-                    editorialHairlineRail(cards: cards, currentIndex: resolvedIndex)
-                        .padding(.horizontal, 32)
+                VStack(spacing: 10) {
+                    if composerOpen {
+                        BroadcastComposerCardView(
+                            onPublishStatusNote: { text, emoji in
+                                actions.onPublishStatusNote(text, emoji)
+                                composerOpen = false
+                            },
+                            onPublishVoicePostcard: { dur, wave in
+                                actions.onPublishVoicePostcard(dur, wave)
+                                composerOpen = false
+                            },
+                            onDismiss: { composerOpen = false }
+                        )
+                        .padding(.horizontal, 18)
+                    } else if cards.isEmpty {
+                        calmHorizonEmptyDockCard
+                            .padding(.horizontal, 18)
+                    } else {
+                        pointerTetherBeam(anchorXFrac: anchorXFrac, visible: focusedSenderId != nil)
+                        horizontalBroadcastReader(cards: cards, contacts: contacts, viewportWidth: fullW)
+                    }
 
-                    openSpaceHorizontalStream(cards: cards)
+                    bottomContactToolbar(contacts: contacts, focusedSenderId: focusedSenderId, cards: cards)
+                        .padding(.horizontal, 16)
                 }
+                .padding(.bottom, 14)
             }
-            .padding(.vertical, 14)
         }
         .onAppear {
-            if !didInitializeComposer {
+            if !didInitializeState {
                 composerOpen = state.initialComposerOpen
-                didInitializeComposer = true
+                if let focus = state.initialFocusedSenderId,
+                    let idx = DailyRitualMomentPolicy.cardIndex(forSender: focus, in: cards)
+                {
+                    activeCardId = cards[idx].cardId
+                } else if let first = cards.first {
+                    activeCardId = first.cardId
+                }
+                didInitializeState = true
             }
-            if activeCardId == nil, let first = cards.first {
-                activeCardId = first.cardId
-            }
-            notifyCardSeen(at: resolvedIndex, in: cards)
+            notifyCardSeen(at: resolveActiveIndex(in: cards), in: cards)
         }
         .onChange(of: activeCardId) { _, _ in
             notifyCardSeen(at: resolveActiveIndex(in: cards), in: cards)
@@ -192,69 +276,187 @@ public struct Floor1BroadcastsView: View {
 
     private func notifyCardSeen(at index: Int, in cards: [BroadcastDeckCard]) {
         guard cards.indices.contains(index) else { return }
-        switch cards[index] {
-        case .ritualClusterCard(let cluster):
-            for entry in cluster.entries {
-                actions.onCardSeen(entry.broadcastId)
-            }
-        default:
-            actions.onCardSeen(cards[index].cardId)
-        }
+        actions.onCardSeen(cards[index].cardId)
     }
 
     @ViewBuilder
-    private func openSpaceHorizontalStream(cards: [BroadcastDeckCard]) -> some View {
-        let reduce = reduceMotion
-        GeometryReader { proxy in
-            let cardWidth = max(280, proxy.size.width - 64)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 18) {
-                    ForEach(cards, id: \.cardId) { card in
-                        ScrollView(.vertical, showsIndicators: false) {
-                            deckCardHost(card)
-                                .padding(.bottom, 16)
-                        }
-                        .frame(width: cardWidth)
-                        .scrollTransition(.animated) { content, phase in
-                            content
-                                .scaleEffect(reduce ? 1.0 : (phase.isIdentity ? 1.0 : 0.96))
-                                .opacity(phase.isIdentity ? 1.0 : 0.84)
-                                .offset(y: reduce ? 0 : (phase.isIdentity ? 0 : 10))
-                        }
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, 32, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $activeCardId)
-        }
-    }
-
-    @ViewBuilder
-    private func minimalHeaderBar(currentIndex: Int, totalCards: Int) -> some View {
+    private func floatingTopChrome(placeLabel: String, minuteOfDay: Int) -> some View {
+        let mod = ((minuteOfDay % 1440) + 1440) % 1440
+        let clock = String(format: "%02d:%02d", mod / 60, mod % 60)
         HStack {
             Button {
                 VipiHaptics.selectionChanged()
                 actions.onReturnToHorizon()
             } label: {
-                Text("↓ " + String(localized: "Back to Horizon"))
-                    .font(.subheadline)
-                    .foregroundStyle(VipiPalette.color(.ink))
-                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))
+                    .frame(width: 44, height: 44)
+                    .background(Color(red: 1.0, green: 0.988, blue: 0.969).opacity(0.88), in: Circle())
+                    .overlay(
+                        Circle().strokeBorder(Color(red: 0.14, green: 0.09, blue: 0.13).opacity(0.14), lineWidth: 1))
             }
             .buttonStyle(VipiPressStyle())
+            .accessibilityLabel(Text(String(localized: "Back to Horizon")))
 
             Spacer()
 
-            if totalCards > 0 {
-                Text("\(currentIndex) / \(totalCards)")
-                    .font(.footnote)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+            Text(verbatim: "\(placeLabel) · \(clock)")
+                .font(.system(size: 13, weight: .medium, design: .serif))
+                .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Color(red: 1.0, green: 0.988, blue: 0.969).opacity(0.84), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color(red: 0.14, green: 0.09, blue: 0.13).opacity(0.12), lineWidth: 1))
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+    }
+
+    @ViewBuilder
+    private func pointerTetherBeam(anchorXFrac: CGFloat, visible: Bool) -> some View {
+        if visible {
+            Canvas { context, size in
+                let tipX = min(size.width - 42, max(42, size.width * anchorXFrac))
+                var beam = Path()
+                beam.move(to: CGPoint(x: tipX, y: 0))
+                beam.addLine(to: CGPoint(x: tipX, y: size.height - 9))
+                context.stroke(
+                    beam,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            Color(red: 1.0, green: 0.898, blue: 0.659).opacity(0.15),
+                            Color(red: 1.0, green: 0.988, blue: 0.969)
+                        ]),
+                        startPoint: CGPoint(x: tipX, y: 0),
+                        endPoint: CGPoint(x: tipX, y: size.height - 9)
+                    ),
+                    lineWidth: 2.2
+                )
+                var tail = Path()
+                tail.move(to: CGPoint(x: tipX - 11, y: size.height))
+                tail.addLine(to: CGPoint(x: tipX, y: size.height - 11))
+                tail.addLine(to: CGPoint(x: tipX + 11, y: size.height))
+                tail.closeSubpath()
+                context.fill(tail, with: .color(Color(red: 1.0, green: 0.988, blue: 0.973)))
+                context.stroke(
+                    tail,
+                    with: .color(Color(red: 0.769, green: 0.333, blue: 0.247).opacity(0.30)),
+                    lineWidth: 1
+                )
             }
+            .frame(height: 22)
+            .allowsHitTesting(false)
+        }
+    }
 
-            Spacer()
+    @ViewBuilder
+    private func horizontalBroadcastReader(
+        cards: [BroadcastDeckCard],
+        contacts: [BroadcastToolbarContact],
+        viewportWidth: CGFloat
+    ) -> some View {
+        let cardWidth = max(280, viewportWidth - 36)
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .bottom, spacing: 12) {
+                ForEach(Array(cards.enumerated()), id: \.element.cardId) { idx, card in
+                    let sender = DailyRitualMomentPolicy.senderId(for: card, selfUserId: state.selfUserId)
+                    let slot = contacts.first(where: { $0.senderId == sender })?.avatarSlot ?? (idx % 12)
+                    let mod = ((state.localMinuteOfDay % 1440) + 1440) % 1440
+                    let placeClock = String(
+                        format: "%@ · %02d:%02d",
+                        resolvePlaceDisplayName(for: sender),
+                        mod / 60,
+                        mod % 60
+                    )
+                    Floor1TetheredDeckCardView(
+                        card: card,
+                        state: state,
+                        actions: actions,
+                        avatarSlot: slot,
+                        placeClockSubtitle: placeClock
+                    )
+                    .frame(width: cardWidth)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .contentMargins(.horizontal, 18, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $activeCardId)
+    }
+
+    @ViewBuilder
+    private func bottomContactToolbar(
+        contacts: [BroadcastToolbarContact],
+        focusedSenderId: String?,
+        cards: [BroadcastDeckCard]
+    ) -> some View {
+        let terracotta = Color(red: 0.769, green: 0.333, blue: 0.247)
+        let ink = Color(red: 0.14, green: 0.09, blue: 0.13)
+        HStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(contacts) { contact in
+                        let isFocused = contact.senderId == focusedSenderId && !composerOpen
+                        let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: contact.avatarSlot)
+                        let identity = MirrorIdentityDescriptor(
+                            revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts
+                        )
+                        Button {
+                            composerOpen = false
+                            stepToCard(at: contact.cardIndex, in: cards)
+                        } label: {
+                            HStack(spacing: 7) {
+                                MirrorAvatarCanvas(
+                                    identity: identity,
+                                    catalog: MirrorV3CatalogCodec.corePackV3,
+                                    surface: .mirrorStudio,
+                                    activeClips: [],
+                                    explicitReduceMotion: true,
+                                    showHybridCornerBadge: false,
+                                    borderless: true,
+                                    framing: .portrait
+                                )
+                                .frame(width: 36, height: 36)
+                                .clipShape(Circle())
+                                .overlay(
+                                    Circle().strokeBorder(
+                                        (isFocused || contact.hasUnseen) ? terracotta : ink.opacity(0.16),
+                                        lineWidth: (isFocused || contact.hasUnseen) ? 2 : 1
+                                    )
+                                )
+
+                                if isFocused {
+                                    Text(
+                                        verbatim: String(
+                                            contact.displayName.split(separator: " ").first
+                                                ?? Substring(contact.displayName))
+                                    )
+                                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                                    .foregroundStyle(ink)
+                                    .lineLimit(1)
+                                }
+                            }
+                            .padding(.leading, 4)
+                            .padding(.trailing, isFocused ? 12 : 4)
+                            .padding(.vertical, 4)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(
+                                isFocused ? Color(red: 0.984, green: 0.906, blue: 0.855) : Color.clear,
+                                in: Capsule()
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(
+                                    isFocused ? terracotta.opacity(0.65) : Color.clear,
+                                    lineWidth: 1.4
+                                )
+                            )
+                        }
+                        .buttonStyle(VipiPressStyle())
+                    }
+                }
+            }
 
             Button {
                 VipiHaptics.selectionChanged()
@@ -262,152 +464,109 @@ public struct Floor1BroadcastsView: View {
                     composerOpen.toggle()
                 }
             } label: {
-                Text("+ " + String(localized: "Share to Circle"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.action))
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(Rectangle())
+                Text(composerOpen ? "×" : "+ " + String(localized: "Post"))
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(composerOpen ? ink : terracotta, in: Capsule())
             }
             .buttonStyle(VipiPressStyle())
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Color(red: 1.0, green: 0.984, blue: 0.961).opacity(0.95), in: Capsule())
+        .overlay(Capsule().strokeBorder(ink.opacity(0.14), lineWidth: 1))
     }
 
-    @ViewBuilder
-    private func editorialHairlineRail(cards: [BroadcastDeckCard], currentIndex: Int) -> some View {
-        let capped = min(cards.count, 24)
-        HStack(spacing: 6) {
-            ForEach(0..<capped, id: \.self) { idx in
-                let isCurrent = idx == currentIndex
-                Button {
-                    stepToCard(at: idx, in: cards)
-                } label: {
-                    Capsule()
-                        .fill(isCurrent ? VipiPalette.color(.action) : VipiPalette.color(.ink).opacity(0.16))
-                        .frame(height: 3)
-                        .frame(maxWidth: isCurrent ? .infinity : 24, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func deckCardHost(_ card: BroadcastDeckCard) -> some View {
-        switch card {
-        case .momentCard(let record, let moment):
-            CircleMomentEditorialCardView(
-                record: record,
-                moment: moment,
-                selfUserId: state.selfUserId,
-                nowMs: state.nowMs,
-                onSendPrivateReply: actions.onSendPrivateDmReply
-            )
-        case .voicePostcardCard(let record, let postcard):
-            VoicePostcardEditorialCardView(
-                record: record,
-                postcard: postcard,
-                isPlaying: state.playingVoiceBroadcastId == record.envelope.broadcastId,
-                selfUserId: state.selfUserId,
-                nowMs: state.nowMs,
-                onTogglePlayback: actions.onToggleVoicePlayback,
-                onSendPrivateReply: actions.onSendPrivateDmReply
-            )
-        case .statusNoteCard(let record, let note):
-            StatusNoteEditorialCardView(
-                record: record,
-                statusNote: note,
-                selfUserId: state.selfUserId,
-                nowMs: state.nowMs,
-                onSendPrivateReply: actions.onSendPrivateDmReply
-            )
-        case .ritualClusterCard(let cluster):
-            DailyRitualClusterCardView(
-                cluster: cluster,
-                keepsakeLedger: state.keepsakeLedger,
-                onReciprocateRitual: actions.onReciprocateRitual,
-                onReplyPrivately: actions.onSendPrivateDmReply
-            )
-        case .sundayDigestCard(_, let digest):
-            SundayDigestEditorialCardView(digest: digest)
-        }
-    }
-
-    private var calmEmptySkyState: some View {
-        VStack(spacing: 14) {
+    private var calmHorizonEmptyDockCard: some View {
+        VStack(spacing: 12) {
             Text(String(localized: "Quiet sky in your circle"))
-                .font(.title3.weight(.medium))
-                .foregroundStyle(VipiPalette.color(.ink))
+                .font(.system(size: 19, weight: .medium, design: .serif))
+                .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))
                 .multilineTextAlignment(.center)
 
             Button {
                 composerOpen = true
             } label: {
-                Text(String(localized: "Share to Circle"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.action))
-                    .padding(.horizontal, 12)
+                Text("+ " + String(localized: "Share to Circle"))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 9)
                     .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                    .background(Color(red: 0.769, green: 0.333, blue: 0.247), in: Capsule())
             }
             .buttonStyle(VipiPressStyle())
         }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 22)
         .frame(maxWidth: .infinity)
+        .background(
+            Color(red: 1.0, green: 0.988, blue: 0.973).opacity(0.96),
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(Color(red: 0.14, green: 0.09, blue: 0.13).opacity(0.12), lineWidth: 1)
+        )
     }
-}
 
-private struct Floor1OpenSpatialSkyCanvasView: View {
-    let skyWash: HorizonSkyWash
+    private func resolvePlaceDisplayName(for senderId: String?) -> String {
+        if let senderId, let label = state.peerPlaceLabels[senderId], !label.isEmpty {
+            return label
+        }
+        if let geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId) {
+            return geo.name
+        }
+        let tail = state.placeId.split(separator: "/").last.map(String.init) ?? "Horizon"
+        return tail.replacingOccurrences(of: "_", with: " ").capitalized
+    }
 
-    var body: some View {
-        Canvas { context, size in
-            let rect = CGRect(origin: .zero, size: size)
-            context.fill(
-                Path(rect),
-                with: .linearGradient(
-                    Gradient(colors: [
-                        DailyRitualProceduralCatalog.color(skyWash.zenithArgb),
-                        DailyRitualProceduralCatalog.color(skyWash.upperMidArgb),
-                        DailyRitualProceduralCatalog.color(skyWash.lowerMidArgb),
-                        DailyRitualProceduralCatalog.color(skyWash.horizonGlowArgb)
-                    ]),
-                    startPoint: .zero,
-                    endPoint: CGPoint(x: 0, y: size.height)
-                )
-            )
-            let haloR = min(size.width, size.height) * 0.42
-            let haloCenter = CGPoint(x: size.width * 0.78, y: size.height * 0.18)
-            context.fill(
-                Path(
-                    ellipseIn: CGRect(
-                        x: haloCenter.x - haloR,
-                        y: haloCenter.y - haloR,
-                        width: haloR * 2,
-                        height: haloR * 2
+    static func buildToolbarContacts(cards: [BroadcastDeckCard], selfUserId: String) -> [BroadcastToolbarContact] {
+        var ordered: [String] = []
+        var bySender: [String: BroadcastToolbarContact] = [:]
+        for (idx, card) in cards.enumerated() {
+            let rec: DecryptedBroadcastRecord
+            switch card {
+            case .momentCard(let r, _), .voicePostcardCard(let r, _), .statusNoteCard(let r, _):
+                rec = r
+            case .ritualClusterCard, .sundayDigestCard:
+                continue
+            }
+            let sid = rec.authenticatedSenderId
+            guard !sid.isEmpty, sid != selfUserId else { continue }
+            if let prev = bySender[sid] {
+                if !rec.isSeen && !prev.hasUnseen {
+                    bySender[sid] = BroadcastToolbarContact(
+                        senderId: prev.senderId, displayName: prev.displayName,
+                        avatarSlot: prev.avatarSlot, cardId: prev.cardId,
+                        cardIndex: prev.cardIndex, hasUnseen: true
                     )
-                ),
-                with: .color(DailyRitualProceduralCatalog.color(skyWash.lampHaloArgb, opacity: 0.22))
-            )
-            var ridge = Path()
-            ridge.move(to: CGPoint(x: 0, y: size.height * 0.91))
-            ridge.addQuadCurve(
-                to: CGPoint(x: size.width * 0.68, y: size.height * 0.90),
-                control: CGPoint(x: size.width * 0.34, y: size.height * 0.85)
-            )
-            ridge.addQuadCurve(
-                to: CGPoint(x: size.width, y: size.height * 0.88),
-                control: CGPoint(x: size.width * 0.86, y: size.height * 0.93)
-            )
-            ridge.addLine(to: CGPoint(x: size.width, y: size.height))
-            ridge.addLine(to: CGPoint(x: 0, y: size.height))
-            ridge.closeSubpath()
-            context.fill(
-                ridge,
-                with: .color(DailyRitualProceduralCatalog.color(skyWash.distantHillArgb, opacity: 0.24))
+                }
+            } else {
+                ordered.append(sid)
+                bySender[sid] = BroadcastToolbarContact(
+                    senderId: sid, displayName: rec.senderDisplayName,
+                    avatarSlot: (ordered.count - 1) % 12, cardId: card.cardId,
+                    cardIndex: idx, hasUnseen: !rec.isSeen
+                )
+            }
+        }
+        return ordered.compactMap { bySender[$0] }
+    }
+
+    private static func synthesizeHorizonPeers(from contacts: [BroadcastToolbarContact]) -> [HorizonPeerPresence] {
+        let zones: [HorizonPresenceZone] = [.cafe, .park, .study, .home]
+        return contacts.enumerated().map { idx, c in
+            HorizonPeerPresence(
+                peerId: c.senderId,
+                displayName: c.displayName,
+                zone: zones[idx % zones.count],
+                isWalkieReady: idx.isMultiple(of: 2),
+                avatarSlot: c.avatarSlot
             )
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }

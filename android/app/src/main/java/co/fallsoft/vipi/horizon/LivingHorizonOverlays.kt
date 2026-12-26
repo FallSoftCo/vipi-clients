@@ -3,14 +3,28 @@ package co.fallsoft.vipi.horizon
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -30,9 +44,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
+import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
+import co.fallsoft.vipi.mirror.MirrorFraming
+import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
+import co.fallsoft.vipi.mirror.MirrorRenderSurface
+import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
 import co.fallsoft.vipi.ui.VipiPalette
 import kotlin.math.PI
 import kotlin.math.abs
@@ -328,4 +353,217 @@ internal fun DrawScope.drawWayfinderShimmer(
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
             ),
     )
+}
+
+@Composable
+internal fun HorizonPromenadeFriendHitNode(
+    orb: HorizonPeerOrbLayout,
+    layout: HorizonSceneLayout,
+    palette: VipiPalette,
+    ripplePhase: Float,
+    footYPtOverride: Float?,
+    characterHeightPtOverride: Float?,
+    isFocused: Boolean,
+    onTap: () -> Unit,
+    avatarContent: (@Composable (HorizonPeerOrbLayout) -> Unit)?,
+) {
+    val density = LocalDensity.current
+    val placeLabel = localizedStructureName(orb.structureId)
+    val orbA11y =
+        if (orb.isWalkieReady) {
+            stringResource(R.string.horizon_peer_walkie_ready_a11y, orb.displayName, placeLabel)
+        } else {
+            stringResource(R.string.horizon_peer_orb_a11y, orb.displayName, placeLabel)
+        }
+    val metrics =
+        HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
+    val pose =
+        HorizonArchitectureCatalog.computeWalkPose(
+            orb.peerId,
+            layout.expandFraction,
+            ripplePhase,
+            layout.reduceMotion,
+        )
+    val charHeightPt =
+        (characterHeightPtOverride ?: metrics.characterHeightPt) * if (isFocused) 1.15f else 1f
+    val groundYPt = (footYPtOverride ?: metrics.groundYPt) + if (isFocused) 2.5f else 0f
+    val hitW = (charHeightPt * 0.88f).coerceAtLeast(44f)
+    val hitH = (charHeightPt + 20f).coerceAtLeast(44f)
+    val centerX = orb.centerXPt + pose.xOffsetPt
+    val topY = groundYPt + pose.bobYPt - charHeightPt - 4f
+
+    Box(
+        contentAlignment = Alignment.BottomCenter,
+        modifier =
+            Modifier.offset {
+                    IntOffset(
+                        with(density) { (centerX - hitW * 0.5f).dp.roundToPx() },
+                        with(density) { topY.dp.roundToPx() },
+                    )
+                }
+                .size(hitW.dp, hitH.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = orbA11y
+                    role = Role.Button
+                }
+                .clickable(onClick = onTap),
+    ) {
+        if (avatarContent != null) {
+            Box(modifier = Modifier.padding(bottom = 14.dp).size(charHeightPt.dp)) {
+                avatarContent(orb)
+            }
+        }
+        if (layout.expandFraction > 0.35f) {
+            Box(
+                modifier =
+                    Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (isFocused) Color(0xFFFFFCF6L).copy(alpha = 0.96f)
+                            else palette.surface.copy(alpha = 0.74f)
+                        )
+                        .border(
+                            width = if (isFocused) 1.2.dp else 0.6.dp,
+                            color =
+                                if (isFocused) palette.action.copy(alpha = 0.72f)
+                                else palette.ink.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(999.dp),
+                        )
+                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
+            ) {
+                Text(
+                    text = orb.displayName.substringBefore(' '),
+                    color = palette.ink,
+                    fontSize = if (isFocused) 10.sp else 9.sp,
+                    fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Horizontally scrollable spatial thought-postcard strip floating in the mid-sky horizon band above
+ * the streetscape (with live illustrated Mirror portraits + warm serif whispers, zero corporate
+ * initial badges or corner boxes).
+ */
+@Composable
+internal fun HorizonSpatialBroadcastStrip(
+    items: List<HorizonBroadcastBubbleItem>,
+    snippetsBySender: Map<String, String>,
+    layout: HorizonSceneLayout,
+    palette: VipiPalette,
+    onItemTap: (String) -> Unit,
+) {
+    val clusterA11y = stringResource(R.string.horizon_broadcast_cluster_a11y, items.size)
+    val midSkyTopDp =
+        if (layout.expandFraction < 0.55f) 8.dp
+        else (layout.canvasHeightPt * 0.18f).coerceIn(24f, 68f).dp
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier =
+            Modifier.fillMaxWidth().padding(top = midSkyTopDp).semantics(mergeDescendants = false) {
+                contentDescription = clusterA11y
+            },
+    ) {
+        items(items.size) { idx ->
+            val item = items[idx]
+            val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(item.avatarSlot)
+            val identity =
+                remember(ensemble) {
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = ensemble.speciesId,
+                        parts = ensemble.parts,
+                    )
+                }
+            val snippet = snippetsBySender[item.senderId]
+            val staggerDp = if (idx % 2 == 1) 12.dp else 0.dp
+            val ringCol =
+                if (item.isFresh) palette.action.copy(alpha = 0.72f)
+                else palette.ink.copy(alpha = 0.16f)
+
+            Column(
+                modifier =
+                    Modifier.padding(top = staggerDp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = item.senderName
+                            role = Role.Button
+                        }
+                        .clickable { onItemTap(item.senderId) }
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 46.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color(0xFFFFFCF7L).copy(alpha = 0.92f))
+                            .border(1.dp, ringCol, RoundedCornerShape(22.dp))
+                            .padding(start = 7.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier.size(32.dp)
+                                .clip(CircleShape)
+                                .border(1.5.dp, ringCol, CircleShape)
+                    ) {
+                        MirrorAvatarCanvas(
+                            identity = identity,
+                            catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
+                            surface = MirrorRenderSurface.MIRROR_STUDIO,
+                            activeClips = emptyList(),
+                            reduceMotion = true,
+                            showHybridCornerBadge = false,
+                            stageOptions =
+                                MirrorAvatarStageOptions(
+                                    borderless = true,
+                                    framing = MirrorFraming.PORTRAIT,
+                                ),
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = item.senderName.substringBefore(' '),
+                            color = Color(0xFF241720L),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        if (!snippet.isNullOrBlank()) {
+                            Text(
+                                text = snippet,
+                                color = Color(0xFF4F3B47L),
+                                fontFamily = FontFamily.Serif,
+                                fontStyle = FontStyle.Italic,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.padding(start = 20.dp, top = 3.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier.size(5.5.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFFFCF7L).copy(alpha = 0.86f))
+                    )
+                    Box(
+                        modifier =
+                            Modifier.padding(top = 3.dp)
+                                .size(3.5.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFFFCF7L).copy(alpha = 0.68f))
+                    )
+                }
+            }
+        }
+    }
 }

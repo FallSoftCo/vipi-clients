@@ -2165,4 +2165,16 @@
     <string name="alone_time_allow_through_count">Allow through · %1$d</string>
     <string name="alone_time_quiet_ideas">Quiet ideas</string>
     <string name="alone_time_dial_a11y">Quiet timer, %1$s. Tap or drag to adjust</string>
+    <string name="ritual_strip_morning_prompt">Good morning to your circle</string>
+    <string name="ritual_strip_morning_cta">Good morning</string>
+    <string name="ritual_strip_night_prompt">Light a quiet evening lantern</string>
+    <string name="ritual_strip_night_cta">Goodnight lantern</string>
+    <string name="ritual_strip_transit_prompt">Heading out across town?</string>
+    <string name="ritual_strip_transit_cta">On my way</string>
+    <string name="ritual_strip_peers_morning">%1$s shared morning warmth</string>
+    <string name="ritual_strip_peers_night">%1$s lit a goodnight lantern</string>
+    <string name="ritual_strip_dismiss_a11y">Dismiss daily greeting</string>
+    <string name="broadcasts_toolbar_new">Post</string>
+    <string name="broadcasts_reply_to_peer">Reply privately to %1$s…</string>
+    <string name="broadcasts_postcard_note_tab">Postcard Note</string>
 </resources>

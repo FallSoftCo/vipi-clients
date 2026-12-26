@@ -1,5 +1,7 @@
 package co.fallsoft.vipi.spatial
 
+import co.fallsoft.vipi.horizon.HorizonPackGradient
+import co.fallsoft.vipi.horizon.HorizonPackPrimitive
 import co.fallsoft.vipi.mirror.MirrorActiveClipInstance
 import co.fallsoft.vipi.mirror.MirrorAppearance
 import co.fallsoft.vipi.mirror.MirrorCatalog
@@ -27,6 +29,8 @@ import java.awt.RenderingHints
 import java.awt.geom.AffineTransform
 import java.awt.geom.Ellipse2D
 import java.awt.geom.Path2D
+import java.awt.geom.Rectangle2D
+import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import kotlin.math.roundToInt
 
@@ -177,18 +181,42 @@ internal object SpatialStudioProofGraphics {
         inkArgb: Long,
         label: String? = null,
         rippleRings: Int = 0,
+        isFocused: Boolean = false,
     ) {
-        val w = charHeightPx * 0.62
+        val effHeightPx = charHeightPx * if (isFocused) 1.15 else 1.0
+        val effFootYPx = footYPx + if (isFocused) 5.0 else 0.0
+        val w = effHeightPx * 0.62
         for (ring in 0 until rippleRings) {
             val lp = (0.35 + ring * 0.45) % 1.0
             val rx = w * (0.65 + 0.85 * lp)
             val ry = rx * 0.28
             g.color = argbColor(glowArgb, ((1.0 - lp) * 0.36).toFloat())
             g.stroke = BasicStroke(1.8f)
-            g.draw(Ellipse2D.Double(cxPx - rx, footYPx - ry, rx * 2.0, ry * 2.0))
+            g.draw(Ellipse2D.Double(cxPx - rx, effFootYPx - ry, rx * 2.0, ry * 2.0))
         }
-        val rimR = (charHeightPx * 0.60).toFloat()
-        val rimCy = footYPx - charHeightPx * 0.48
+        if (isFocused) {
+            g.color = Color(0xFF, 0xFC, 0xF5, 224)
+            g.stroke = BasicStroke(3.2f)
+            g.draw(
+                Ellipse2D.Double(
+                    cxPx - w * 0.66,
+                    effFootYPx - effHeightPx * 0.075,
+                    w * 1.32,
+                    effHeightPx * 0.16,
+                )
+            )
+            g.color = Color(0xF6, 0xB8, 0x6B, 118)
+            g.fill(
+                Ellipse2D.Double(
+                    cxPx - w * 0.72,
+                    effFootYPx - effHeightPx * 0.085,
+                    w * 1.44,
+                    effHeightPx * 0.18,
+                )
+            )
+        }
+        val rimR = (effHeightPx * if (isFocused) 0.76 else 0.60).toFloat()
+        val rimCy = effFootYPx - effHeightPx * 0.48
         g.paint =
             RadialGradientPaint(
                 cxPx.toFloat(),
@@ -196,7 +224,14 @@ internal object SpatialStudioProofGraphics {
                 rimR.coerceAtLeast(2f),
                 floatArrayOf(0f, 1f),
                 arrayOf(
-                    argbColor(glowArgb, if (isNight) 0.40f else 0.18f),
+                    argbColor(
+                        glowArgb,
+                        when {
+                            isFocused -> 0.56f
+                            isNight -> 0.40f
+                            else -> 0.18f
+                        },
+                    ),
                     argbColor(glowArgb, 0f),
                 ),
             )
@@ -205,9 +240,9 @@ internal object SpatialStudioProofGraphics {
         g.fill(
             Ellipse2D.Double(
                 cxPx - w * 0.46,
-                footYPx - charHeightPx * 0.05,
+                effFootYPx - effHeightPx * 0.05,
                 w * 0.92,
-                charHeightPx * 0.11,
+                effHeightPx * 0.11,
             )
         )
 
@@ -233,11 +268,11 @@ internal object SpatialStudioProofGraphics {
             val vbW = scene.viewBoxWidth.coerceAtLeast(1.0)
             val vbH = scene.viewBoxHeight.coerceAtLeast(1.0)
             val visFrac = (MirrorPolicy.FULL_BODY_GROUND_Y - 18.0) / vbH
-            val sc = (charHeightPx / visFrac) / vbH
+            val sc = (effHeightPx / visFrac) / vbH
             val groundOff = MirrorPolicy.FULL_BODY_GROUND_Y * sc
             val cg = g.create() as Graphics2D
             try {
-                cg.translate(cxPx - vbW * sc * 0.5, footYPx - groundOff)
+                cg.translate(cxPx - vbW * sc * 0.5, effFootYPx - groundOff)
                 cg.scale(sc, sc)
                 if (scene.mirrorHorizontal) {
                     cg.translate(vbW, 0.0)
@@ -252,16 +287,18 @@ internal object SpatialStudioProofGraphics {
             }
         }
         if (!label.isNullOrBlank()) {
-            g.font = Font("SansSerif", Font.BOLD, 14)
+            g.font = Font("SansSerif", Font.BOLD, if (isFocused) 15 else 14)
             val tw = g.fontMetrics.stringWidth(label)
-            val pw = tw + 16
-            val ph = 20
+            val pw = tw + if (isFocused) 20 else 16
+            val ph = if (isFocused) 23 else 20
             val px = (cxPx - pw * 0.5).roundToInt()
-            val py = (footYPx + 2).roundToInt()
-            g.color = Color(SURFACE.red, SURFACE.green, SURFACE.blue, 218)
-            g.fillRoundRect(px, py, pw, ph, 20, 20)
-            g.color = INK
-            g.drawString(label, px + 8, py + 15)
+            val py = (effFootYPx + 3).roundToInt()
+            g.color =
+                if (isFocused) Color(0xC2, 0x4D, 0x3C, 242)
+                else Color(SURFACE.red, SURFACE.green, SURFACE.blue, 224)
+            g.fillRoundRect(px, py, pw, ph, 22, 22)
+            g.color = if (isFocused) Color(0xFF, 0xFC, 0xF7) else INK
+            g.drawString(label, px + (pw - tw) / 2, py + ph - 6)
         }
     }
 
@@ -436,5 +473,236 @@ internal object SpatialStudioProofGraphics {
             }
         }
         if (line.isNotEmpty()) g.drawString(line, x, cy)
+    }
+
+    fun drawPortraitSlot(g: Graphics2D, slot: Int, x: Int, y: Int, size: Int) {
+        val ens =
+            co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(slot)
+        drawMirrorScene(
+            g = g,
+            identity =
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = ens.speciesId,
+                    parts = ens.parts,
+                ),
+            x = x.toDouble(),
+            y = y.toDouble(),
+            width = size.toDouble(),
+            height = size.toDouble(),
+            framing = MirrorFraming.PORTRAIT,
+            includeBackdrop = true,
+        )
+    }
+
+    fun drawWarmReactionGlyph(g: Graphics2D, kindIdx: Int, cx: Int, cy: Int) {
+        when (kindIdx) {
+            0 -> { // Warm coral heart
+                val p =
+                    Path2D.Float().apply {
+                        moveTo(cx.toFloat(), cy + 9f)
+                        curveTo(cx - 13f, cy + 1f, cx - 12f, cy - 10f, cx - 4f, cy - 9f)
+                        curveTo(cx - 1f, cy - 9f, cx.toFloat(), cy - 6f, cx.toFloat(), cy - 5f)
+                        curveTo(cx.toFloat(), cy - 6f, cx + 1f, cy - 9f, cx + 4f, cy - 9f)
+                        curveTo(cx + 12f, cy - 10f, cx + 13f, cy + 1f, cx.toFloat(), cy + 9f)
+                        closePath()
+                    }
+                g.color = Color(0xD4, 0x4C, 0x3E)
+                g.fill(p)
+            }
+            1 -> { // Steaming ceramic cup
+                g.color = Color(0x8C, 0x52, 0x3B)
+                g.fillRoundRect(cx - 9, cy - 3, 16, 12, 6, 6)
+                g.stroke = BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                g.drawArc(cx + 5, cy - 1, 6, 8, -90, 180)
+                g.color = Color(0xC2, 0x8C, 0x74)
+                g.drawLine(cx - 4, cy - 6, cx - 4, cy - 10)
+                g.drawLine(cx + 2, cy - 6, cx + 2, cy - 11)
+            }
+            else -> { // Glowing amber paper lantern
+                g.color = Color(0xF5, 0xB8, 0x56, 90)
+                g.fillOval(cx - 12, cy - 12, 24, 24)
+                g.color = Color(0xE8, 0x8A, 0x38)
+                g.fillRoundRect(cx - 7, cy - 8, 14, 17, 8, 8)
+                g.color = Color(0x52, 0x34, 0x2E)
+                g.fillRect(cx - 4, cy - 10, 8, 2)
+                g.fillRect(cx - 4, cy + 9, 8, 2)
+            }
+        }
+    }
+
+    fun drawWarmMoodGlyph(g: Graphics2D, idx: Int, cx: Int, cy: Int) {
+        when (idx) {
+            0 -> drawWarmReactionGlyph(g, 1, cx, cy)
+            1 -> { // Botanical leaf
+                val leaf =
+                    Path2D.Float().apply {
+                        moveTo(cx - 10f, cy + 10f)
+                        quadTo(cx - 10f, cy - 11f, cx + 11f, cy - 11f)
+                        quadTo(cx + 11f, cy + 10f, cx - 10f, cy + 10f)
+                    }
+                g.color = Color(0x5C, 0x8A, 0x58)
+                g.fill(leaf)
+            }
+            2 -> drawWarmReactionGlyph(g, 2, cx, cy)
+            3 -> { // Warm udon bowl
+                g.color = Color(0xB8, 0x4C, 0x3A)
+                g.fillArc(cx - 13, cy - 9, 26, 22, 180, 180)
+                g.color = Color(0xE8, 0xB8, 0x72)
+                g.fillOval(cx - 11, cy - 2, 22, 6)
+            }
+            4 -> { // Warm terracotta musical notes
+                g.color = Color(0xC2, 0x4D, 0x3C)
+                g.fillOval(cx - 12, cy + 3, 9, 7)
+                g.fillOval(cx + 2, cy + 1, 9, 7)
+                g.stroke = BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                g.drawLine(cx - 4, cy + 6, cx - 4, cy - 10)
+                g.drawLine(cx + 10, cy + 4, cx + 10, cy - 12)
+                g.drawLine(cx - 4, cy - 10, cx + 10, cy - 12)
+            }
+            else -> { // Golden crescent moon
+                g.color = Color(0xE0, 0xA2, 0x46)
+                g.fillOval(cx - 11, cy - 11, 22, 22)
+                g.color = Color(0xF6, 0xEF, 0xE6)
+                g.fillOval(cx - 4, cy - 13, 18, 18)
+            }
+        }
+    }
+
+    fun drawPackPrimAwt(g: Graphics2D, p: HorizonPackPrimitive, alphaScale: Float) {
+        val a = (p.alpha * alphaScale).coerceIn(0f, 1f)
+        if (a <= 0.004f) return
+        val paint = p.gradient?.let { buildPackPaint(it, a) }
+        val col = if (paint == null) p.fillHex?.let { parseHexColor(it, a) } else null
+        if (paint == null && col == null) return
+        if (paint != null) g.paint = paint else g.color = col
+        when (p) {
+            is HorizonPackPrimitive.Rect ->
+                if (p.rx > 0f) {
+                    g.fill(
+                        RoundRectangle2D.Double(
+                            p.x.toDouble(),
+                            p.y.toDouble(),
+                            p.w.toDouble(),
+                            p.h.toDouble(),
+                            (p.rx * 2f).toDouble(),
+                            (p.rx * 2f).toDouble(),
+                        )
+                    )
+                } else {
+                    g.fill(
+                        Rectangle2D.Double(
+                            p.x.toDouble(),
+                            p.y.toDouble(),
+                            p.w.toDouble(),
+                            p.h.toDouble(),
+                        )
+                    )
+                }
+            is HorizonPackPrimitive.Ellipse ->
+                g.fill(
+                    Ellipse2D.Double(
+                        (p.cx - p.rx).toDouble(),
+                        (p.cy - p.ry).toDouble(),
+                        (p.rx * 2f).toDouble(),
+                        (p.ry * 2f).toDouble(),
+                    )
+                )
+            is HorizonPackPrimitive.Path -> g.fill(parseSvgPathAwt(p.d))
+        }
+    }
+
+    private fun buildPackPaint(grad: HorizonPackGradient, alphaScale: Float): Paint? {
+        if (grad.stops.size < 2) return null
+        val sorted = grad.stops.sortedBy { it.offset }
+        val fracs = sorted.map { it.offset.coerceIn(0f, 1f) }.toFloatArray()
+        for (i in 1 until fracs.size) {
+            if (fracs[i] <= fracs[i - 1]) fracs[i] = (fracs[i - 1] + 0.0005f).coerceAtMost(1f)
+        }
+        val cols =
+            sorted
+                .map {
+                    parseHexColor(it.hex, (it.alpha * alphaScale).coerceIn(0f, 1f)) ?: return null
+                }
+                .toTypedArray()
+        return if (grad.isRadial) {
+            RadialGradientPaint(grad.x0, grad.y0, grad.radius.coerceAtLeast(0.5f), fracs, cols)
+        } else if (grad.x0 == grad.x1 && grad.y0 == grad.y1) {
+            cols.first()
+        } else {
+            LinearGradientPaint(grad.x0, grad.y0, grad.x1, grad.y1, fracs, cols)
+        }
+    }
+
+    private val SVG_TOKENS = Regex("[A-Za-z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?")
+
+    private fun parseSvgPathAwt(d: String): Path2D.Double {
+        val tokens = SVG_TOKENS.findAll(d).map { it.value }.toList()
+        val path = Path2D.Double()
+        var i = 0
+        var cmd = ' '
+        var cx = 0.0
+        var cy = 0.0
+        var sx = 0.0
+        var sy = 0.0
+        fun next(): Double? = if (i < tokens.size) tokens[i++].toDoubleOrNull() else null
+        while (i < tokens.size) {
+            val tok = tokens[i]
+            if (tok.length == 1 && tok[0].isLetter()) {
+                cmd = tok[0]
+                i++
+            }
+            val rel = cmd.isLowerCase()
+            val ox = if (rel) cx else 0.0
+            val oy = if (rel) cy else 0.0
+            when (cmd.uppercaseChar()) {
+                'M' -> {
+                    val x = (next() ?: break) + ox
+                    val y = (next() ?: break) + oy
+                    path.moveTo(x, y)
+                    cx = x
+                    cy = y
+                    sx = x
+                    sy = y
+                    cmd = if (rel) 'l' else 'L'
+                }
+                'L' -> {
+                    cx = (next() ?: break) + ox
+                    cy = (next() ?: break) + oy
+                    path.lineTo(cx, cy)
+                }
+                'H' -> {
+                    cx = (next() ?: break) + ox
+                    path.lineTo(cx, cy)
+                }
+                'V' -> {
+                    cy = (next() ?: break) + oy
+                    path.lineTo(cx, cy)
+                }
+                'Q' -> {
+                    val x1 = (next() ?: break) + ox
+                    val y1 = (next() ?: break) + oy
+                    cx = (next() ?: break) + ox
+                    cy = (next() ?: break) + oy
+                    path.quadTo(x1, y1, cx, cy)
+                }
+                'C' -> {
+                    val x1 = (next() ?: break) + ox
+                    val y1 = (next() ?: break) + oy
+                    val x2 = (next() ?: break) + ox
+                    val y2 = (next() ?: break) + oy
+                    cx = (next() ?: break) + ox
+                    cy = (next() ?: break) + oy
+                    path.curveTo(x1, y1, x2, y2, cx, cy)
+                }
+                'Z' -> {
+                    path.closePath()
+                    cx = sx
+                    cy = sy
+                }
+                else -> i++
+            }
+        }
+        return path
     }
 }

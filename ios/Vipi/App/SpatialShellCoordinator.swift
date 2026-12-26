@@ -96,6 +96,9 @@ final class SpatialShellCoordinator {
     private(set) var pendingOpenPeerId: String?
     private(set) var pendingAuxiliaryDestination: SpatialAuxiliaryDestination?
     private(set) var pendingWayfinderQuery: String?
+    private(set) var focusedBroadcastSenderId: String?
+    private(set) var dismissedRitualMomentKeys: Set<String> = []
+    private(set) var completedRitualMomentKeys: Set<String> = []
 
     init(
         meStore: MeSpaceStore,
@@ -272,6 +275,7 @@ final class SpatialShellCoordinator {
                 pendingAuxiliaryDestination = .guestClaimAccount
                 return false
             }
+            focusedBroadcastSenderId = nil
             currentFloor = .plus1Broadcasts
             return !reduceMotion
         }
@@ -393,18 +397,31 @@ final class SpatialShellCoordinator {
     }
 
     @discardableResult
-    func openBroadcasts() -> Bool {
+    func openBroadcasts(focusedSenderId: String? = nil) -> Bool {
         guard authTier == .fullAccount else {
             pendingAuxiliaryDestination = .guestClaimAccount
             return false
         }
+        let clean = focusedSenderId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        focusedBroadcastSenderId = clean.isEmpty ? nil : clean
         currentFloor = .plus1Broadcasts
         (horizonExpandFraction, climbToBroadcastsPullFraction) = (1, 0)
         return true
     }
 
+    func dismissContextualRitualMoment(_ momentKey: String) {
+        let clean = momentKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty { dismissedRitualMomentKeys.insert(clean) }
+    }
+
+    func completeContextualRitualMoment(_ momentKey: String) {
+        let clean = momentKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty { completedRitualMomentKeys.insert(clean) }
+    }
+
     func stepDownFromBroadcasts() {
         guard currentFloor == .plus1Broadcasts else { return }
+        focusedBroadcastSenderId = nil
         currentFloor = .plus05Horizon
         (horizonExpandFraction, climbToBroadcastsPullFraction) = (1, 0)
     }
@@ -571,6 +588,9 @@ final class SpatialShellCoordinator {
         (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
         parcelSession = HorizonParcelSessionState()
         (pendingOpenPeerId, pendingAuxiliaryDestination, pendingWayfinderQuery) = (nil, nil, nil)
+        focusedBroadcastSenderId = nil
+        dismissedRitualMomentKeys = []
+        completedRitualMomentKeys = []
         if isAccountDeletion {
             mirrorVault.resetForAccountDeletion()
         } else {

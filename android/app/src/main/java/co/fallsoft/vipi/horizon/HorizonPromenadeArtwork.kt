@@ -479,6 +479,7 @@ fun DrawScope.drawPromenadeFriendCharacter(
     ripplePhase: Float,
     footYPtOverride: Float? = null,
     characterHeightPtOverride: Float? = null,
+    isFocused: Boolean = false,
 ) {
     val metrics =
         HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
@@ -491,21 +492,23 @@ fun DrawScope.drawPromenadeFriendCharacter(
         )
     val wash = layout.skyWash
     val cx = (orb.centerXPt + pose.xOffsetPt).dp.toPx()
-    val baseFootYPt = footYPtOverride ?: metrics.groundYPt
+    val baseFootYPt = (footYPtOverride ?: metrics.groundYPt) + if (isFocused) 2.5f else 0f
     val footY = (baseFootYPt + pose.bobYPt).dp.toPx()
-    val h = (characterHeightPtOverride ?: metrics.characterHeightPt).dp.toPx()
+    val focusScale = if (isFocused) 1.15f else 1f
+    val h = ((characterHeightPtOverride ?: metrics.characterHeightPt) * focusScale).dp.toPx()
     val w = h * 0.62f
     val ink = Color(wash.structureInkArgb).copy(alpha = 0.78f)
     val isNight = isNightWash(wash)
 
     drawPromenadeFriendRipples(orb, wash, cx, footY, w, ripplePhase, ink)
     // Warm amber rim-light halo harmonizing Mirror character into Dawn / Golden Hour / Night sky
-    val rimR = h * 0.60f
+    val rimR = h * (if (isFocused) 0.78f else 0.60f)
     val rimCy = footY - h * 0.48f
     drawCircle(
         Brush.radialGradient(
             listOf(
-                Color(wash.windowWarmGlowArgb).copy(alpha = if (isNight) 0.40f else 0.18f),
+                Color(wash.windowWarmGlowArgb)
+                    .copy(alpha = if (isFocused) 0.58f else if (isNight) 0.40f else 0.18f),
                 Color.Transparent,
             ),
             Offset(cx, rimCy),
@@ -514,6 +517,14 @@ fun DrawScope.drawPromenadeFriendCharacter(
         rimR,
         Offset(cx, rimCy),
     )
+    if (isFocused) {
+        drawOval(
+            Color(0xFFFFF8ECL).copy(alpha = if (isNight) 0.74f else 0.82f),
+            Offset(cx - w * 0.58f, footY - h * 0.08f),
+            Size(w * 1.16f, h * 0.17f),
+            style = Stroke(1.6.dp.toPx()),
+        )
+    }
     drawOval(
         Color(wash.structureInkArgb).copy(alpha = if (isNight) 0.42f else 0.24f),
         Offset(cx - w * 0.48f, footY - h * 0.05f),

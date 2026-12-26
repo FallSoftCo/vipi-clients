@@ -2067,4 +2067,16 @@
     <string name="alone_time_allow_through_count">允許聯絡 · %1$d</string>
     <string name="alone_time_quiet_ideas">靜心建議</string>
     <string name="alone_time_dial_a11y">靜謐計時器，%1$s。輕點或拖曳可調整</string>
+    <string name="ritual_strip_morning_prompt">向你的圈子道聲早安</string>
+    <string name="ritual_strip_morning_cta">早安</string>
+    <string name="ritual_strip_night_prompt">點亮一盞靜謐的晚安燈籠</string>
+    <string name="ritual_strip_night_cta">晚安燈籠</string>
+    <string name="ritual_strip_transit_prompt">正在出門路上嗎？</string>
+    <string name="ritual_strip_transit_cta">在路上</string>
+    <string name="ritual_strip_peers_morning">%1$s送來了清晨問候</string>
+    <string name="ritual_strip_peers_night">%1$s點亮了晚安燈籠</string>
+    <string name="ritual_strip_dismiss_a11y">關閉每日問候</string>
+    <string name="broadcasts_toolbar_new">發佈</string>
+    <string name="broadcasts_reply_to_peer">私訊回覆 %1$s…</string>
+    <string name="broadcasts_postcard_note_tab">明信片短箋</string>
 </resources>
