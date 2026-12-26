@@ -28,6 +28,7 @@ from .angles.snow_leopard_master import snow_leopard_beret_fit
 from .angles.axolotl_master import axolotl_beret_fit
 from .angles.blue_whale_master import bw_beret_fit
 from .angles.brachiosaurus_master import br_beret_fit
+from .angles.ankylosaurus_master import ak_beret_fit
 from .angles.atlantic_puffin_master import pf_beret_fit
 from .angles.raccoon_master import rc_beret_fit
 from .angles.highland_cow_master import hcow_beret_fit
@@ -250,6 +251,8 @@ def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
         return rc_beret_fit(s, "front")
     if s.species_id == "atlantic_puffin":
         return pf_beret_fit(s, "front")
+    if s.species_id == "ankylosaurus":
+        return ak_beret_fit(s, "front")
     cx = 128.0
     is_frog = s.species_id == "tree_frog"
     tall_ears = s.ear_style in ("fox_tall", "rabbit_tall", "fennec_giant")
