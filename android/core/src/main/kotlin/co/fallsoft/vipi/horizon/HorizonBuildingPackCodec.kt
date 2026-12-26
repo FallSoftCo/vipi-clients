@@ -14,7 +14,8 @@ enum class HorizonBuildingCategory(val wireName: String) {
     LANDMARK("landmark"),
     CIVIC("civic"),
     SACRED("sacred"),
-    WORKPLACE("workplace");
+    WORKPLACE("workplace"),
+    HOME("home");
 
     companion object {
         fun fromWire(value: String?): HorizonBuildingCategory? = entries.firstOrNull {
@@ -183,7 +184,7 @@ object HorizonBuildingPackCodec {
     const val RESOURCE_PATH: String = "/horizon/buildings-pack-v1.json.gz"
     const val MAX_PACK_GZIP_BYTES: Int = 262_144
     const val PACK_V1_SHA256: String =
-        "c929663b980a73434bf28ceaf984e8076c4b703def324018b0c61b3451f64e06"
+        "fe69fe6bb0cf00ae670237d70ddc1a1c9c3b18085a681348aaca2e82328743ef"
 
     val BUILDINGS_PACK_V1: HorizonBuildingPack by lazy {
         val gz =

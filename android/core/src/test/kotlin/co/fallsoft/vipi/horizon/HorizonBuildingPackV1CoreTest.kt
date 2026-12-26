@@ -9,10 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Verifies Horizon v4.0 data-driven building pack integrity, SHA-256 pinning, gzip size budget (`<=
- * 110 KiB`), 36-building category/biome distribution, tamper rejection, and cross-timezone "Flatten
- * the World" solar interpolation against shared canonical fixture
- * `qa/protocol/horizon/buildings-pack-v1-vectors.json`.
+ * Verifies Horizon v4.0/v6.2 data-driven building pack integrity, SHA-256 pinning, gzip size budget
+ * (`<= 256 KiB`), 70-building category/biome distribution (including 16 `"home"` styles), tamper
+ * rejection, and cross-timezone "Flatten the World" solar interpolation against shared canonical
+ * fixture `qa/protocol/horizon/buildings-pack-v1-vectors.json`.
  */
 class HorizonBuildingPackV1CoreTest {
     private val vectors: CollabJsonValue.Obj by lazy {
@@ -81,6 +81,11 @@ class HorizonBuildingPackV1CoreTest {
             cats.long("workplace").toInt(),
             pack.byCategory(HorizonBuildingCategory.WORKPLACE).size,
         )
+        assertEquals(
+            cats.long("home").toInt(),
+            pack.byCategory(HorizonBuildingCategory.HOME).size,
+        )
+        assertEquals(16, pack.byCategory(HorizonBuildingCategory.HOME).size)
         val biomes = audit.obj("biome_counts")
         assertEquals(
             biomes.long("rural").toInt(),

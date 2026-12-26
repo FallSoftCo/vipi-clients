@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from horizon_v4.civic_and_workplaces import build_civic_and_workplaces  # noqa: E402
 from horizon_v4.common_places import build_common_places  # noqa: E402
+from horizon_v4.home_styles import build_home_styles  # noqa: E402
 from horizon_v4.landmarks import build_landmarks  # noqa: E402
 from horizon_v4.regional_places import build_regional_places  # noqa: E402
 
@@ -42,6 +43,7 @@ def main() -> int:
         + build_regional_places()
         + build_landmarks()
         + build_civic_and_workplaces()
+        + build_home_styles()
     )
     ids = [b["id"] for b in buildings]
     assert len(ids) == len(set(ids)), "Duplicate building id detected!"
@@ -70,7 +72,7 @@ def main() -> int:
 
     cat_counts = {
         c: sum(1 for b in buildings if b["category"] == c)
-        for c in ("common", "regional", "landmark", "civic", "sacred", "workplace")
+        for c in ("common", "regional", "landmark", "civic", "sacred", "workplace", "home")
     }
     biome_counts = {
         bm: sum(1 for b in buildings if bm in b["biomes"])
