@@ -9,6 +9,7 @@ from .glasses_angles import expand_glasses_angle_fits
 from .angles.barn_owl_master import barn_owl_beret_fit
 from .angles.capybara_master import capybara_beret_fit
 from .angles.cottontail_rabbit_master import rabbit_beret_fit
+from .angles.corgi_master import corgi_beret_fit
 from .angles.grizzly_bear_master import bear_beret_fit
 from .angles.octopus_master import octopus_beret_fit
 from .angles.red_fox_master import red_fox_beret_fit
@@ -184,6 +185,8 @@ def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
         return triceratops_beret_fit(s, "front")
     if s.species_id == "octopus":
         return octopus_beret_fit(s, "front")
+    if s.species_id == "corgi":
+        return corgi_beret_fit(s, "front")
     cx = 128.0
     is_frog = s.species_id == "tree_frog"
     tall_ears = s.ear_style in ("fox_tall", "rabbit_tall", "fennec_giant")

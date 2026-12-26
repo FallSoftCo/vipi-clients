@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "67f89157ae45ad76b44079e3d339ce380dbf589648217f0f6e662790e760fc57",
+    "canonical_json_sha256": "b5e06d485e6ec35be526f8893ee0cea0dd74273ef98ba9c3f9dfa07a5a2d3daf",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1770391,
+    "gzip_bytes": 1773533,
     "max_gzip_bytes": 2097152,
-    "part_count": 1807,
+    "part_count": 1812,
     "species_count": 36,
     "species_ids": [
       "alpaca",
@@ -1035,7 +1035,7 @@
         "shoes"
       ],
       "expected_hidden_slots": [],
-      "expected_layer_count": 35,
+      "expected_layer_count": 33,
       "expected_portrait_crop_size": 204,
       "expected_portrait_crop_y": 120,
       "name": "wardrobe_fit_corgi",
