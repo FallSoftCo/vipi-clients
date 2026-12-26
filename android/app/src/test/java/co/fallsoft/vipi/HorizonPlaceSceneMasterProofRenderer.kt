@@ -139,12 +139,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render027Chicago() {
         renderNamed(
             id = "us/chicago",
-            outName = "biome_027_chicago_master_proof.png",
-            title = "027 · United States · Chicago",
+            outName = "biome_027_chicago_v62_master_proof.png",
+            title = "027 · United States · Chicago (v6.2)",
             friendsSpec =
-                "corgi:0.24:18:62:true,tuxedo_cat:0.52:18:60:true,red_fox:0.82:18:62:false",
+                "corgi:0.26:28:62:true,tuxedo_cat:0.50:28:60:true,red_fox:0.72:28:62:false",
             cropsSpec =
-                "gh:540:10:480:480:Crop A · Willis Tower & Wrigley,twi:800:80:480:420:Crop B · Marina City Corncobs,gh:1220:20:460:460:Crop C · Hancock X-Bracing,twi:820:280:640:420:Crop D · Bascule Bridge & Tour Boat",
+                "gh:400:20:540:440:Crop A · Wrigley Tribune & Willis,twi:1040:60:520:420:Crop B · Marina City Aqua & Hancock,gh:120:360:420:300:Crop C · Cloud Gate Bean & Taxi,twi:1100:280:660:380:Crop D · Bascule Cruise Boat & Cafe",
         )
     }
 
