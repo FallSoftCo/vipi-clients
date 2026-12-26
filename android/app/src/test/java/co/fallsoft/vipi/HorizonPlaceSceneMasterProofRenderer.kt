@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render070HayesValley() =
+        renderNamed(
+            "us/sf/hayes_valley",
+            "biome_070_hayes_valley_v62_master_proof.png",
+            "070 · United States · California · SF · Hayes Valley (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:90:820:510:Crop A · Edwardian & Design Gallery,twi:920:20:560:520:Crop B · SF City Hall Dome,gh:1480:110:500:500:Crop C · Container Biergarten,twi:1920:110:480:500:Crop D · Book & Flower Shop",
+        )
+
+    @Test
     fun render069Haight() =
         renderNamed(
             "us/sf/haight",

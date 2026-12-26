@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "709ef5d30649ebf39a7459e4e075fdd03c1f4e4aeee895fefc20dba5e4f37ece",
+  "manifest_sha256": "2f52a3d2479318d6e538a6907f5122853340261679af43461f988ca54374ea51",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1036,6 +1036,21 @@
       },
       "name": "Haight-Ashbury",
       "total_primitives": 1884
+    },
+    {
+      "id": "us/sf/hayes_valley",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 759,
+        "lit_night": 260,
+        "mid_architecture": 513,
+        "mid_landmark": 121,
+        "mid_water": 0,
+        "near_street": 101,
+        "sky_haze": 19
+      },
+      "name": "Hayes Valley",
+      "total_primitives": 1777
     }
   ],
   "shard_count": 2,
@@ -1048,12 +1063,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 448096,
+      "gzipBytes": 465503,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 25,
-      "sha256": "f6a4df3087a18728348cbc36736c3235febd2d4d1fa045ec24b1cc604f7ed05e"
+      "sceneCount": 26,
+      "sha256": "f49b16239a4f79792f46251e6d52dd78a1aea3373d102663f4b2bbef873bfd0b"
     }
   },
-  "total_scenes": 69
+  "total_scenes": 70
 }

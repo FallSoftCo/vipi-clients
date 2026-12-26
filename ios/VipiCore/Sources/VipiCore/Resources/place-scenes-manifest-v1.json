@@ -70,6 +70,7 @@
     "us/seattle/capitol_hill": "shard-02",
     "us/sf": "shard-02",
     "us/sf/haight": "shard-02",
+    "us/sf/hayes_valley": "shard-02",
     "us/vermont/stowe": "core"
   },
   "shards": {
@@ -81,11 +82,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 448096,
+      "gzipBytes": 465503,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 25,
-      "sha256": "f6a4df3087a18728348cbc36736c3235febd2d4d1fa045ec24b1cc604f7ed05e"
+      "sceneCount": 26,
+      "sha256": "f49b16239a4f79792f46251e6d52dd78a1aea3373d102663f4b2bbef873bfd0b"
     }
   },
   "version": 1
