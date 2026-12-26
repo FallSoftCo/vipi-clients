@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render121Southwark() =
+        renderNamed(
+            "gb/london/southwark",
+            "biome_121_southwark_v62_master_proof.png",
+            "121 · United Kingdom · London · Southwark (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Warehouse & Artisan Bakery,twi:700:0:960:580:Crop B · The Shard Cathedral & Globe,gh:640:260:1100:340:Crop C · Borough Market Produce Stalls,twi:1760:40:640:560:Crop D · Hop Exchange & Cheese Shop",
+        )
+
+    @Test
     fun render120NottingHill() =
         renderNamed(
             "gb/london/kensington/notting_hill",

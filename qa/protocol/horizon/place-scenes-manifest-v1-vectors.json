@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "d0ab538aafe2f034a5ac3d7e98a7051d1255ab970c4c257a999f2148ee56b150",
+  "manifest_sha256": "81c1738b62ae8772eb3eac1e8c84c6a102255fa995bddd67b7bda4baf73fb77e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1801,6 +1801,21 @@
       },
       "name": "Notting Hill",
       "total_primitives": 2031
+    },
+    {
+      "id": "gb/london/southwark",
+      "layer_counts": {
+        "far_horizon": 32,
+        "ground_surface": 855,
+        "lit_night": 213,
+        "mid_architecture": 325,
+        "mid_landmark": 40,
+        "mid_water": 1,
+        "near_street": 181,
+        "sky_haze": 12
+      },
+      "name": "Southwark",
+      "total_primitives": 1659
     }
   ],
   "shard_count": 3,
@@ -1820,12 +1835,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 547523,
+      "gzipBytes": 559824,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 35,
-      "sha256": "d45f61427fa11efb83960270b84cffed22fe611ad9917e18318605ddd67bfcf5"
+      "sceneCount": 36,
+      "sha256": "6eb60e0846307e084c85cff347d2dcb763d9a5df49579f7eb1ac8cdf1ab2c41d"
     }
   },
-  "total_scenes": 120
+  "total_scenes": 121
 }
