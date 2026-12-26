@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 132,
-  "studio_crafted_count": 132,
+  "crafted_count": 133,
+  "studio_crafted_count": 133,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1501,8 +1501,8 @@
       "tier": 2,
       "parentId": "it/tuscany",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Brunelleschi's terracotta-tiled Duomo with marble ribs, blind arcade & gilded lantern, Giotto's striped Campanile, Palazzo Vecchio tower, overhanging Ponte Vecchio goldsmith bays on timber corbels, shimmering Arno reflections, Lungarno globe lamps & pietra-serena pavers."
     },
     {
       "order": 134,

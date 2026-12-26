@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "f5e1cf89f7e0ba06e683f77789aad8ff382488731a489178c813f967d61ce91a",
+  "manifest_sha256": "ad0fd273de340b51cfb9122a1920f64547784901842b29c5770435d96574b90f",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1981,6 +1981,21 @@
       },
       "name": "Tuscany",
       "total_primitives": 1834
+    },
+    {
+      "id": "it/tuscany/florence",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 739,
+        "lit_night": 213,
+        "mid_architecture": 446,
+        "mid_landmark": 164,
+        "mid_water": 85,
+        "near_street": 203,
+        "sky_haze": 12
+      },
+      "name": "Florence",
+      "total_primitives": 1879
     }
   ],
   "shard_count": 3,
@@ -2000,12 +2015,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 694475,
+      "gzipBytes": 708152,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 47,
-      "sha256": "a1bd2a72e8fb2c40ab15a4ecdb4534c5cd242d0980d3e288315598d48de9ea55"
+      "sceneCount": 48,
+      "sha256": "587045627adba1362a65ea710f3404f2393a6ccee3c4deda92d860f3d47ad83b"
     }
   },
-  "total_scenes": 132
+  "total_scenes": 133
 }
