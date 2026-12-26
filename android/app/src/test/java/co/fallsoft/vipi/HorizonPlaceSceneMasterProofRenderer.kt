@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render188Shimokitazawa() =
+        renderNamed(
+            "jp/tokyo/setagaya/shimokitazawa",
+            "biome_188_shimokitazawa_v62_master_proof.png",
+            "188 · Japan · Tokyo · Shimokitazawa (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Vintage Rack & Vinyl Shop,twi:780:40:840:560:Crop B · Coffee Window & Curry Bar,gh:1380:40:560:560:Crop C · East Vinyl & Mamachari,twi:1880:40:520:560:Crop D · East Vintage Boutique",
+        )
+
+    @Test
+    fun render187Setagaya() =
+        renderNamed(
+            "jp/tokyo/setagaya",
+            "biome_187_setagaya_v62_master_proof.png",
+            "187 · Japan · Tokyo · Setagaya (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Setagaya House & Vending,twi:780:160:840:440:Crop B · Setagaya Line & Fumikiri,gh:540:60:520:420:Crop C · Denchu Pole & Sparrows,twi:1780:40:620:560:Crop D · East House, Bike & Hydrangeas",
+        )
+
+    @Test
+    fun render186Minato() =
+        renderNamed(
+            "jp/tokyo/minato",
+            "biome_186_minato_v62_master_proof.png",
+            "186 · Japan · Tokyo · Minato (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Glass Atrium & Bronze Canopy,twi:780:0:840:580:Crop B · Tokyo Tower & Mori Skyline,gh:540:200:560:400:Crop C · Ginkgo LEDs & Rain Sheen,twi:1800:40:600:560:Crop D · East Atrium Café Night Glow",
+        )
+
+    @Test
+    fun render185Tokyo() =
+        renderNamed(
+            "jp/tokyo",
+            "biome_185_tokyo_v62_master_proof.png",
+            "185 · Japan · Tokyo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Corner Block & Vending Machine,twi:780:0:840:580:Crop B · Tokyo Tower & Zōjō-ji Gate,gh:540:200:520:400:Crop C · Sakura Tree & Tenji Sidewalk,twi:1800:40:600:560:Crop D · Konbini & Blade Sign",
+        )
+
+    @Test
+    fun render184Nakagyo() =
+        renderNamed(
+            "jp/kyoto/nakagyo",
+            "biome_184_nakagyo_v62_master_proof.png",
+            "184 · Japan · Kyoto · Nakagyo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pontocho Yuka Deck & Lanterns,twi:660:0:1040:580:Crop B · Sanjō Bridge & Higashiyama,gh:840:260:720:340:Crop C · Kamo River Stepping Turtles,twi:1720:40:680:560:Crop D · East Yuka House & Willow",
+        )
+
+    @Test
+    fun render183Higashiyama() =
+        renderNamed(
+            "jp/kyoto/higashiyama",
+            "biome_183_higashiyama_v62_master_proof.png",
+            "183 · Japan · Kyoto · Higashiyama (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Machiya Townhouses & Noren,twi:660:0:1040:580:Crop B · Yasaka Pagoda (Hōkan-ji),gh:840:260:720:340:Crop C · Ninenzaka Stone Steps & Lanterns,twi:1720:40:680:560:Crop D · East Tea Shop & Maples",
+        )
+
+    @Test
+    fun render182Arashiyama() =
+        renderNamed(
+            "jp/kyoto/arashiyama",
+            "biome_182_arashiyama_v62_master_proof.png",
+            "182 · Japan · Kyoto · Arashiyama (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · West Bamboo Grove & Fence,twi:660:0:1040:580:Crop B · Togetsukyō Bridge & Autumn Hills,gh:840:260:720:340:Crop C · Yakatabune Boat & Reflections,twi:1720:40:680:560:Crop D · East Bamboo Grove & Lanterns",
+        )
+
+    @Test
+    fun render181Kyoto() =
+        renderNamed(
+            "jp/kyoto",
+            "biome_181_kyoto_v62_master_proof.png",
+            "181 · Japan · Kyoto (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Momiji Maples & Stone Lantern,twi:660:0:1040:580:Crop B · Kinkaku-ji Golden Pavilion,gh:840:260:720:340:Crop C · Mirror Pond Reflection & Koi,twi:1720:40:680:560:Crop D · East Autumn Maples & Fence",
+        )
+
+    @Test
+    fun render180Sapporo() =
+        renderNamed(
+            "jp/hokkaido/sapporo",
+            "biome_180_sapporo_v62_master_proof.png",
+            "180 · Japan · Hokkaido · Sapporo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Sapporo Clock Tower,twi:660:0:1040:580:Crop B · Odori Park TV Tower,gh:840:260:720:340:Crop C · City Tramway & Snow Rails,twi:1720:40:680:560:Crop D · Susukino Ramen & Chōchin",
+        )
+
+    @Test
+    fun render179Niseko() =
+        renderNamed(
+            "jp/hokkaido/niseko",
+            "biome_179_niseko_v62_master_proof.png",
+            "179 · Japan · Hokkaido · Niseko (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ski Chalet & Chōchin Lanterns,twi:660:0:1040:580:Crop B · Mount Yōtei Powder & Gondola,gh:840:260:720:340:Crop C · Powder Snow Lane & Glow,twi:1720:40:680:560:Crop D · East Chalet & Snow Spruces",
+        )
+
+    @Test
+    fun render178Furano() =
+        renderNamed(
+            "jp/hokkaido/furano",
+            "biome_178_furano_v62_master_proof.png",
+            "178 · Japan · Hokkaido · Furano (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Cedar Farm Barn & Birches,twi:660:0:1040:580:Crop B · Daisetsuzan & Lavender Hills,gh:840:260:720:340:Crop C · Rainbow Furrows & Planters,twi:1720:40:680:560:Crop D · Lavender Soft-Serve Kiosk",
+        )
+
+    @Test
+    fun render177Hokkaido() =
+        renderNamed(
+            "jp/hokkaido",
+            "biome_177_hokkaido_v62_master_proof.png",
+            "177 · Japan · Hokkaido (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Dairy Barn Silo & Birches,twi:660:0:1040:580:Crop B · Mount Yōtei Alpenglow & Cranes,gh:840:260:720:340:Crop C · Lake Tōya Reflection & Boat,twi:1720:40:680:560:Crop D · East Timber Lodge & Spruces",
+        )
+
+    @Test
     fun render176Colaba() =
         renderNamed(
             "in/mumbai/colaba",

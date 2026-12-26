@@ -84,7 +84,19 @@
     "it/tuscany/siena": "shard-03",
     "it/tuscany/val_dorcia": "shard-03",
     "jo/wadi_rum": "shard-04",
+    "jp/hokkaido": "shard-04",
+    "jp/hokkaido/furano": "shard-04",
+    "jp/hokkaido/niseko": "shard-04",
+    "jp/hokkaido/sapporo": "shard-04",
+    "jp/kyoto": "shard-04",
+    "jp/kyoto/arashiyama": "shard-04",
+    "jp/kyoto/higashiyama": "shard-04",
     "jp/kyoto/higashiyama/gion": "core",
+    "jp/kyoto/nakagyo": "shard-04",
+    "jp/tokyo": "shard-04",
+    "jp/tokyo/minato": "shard-04",
+    "jp/tokyo/setagaya": "shard-05",
+    "jp/tokyo/setagaya/shimokitazawa": "shard-05",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
     "ma/marrakech": "shard-04",
@@ -202,11 +214,18 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 571876,
+      "gzipBytes": 727196,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 41,
-      "sha256": "1aeb7c11549fd75f7c73d23bffce305237b5cbcc3fb4c5996f6556da7589036f"
+      "sceneCount": 51,
+      "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
+    },
+    "shard-05": {
+      "gzipBytes": 29603,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-05.json.gz",
+      "sceneCount": 2,
+      "sha256": "d9f1bd86daf1e4163a9b4f5df935584234becf9f45710af22aa26e362d6f00df"
     }
   },
   "version": 1

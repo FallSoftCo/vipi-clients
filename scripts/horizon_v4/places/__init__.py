@@ -70,6 +70,18 @@ from horizon_v4.places.in_mumbai_bandra import build_bandra
 from horizon_v4.places.in_mumbai_colaba import build_colaba
 from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.jo_wadi_rum import build_wadi_rum
+from horizon_v4.places.jp_hokkaido import build_hokkaido
+from horizon_v4.places.jp_hokkaido_furano import build_furano
+from horizon_v4.places.jp_hokkaido_niseko import build_niseko
+from horizon_v4.places.jp_hokkaido_sapporo import build_sapporo
+from horizon_v4.places.jp_kyoto import build_kyoto
+from horizon_v4.places.jp_kyoto_arashiyama import build_arashiyama
+from horizon_v4.places.jp_kyoto_higashiyama import build_higashiyama
+from horizon_v4.places.jp_kyoto_nakagyo import build_nakagyo
+from horizon_v4.places.jp_tokyo import build_tokyo
+from horizon_v4.places.jp_tokyo_minato import build_minato
+from horizon_v4.places.jp_tokyo_setagaya import build_setagaya
+from horizon_v4.places.jp_tokyo_setagaya_shimokitazawa import build_shimokitazawa
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -371,4 +383,20 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_mumbai,
     build_bandra,
     build_colaba,
+    build_hokkaido,
+    build_furano,
+    build_niseko,
+    build_sapporo,
+    build_kyoto,
+    build_arashiyama,
+    build_higashiyama,
+    build_nakagyo,
+    build_tokyo,
+    build_minato,
+]
+
+# Shard 05 opens cleanly once shard-04 sealed at 51 scenes (727,196 B / 819,200 B, 88.8%).
+SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
+    build_setagaya,
+    build_shimokitazawa,
 ]

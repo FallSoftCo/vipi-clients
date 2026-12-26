@@ -22,7 +22,8 @@ let package = Package(
                 .copy("Resources/place-scenes-manifest-v1.json"),
                 .copy("Resources/place-scenes-shard-02.json.gz"),
                 .copy("Resources/place-scenes-shard-03.json.gz"),
-                .copy("Resources/place-scenes-shard-04.json.gz")
+                .copy("Resources/place-scenes-shard-04.json.gz"),
+                .copy("Resources/place-scenes-shard-05.json.gz")
             ],
             swiftSettings: [.treatAllWarnings(as: .error)]
         ),

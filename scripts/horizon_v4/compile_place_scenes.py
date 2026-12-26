@@ -25,6 +25,7 @@ from horizon_v4.places import (  # noqa: E402
     SHARD_02_BUILDERS,
     SHARD_03_BUILDERS,
     SHARD_04_BUILDERS,
+    SHARD_05_BUILDERS,
 )
 
 MAX_CORE_GZIP_BYTES = 1_048_576
@@ -91,6 +92,10 @@ def main() -> int:
     if SHARD_04_BUILDERS:
         shard_defs.append(
             ("shard-04", "place-scenes-shard-04.json.gz", SHARD_04_BUILDERS, MAX_SHARD_GZIP_BYTES)
+        )
+    if SHARD_05_BUILDERS:
+        shard_defs.append(
+            ("shard-05", "place-scenes-shard-05.json.gz", SHARD_05_BUILDERS, MAX_SHARD_GZIP_BYTES)
         )
 
     shards_meta: dict[str, dict[str, Any]] = {}
