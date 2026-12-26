@@ -18,7 +18,8 @@ let package = Package(
                 .copy("Resources/buildings-pack-v1.json.gz"),
                 .copy("Resources/world-geo-biomes-v1.json.gz"),
                 .copy("Resources/connectors-pack-v1.json.gz"),
-                .copy("Resources/place-scenes-v1.json.gz")
+                .copy("Resources/place-scenes-v1.json.gz"),
+                .copy("Resources/place-scenes-manifest-v1.json")
             ],
             swiftSettings: [.treatAllWarnings(as: .error)]
         ),

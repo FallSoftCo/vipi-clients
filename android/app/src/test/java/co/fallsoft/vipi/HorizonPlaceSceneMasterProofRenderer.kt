@@ -3,7 +3,7 @@ package co.fallsoft.vipi
 import co.fallsoft.vipi.horizon.HorizonPackGradient
 import co.fallsoft.vipi.horizon.HorizonPackPrimitive
 import co.fallsoft.vipi.horizon.HorizonPlaceScene
-import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
+import co.fallsoft.vipi.horizon.HorizonPlaceSceneStore
 import co.fallsoft.vipi.horizon.HorizonSkyPhase
 import java.awt.Color
 import java.awt.Font
@@ -33,7 +33,7 @@ import org.junit.Test
 class HorizonPlaceSceneMasterProofRenderer {
     private val outputDir =
         File("/home/ai/.gemini/antigravity-cli/brain/28031b9e-85e0-4e30-88df-d2c4d9891035")
-    private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
+    private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
     fun render044Bronx() {
@@ -589,7 +589,7 @@ class HorizonPlaceSceneMasterProofRenderer {
         cropsSpec: String,
     ) {
         if (!outputDir.exists()) return
-        val scene = pack.byId(id) ?: return
+        val scene = store.byId(id) ?: return
         val outFile = File(outputDir, outName)
         renderSheet(scene, outFile, title, friendsSpec, cropsSpec)
         assertTrue(outFile.isFile && outFile.length() > 300_000L)
@@ -607,7 +607,7 @@ class HorizonPlaceSceneMasterProofRenderer {
             System.getProperty("vipi.crops")
                 ?: "gh:460:20:760:560:Crop A · Landmarks,twi:0:110:560:520:Crop B · Left Detail,gh:1420:140:780:560:Crop C · Right Detail,twi:920:300:780:490:Crop D · Light Pools"
         if (!outputDir.exists()) return
-        val scene = pack.byId(id)
+        val scene = store.byId(id)
         assertNotNull("Missing scene $id in place-scenes-v1.json.gz", scene)
         val outFile = File(outName)
         renderSheet(scene!!, outFile, title, friendsSpec, cropsSpec)
@@ -750,7 +750,7 @@ class HorizonPlaceSceneMasterProofRenderer {
         try {
             sg.translate(x, y)
             sg.scale(scX, scY)
-            for (layer in pack.layerOrder) {
+            for (layer in store.layerOrder) {
                 val la = if (layer == "lit_night") nightGlow else 1.0f
                 if (la <= 0.005f) continue
                 for (prim in scene.layerPrimitives(layer)) {

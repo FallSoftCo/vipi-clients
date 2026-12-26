@@ -96,3 +96,6 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_nyc,
     build_bronx,
 ]
+
+# Regional/overflow shard 02 (#045+): keeps core place-scenes-v1.json.gz frozen at 44 scenes.
+SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = []

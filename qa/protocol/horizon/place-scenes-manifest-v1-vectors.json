@@ -1,0 +1,677 @@
+{
+  "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
+  "manifest_sha256": "625af4fb73c34e61b4c132cf0846f02c1cebd6094a3333ac37f6f838c66dbd74",
+  "scenes": [
+    {
+      "id": "us/nyc/brooklyn/williamsburg",
+      "layer_counts": {
+        "far_horizon": 106,
+        "ground_surface": 161,
+        "lit_night": 322,
+        "mid_architecture": 485,
+        "mid_landmark": 231,
+        "mid_water": 45,
+        "near_street": 237,
+        "sky_haze": 27
+      },
+      "name": "Williamsburg",
+      "total_primitives": 1614
+    },
+    {
+      "id": "us/nyc/manhattan/midtown",
+      "layer_counts": {
+        "far_horizon": 316,
+        "ground_surface": 258,
+        "lit_night": 705,
+        "mid_architecture": 458,
+        "mid_landmark": 81,
+        "mid_water": 6,
+        "near_street": 71,
+        "sky_haze": 28
+      },
+      "name": "Midtown",
+      "total_primitives": 1923
+    },
+    {
+      "id": "us/nyc/brooklyn/park_slope",
+      "layer_counts": {
+        "far_horizon": 80,
+        "ground_surface": 235,
+        "lit_night": 239,
+        "mid_architecture": 995,
+        "mid_landmark": 164,
+        "mid_water": 7,
+        "near_street": 276,
+        "sky_haze": 30
+      },
+      "name": "Park Slope",
+      "total_primitives": 2026
+    },
+    {
+      "id": "ch/bernese_oberland/lauterbrunnen",
+      "layer_counts": {
+        "far_horizon": 25,
+        "ground_surface": 421,
+        "lit_night": 115,
+        "mid_architecture": 918,
+        "mid_landmark": 213,
+        "mid_water": 1,
+        "near_street": 105,
+        "sky_haze": 31
+      },
+      "name": "Lauterbrunnen",
+      "total_primitives": 1829
+    },
+    {
+      "id": "ma/marrakech/medina/jemaa",
+      "layer_counts": {
+        "far_horizon": 21,
+        "ground_surface": 351,
+        "lit_night": 208,
+        "mid_architecture": 693,
+        "mid_landmark": 119,
+        "mid_water": 1,
+        "near_street": 366,
+        "sky_haze": 19
+      },
+      "name": "Jemaa el-Fnaa",
+      "total_primitives": 1778
+    },
+    {
+      "id": "jp/kyoto/higashiyama/gion",
+      "layer_counts": {
+        "far_horizon": 20,
+        "ground_surface": 242,
+        "lit_night": 365,
+        "mid_architecture": 622,
+        "mid_landmark": 135,
+        "mid_water": 1,
+        "near_street": 388,
+        "sky_haze": 18
+      },
+      "name": "Gion",
+      "total_primitives": 1791
+    },
+    {
+      "id": "au/sydney/manly/beachfront",
+      "layer_counts": {
+        "far_horizon": 13,
+        "ground_surface": 791,
+        "lit_night": 171,
+        "mid_architecture": 341,
+        "mid_landmark": 120,
+        "mid_water": 64,
+        "near_street": 307,
+        "sky_haze": 28
+      },
+      "name": "Manly Beachfront",
+      "total_primitives": 1835
+    },
+    {
+      "id": "us/vermont/stowe",
+      "layer_counts": {
+        "far_horizon": 171,
+        "ground_surface": 499,
+        "lit_night": 103,
+        "mid_architecture": 576,
+        "mid_landmark": 253,
+        "mid_water": 0,
+        "near_street": 184,
+        "sky_haze": 25
+      },
+      "name": "Stowe",
+      "total_primitives": 1811
+    },
+    {
+      "id": "pt/lisbon/alfama",
+      "layer_counts": {
+        "far_horizon": 39,
+        "ground_surface": 650,
+        "lit_night": 283,
+        "mid_architecture": 911,
+        "mid_landmark": 60,
+        "mid_water": 46,
+        "near_street": 140,
+        "sky_haze": 24
+      },
+      "name": "Alfama",
+      "total_primitives": 2153
+    },
+    {
+      "id": "id/bali/ubud",
+      "layer_counts": {
+        "far_horizon": 614,
+        "ground_surface": 539,
+        "lit_night": 81,
+        "mid_architecture": 174,
+        "mid_landmark": 162,
+        "mid_water": 0,
+        "near_street": 236,
+        "sky_haze": 24
+      },
+      "name": "Ubud",
+      "total_primitives": 1830
+    },
+    {
+      "id": "ca/montreal",
+      "layer_counts": {
+        "far_horizon": 134,
+        "ground_surface": 315,
+        "lit_night": 361,
+        "mid_architecture": 742,
+        "mid_landmark": 70,
+        "mid_water": 12,
+        "near_street": 227,
+        "sky_haze": 24
+      },
+      "name": "Montreal",
+      "total_primitives": 1885
+    },
+    {
+      "id": "ca/montreal/mile_end",
+      "layer_counts": {
+        "far_horizon": 38,
+        "ground_surface": 314,
+        "lit_night": 218,
+        "mid_architecture": 839,
+        "mid_landmark": 124,
+        "mid_water": 0,
+        "near_street": 242,
+        "sky_haze": 20
+      },
+      "name": "Mile End",
+      "total_primitives": 1795
+    },
+    {
+      "id": "ca/montreal/old_port",
+      "layer_counts": {
+        "far_horizon": 104,
+        "ground_surface": 869,
+        "lit_night": 297,
+        "mid_architecture": 753,
+        "mid_landmark": 230,
+        "mid_water": 62,
+        "near_street": 152,
+        "sky_haze": 31
+      },
+      "name": "Old Montreal",
+      "total_primitives": 2498
+    },
+    {
+      "id": "ca/vancouver",
+      "layer_counts": {
+        "far_horizon": 172,
+        "ground_surface": 782,
+        "lit_night": 342,
+        "mid_architecture": 67,
+        "mid_landmark": 179,
+        "mid_water": 94,
+        "near_street": 170,
+        "sky_haze": 27
+      },
+      "name": "Vancouver",
+      "total_primitives": 1833
+    },
+    {
+      "id": "ca/vancouver/gastown",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 770,
+        "lit_night": 407,
+        "mid_architecture": 765,
+        "mid_landmark": 187,
+        "mid_water": 0,
+        "near_street": 76,
+        "sky_haze": 24
+      },
+      "name": "Gastown",
+      "total_primitives": 2234
+    },
+    {
+      "id": "ca/vancouver/kitsilano",
+      "layer_counts": {
+        "far_horizon": 65,
+        "ground_surface": 911,
+        "lit_night": 204,
+        "mid_architecture": 253,
+        "mid_landmark": 134,
+        "mid_water": 114,
+        "near_street": 163,
+        "sky_haze": 23
+      },
+      "name": "Kitsilano",
+      "total_primitives": 1867
+    },
+    {
+      "id": "mx/cdmx",
+      "layer_counts": {
+        "far_horizon": 118,
+        "ground_surface": 729,
+        "lit_night": 403,
+        "mid_architecture": 355,
+        "mid_landmark": 38,
+        "mid_water": 0,
+        "near_street": 160,
+        "sky_haze": 21
+      },
+      "name": "Mexico City",
+      "total_primitives": 1824
+    },
+    {
+      "id": "mx/cdmx/coyoacan",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 879,
+        "lit_night": 103,
+        "mid_architecture": 565,
+        "mid_landmark": 55,
+        "mid_water": 0,
+        "near_street": 142,
+        "sky_haze": 19
+      },
+      "name": "Coyoac\u00e1n",
+      "total_primitives": 1769
+    },
+    {
+      "id": "mx/cdmx/roma_norte",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 745,
+        "lit_night": 160,
+        "mid_architecture": 660,
+        "mid_landmark": 145,
+        "mid_water": 0,
+        "near_street": 222,
+        "sky_haze": 19
+      },
+      "name": "Roma Norte",
+      "total_primitives": 1957
+    },
+    {
+      "id": "mx/oaxaca",
+      "layer_counts": {
+        "far_horizon": 37,
+        "ground_surface": 668,
+        "lit_night": 140,
+        "mid_architecture": 543,
+        "mid_landmark": 352,
+        "mid_water": 0,
+        "near_street": 140,
+        "sky_haze": 20
+      },
+      "name": "Oaxaca",
+      "total_primitives": 1900
+    },
+    {
+      "id": "mx/oaxaca/jalatlaco",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 820,
+        "lit_night": 101,
+        "mid_architecture": 638,
+        "mid_landmark": 174,
+        "mid_water": 0,
+        "near_street": 42,
+        "sky_haze": 20
+      },
+      "name": "Jalatlaco",
+      "total_primitives": 1812
+    },
+    {
+      "id": "us/austin",
+      "layer_counts": {
+        "far_horizon": 202,
+        "ground_surface": 820,
+        "lit_night": 471,
+        "mid_architecture": 0,
+        "mid_landmark": 108,
+        "mid_water": 159,
+        "near_street": 170,
+        "sky_haze": 17
+      },
+      "name": "Austin",
+      "total_primitives": 1947
+    },
+    {
+      "id": "us/austin/south_congress",
+      "layer_counts": {
+        "far_horizon": 54,
+        "ground_surface": 859,
+        "lit_night": 173,
+        "mid_architecture": 532,
+        "mid_landmark": 41,
+        "mid_water": 0,
+        "near_street": 78,
+        "sky_haze": 17
+      },
+      "name": "South Congress",
+      "total_primitives": 1754
+    },
+    {
+      "id": "us/boston",
+      "layer_counts": {
+        "far_horizon": 156,
+        "ground_surface": 806,
+        "lit_night": 457,
+        "mid_architecture": 0,
+        "mid_landmark": 56,
+        "mid_water": 149,
+        "near_street": 158,
+        "sky_haze": 19
+      },
+      "name": "Boston",
+      "total_primitives": 1801
+    },
+    {
+      "id": "us/boston/beacon_hill",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 851,
+        "lit_night": 337,
+        "mid_architecture": 891,
+        "mid_landmark": 146,
+        "mid_water": 0,
+        "near_street": 482,
+        "sky_haze": 24
+      },
+      "name": "Beacon Hill",
+      "total_primitives": 2742
+    },
+    {
+      "id": "us/boston/cambridge",
+      "layer_counts": {
+        "far_horizon": 24,
+        "ground_surface": 887,
+        "lit_night": 195,
+        "mid_architecture": 510,
+        "mid_landmark": 114,
+        "mid_water": 0,
+        "near_street": 234,
+        "sky_haze": 21
+      },
+      "name": "Cambridge",
+      "total_primitives": 1985
+    },
+    {
+      "id": "us/chicago",
+      "layer_counts": {
+        "far_horizon": 215,
+        "ground_surface": 829,
+        "lit_night": 477,
+        "mid_architecture": 0,
+        "mid_landmark": 103,
+        "mid_water": 92,
+        "near_street": 119,
+        "sky_haze": 21
+      },
+      "name": "Chicago",
+      "total_primitives": 1856
+    },
+    {
+      "id": "us/chicago/lincoln_park",
+      "layer_counts": {
+        "far_horizon": 108,
+        "ground_surface": 853,
+        "lit_night": 259,
+        "mid_architecture": 123,
+        "mid_landmark": 80,
+        "mid_water": 145,
+        "near_street": 142,
+        "sky_haze": 22
+      },
+      "name": "Lincoln Park",
+      "total_primitives": 1732
+    },
+    {
+      "id": "us/chicago/loop",
+      "layer_counts": {
+        "far_horizon": 40,
+        "ground_surface": 680,
+        "lit_night": 368,
+        "mid_architecture": 480,
+        "mid_landmark": 251,
+        "mid_water": 0,
+        "near_street": 0,
+        "sky_haze": 12
+      },
+      "name": "The Loop",
+      "total_primitives": 1831
+    },
+    {
+      "id": "us/chicago/wicker_park",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 823,
+        "lit_night": 206,
+        "mid_architecture": 518,
+        "mid_landmark": 26,
+        "mid_water": 0,
+        "near_street": 56,
+        "sky_haze": 13
+      },
+      "name": "Wicker Park",
+      "total_primitives": 1659
+    },
+    {
+      "id": "us/denver",
+      "layer_counts": {
+        "far_horizon": 117,
+        "ground_surface": 452,
+        "lit_night": 571,
+        "mid_architecture": 359,
+        "mid_landmark": 772,
+        "mid_water": 0,
+        "near_street": 94,
+        "sky_haze": 18
+      },
+      "name": "Denver",
+      "total_primitives": 2383
+    },
+    {
+      "id": "us/denver/boulder",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 563,
+        "lit_night": 200,
+        "mid_architecture": 764,
+        "mid_landmark": 117,
+        "mid_water": 0,
+        "near_street": 104,
+        "sky_haze": 14
+      },
+      "name": "Boulder",
+      "total_primitives": 1780
+    },
+    {
+      "id": "us/honolulu",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 666,
+        "lit_night": 147,
+        "mid_architecture": 47,
+        "mid_landmark": 200,
+        "mid_water": 84,
+        "near_street": 571,
+        "sky_haze": 25
+      },
+      "name": "Honolulu",
+      "total_primitives": 1757
+    },
+    {
+      "id": "us/la",
+      "layer_counts": {
+        "far_horizon": 193,
+        "ground_surface": 678,
+        "lit_night": 300,
+        "mid_architecture": 291,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 279,
+        "sky_haze": 15
+      },
+      "name": "Los Angeles",
+      "total_primitives": 1756
+    },
+    {
+      "id": "us/la/downtown",
+      "layer_counts": {
+        "far_horizon": 41,
+        "ground_surface": 513,
+        "lit_night": 439,
+        "mid_architecture": 479,
+        "mid_landmark": 124,
+        "mid_water": 0,
+        "near_street": 191,
+        "sky_haze": 14
+      },
+      "name": "Downtown LA",
+      "total_primitives": 1801
+    },
+    {
+      "id": "us/la/santa_monica",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 741,
+        "lit_night": 269,
+        "mid_architecture": 78,
+        "mid_landmark": 384,
+        "mid_water": 70,
+        "near_street": 184,
+        "sky_haze": 19
+      },
+      "name": "Santa Monica",
+      "total_primitives": 1749
+    },
+    {
+      "id": "us/la/silver_lake",
+      "layer_counts": {
+        "far_horizon": 50,
+        "ground_surface": 677,
+        "lit_night": 145,
+        "mid_architecture": 540,
+        "mid_landmark": 218,
+        "mid_water": 20,
+        "near_street": 65,
+        "sky_haze": 11
+      },
+      "name": "Silver Lake",
+      "total_primitives": 1726
+    },
+    {
+      "id": "us/la/venice",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 720,
+        "lit_night": 187,
+        "mid_architecture": 318,
+        "mid_landmark": 295,
+        "mid_water": 67,
+        "near_street": 248,
+        "sky_haze": 21
+      },
+      "name": "Venice Beach",
+      "total_primitives": 1866
+    },
+    {
+      "id": "us/miami",
+      "layer_counts": {
+        "far_horizon": 88,
+        "ground_surface": 696,
+        "lit_night": 393,
+        "mid_architecture": 144,
+        "mid_landmark": 133,
+        "mid_water": 92,
+        "near_street": 209,
+        "sky_haze": 20
+      },
+      "name": "Miami",
+      "total_primitives": 1775
+    },
+    {
+      "id": "us/miami/south_beach",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 933,
+        "lit_night": 157,
+        "mid_architecture": 428,
+        "mid_landmark": 0,
+        "mid_water": 51,
+        "near_street": 156,
+        "sky_haze": 19
+      },
+      "name": "South Beach",
+      "total_primitives": 1749
+    },
+    {
+      "id": "us/miami/wynwood",
+      "layer_counts": {
+        "far_horizon": 23,
+        "ground_surface": 843,
+        "lit_night": 186,
+        "mid_architecture": 577,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 46,
+        "sky_haze": 12
+      },
+      "name": "Wynwood",
+      "total_primitives": 1687
+    },
+    {
+      "id": "us/napa_valley",
+      "layer_counts": {
+        "far_horizon": 312,
+        "ground_surface": 806,
+        "lit_night": 66,
+        "mid_architecture": 185,
+        "mid_landmark": 315,
+        "mid_water": 0,
+        "near_street": 31,
+        "sky_haze": 18
+      },
+      "name": "Napa Valley",
+      "total_primitives": 1733
+    },
+    {
+      "id": "us/nyc",
+      "layer_counts": {
+        "far_horizon": 49,
+        "ground_surface": 603,
+        "lit_night": 570,
+        "mid_architecture": 0,
+        "mid_landmark": 284,
+        "mid_water": 78,
+        "near_street": 138,
+        "sky_haze": 18
+      },
+      "name": "New York City",
+      "total_primitives": 1740
+    },
+    {
+      "id": "us/nyc/bronx",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 816,
+        "lit_night": 234,
+        "mid_architecture": 380,
+        "mid_landmark": 285,
+        "mid_water": 0,
+        "near_street": 57,
+        "sky_haze": 15
+      },
+      "name": "The Bronx",
+      "total_primitives": 1793
+    }
+  ],
+  "shard_count": 1,
+  "shards": {
+    "core": {
+      "gzipBytes": 928179,
+      "maxGzipBytes": 1048576,
+      "resource": "place-scenes-v1.json.gz",
+      "sceneCount": 44,
+      "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
+    }
+  },
+  "total_scenes": 44
+}
