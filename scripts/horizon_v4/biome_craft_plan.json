@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 172,
-  "studio_crafted_count": 172,
+  "crafted_count": 173,
+  "studio_crafted_count": 173,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1941,8 +1941,8 @@
       "tier": 2,
       "parentId": "in/kerala",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Western Ghats Anamudi ridge threaded with valley mist ribbons, sweeping contour-lined emerald Munnar tea plantation hills, colonial stone-and-whitewash tea bungalows with chimneys & dormers, silver-oak shade trees, woven tea-plucking baskets, blue-violet Neelakurinji wildflowers & mossy basalt trail."
     },
     {
       "order": 174,
