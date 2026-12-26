@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "2d4f303ca1a0615b7c09be48453fa58bc881d81a76ac0998a2c95c46f282ac06",
+    "canonical_json_sha256": "bfba0d664744d28fe408d21296522ffd519fb467f78e265670899ff3134abb5c",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1791489,
+    "gzip_bytes": 1790809,
     "max_gzip_bytes": 2097152,
-    "part_count": 1889,
+    "part_count": 1897,
     "species_count": 36,
     "species_ids": [
       "alpaca",

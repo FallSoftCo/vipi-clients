@@ -671,6 +671,7 @@ def write_pack() -> tuple[Path, int, int, str]:
     validate_smooth_dome_master_invariants(catalog, "raven")
     validate_smooth_dome_master_invariants(catalog, "t_rex")
     validate_smooth_dome_master_invariants(catalog, "stegosaurus")
+    validate_smooth_dome_master_invariants(catalog, "sea_turtle")
     validate_narwhal_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
