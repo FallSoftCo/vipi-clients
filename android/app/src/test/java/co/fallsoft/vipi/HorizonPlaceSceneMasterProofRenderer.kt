@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render080SanTelmo() =
+        renderNamed(
+            "ar/buenos_aires/san_telmo",
+            "biome_080_san_telmo_v62_master_proof.png",
+            "080 · Argentina · Buenos Aires · San Telmo (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:90:840:510:Crop A · Colonial Mansion & Antiques,twi:920:60:560:520:Crop B · Mercado de San Telmo,gh:1560:110:440:500:Crop C · Tango Milonga Café,twi:1980:110:420:500:Crop D · Cobalt Antique Bookshop",
+        )
+
+    @Test
     fun render079Palermo() =
         renderNamed(
             "ar/buenos_aires/palermo",

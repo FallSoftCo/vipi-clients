@@ -7,6 +7,7 @@ from typing import Any
 
 from horizon_v4.places.ar_buenos_aires import build_buenos_aires
 from horizon_v4.places.ar_buenos_aires_palermo import build_palermo
+from horizon_v4.places.ar_buenos_aires_san_telmo import build_san_telmo
 from horizon_v4.places.au_sydney_manly_beachfront import build_manly
 from horizon_v4.places.ca_montreal import build_montreal
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
@@ -169,4 +170,5 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_woodstock,
     build_buenos_aires,
     build_palermo,
+    build_san_telmo,
 ]

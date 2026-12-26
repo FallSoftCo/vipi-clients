@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "447a1bf3054c2904917fdf4bacb6a2c3c61c5918f00f4c45046af6546defa933",
+  "manifest_sha256": "3a7bed259ace2a7d08e434e1c591e1c187bf9baf8e5c6d0e5f81ea7f1c58e39c",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1186,6 +1186,21 @@
       },
       "name": "Palermo",
       "total_primitives": 1784
+    },
+    {
+      "id": "ar/buenos_aires/san_telmo",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 785,
+        "lit_night": 198,
+        "mid_architecture": 537,
+        "mid_landmark": 98,
+        "mid_water": 0,
+        "near_street": 15,
+        "sky_haze": 19
+      },
+      "name": "San Telmo",
+      "total_primitives": 1654
     }
   ],
   "shard_count": 2,
@@ -1198,12 +1213,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 625881,
+      "gzipBytes": 639327,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 35,
-      "sha256": "aa8c662794082880e22001a1e673dc2cbdf6176af1625e91c80dc112038c5ea9"
+      "sceneCount": 36,
+      "sha256": "ecdf83aa03c37d43e3255cb302bdf0e49362bf071a5a29519175193f9aabc1c4"
     }
   },
-  "total_scenes": 79
+  "total_scenes": 80
 }
