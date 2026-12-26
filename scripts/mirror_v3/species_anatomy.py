@@ -330,7 +330,7 @@ def _build_ears(s: SpeciesSpec) -> list[PartDef]:
     parts: list[PartDef] = []
     # Tuck ears slightly behind head (`ears_back`, z=65 -> wait, head is 60, let's set base_z=59 for ears behind head OR 75 for front!)
     # Fox/Cat/Rabbit/Bear/Koala/Panda ears look MUCH cleaner slightly tucked behind the head silhouette!
-    ez = 63 if s.species_id in ("red_fox", "capybara") else (59 if s.ear_style != "owl_tufts" else 75)
+    ez = 63 if s.species_id in ("red_fox", "capybara", "tuxedo_cat") else (59 if s.ear_style != "owl_tufts" else 75)
     if l_prims:
         parts.append(PartDef(f"ear_l_{s.species_id}", f"{s.display_name} Left Ear", "ears_back", "ear_l", (128 - s.ear_base_x, s.ear_base_y), l_prims, base_z=ez))
     if r_prims:
@@ -777,18 +777,24 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
     t = _build_tail(s)
     if t:
         parts.append(t)
-    if s.species_id in ("capybara", "barn_owl"):
+    if s.species_id in ("capybara", "barn_owl", "tuxedo_cat"):
         if s.species_id == "capybara":
             from .wardrobe.angles.capybara_master import (
                 capybara_bare_arms as _b_arms,
                 capybara_bare_legs_and_feet as _b_legs,
                 capybara_bare_torso as _b_torso,
             )
-        else:
+        elif s.species_id == "barn_owl":
             from .wardrobe.angles.barn_owl_master import (
                 barn_owl_bare_legs_and_feet as _b_legs,
                 barn_owl_bare_torso as _b_torso,
                 barn_owl_bare_wings as _b_arms,
+            )
+        else:
+            from .wardrobe.angles.tuxedo_cat_master import (
+                tuxedo_cat_bare_arms as _b_arms,
+                tuxedo_cat_bare_legs_and_feet as _b_legs,
+                tuxedo_cat_bare_torso as _b_torso,
             )
 
         legs_f = _b_legs(s, "front")
