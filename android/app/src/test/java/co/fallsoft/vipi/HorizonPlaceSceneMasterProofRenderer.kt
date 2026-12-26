@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render063Hawthorne() =
+        renderNamed(
+            "us/portland/hawthorne",
+            "biome_063_hawthorne_v62_master_proof.png",
+            "063 · United States · Oregon · Portland · Hawthorne (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:720:500:Crop A · Craftsman & Vinyl Shop,twi:730:60:580:520:Crop B · Art Deco Marquee & Dome,gh:1260:110:560:500:Crop C · Tea Nook & Slate Bungalow,twi:1740:120:660:500:Crop D · Espresso Bar & A-Frame",
+        )
+
+    @Test
     fun render062Portland() =
         renderNamed(
             "us/portland",

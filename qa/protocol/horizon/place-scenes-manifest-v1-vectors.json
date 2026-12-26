@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "ea3f541bb4c09d0f730624e9084467af61e44545fc10c91d66614199858f7328",
+  "manifest_sha256": "166b093ddc8ecd8f88985dd06b6bdebd5790f61b182f27b9c3cd82fedb0d145e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -931,6 +931,21 @@
       },
       "name": "Portland",
       "total_primitives": 1860
+    },
+    {
+      "id": "us/portland/hawthorne",
+      "layer_counts": {
+        "far_horizon": 39,
+        "ground_surface": 853,
+        "lit_night": 208,
+        "mid_architecture": 493,
+        "mid_landmark": 156,
+        "mid_water": 1,
+        "near_street": 69,
+        "sky_haze": 18
+      },
+      "name": "Hawthorne",
+      "total_primitives": 1837
     }
   ],
   "shard_count": 2,
@@ -943,12 +958,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 322891,
+      "gzipBytes": 340237,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 18,
-      "sha256": "879c3c3a6f582fa6ba6eadc9b078825815aa522630d67c43b4fa4d6f4e49352e"
+      "sceneCount": 19,
+      "sha256": "9af69a81deca05220fc1c7100fa073d1c987c39be0386e5ff52c923403a950fd"
     }
   },
-  "total_scenes": 62
+  "total_scenes": 63
 }

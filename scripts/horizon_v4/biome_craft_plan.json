@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 62,
-  "studio_crafted_count": 62,
+  "crafted_count": 63,
+  "studio_crafted_count": 63,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -731,8 +731,8 @@
       "tier": 2,
       "parentId": "us/portland",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): SE Hawthorne Blvd w/ Mount Tabor, Moorish Revival Art Deco Cinema marquee & dome (zero window bleed), paired PNW river-stone Craftsman bungalows, Vinyl & Guitar Shop, Tea Nook, Espresso Bar w/ A-frame, bike staple rack & rose barrels (1837 primitives, 0 strokes, max_layer=853, 403 LOC)."
     },
     {
       "order": 64,
