@@ -24,6 +24,7 @@ from .red_fox_master import red_fox_coffee_cup_fit
 from .red_panda_master import rp_coffee_cup_fit
 from .sea_otter_master import otter_coffee_cup_fit
 from .shiba_inu_master import shiba_coffee_cup_fit
+from .koala_master import koala_coffee_cup_fit
 from .tanuki_master import tanuki_coffee_cup_fit
 from .t_rex_master import trex_coffee_cup_fit
 from .triceratops_master import triceratops_coffee_cup_fit
@@ -142,6 +143,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return narwhal_coffee_cup_fit(s, ang)
     if s.species_id == "tanuki":
         return tanuki_coffee_cup_fit(s, ang)
+    if s.species_id == "koala":
+        return koala_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)
