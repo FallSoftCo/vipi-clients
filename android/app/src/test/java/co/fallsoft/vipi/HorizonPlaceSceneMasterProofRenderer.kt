@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render068Sf() =
+        renderNamed(
+            "us/sf",
+            "biome_068_sf_v62_master_proof.png",
+            "068 · United States · California · San Francisco (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:180:60:680:460:Crop A · Golden Gate & Karl Fog,twi:1100:60:640:440:Crop B · Alcatraz · Transamerica · SF,gh:1140:300:640:340:Crop C · Crimson Cable Car & Rails,twi:1720:90:680:520:Crop D · Alamo Sq. Painted Ladies",
+        )
+
+    @Test
     fun render067CapitolHill() =
         renderNamed(
             "us/seattle/capitol_hill",

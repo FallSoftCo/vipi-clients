@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e6c187d1e7eb867f4cbfaef13ed8ff0aa8c5e4f73e0985cb2691f0904ca2d3ee",
+  "manifest_sha256": "fa1b72ba06230cddad6d2998d9ff8b3f35b44a62e574e7803524b76f0f9579a8",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1006,6 +1006,21 @@
       },
       "name": "Capitol Hill",
       "total_primitives": 1848
+    },
+    {
+      "id": "us/sf",
+      "layer_counts": {
+        "far_horizon": 38,
+        "ground_surface": 762,
+        "lit_night": 209,
+        "mid_architecture": 388,
+        "mid_landmark": 56,
+        "mid_water": 218,
+        "near_street": 76,
+        "sky_haze": 21
+      },
+      "name": "San Francisco",
+      "total_primitives": 1768
     }
   ],
   "shard_count": 2,
@@ -1018,12 +1033,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 411214,
+      "gzipBytes": 429662,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 23,
-      "sha256": "83824fce928dcfc1e3a9e6d8b8af3536808c30b42468a63f2d472cade02cd991"
+      "sceneCount": 24,
+      "sha256": "75932cf6b1013278d41274c97f5b6ec91d89d4fba6b8e5d33d24f8d40e99f057"
     }
   },
-  "total_scenes": 67
+  "total_scenes": 68
 }
