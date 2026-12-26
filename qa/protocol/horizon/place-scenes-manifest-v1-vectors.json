@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "4f738c487feb6c87eafe0762844c6a3c2b7cc55ff3d351b661e0fac689989fdb",
+  "manifest_sha256": "05159848c0f6ed962c2a935c7e9bb8b5ec9cd54f69022a53b00f18e658638589",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1486,6 +1486,21 @@
       },
       "name": "Barcelona",
       "total_primitives": 1875
+    },
+    {
+      "id": "es/barcelona/eixample",
+      "layer_counts": {
+        "far_horizon": 112,
+        "ground_surface": 769,
+        "lit_night": 175,
+        "mid_architecture": 629,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 66,
+        "sky_haze": 12
+      },
+      "name": "Eixample",
+      "total_primitives": 1763
     }
   ],
   "shard_count": 3,
@@ -1505,12 +1520,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 241349,
+      "gzipBytes": 257086,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 14,
-      "sha256": "2218a6be7ff088ba207b5b1831b6e4f549729e66e2369615b30d85c29e3fbf31"
+      "sceneCount": 15,
+      "sha256": "d0a17302c4e1aaf142573fce8de23fa8384f5d4d48a3840ee365faf82eac1746"
     }
   },
-  "total_scenes": 99
+  "total_scenes": 100
 }

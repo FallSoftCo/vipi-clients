@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 99,
-  "studio_crafted_count": 99,
+  "crafted_count": 100,
+  "studio_crafted_count": 100,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1138,8 +1138,8 @@
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "100TH STUDIO SCENE - Eixample Barcelona: Casa Batllo with undulating dragon-back ceramic tile roof, onion turret and golden four-armed cross, iridescent trencadis disc facade, bone-carved tribuna stained-glass gallery and mask balconies; Casa Amatller stepped gable, chamfered xamfra ochre block, Banc-Fanal bench-lamps, and Gaudi hexagonal Passeig de Gracia paving."
     },
     {
       "order": 101,

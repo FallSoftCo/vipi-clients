@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render100Eixample() =
+        renderNamed(
+            "es/barcelona/eixample",
+            "biome_100_eixample_v62_master_proof.png",
+            "100 · Spain · Barcelona · Eixample (v6.2 · shard-03 · 100th Studio Scene!)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Casa Amatller & Café,twi:840:0:720:580:Crop B · Casa Batlló Dragon Roof,gh:1380:60:460:520:Crop C · Banc-Fanal & Plane Tree,twi:1780:50:620:550:Crop D · Chamfered Xamfrà Block",
+        )
+
+    @Test
     fun render099Barcelona() =
         renderNamed(
             "es/barcelona",
