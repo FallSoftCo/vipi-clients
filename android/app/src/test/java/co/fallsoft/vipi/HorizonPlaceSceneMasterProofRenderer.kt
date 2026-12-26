@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render179Niseko() =
+        renderNamed(
+            "jp/hokkaido/niseko",
+            "biome_179_niseko_v62_master_proof.png",
+            "179 · Japan · Hokkaido · Niseko (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ski Chalet & Chōchin Lanterns,twi:660:0:1040:580:Crop B · Mount Yōtei Powder & Gondola,gh:840:260:720:340:Crop C · Powder Snow Lane & Glow,twi:1720:40:680:560:Crop D · East Chalet & Snow Spruces",
+        )
+
+    @Test
     fun render178Furano() =
         renderNamed(
             "jp/hokkaido/furano",

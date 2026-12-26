@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 178,
-  "studio_crafted_count": 178,
+  "crafted_count": 179,
+  "studio_crafted_count": 179,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2007,8 +2007,8 @@
       "tier": 2,
       "parentId": "jp/hokkaido",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Powder-blanketed Mount Yōtei with red ski gondolas, snow-draped Hirafu A-frame cedar ski chalets, red izakaya chōchin paper lanterns, skis, snow-laden Ezo spruces, falling snowflakes & glowing lantern pools across blue-white Hokkaido powder."
     },
     {
       "order": 180,

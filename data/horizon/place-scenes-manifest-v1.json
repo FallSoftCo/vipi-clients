@@ -86,6 +86,7 @@
     "jo/wadi_rum": "shard-04",
     "jp/hokkaido": "shard-04",
     "jp/hokkaido/furano": "shard-04",
+    "jp/hokkaido/niseko": "shard-04",
     "jp/kyoto/higashiyama/gion": "core",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
@@ -204,11 +205,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 601805,
+      "gzipBytes": 617728,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 43,
-      "sha256": "b558668ec26a3556f5c67effb9f6fc0d2872fa0ec5569f96bae4c402fd8e5a65"
+      "sceneCount": 44,
+      "sha256": "05207940f14d24aa3acd09cd21b8e75cf7112c25a0e325cd526ebf01ae724e98"
     }
   },
   "version": 1
