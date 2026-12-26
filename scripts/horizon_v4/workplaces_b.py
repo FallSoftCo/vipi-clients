@@ -307,29 +307,94 @@ def _harbor_warehouse() -> dict[str, Any]:
 
 def _farmhouse_barn() -> dict[str, Any]:
     b = BuildingCanvas("farmhouse_barn", "Red Barn", "workplace", ["rural"], "global", "home")
-    # Round stone silo attached on right
-    b.dome(150, 56, 16, 16, "#9AA4B0", ribs=True)
-    b.two_plane_wall(134, 56, 22, 10, GROUND_Y - 56, "#CFC6B8", texture="stone", seed=79)
-    for ry in (76, 102, 128, 152):
-        b.rect(134, ry, 32, 2.2, "#8C8276", a=0.55)
-    # Classic gambrel-roof weathered red-ochre barn
-    b.path("M20,96L42,58L82,36L122,58L142,96Z", lit("#4A3E44"))
-    b.poly([(42, 58), (82, 36), (122, 58), (118, 64), (82, 44), (46, 64)], "#7A6A6E", a=0.55)
-    b.two_plane_wall(28, 96, 106, 0, GROUND_Y - 96, "#B44438", texture="wood", seed=81)
-    b.eaves_shadow(28, 96, 106, 7)
-    # Hayloft window glowing warmly
-    b.rect(70, 68, 24, 20, "#F6EED8", rx=1.2)
-    b.rect(72, 70, 20, 16, "#FFE6A0", rx=1.0, is_lit=True)
-    # Iconic white X-braced double barn doors
-    b.rect(52, 114, 60, 58, "#9E362C")
-    b.rect(52, 114, 60, 3.0, "#F8F2E8")
-    b.rect(52, 169, 60, 3.0, "#F8F2E8")
-    b.rect(80.5, 114, 3.0, 58, "#F8F2E8")
-    b.poly([(54, 116), (59, 116), (80, 168), (75, 168)], "#F8F2E8")
-    b.poly([(80, 116), (75, 116), (54, 168), (59, 168)], "#F8F2E8")
-    b.poly([(85, 116), (90, 116), (111, 168), (106, 168)], "#F8F2E8")
-    b.poly([(111, 116), (106, 116), (85, 168), (90, 168)], "#F8F2E8")
-    # Golden hay bale accent outside
-    b.ellipse(34, 164, 10, 7, "#E2B854")
-    b.ellipse(32, 162, 6, 4, "#F2D478", a=0.65)
+    # Classic round stone silo with ribbed silver galvanized dome & steel hoops
+    b.dome(151.0, 56.0, 17.0, 17.0, "#9CA8B4", ribs=True)
+    b.rect(147.6, 37.8, 6.8, 2.8, "#6E7B86", rx=0.5)
+    b.rect(134.0, 56.0, 34.0, GROUND_Y - 56.0, grad=lin_grad(134, 56, 168, 56, "#DED6C6", "#9A9082"))
+    # Subtle weathered stone ashlar patches on silo cylinder
+    for sy, sx, sw in ((68, 138, 7), (90, 150, 8), (114, 140, 7), (138, 152, 7)):
+        b.rect(sx, sy, sw, 4.2, "#C8BEB0", a=0.45, rx=0.5)
+    # Galvanized steel tension hoops across silo
+    for ry in (66, 84, 102, 120, 138, 156):
+        b.rect(134.0, ry, 34.0, 2.0, "#6A625B", a=0.68)
+        b.rect(134.0, ry - 0.8, 34.0, 0.9, "#ECE6DA", a=0.32)
+    # Narrow silo unloading chute seated cleanly flush against barn corner trim
+    b.rect(136.4, 62.0, 5.4, 98.0, "#8E8276", rx=0.5)
+    for hy in (74, 96, 118, 140):
+        b.rect(137.4, hy, 3.4, 7.6, "#5C5048", rx=0.4)
+    # Silo stone foundation ring
+    b.rect(133.0, 165.6, 36.0, 6.4, "#8E8579")
+    # Classic red cupola ventilator & gilded arrow weathervane perched on gambrel ridge
+    b.rect(81.2, 11.5, 1.6, 12.0, "#C49C46")
+    b.beam(74.0, 15.2, 90.0, 15.2, 1.2, "#E4BE5E")
+    b.poly([(90.0, 13.0), (94.2, 15.2), (90.0, 17.4)], "#E8C466")
+    b.poly([(73.0, 13.4), (76.2, 15.2), (73.0, 17.0)], "#D8B052")
+    b.poly([(69.0, 28.0), (82.0, 20.5), (95.0, 28.0)], "#42383D")
+    b.rect(72.0, 28.0, 20.0, 12.6, "#B23F34")
+    b.rect(71.0, 27.2, 22.0, 1.8, "#F6F0E4", rx=0.3)
+    for ly in (30.6, 33.2, 35.8):
+        b.rect(75.0, ly, 14.0, 1.3, "#5E2420", a=0.72)
+    # Iconic gambrel-roof weathered red-ochre barn body & roof cap
+    b.path("M18,96L39,58L82,36L125,58L144,96Z", "#443A40")
+    b.path("M28,96L44,61.5L82,42.5L120,61.5L136,96Z", "#AC3F34")
+    # Crisp ivory gambrel bargeboard trim along all four roof slopes
+    b.beam(18.0, 96.0, 39.0, 58.0, 2.8, "#F6F0E4")
+    b.beam(39.0, 58.0, 82.0, 36.0, 2.8, "#F6F0E4")
+    b.beam(82.0, 36.0, 125.0, 58.0, 2.8, "#DFD6C8")
+    b.beam(125.0, 58.0, 144.0, 96.0, 2.8, "#DFD6C8")
+    # Vertical board-and-batten siding across upper gable triangle
+    for gx in (42, 54, 66, 78, 90, 102, 114, 124):
+        if gx <= 82:
+            ty = 61.5 - (gx - 44.0) * (19.0 / 38.0) if gx >= 44 else 96.0
+        else:
+            ty = 42.5 + (gx - 82.0) * (19.0 / 38.0) if gx <= 120 else 96.0
+        b.rect(gx, ty, 1.0, 96.0 - ty, "#782822", a=0.38)
+    # Projecting gambrel eaves & hay-hood peak shadow
+    b.two_plane_wall(28, 96, 108, 0, GROUND_Y - 96, "#B44438", texture="wood", plinth=False, seed=81)
+    b.rect(28.0, 96.0, 2.6, 76.0, "#F4EEE2")
+    b.rect(133.4, 96.0, 3.1, 76.0, "#DFD6C8")
+    b.eaves_shadow(28, 96, 108, 5.8)
+    # Warm glowing lantern hanging under gambrel hay-hood peak
+    b.brass_sconce(82.0, 52.0, 3.2)
+    # Upper hayloft double window glowing warm golden amber with crisp X-frame muntins
+    b.rect(68.0, 65.0, 28.0, 23.0, "#F6F0E4", rx=1.0)
+    b.rect(70.4, 67.4, 23.2, 18.2, grad=lin_grad(70, 67, 70, 86, "#5C4430", "#B07C44"))
+    b.rect(70.4, 67.4, 23.2, 18.2, grad=lin_grad(70, 67, 70, 86, "#FFF4C4", "#EA9B42"), a=0.88, is_lit=True)
+    for is_l in (False, True):
+        b.rect(81.4, 67.4, 1.2, 18.2, "#4B3022", is_lit=is_l)
+        b.beam(70.8, 67.8, 93.2, 85.2, 1.1, "#4B3022", is_lit=is_l)
+        b.beam(93.2, 67.8, 70.8, 85.2, 1.1, "#4B3022", is_lit=is_l)
+    # Flanking glowing multi-pane barn stall windows
+    for wx in (35.0, 117.0):
+        b.cutout_window(wx, 118.0, 12.0, 16.0, day_tint="#5C7A8A", lintel_col="#F4EEE2", sill_col="#F4EEE2")
+    # Sliding black wrought-iron barn door track above doors
+    b.rect(49.0, 108.4, 66.0, 2.8, "#2C282A", rx=0.6)
+    for rx in (64.0, 100.0):
+        b.ellipse(rx, 109.8, 2.3, 2.3, "#585250")
+    # Iconic ivory-trimmed X-braced double barn doors (rails drawn last for crisp miter joints)
+    b.rect(52.0, 112.0, 60.0, 56.8, "#9C342B")
+    b.beam(54.8, 114.8, 80.6, 166.2, 3.0, "#F8F2E8")
+    b.beam(80.6, 114.8, 54.8, 166.2, 3.0, "#F8F2E8")
+    b.beam(83.4, 114.8, 109.2, 166.2, 3.0, "#F8F2E8")
+    b.beam(109.2, 114.8, 83.4, 166.2, 3.0, "#F8F2E8")
+    b.rect(52.0, 112.0, 60.0, 2.8, "#F8F2E8")
+    b.rect(52.0, 166.0, 60.0, 2.8, "#F8F2E8")
+    b.rect(52.0, 112.0, 2.8, 56.8, "#F8F2E8")
+    b.rect(109.2, 112.0, 2.8, 56.8, "#F8F2E8")
+    b.rect(80.6, 112.0, 2.8, 56.8, "#F8F2E8")
+    # Dark iron door latch handles & subtle stone threshold base
+    b.rect(78.2, 138.0, 1.4, 6.2, "#2A2424", rx=0.3)
+    b.rect(84.4, 138.0, 1.4, 6.2, "#2A2424", rx=0.3)
+    b.rect(28.0, 168.4, 108.0, 3.6, "#968C80")
+    # Subtle whitewashed split-rail pasture fence segment on far left
+    for fx in (10.0, 24.0):
+        b.rect(fx, 152.0, 2.4, 20.0, "#EDE6DA", rx=0.3)
+    b.rect(8.0, 155.4, 20.0, 2.0, "#F4EEE2", rx=0.3)
+    b.rect(8.0, 162.4, 20.0, 2.0, "#DFD6C8", rx=0.3)
+    # Golden cylindrical rolled hay bale with spiral end-swirl & contact shadow
+    b.ellipse(34.0, 171.8, 10.6, 1.4, "#2B221E", a=0.28)
+    b.ellipse(34.0, 163.4, 10.6, 8.6, "#C89B3E")
+    b.ellipse(34.0, 163.4, 8.2, 6.6, "#E2BC58")
+    b.ellipse(34.0, 163.4, 5.2, 4.1, "#BA8C34", a=0.55)
+    b.ellipse(34.0, 163.4, 2.6, 2.0, "#F4D87C", a=0.72)
     return b.to_dict()
