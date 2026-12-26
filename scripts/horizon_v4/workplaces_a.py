@@ -278,23 +278,110 @@ def _creative_tech_studio() -> dict[str, Any]:
 
 def _fire_station() -> dict[str, Any]:
     b = BuildingCanvas("fire_station", "Fire Station", "workplace", ["urban", "suburban"], "global", "office")
-    # Classic red-brick firehouse + brass bell tower
-    b.two_plane_wall(122, 34, 24, 14, GROUND_Y - 34, "#B84C42", texture="brick", seed=67)
-    b.poly([(118, 34), (141, 16), (164, 34)], "#444A58")
-    b.ellipse(134, 48, 5.0, 5.0, "#D9AE52")
-    b.two_plane_wall(30, 68, 94, 0, GROUND_Y - 68, "#C25648", texture="brick", seed=69)
-    b.rect(26, 62, 102, 8, "#EFE4D6", rx=1.4)
-    b.eaves_shadow(30, 70, 94, 6)
-    # Upper crew quarters windows
-    for wx in (42, 68, 94):
-        b.cutout_window(wx, 82, 18, 24)
-    # Twin arched apparatus bay doors
-    for dx in (38, 80):
-        b.arch(dx, 118, 34, 54, "#E6E0D6")
-        b.arch(dx + 3, 121, 28, 51, "#C84238")
-        b.rect(dx + 6, 134, 22, 10, "#FFE9A2", rx=1.0)
-        b.rect(dx + 6, 134, 22, 10, "#FFF2BE", a=0.88, rx=1.0, is_lit=True)
-    b.brass_sconce(76, 116, 3.6)
+    # Classic heritage brick hose/bell tower on right side
+    b.two_plane_wall(122, 36, 28, 16, GROUND_Y - 36, "#B64A3E", texture="brick", plinth=False, seed=67)
+    b.rect(150, 36, 16, GROUND_Y - 36, "#62322D", a=0.28)
+    # Steep slate hipped belfry roof + gilded brass finial spire (clean 3D pyramid)
+    b.rect(135.2, 7.0, 1.6, 9.5, "#C89E48")
+    b.ellipse(136.0, 6.2, 2.0, 2.0, "#ECC868")
+    b.poly([(118, 36), (136, 15.5), (154, 36)], "#4A5260")
+    b.poly([(136, 15.5), (154, 36), (169, 36)], "#333946")
+    # Slate roof shingle tier accents
+    for sy, sx0, sx1 in ((24.0, 128.0, 144.0), (30.0, 123.0, 149.0)):
+        b.rect(sx0, sy, sx1 - sx0, 0.9, "#2C323E", a=0.42)
+    b.cornice_dentils(120, 34.4, 48, 4.2, "#EFE4D6", hi="#FFFBF2", shadow_col="#3B201C", step=5.6, side_split_x=150)
+    b.eaves_shadow(122, 38.6, 44, 4.2)
+    # Open arched belfry chamber with hanging brass fire bell
+    b.arch(127.5, 42.5, 17.0, 19.5, "#2C1D22")
+    b.arch(129.0, 44.0, 14.0, 16.5, grad=lin_grad(129, 44, 129, 60, "#4B302C", "#B86E42"))
+    b.arch(129.5, 44.5, 13.0, 15.5, "#F6C874", a=0.48, is_lit=True)
+    for is_l in (False, True):
+        b.rect(135.4, 43.2, 1.2, 4.6, "#2E2220", is_lit=is_l)
+        b.poly([(132.4, 54.4), (134.2, 47.6), (137.8, 47.6), (139.6, 54.4)], "#D9AE52" if not is_l else "#523624", is_lit=is_l)
+        b.ellipse(136.0, 55.2, 1.3, 1.1, "#9A742C" if not is_l else "#3A261A", is_lit=is_l)
+    # Stone sill & belt courses on tower + slender hose-drying lancet window
+    b.rect(121.0, 62.0, 30.0, 2.8, "#EFE4D6", rx=0.4)
+    b.rect(150.0, 62.0, 17.0, 2.8, "#C8BEB0")
+    b.arch(131.5, 82.0, 9.0, 26.0, "#EFE4D6")
+    b.arch(132.8, 83.4, 6.4, 23.2, "#465E70")
+    b.arch(132.8, 83.4, 6.4, 23.2, "#FFE6A0", a=0.72, is_lit=True)
+    for is_l in (False, True):
+        b.rect(132.8, 94.5, 6.4, 1.1, "#443632" if is_l else "#EFE4D6", is_lit=is_l)
+    # Shaded return tower narrow blind-arch vents
+    b.arch(154.0, 82.0, 7.6, 22.0, "#2C1D20", a=0.52)
+    b.arch(154.0, 124.0, 7.6, 22.0, "#2C1D20", a=0.52)
+    b.rect(122.0, 165.0, 44.0, 7.0, "#9E9488")
+    # Main red-brick engine house body
+    b.two_plane_wall(28, 66, 94, 0, GROUND_Y - 66, "#C45444", texture="brick", plinth=False, seed=69)
+    # Alternating cream limestone corner quoins
+    for qy in range(72, 164, 12):
+        qw = 5.6 if (qy // 12) % 2 == 0 else 3.8
+        b.rect(28.0, qy, qw, 6.2, "#EFE4D6", rx=0.4)
+        b.rect(122.0 - qw, qy, qw, 6.2, "#DFD2C2", rx=0.4)
+    # Stepped parapet pediment crest with station shield plaque
+    b.rect(58.0, 52.0, 34.0, 11.0, "#EFE4D6", rx=1.2)
+    b.rect(61.0, 54.0, 28.0, 7.2, "#8F342C", rx=0.8)
+    b.ellipse(75.0, 57.6, 4.4, 2.8, "#E2B958")
+    b.ellipse(75.0, 57.6, 2.4, 1.5, "#FFF4CE", a=0.72, is_lit=True)
+    b.cornice_dentils(24, 62.4, 100, 5.2, "#EFE4D6", hi="#FFFBF2", shadow_col="#3B201C", step=6.2)
+    b.eaves_shadow(28, 67.6, 94, 5.0)
+    # Upper crew quarters tall arched sash windows with limestone keystones & warm interiors
+    for idx, wx in enumerate((38.5, 66.0, 93.5)):
+        b.rect(wx - 1.6, 77.6, 21.2, 2.6, "#EFE4D6", rx=0.4)
+        b.rect(wx + 7.2, 76.4, 3.6, 3.4, "#FFF6E6", rx=0.4)
+        b.cutout_window(
+            wx, 80.2, 18.0, 24.4, day_tint="#5C7C92", lintel_col="#EFE4D6", sill_col="#EFE4D6",
+            interior=lambda c, x, y, w, h, l, i=idx: [
+                c.rect(x + w * 0.5 - 0.55, y, 1.1, h, "#EFE4D6", is_lit=l),
+                c.rect(x, y + h * 0.48, w, 1.1, "#EFE4D6", is_lit=l),
+                c.rect(x + 1.0, y, 2.6, h, "#7A4038", a=0.48, is_lit=l) if i != 1 else None,
+                c.rect(x + w * 0.5 - 0.3, y, 0.6, 4.6, "#2C2424", is_lit=l),
+                c.ellipse(x + w * 0.5, y + 5.2, 1.2, 1.1, "#FFF6CC" if l else "#EAD29C", a=0.92, is_lit=l),
+            ],
+        )
+    # Stone belt molding separating crew quarters & engine bay (clear of keystones)
+    b.rect(26.5, 108.8, 97.0, 2.8, "#EFE4D6", rx=0.4)
+    b.rect(28.0, 111.6, 94.0, 1.6, "#4E221D", a=0.28)
+    # Twin iconic arched apparatus bay doors with limestone voussoirs, crimson panels & lit panes
+    for dx in (35.5, 79.5):
+        b.arch(dx - 2.2, 115.6, 38.4, 56.4, "#EFE4D6")
+        # Raised limestone keystone at arch crown
+        b.rect(dx + 14.8, 114.6, 4.4, 4.8, "#FFF8EC", rx=0.4)
+        b.arch(dx + 1.4, 119.0, 31.2, 53.0, "#4E1E1A")
+        b.arch(dx + 2.6, 120.2, 28.8, 51.8, "#C23E34")
+        # Warm engine-bay multi-pane window band & crisp red muntins
+        b.rect(dx + 5.2, 134.0, 23.6, 11.4, "#7BA0B0", rx=0.8)
+        b.rect(dx + 5.2, 134.0, 23.6, 11.4, grad=lin_grad(dx + 5, 134, dx + 5, 145, "#FFF4C2", "#E89A3E"), a=0.90, rx=0.8, is_lit=True)
+        for is_l in (False, True):
+            for mx in (dx + 12.6, dx + 16.5, dx + 20.6):
+                b.rect(mx, 134.0, 1.0, 11.4, "#5E1E18" if is_l else "#8F2A22", is_lit=is_l)
+            b.rect(dx + 5.2, 139.2, 23.6, 1.0, "#5E1E18" if is_l else "#8F2A22", is_lit=is_l)
+        # Double carriage door center seam, lower recessed panels & brass hinges
+        b.rect(dx + 16.3, 120.2, 1.4, 51.8, "#6E201A")
+        for px in (dx + 5.2, dx + 19.6):
+            b.rect(px, 149.0, 9.2, 18.0, "#9E2E26", rx=0.6)
+            b.rect(px + 1.0, 150.2, 7.2, 15.6, "#B2362C", rx=0.4)
+        for hy in (148.0, 163.0):
+            b.rect(dx + 2.4, hy, 4.0, 1.3, "#D8AE52")
+            b.rect(dx + 27.6, hy, 4.0, 1.3, "#D8AE52")
+        # Subtle warm spill strictly along concrete bay apron
+        b.ellipse(dx + 17.0, 172.0, 14.5, 1.4, "#FFD888", a=0.28, is_lit=True)
+    # Granite foundation water-table segments flanking bays
+    b.rect(28.0, 165.0, 6.0, 7.0, "#9E9488")
+    b.rect(72.0, 165.0, 6.0, 7.0, "#9E9488")
+    b.rect(116.0, 165.0, 6.0, 7.0, "#9E9488")
+    # Classic crimson firehouse globe lantern sconce on central pier
+    b.glow_halo(75.0, 118.0, 12.0, "#FFBC88", "#E85642", 0.42)
+    b.rect(73.8, 120.0, 2.4, 4.2, "#2E3036")
+    b.ellipse(75.0, 118.0, 3.2, 3.6, "#D84238")
+    b.ellipse(75.0, 118.0, 2.6, 2.9, "#FF9A68", a=0.88, is_lit=True)
+    # Iconic cast-iron crimson fire hydrant anchored on left curb
+    b.rect(14.5, 160.2, 5.8, 11.8, "#C63C32", rx=1.2)
+    b.ellipse(17.4, 159.4, 3.5, 2.6, "#D84C3E")
+    b.rect(16.6, 155.8, 1.6, 1.8, "#D8B052")
+    b.rect(12.2, 163.4, 2.6, 2.2, "#D8B052", rx=0.4)
+    b.rect(20.0, 163.4, 2.6, 2.2, "#D8B052", rx=0.4)
+    b.rect(13.6, 170.0, 7.6, 2.0, "#9E2E26", rx=0.4)
     return b.to_dict()
 
 
