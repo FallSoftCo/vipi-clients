@@ -76,6 +76,7 @@
     "nl/amsterdam": "shard-04",
     "nl/amsterdam/canal_ring": "shard-04",
     "nl/amsterdam/jordaan": "shard-04",
+    "no/western_fjords": "shard-04",
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
     "pe/sacred_valley/ollantaytambo": "shard-03",
@@ -164,11 +165,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 47940,
+      "gzipBytes": 61839,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 3,
-      "sha256": "41389c5ea46462ac3996f7189849c43734bf9bd2522e6852378e292d74718632"
+      "sceneCount": 4,
+      "sha256": "d03e09cfce6e484d9da0ae115eed60f5d8c5035ae682e6324220bb40cf69f377"
     }
   },
   "version": 1
