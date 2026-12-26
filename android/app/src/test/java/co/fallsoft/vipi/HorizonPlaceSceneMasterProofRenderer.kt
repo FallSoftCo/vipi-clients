@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render064SantaFe() =
+        renderNamed(
+            "us/santa_fe",
+            "biome_064_santa_fe_v62_master_proof.png",
+            "064 · United States · New Mexico · Santa Fe (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:700:500:Crop A · Gallery & Ristras,twi:680:60:520:520:Crop B · Adobe Chapel & Belfry,gh:1160:110:500:480:Crop C · Sangre de Cristo & Cactus,twi:1620:110:780:520:Crop D · Turquoise Cafe & Casita",
+        )
+
+    @Test
     fun render063Hawthorne() =
         renderNamed(
             "us/portland/hawthorne",

@@ -64,6 +64,7 @@
     "us/nyc/staten_island/st_george": "shard-02",
     "us/portland": "shard-02",
     "us/portland/hawthorne": "shard-02",
+    "us/santa_fe": "shard-02",
     "us/vermont/stowe": "core"
   },
   "shards": {
@@ -75,11 +76,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 340237,
+      "gzipBytes": 356320,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 19,
-      "sha256": "9af69a81deca05220fc1c7100fa073d1c987c39be0386e5ff52c923403a950fd"
+      "sceneCount": 20,
+      "sha256": "98570c9e63612cac026b21e7534910107d25ffacf126c90c1838e0e89d334c31"
     }
   },
   "version": 1

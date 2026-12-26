@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "166b093ddc8ecd8f88985dd06b6bdebd5790f61b182f27b9c3cd82fedb0d145e",
+  "manifest_sha256": "f50fa93ec7f7fe191f143097c5cfc9fdb6cf8d82dc71bc689d5df951cb4d2a93",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -946,6 +946,21 @@
       },
       "name": "Hawthorne",
       "total_primitives": 1837
+    },
+    {
+      "id": "us/santa_fe",
+      "layer_counts": {
+        "far_horizon": 39,
+        "ground_surface": 846,
+        "lit_night": 171,
+        "mid_architecture": 453,
+        "mid_landmark": 165,
+        "mid_water": 0,
+        "near_street": 82,
+        "sky_haze": 18
+      },
+      "name": "Santa Fe",
+      "total_primitives": 1774
     }
   ],
   "shard_count": 2,
@@ -958,12 +973,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 340237,
+      "gzipBytes": 356320,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 19,
-      "sha256": "9af69a81deca05220fc1c7100fa073d1c987c39be0386e5ff52c923403a950fd"
+      "sceneCount": 20,
+      "sha256": "98570c9e63612cac026b21e7534910107d25ffacf126c90c1838e0e89d334c31"
     }
   },
-  "total_scenes": 63
+  "total_scenes": 64
 }
