@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 88,
-  "studio_crafted_count": 88,
+  "crafted_count": 89,
+  "studio_crafted_count": 89,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1017,8 +1017,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,818 prims, shard-03): Stephansdom South Tower Steffl & polychrome diamond-zigzag glazed tile roof, crimson Wiener Riesenrad Ferris wheel, imperial cream-and-gold Kaffeehaus with Sachertorte vitrine, pastel sage Ringstra\u00dfe music house, autumn linden trees & Viennese Granitpflaster."
     },
     {
       "order": 90,

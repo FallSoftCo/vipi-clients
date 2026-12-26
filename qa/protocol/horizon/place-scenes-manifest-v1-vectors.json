@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "fbbf814da3c321d347925f22a06d49de9b7de3cd012a530149bef6138f922f54",
+  "manifest_sha256": "e996439c10ebcf8bb87a7336e518bc4fdc572988110937afb1b4c4219b9980ff",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1321,6 +1321,21 @@
       },
       "name": "Ollantaytambo",
       "total_primitives": 1792
+    },
+    {
+      "id": "at/vienna",
+      "layer_counts": {
+        "far_horizon": 112,
+        "ground_surface": 871,
+        "lit_night": 118,
+        "mid_architecture": 363,
+        "mid_landmark": 261,
+        "mid_water": 21,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Vienna",
+      "total_primitives": 1818
     }
   ],
   "shard_count": 3,
@@ -1340,12 +1355,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 54171,
+      "gzipBytes": 70420,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 3,
-      "sha256": "947df488bd891e9edc9e64e6fab19313110b59c3f2e80f3c6445ea0020c89855"
+      "sceneCount": 4,
+      "sha256": "cfdfc3c4228859b4a31a9dc4b53a01ec885f5aac14b9e321612da21ef1847108"
     }
   },
-  "total_scenes": 88
+  "total_scenes": 89
 }

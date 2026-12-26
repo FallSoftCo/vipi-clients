@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render089Vienna() =
+        renderNamed(
+            "at/vienna",
+            "biome_089_vienna_v62_master_proof.png",
+            "089 · Austria · Vienna (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Grand Kaffeehaus & Sachertorte,twi:780:20:640:570:Crop B · Stephansdom & Zigzag Roof,gh:1380:60:480:530:Crop C · Wiener Riesenrad Wheel,twi:1780:50:620:550:Crop D · Ringstraße Music House",
+        )
+
+    @Test
     fun render088Ollantaytambo() =
         renderNamed(
             "pe/sacred_valley/ollantaytambo",
