@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "7ec9705aa02fd8a6034a6ae55e5ffecef64a988230908f52d74a34e2c9aedf6e",
+    "canonical_json_sha256": "3697bb5daabaf2f2f13192489e13c09cc683e713fb1ff2265ae18d624093cb35",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1729576,
+    "gzip_bytes": 1735984,
     "max_gzip_bytes": 2097152,
-    "part_count": 1759,
+    "part_count": 1764,
     "species_count": 36,
     "species_ids": [
       "alpaca",
@@ -894,7 +894,7 @@
         "shoes"
       ],
       "expected_hidden_slots": [],
-      "expected_layer_count": 34,
+      "expected_layer_count": 32,
       "expected_portrait_crop_size": 186,
       "expected_portrait_crop_y": 120,
       "name": "wardrobe_fit_capybara",

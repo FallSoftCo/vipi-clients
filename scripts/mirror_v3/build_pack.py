@@ -225,8 +225,8 @@ def validate_zero_facial_strokes(catalog: dict[str, Any]) -> None:
     assert not offenders, f"Found {len(offenders)} facial stroke lines: {offenders[:10]}"
 
 
-def validate_red_fox_ground_plane(catalog: dict[str, Any]) -> None:
-    """Assert #01 Red Fox bare feet & hiking boots rest flat on GROUND_Y across all 4 angles."""
+def validate_master_species_invariants(catalog: dict[str, Any], species_id: str) -> None:
+    """Assert flat GROUND_Y=318 soles & 3D-coherent ear/beret occlusion across all 4 angles."""
     import re
 
     def max_y(prims: list[dict[str, Any]]) -> float:
@@ -255,26 +255,20 @@ def validate_red_fox_ground_plane(catalog: dict[str, Any]) -> None:
 
     by_id = {p["partId"]: p for p in catalog["parts"]}
     checks = [
-        ("hiking_boots", "red_fox", 9),
-        ("hiking_boots__3q", "red_fox", 5),
-        ("hiking_boots__prof", "red_fox", 5),
-        ("hiking_boots__back", "red_fox", 6),
-        ("leg_l_red_fox_3q", None, 3),
-        ("leg_l_red_fox_prof", None, 3),
-        ("leg_l_red_fox_back", None, 2),
+        ("hiking_boots", species_id, 9),
+        ("hiking_boots__3q", species_id, 5),
+        ("hiking_boots__prof", species_id, 5),
+        ("hiking_boots__back", species_id, 6),
+        (f"leg_l_{species_id}_3q", None, 3),
+        (f"leg_l_{species_id}_prof", None, 3),
+        (f"leg_l_{species_id}_back", None, 2),
     ]
     for pid, fit_key, split in checks:
         part = by_id[pid]
         prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
         far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
-        assert abs(near_y - far_y) <= 0.1, f"{pid}: uneven soles far={far_y} near={near_y}"
-        assert near_y == far_y or abs(near_y - far_y) <= 0.1, f"{pid}: near sole {near_y} != far sole {far_y}"
-        assert 317.5 <= near_y <= 319.0, f"{pid}: near sole {near_y} off ground plane"
-
-
-def validate_red_fox_beret_3d_order(catalog: dict[str, Any]) -> None:
-    """Assert physically coherent 3D ear/beret occlusion across all 4 angles for #01 Red Fox."""
-    by_id = {p["partId"]: p for p in catalog["parts"]}
+        assert abs(near_y - far_y) <= 0.1, f"{species_id} {pid}: uneven soles far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{species_id} {pid}: near sole {near_y} off ground plane"
 
     def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
         p = by_id[part_id]
@@ -282,32 +276,32 @@ def validate_red_fox_beret_3d_order(catalog: dict[str, Any]) -> None:
         z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
         return int(base) + int(z_off)
 
-    f_head = eff_z("head_red_fox", "head")
-    f_beret = eff_z("beret_guava", "headwear", "red_fox")
-    f_el, f_er = eff_z("ear_l_red_fox", "ears_back"), eff_z("ear_r_red_fox", "ears_front")
-    assert f_head < f_beret < min(f_el, f_er), f"FRONT z invalid: head={f_head} beret={f_beret} ears=({f_el},{f_er})"
+    f_head = eff_z(f"head_{species_id}", "head")
+    f_beret = eff_z("beret_guava", "headwear", species_id)
+    f_el, f_er = eff_z(f"ear_l_{species_id}", "ears_back"), eff_z(f"ear_r_{species_id}", "ears_front")
+    assert f_head < f_beret < min(f_el, f_er), f"{species_id} FRONT z invalid: head={f_head} beret={f_beret} ears=({f_el},{f_er})"
 
     for sfx, label in (("3q", "3/4"), ("prof", "PROFILE")):
-        far = by_id[f"ears_back_red_fox_{sfx}"]
-        assert far["boneId"] == "ear_r", f"{label} ears_back must be far right ear (ear_r), got {far['boneId']}"
-        z_far = eff_z(f"ears_back_red_fox_{sfx}", "ears_back")
-        z_hd = eff_z(f"head_red_fox_{sfx}", "head")
-        z_br = eff_z(f"beret_guava__{sfx}", "headwear", "red_fox")
-        z_nr = eff_z(f"ears_front_red_fox_{sfx}", "ears_front")
-        assert z_far < z_hd < z_br < z_nr, f"{label} z invalid: far={z_far} head={z_hd} beret={z_br} near={z_nr}"
+        far = by_id[f"ears_back_{species_id}_{sfx}"]
+        assert far["boneId"] == "ear_r", f"{species_id} {label} ears_back must be far right ear (ear_r), got {far['boneId']}"
+        z_far = eff_z(f"ears_back_{species_id}_{sfx}", "ears_back")
+        z_hd = eff_z(f"head_{species_id}_{sfx}", "head")
+        z_br = eff_z(f"beret_guava__{sfx}", "headwear", species_id)
+        z_nr = eff_z(f"ears_front_{species_id}_{sfx}", "ears_front")
+        assert z_far < z_hd < z_br < z_nr, f"{species_id} {label} z invalid: far={z_far} head={z_hd} beret={z_br} near={z_nr}"
 
-    b_el = eff_z("ears_back_red_fox_back", "ears_back")
-    b_er = eff_z("ears_front_red_fox_back", "ears_front")
-    b_hd = eff_z("head_red_fox_back", "head")
-    b_br = eff_z("beret_guava__back", "headwear", "red_fox")
-    assert b_br > max(b_el, b_er, b_hd), f"BACK z invalid: beret={b_br} <= ears=({b_el},{b_er}) head={b_hd}"
+    b_el = eff_z(f"ears_back_{species_id}_back", "ears_back")
+    b_er = eff_z(f"ears_front_{species_id}_back", "ears_front")
+    b_hd = eff_z(f"head_{species_id}_back", "head")
+    b_br = eff_z("beret_guava__back", "headwear", species_id)
+    assert b_br > max(b_el, b_er, b_hd), f"{species_id} BACK z invalid: beret={b_br} <= ears=({b_el},{b_er}) head={b_hd}"
 
 
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
-    validate_red_fox_ground_plane(catalog)
-    validate_red_fox_beret_3d_order(catalog)
+    for master_sid in ("red_fox", "capybara"):
+        validate_master_species_invariants(catalog, master_sid)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))

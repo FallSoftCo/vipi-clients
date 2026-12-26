@@ -6,6 +6,7 @@ from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, rad_grad
 from ..species_registry import SpeciesSpec
 from .glasses_angles import expand_glasses_angle_fits
+from .angles.capybara_master import capybara_beret_fit
 from .angles.red_fox_master import red_fox_beret_fit
 from .helpers import ALL_SPECIES, V4_IDS
 
@@ -160,6 +161,8 @@ def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
     """#31 Guava Wool Beret — sculpted tilted French wool beret with cabillou stem (0 strokes, 36 fits!)."""
     if s.species_id == "red_fox":
         return red_fox_beret_fit(s, "front")
+    if s.species_id == "capybara":
+        return capybara_beret_fit(s, "front")
     cx = 128.0
     is_frog = s.species_id == "tree_frog"
     tall_ears = s.ear_style in ("fox_tall", "rabbit_tall", "fennec_giant")

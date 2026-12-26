@@ -190,12 +190,15 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=ellipse_d(far_wx, far_wy + 2.5, s.arm_w_end * 0.94, s.arm_w_end * 0.88), fill=_tint(s.eff_paw, -0.14)),
         ], z=30)
 
-    # Bare organic Red Fox torso + cream chest ruff & staggered bare legs (visible when outfit/bottoms removed!)
-    if sid == "red_fox":
-        from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet, red_fox_bare_torso
+    # Bare organic master torso & flat-grounded bare legs (visible when outfit/bottoms removed!)
+    if sid in ("red_fox", "capybara"):
+        if sid == "red_fox":
+            from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet as _legs, red_fox_bare_torso as _torso
+        else:
+            from .wardrobe.angles.capybara_master import capybara_bare_legs_and_feet as _legs, capybara_bare_torso as _torso
 
-        add("leg_l", "hips", red_fox_bare_legs_and_feet(s, "3q"), z=34)
-        add("torso", "torso", red_fox_bare_torso(s, "3q"), z=40)
+        add("leg_l", "hips", _legs(s, "3q"), z=34)
+        add("torso", "torso", _torso(s, "3q"), z=40)
 
     # 3/4 RIGHT legs & coherent 3/4 RIGHT shoes!
     use_jeans = sid not in ("emperor_penguin", "tree_frog")
@@ -206,12 +209,12 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     rx = cx + s.leg_dx - 1.0
     l_col = "#4E6684" if use_jeans else _tint(s.fur_primary, -0.12)
     r_col = "#647E9E" if use_jeans else "fur_primary"
-    l_prims.append(Prim(d=rounded_rect_d(lx - 10, s.leg_top_y, 20, (308 if sid == "red_fox" else 304) - s.leg_top_y, 8), fill=l_col))
+    l_prims.append(Prim(d=rounded_rect_d(lx - 10, s.leg_top_y, 20, (308 if sid in ("red_fox", "capybara") else 304) - s.leg_top_y, 8), fill=l_col))
     if use_jeans:
-        cuff_y_b = 301 if sid == "red_fox" else 298
+        cuff_y_b = 301 if sid in ("red_fox", "capybara") else 298
         l_prims.append(Prim(d=rounded_rect_d(lx - 11.5, cuff_y_b, 23, 7.5, 3), fill="#BAC4CE"))
-        back_sole_y = 318.0 if sid == "red_fox" else 314.5
-        back_sc = 1.0 if sid == "red_fox" else 0.95
+        back_sole_y = 318.0 if sid in ("red_fox", "capybara") else 314.5
+        back_sc = 1.0 if sid in ("red_fox", "capybara") else 0.95
         l_prims.extend(draw_shoe_3q_right(lx + 3.0, back_sole_y, s.foot_rx + 1.5, 12.5, 0.0, _tint(shoe_col, -0.12), scale=back_sc))
         # Pelvis bridge shifted slightly right!
         hw = s.hip_hw - 3.5
@@ -261,12 +264,15 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     add("outfit_base", "torso", t_prims, z=50)
 
     # Near arm (camera-near left side, natural relaxed shoulder-to-elbow-to-wrist bend!)
-    if sid == "red_fox":
-        from .wardrobe.angles.red_fox_master import red_fox_bare_arms
+    if sid in ("red_fox", "capybara"):
+        if sid == "red_fox":
+            from .wardrobe.angles.red_fox_master import red_fox_bare_arms as _arms
+        else:
+            from .wardrobe.angles.capybara_master import capybara_bare_arms as _arms
 
-        rf_a = red_fox_bare_arms(s, "3q")
-        add("arm_r", "arm_r", [p for p in rf_a if p.bone_id == "arm_r"], z=30)
-        add("arm_l", "arm_l", [p for p in rf_a if p.bone_id == "arm_l"], z=54)
+        m_a = _arms(s, "3q")
+        add("arm_r", "arm_r", [p for p in m_a if p.bone_id == "arm_r"], z=30)
+        add("arm_l", "arm_l", [p for p in m_a if p.bone_id == "arm_l"], z=54)
     elif not s.is_bird:
         nx_s = cx - sh * 0.44
         ny_s = s.shoulder_y + 7.0
@@ -496,7 +502,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=ellipse_d(cx + 4, s.head_top_y - 1.0, 11.5, 9.2), grad=rad_grad(cx + 1, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
             Prim(d=ellipse_d(cx + 0.5, s.head_top_y - 4.5, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
             Prim(d=f"{move(cx + 4, s.head_top_y - 9)} {cubic(cx + 10, s.head_top_y - 15, cx + 17, s.head_top_y - 12, cx + 12, s.head_top_y - 7)} Z", fill="#5E8E52"),
-        ], z=80)
+        ], z=61)
 
     return parts, slots
 
@@ -578,12 +584,15 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         if w3_tail is not None:
             add("tail", "tail", w3_tail, z=25)
 
-    # Bare organic Red Fox torso + cream chest ruff & staggered bare legs (visible when outfit/bottoms removed!)
-    if sid == "red_fox":
-        from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet, red_fox_bare_torso
+    # Bare organic master torso & flat-grounded bare legs (visible when outfit/bottoms removed!)
+    if sid in ("red_fox", "capybara"):
+        if sid == "red_fox":
+            from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet as _legs, red_fox_bare_torso as _torso
+        else:
+            from .wardrobe.angles.capybara_master import capybara_bare_legs_and_feet as _legs, capybara_bare_torso as _torso
 
-        add("leg_l", "hips", red_fox_bare_legs_and_feet(s, "prof"), z=34)
-        add("torso", "torso", red_fox_bare_torso(s, "prof"), z=40)
+        add("leg_l", "hips", _legs(s, "prof"), z=34)
+        add("torso", "torso", _torso(s, "prof"), z=40)
 
     # Overlapping side-profile legs & shoes facing pure RIGHT (webbed feet for penguin & tree frog!)
     if sid in ("emperor_penguin", "tree_frog"):
@@ -597,9 +606,9 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         ], z=38)
     else:
         add("bottoms", "hips", [
-            Prim(d=rounded_rect_d(114, 236, 20, (72 if sid == "red_fox" else 68), 8), fill="#4A6280"),
-            Prim(d=rounded_rect_d(113, 301 if sid == "red_fox" else 298, 22, 7.5, 3), fill="#BAC4CE"),
-            *draw_shoe_3q_right(127, 318.0 if sid == "red_fox" else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid == "red_fox" else 0.96),
+            Prim(d=rounded_rect_d(114, 236, 20, (72 if sid in ("red_fox", "capybara") else 68), 8), fill="#4A6280"),
+            Prim(d=rounded_rect_d(113, 301 if sid in ("red_fox", "capybara") else 298, 22, 7.5, 3), fill="#BAC4CE"),
+            *draw_shoe_3q_right(127, 318.0 if sid in ("red_fox", "capybara") else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid in ("red_fox", "capybara") else 0.96),
             Prim(d=rounded_rect_d(119, 236, 22, 72, 9), fill="#5F799A"),
             Prim(d=rounded_rect_d(118, 301, 24, 7.5, 3), fill="#D4DCE2"),
             *draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0),
@@ -618,10 +627,13 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     ], z=50)
 
     # Near side arm — naturally bent at elbow & gently resting slightly forward!
-    if sid == "red_fox":
-        from .wardrobe.angles.red_fox_master import red_fox_bare_arms
+    if sid in ("red_fox", "capybara"):
+        if sid == "red_fox":
+            from .wardrobe.angles.red_fox_master import red_fox_bare_arms as _arms
+        else:
+            from .wardrobe.angles.capybara_master import capybara_bare_arms as _arms
 
-        add("arm_l", "arm_l", red_fox_bare_arms(s, "prof"), z=54)
+        add("arm_l", "arm_l", _arms(s, "prof"), z=54)
     elif not s.is_bird:
         sy_a = s.shoulder_y + 6.0
         wy_a = sy_a + s.arm_len + 2.0
@@ -643,9 +655,9 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=rounded_rect_d(106, ny, 44, 18, 9), fill="accent_primary"),
         ], z=58)
 
-    # Side-profile ear seated behind crown (plus receding far ear for 3D depth on red_fox!)
+    # Side-profile ear seated behind crown (plus receding far ear for 3D depth on master species!)
     if s.ear_style != "none":
-        if sid == "red_fox":
+        if sid in ("red_fox", "capybara"):
             add("ears_back", "ear_r", _ear_3q(s, 1, 8.0, scale_x=0.78), z=59)
         add("ears_front", "ear_l", _ear_3q(s, -1, 0.0, scale_x=0.85), z=63)
 
@@ -832,7 +844,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             Prim(d=ellipse_d(128, s.head_top_y - 1, 11.5, 9), grad=rad_grad(124, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
             Prim(d=ellipse_d(124.5, s.head_top_y - 4.2, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
             Prim(d=f"{move(128, s.head_top_y - 9)} {quad(138, s.head_top_y - 14, 136, s.head_top_y - 7)} Z", fill="#5E8E52"),
-        ], z=80)
+        ], z=61)
     return parts, slots
 
 
@@ -851,12 +863,15 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
 
     add("shadow_ground", "root", [Prim(d=ellipse_d(128.0, 318.5, 42.0, 9.0), grad=rad_grad(128.0, 318.5, 42.0, (0.0, "#352233", 0.22), (1.0, "#352233", 0.0)))], z=5)
 
-    # Bare organic Red Fox torso & legs on BACK (visible when outfit/bottoms removed!)
-    if sid == "red_fox":
-        from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet, red_fox_bare_torso
+    # Bare organic master torso & legs on BACK (visible when outfit/bottoms removed!)
+    if sid in ("red_fox", "capybara"):
+        if sid == "red_fox":
+            from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet as _legs, red_fox_bare_torso as _torso
+        else:
+            from .wardrobe.angles.capybara_master import capybara_bare_legs_and_feet as _legs, capybara_bare_torso as _torso
 
-        add("leg_l", "hips", red_fox_bare_legs_and_feet(s, "back"), z=34)
-        add("torso", "torso", red_fox_bare_torso(s, "back"), z=40)
+        add("leg_l", "hips", _legs(s, "back"), z=34)
+        add("torso", "torso", _torso(s, "back"), z=40)
 
     # Rear legs & heel-view sneakers (webbed feet for penguin & tree frog!)
     if sid in ("emperor_penguin", "tree_frog"):
@@ -896,12 +911,15 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
     add("outfit_base", "torso", t_prims, z=50)
 
     # Rear arms
-    if sid == "red_fox":
-        from .wardrobe.angles.red_fox_master import red_fox_bare_arms
+    if sid in ("red_fox", "capybara"):
+        if sid == "red_fox":
+            from .wardrobe.angles.red_fox_master import red_fox_bare_arms as _arms
+        else:
+            from .wardrobe.angles.capybara_master import capybara_bare_arms as _arms
 
-        rf_bk = red_fox_bare_arms(s, "back")
-        add("arm_l", "arm_l", [p for p in rf_bk if p.bone_id == "arm_l"], z=52)
-        add("arm_r", "arm_r", [p for p in rf_bk if p.bone_id == "arm_r"], z=52)
+        m_bk = _arms(s, "back")
+        add("arm_l", "arm_l", [p for p in m_bk if p.bone_id == "arm_l"], z=52)
+        add("arm_r", "arm_r", [p for p in m_bk if p.bone_id == "arm_r"], z=52)
     elif not s.is_bird:
         for side in (-1, 1):
             ax = cx + side * (s.shoulder_hw + 8.0)
@@ -1037,7 +1055,7 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             Prim(d=ellipse_d(cx, s.head_top_y - 1, 11.5, 9), grad=rad_grad(cx - 3, s.head_top_y - 4.0, 12.5, (0.0, "#FFE584", 1.0), (1.0, "#CE7622", 1.0))),
             Prim(d=ellipse_d(cx - 3.5, s.head_top_y - 4.2, 3.0, 1.8), fill="#FFF6D6", opacity=0.70),
             Prim(d=f"{move(cx, s.head_top_y - 9)} {cubic(cx + 6, s.head_top_y - 15, cx + 13, s.head_top_y - 12, cx + 9, s.head_top_y - 7)} Z", fill="#5E8E52"),
-        ], z=80)
+        ], z=61)
 
     # HERO FOREGROUND TAIL emerging cleanly from lower back (ON TOP of hoodie/trench!)
     if sid == "red_fox":
