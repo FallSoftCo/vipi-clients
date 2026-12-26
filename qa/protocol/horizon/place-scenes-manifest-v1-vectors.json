@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "0a25c7f9aab48000e77b4040f140a904d6d998d7ca1631800584a4b368c22ef7",
+  "manifest_sha256": "497737f39b92bfa7c37e83b9c47e982c10da6f93beca4ddd5dce11561b684323",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2266,6 +2266,21 @@
       },
       "name": "Dubai",
       "total_primitives": 1766
+    },
+    {
+      "id": "eg/cairo",
+      "layer_counts": {
+        "far_horizon": 19,
+        "ground_surface": 931,
+        "lit_night": 132,
+        "mid_architecture": 72,
+        "mid_landmark": 230,
+        "mid_water": 137,
+        "near_street": 191,
+        "sky_haze": 16
+      },
+      "name": "Cairo",
+      "total_primitives": 1728
     }
   ],
   "shard_count": 4,
@@ -2292,12 +2307,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 219859,
+      "gzipBytes": 232901,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 16,
-      "sha256": "ad4ecab56806458147aeb364017936c6aa7368fd2c906cbb76ba224fe527c217"
+      "sceneCount": 17,
+      "sha256": "af0b68fea032ac21141cad5138590c8d30c091f6ee406eacda054c8379158f5b"
     }
   },
-  "total_scenes": 151
+  "total_scenes": 152
 }

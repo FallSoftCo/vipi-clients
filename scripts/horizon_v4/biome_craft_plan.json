@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 151,
-  "studio_crafted_count": 151,
+  "crafted_count": 152,
+  "studio_crafted_count": 152,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1710,8 +1710,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Great Pyramids of Giza (Khufu, Khafre with smooth limestone cap, Menkaure), seated Great Sphinx, camel caravan silhouette, Muhammad Ali Mosque dome & twin minarets echo, white lateen-sailed Nile feluccas, inverted pyramid reflections, date palms, terracotta amphorae & Nile Corniche limestone pavers."
     },
     {
       "order": 153,

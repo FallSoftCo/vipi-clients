@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render152Cairo() =
+        renderNamed(
+            "eg/cairo",
+            "biome_152_cairo_v62_master_proof.png",
+            "152 · Egypt · Cairo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Citadel Mosque & Palms,twi:660:20:1040:560:Crop B · Great Pyramids of Giza & Sphinx,gh:840:260:720:340:Crop C · Nile Feluccas & Reflections,twi:1720:40:680:560:Crop D · Zamalek Villa & Amphorae",
+        )
+
+    @Test
     fun render151Dubai() =
         renderNamed(
             "ae/dubai",
