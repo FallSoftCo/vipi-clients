@@ -68,6 +68,11 @@ extension AuthenticationManager {
         do {
             let result = try await ServiceClient.verifyMagicAuth(
                 email: normalizedEmail, code: normalizedCode, protocolClasses: protocolClasses)
+            let suggestedName = SignInProfilePolicy.extractDisplayName(
+                firstName: result.first_name,
+                lastName: result.last_name,
+                fullName: result.name ?? result.display_name
+            )
             if claimingGuest || (isGuest && expectedUser == nil) {
                 let authority = try IdentityAuthority.configured(result.client_id)
                 let candidate = VipiSession(
@@ -76,7 +81,7 @@ extension AuthenticationManager {
                     refreshToken: result.refresh_token,
                     authority: authority,
                     signInMethod: .email,
-                    suggestedDisplayName: nil,
+                    suggestedDisplayName: suggestedName,
                     lastRefreshAt: currentDate()
                 )
                 let outcome = await claimGuest(with: candidate)
@@ -90,7 +95,8 @@ extension AuthenticationManager {
                 clientID: result.client_id,
                 expectedUser: expectedUser ?? session?.userID,
                 startedGeneration: started,
-                signInMethod: .email)
+                signInMethod: .email,
+                suggestedDisplayName: suggestedName)
         } catch is CancellationError {
             return false
         } catch let failure as ServiceFailure {

@@ -274,7 +274,7 @@ struct FriendConversationView: View {
                                 ? ContactAvatar(
                                     peer: peer, name: chat.name(peer), size: 28, jpeg: chat.cachedAvatar(peer))
                                 : nil,
-                            onIdentityTap: isMessageRequest ? nil : { ui.showLanguageBridge = true })
+                            onIdentityTap: { ui.showContactProfile = true })
                     } callAction: {
                         directHeaderCallButton
                     } options: {
@@ -392,6 +392,9 @@ struct FriendConversationView: View {
         }
         .sheet(isPresented: Bindable(ui).showGuestClaimSheet) {
             OnboardingAccountSheet(claimingGuest: true, clearLoginHint: ui.guestClaimClearLoginHint)
+        }
+        .sheet(isPresented: Bindable(ui).showContactProfile) {
+            contactProfileSheetContent()
         }
         .safeAreaInset(edge: .bottom) { directBottomInset }
         .onChange(of: canOpenMediaDrawer) { _, allowed in

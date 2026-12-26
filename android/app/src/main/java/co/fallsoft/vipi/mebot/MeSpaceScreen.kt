@@ -101,6 +101,7 @@ fun MeSpaceScreen(
     modifier: Modifier = Modifier,
     wizardContent: (@Composable () -> Unit)? = null,
     portraitBadgeContent: (@Composable () -> Unit)? = null,
+    profileHeaderContent: (@Composable () -> Unit)? = null,
 ) {
     val colors =
         remember(store.activeTheme, sanctuaryActive) {
@@ -120,22 +121,26 @@ fun MeSpaceScreen(
             wizardContent()
         } else {
             Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-                MeSpaceEditorialTopBar(
-                    colors = colors,
-                    portraitBadgeContent = portraitBadgeContent,
-                    onOpenYourLook = {
-                        VipiHaptics.selectionTick(view)
-                        callbacks.onStepLeadingMirror()
-                    },
-                    onOpenAloneTime = {
-                        VipiHaptics.selectionTick(view)
-                        callbacks.onStepTrailingAloneTime()
-                    },
-                    onOpenMore = {
-                        VipiHaptics.selectionTick(view)
-                        store.openDirectory()
-                    },
-                )
+                if (profileHeaderContent != null) {
+                    profileHeaderContent()
+                } else {
+                    MeSpaceEditorialTopBar(
+                        colors = colors,
+                        portraitBadgeContent = portraitBadgeContent,
+                        onOpenYourLook = {
+                            VipiHaptics.selectionTick(view)
+                            callbacks.onStepLeadingMirror()
+                        },
+                        onOpenAloneTime = {
+                            VipiHaptics.selectionTick(view)
+                            callbacks.onStepTrailingAloneTime()
+                        },
+                        onOpenMore = {
+                            VipiHaptics.selectionTick(view)
+                            store.openDirectory()
+                        },
+                    )
+                }
 
                 MeSpaceHorizonAnchorPill(
                     store = store,

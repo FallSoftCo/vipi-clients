@@ -2138,4 +2138,19 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ 호라이즌 업데이트됨 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="profile_username_available" formatted="false">사용 가능한 사용자 이름입니다</string>
+    <string name="profile_username_taken_error" formatted="false">이미 사용 중인 사용자 이름입니다.</string>
+    <string name="profile_username_reserved_error" formatted="false">예약된 사용자 이름입니다. 다른 이름을 입력하세요.</string>
+    <string name="edit_display_name_title" formatted="false">이름 수정</string>
+    <string name="edit_display_name_detail" formatted="false">채팅에서 친구에게 보이는 이름입니다. 언제든지 바꿀 수 있습니다.</string>
+    <string name="profile_handle_copied" formatted="false">사용자 이름을 복사했습니다</string>
+    <string name="profile_copy_handle" formatted="false">사용자 이름 복사</string>
+    <string name="profile_guest_badge" formatted="false">게스트</string>
+    <string name="profile_self_your_look" formatted="false">내 모습</string>
+    <string name="profile_action_call" formatted="false">통화</string>
+    <string name="profile_action_call_back" formatted="false">다시 전화</string>
+    <string name="profile_action_search" formatted="false">검색</string>
+    <string name="profile_action_sound" formatted="false">소리</string>
+    <string name="profile_section_privacy_safety" formatted="false">개인정보 및 안전</string>
+    <string name="contact_profile_open_desc" formatted="false">프로필 열기</string>
 </resources>

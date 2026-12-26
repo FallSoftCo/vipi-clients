@@ -326,10 +326,10 @@ internal fun FriendConversationTopBar(
             audio != null,
             subtitle = if (isMessageRequest) requestHandle else learningSubtitle?.full,
             compactSubtitle = if (isMessageRequest) null else learningSubtitle?.compact,
-            onIdentityClick = if (!isMessageRequest && !blocked) onOpenLanguageBridge else null,
+            onIdentityClick = if (onOpenLanguageBridge != null) onOpenLanguageBridge else null,
             identityClickLabel =
-                if (!isMessageRequest && !blocked && onOpenLanguageBridge != null)
-                    stringResource(R.string.language_bridge_open_desc)
+                if (onOpenLanguageBridge != null)
+                    stringResource(R.string.contact_profile_open_desc)
                 else null,
             streak = streakCounts(chat.streakVault, false, listOf(peer), chat.revision)[peer] ?: 0,
             onAutoplay = {

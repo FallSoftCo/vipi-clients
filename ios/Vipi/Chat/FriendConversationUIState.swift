@@ -60,6 +60,7 @@ import VipiCore
     var showTranslationHelp = false
     var showGesturesGuide = false
     var gesturesGuideDismissed = false
+    var showContactProfile = false
     var showLanguageBridge = false
     var showMediaDrawer = false
     var showSearch = false

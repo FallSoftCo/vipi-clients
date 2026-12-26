@@ -2138,4 +2138,19 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ ホライズンを更新 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="profile_username_available" formatted="false">このユーザー名は使用できます</string>
+    <string name="profile_username_taken_error" formatted="false">そのユーザー名はすでに使われています。</string>
+    <string name="profile_username_reserved_error" formatted="false">そのユーザー名は予約されています。別の名前を試してください。</string>
+    <string name="edit_display_name_title" formatted="false">名前を編集</string>
+    <string name="edit_display_name_detail" formatted="false">チャットで友達に表示される名前です。いつでも変更できます。</string>
+    <string name="profile_handle_copied" formatted="false">ユーザー名をコピーしました</string>
+    <string name="profile_copy_handle" formatted="false">ユーザー名をコピー</string>
+    <string name="profile_guest_badge" formatted="false">ゲスト</string>
+    <string name="profile_self_your_look" formatted="false">見た目</string>
+    <string name="profile_action_call" formatted="false">通話</string>
+    <string name="profile_action_call_back" formatted="false">折り返し</string>
+    <string name="profile_action_search" formatted="false">検索</string>
+    <string name="profile_action_sound" formatted="false">サウンド</string>
+    <string name="profile_section_privacy_safety" formatted="false">プライバシーと安全</string>
+    <string name="contact_profile_open_desc" formatted="false">プロフィールを開く</string>
 </resources>

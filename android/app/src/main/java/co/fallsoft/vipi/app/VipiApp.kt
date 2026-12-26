@@ -343,6 +343,7 @@ private fun VipiAppContent(model: VipiModel) {
                                 (activeChat != null &&
                                     activeChat.userID == model.authentication.userID &&
                                     (activeChat.needsProfile ||
+                                        activeChat.needsIdentitySetup ||
                                         activeChat.needsReauthentication ||
                                         activeChat.needsDeviceRecovery ||
                                         (activeChat.ready && groups == null)))

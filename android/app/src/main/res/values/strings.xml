@@ -2236,4 +2236,19 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Horizon updated · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="profile_username_available" formatted="false">Username is available</string>
+    <string name="profile_username_taken_error" formatted="false">That username is already taken.</string>
+    <string name="profile_username_reserved_error" formatted="false">That username is reserved. Try another.</string>
+    <string name="edit_display_name_title" formatted="false">Edit name</string>
+    <string name="edit_display_name_detail" formatted="false">This is the name friends see in your chats. You can change it anytime.</string>
+    <string name="profile_handle_copied" formatted="false">Username copied</string>
+    <string name="profile_copy_handle" formatted="false">Copy username</string>
+    <string name="profile_guest_badge" formatted="false">Guest</string>
+    <string name="profile_self_your_look" formatted="false">Your look</string>
+    <string name="profile_action_call" formatted="false">Call</string>
+    <string name="profile_action_call_back" formatted="false">Call back</string>
+    <string name="profile_action_search" formatted="false">Search</string>
+    <string name="profile_action_sound" formatted="false">Sound</string>
+    <string name="profile_section_privacy_safety" formatted="false">Privacy &amp; Safety</string>
+    <string name="contact_profile_open_desc" formatted="false">Open profile</string>
 </resources>

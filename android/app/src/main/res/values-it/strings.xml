@@ -2155,4 +2155,19 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Orizzonte aggiornato · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="profile_username_available" formatted="false">Il nome utente è disponibile</string>
+    <string name="profile_username_taken_error" formatted="false">Questo nome utente è già in uso.</string>
+    <string name="profile_username_reserved_error" formatted="false">Questo nome utente è riservato. Provane un altro.</string>
+    <string name="edit_display_name_title" formatted="false">Modifica nome</string>
+    <string name="edit_display_name_detail" formatted="false">Questo è il nome che i tuoi amici vedono nelle chat. Puoi cambiarlo quando vuoi.</string>
+    <string name="profile_handle_copied" formatted="false">Nome utente copiato</string>
+    <string name="profile_copy_handle" formatted="false">Copia nome utente</string>
+    <string name="profile_guest_badge" formatted="false">Ospite</string>
+    <string name="profile_self_your_look" formatted="false">Il tuo look</string>
+    <string name="profile_action_call" formatted="false">Chiama</string>
+    <string name="profile_action_call_back" formatted="false">Richiama</string>
+    <string name="profile_action_search" formatted="false">Cerca</string>
+    <string name="profile_action_sound" formatted="false">Suono</string>
+    <string name="profile_section_privacy_safety" formatted="false">Privacy e sicurezza</string>
+    <string name="contact_profile_open_desc" formatted="false">Apri profilo</string>
 </resources>

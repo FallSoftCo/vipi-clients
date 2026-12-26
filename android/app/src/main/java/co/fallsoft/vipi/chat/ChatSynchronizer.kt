@@ -720,6 +720,40 @@ internal fun selectUnknownSenderCandidates(
     return ordered.toList()
 }
 
+internal fun selectStaleContactCandidates(
+    threadPeers: Iterable<UUID>,
+    knownGroupPeers: Iterable<UUID>,
+    ownAccountId: UUID?,
+    contacts: Map<UUID, ChatProfile>,
+    blockedPeers: Set<UUID>,
+    lookupAfterMs: Map<UUID, Long>,
+    nowMs: Long,
+    contactFetchedAtMs: Map<UUID, Long>,
+    staleWallClockNowMs: Long,
+    limit: Int,
+): List<UUID> {
+    if (limit <= 0 || staleWallClockNowMs <= 0L) return emptyList()
+    val ordered = LinkedHashSet<UUID>()
+    fun tryAdd(peer: UUID) {
+        if (ordered.size >= limit) return
+        if (peer == ownAccountId || peer !in contacts || peer in blockedPeers) return
+        val retryAt = lookupAfterMs[peer]
+        if (retryAt != null && nowMs < retryAt) return
+        if (
+            co.fallsoft.vipi.auth.IdentityOnboardingPolicy.isPeerContactStale(
+                contactFetchedAtMs[peer],
+                staleWallClockNowMs,
+            )
+        ) {
+            ordered.add(peer)
+        }
+    }
+    for (peer in threadPeers) tryAdd(peer)
+    for (peer in knownGroupPeers) tryAdd(peer)
+    for (peer in contacts.keys) tryAdd(peer)
+    return ordered.toList()
+}
+
 internal suspend fun resolveUnknownSenderBatch(
     candidates: List<UUID>,
     ownAccountId: UUID?,
@@ -777,23 +811,44 @@ internal suspend fun drainUnknownSenderBatches(
     fetchProfile: suspend (UUID) -> ChatProfile,
     saveContact: suspend (UUID, ChatProfile) -> Unit,
     onStorageFault: (Exception) -> Boolean = { false },
+    contactFetchedAtProvider: () -> Map<UUID, Long> = { emptyMap() },
+    wallClockNowMsProvider: () -> Long = { 0L },
 ) {
     for (chunk in 0 until request.maxChunks) {
         if (shouldAbort()) return
         val nowMs = nowMsProvider()
-        val candidates =
+        val contactsSnapshot = contactsProvider()
+        val unknownCandidates =
             selectUnknownSenderCandidates(
                 directInboxSenders = request.directInboxSenders,
                 threadPeers = request.threadPeers,
                 knownGroupPeers = request.knownGroupPeers,
                 ownAccountId = request.ownAccountId,
-                contacts = contactsProvider(),
+                contacts = contactsSnapshot,
                 blockedPeers = request.blockedPeers,
                 lookupAfterMs = lookupAfterMs,
                 nowMs = nowMs,
                 includeBackfill = request.includeBackfill,
                 limit = request.limit,
             )
+        val staleCandidates =
+            if (request.includeBackfill && unknownCandidates.size < request.limit) {
+                selectStaleContactCandidates(
+                    threadPeers = request.threadPeers,
+                    knownGroupPeers = request.knownGroupPeers,
+                    ownAccountId = request.ownAccountId,
+                    contacts = contactsSnapshot,
+                    blockedPeers = request.blockedPeers,
+                    lookupAfterMs = lookupAfterMs,
+                    nowMs = nowMs,
+                    contactFetchedAtMs = contactFetchedAtProvider(),
+                    staleWallClockNowMs = wallClockNowMsProvider(),
+                    limit = request.limit - unknownCandidates.size,
+                )
+            } else {
+                emptyList()
+            }
+        val candidates = unknownCandidates + staleCandidates
         if (candidates.isEmpty()) return
         val outcome =
             resolveUnknownSenderBatch(
@@ -856,6 +911,7 @@ private suspend fun ChatSession.resolveUnknownSenders(
             )
         },
         saveContact = { peer, value ->
+            val stampedAt = System.currentTimeMillis()
             withContext(Dispatchers.IO) {
                 store.transaction {
                     store.put(
@@ -863,11 +919,17 @@ private suspend fun ChatSession.resolveUnknownSenders(
                         peer.toString(),
                         value.json().toString().toByteArray(Charsets.UTF_8),
                     )
+                    persistContactFetchedAtInTransaction(store, peer, stampedAt)
                 }
             }
-            if (!isSessionClosed) contacts = contacts + (peer to value)
+            if (!isSessionClosed) {
+                contactFetchedAtMs[peer] = stampedAt
+                contacts = contacts + (peer to value)
+            }
         },
         onStorageFault = ::recordStorageFault,
+        contactFetchedAtProvider = { contactFetchedAtMs },
+        wallClockNowMsProvider = System::currentTimeMillis,
     )
 }
 

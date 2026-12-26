@@ -58,6 +58,7 @@ internal class FriendConversationDialogState {
     var showSecurityNumber by mutableStateOf(false)
     var showVoiceHelp by mutableStateOf(false)
     var showGesturesGuide by mutableStateOf(false)
+    var showContactProfile by mutableStateOf(false)
     var showMediaDrawer by mutableStateOf(false)
     var showCallMeSheet by mutableStateOf(false)
     var showCustomSoundSheet by mutableStateOf(false)
@@ -71,6 +72,7 @@ internal class FriendConversationDialogState {
                 chooseCopy ||
                 chooseReport ||
                 showSecurityNumber ||
+                showContactProfile ||
                 showMediaDrawer ||
                 showCallMeSheet ||
                 showCustomSoundSheet ||

@@ -182,32 +182,83 @@ extension ChatSession {
     func name(_ peer: UUID) -> String {
         contacts[peer]?.display_name ?? importedPeers[peer]?.displayName ?? String(localized: "New conversation")
     }
+    @discardableResult
+    func refreshPeerProfile(_ peer: UUID, force: Bool = false) async -> ChatProfile? {
+        guard !closed, peer != profile?.id, !blockedPeers.contains(peer),
+            let core, let vault
+        else { return contacts[peer] }
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        if !force, contacts[peer] != nil,
+            !IdentityOnboardingPolicy.isPeerContactStale(lastFetchedAtMs: contactFetchedAtMs[peer], nowMs: nowMs)
+        {
+            return contacts[peer]
+        }
+        do {
+            let value: ChatProfile = try await request(
+                "GET", "/v1/people/by-id/" + peer.uuidString.lowercased(), device: core.device)
+            guard value.id == peer, value.id != profile?.id,
+                IdentityOnboardingPolicy.isValidPeerProfile(
+                    username: value.username, displayName: value.display_name)
+            else { return contacts[peer] }
+            let stampedMs = Int64(Date().timeIntervalSince1970 * 1_000)
+            let key = peer.uuidString.lowercased()
+            let encoded = try JSONEncoder().encode(value)
+            try vault.transaction {
+                try vault.put("contact", key, encoded)
+                try vault.put("contact-fetched-at", key, Data(String(stampedMs).utf8))
+            }
+            if !closed {
+                contactFetchedAtMs[peer] = stampedMs
+                contacts[peer] = value
+            }
+            return value
+        } catch is CancellationError {
+            return contacts[peer]
+        } catch {
+            return contacts[peer]
+        }
+    }
+
     /// Display metadata is not a Signal identity assertion. One bounded pass
     /// follows a completed inbox sync; offline and deleted peers retain history.
+    /// Also refreshes known contacts whose cached profile exceeds the 24-hour TTL.
     func resolveUnknownNames() async throws {
         guard let core, let vault else { return }
+        let now = Date()
+        let nowMs = Int64(now.timeIntervalSince1970 * 1_000)
         let knownGroupPeers = groups?.groups.flatMap { $0.members.map(\.id) } ?? []
-        let candidates = Array(Set(threads.map(\.peer) + knownGroupPeers)).filter {
+        let allPeers = Array(Set(threads.map(\.peer) + knownGroupPeers + Array(contacts.keys)))
+        let unknown = allPeers.filter {
             $0 != profile?.id && contacts[$0] == nil && !blockedPeers.contains($0)
-                && (nameLookupAfter[$0] ?? .distantPast) <= Date()
-        }.prefix(20)
+                && (nameLookupAfter[$0] ?? .distantPast) <= now
+        }
+        let stale = allPeers.filter {
+            $0 != profile?.id && contacts[$0] != nil && !blockedPeers.contains($0)
+                && (nameLookupAfter[$0] ?? .distantPast) <= now
+                && IdentityOnboardingPolicy.isPeerContactStale(
+                    lastFetchedAtMs: contactFetchedAtMs[$0], nowMs: nowMs)
+        }
+        let candidates = (unknown + stale).prefix(20)
         for peer in candidates {
-            nameLookupAfter[peer] = Date().addingTimeInterval(300)
+            nameLookupAfter[peer] = now.addingTimeInterval(300)
             do {
                 let value: ChatProfile = try await request(
                     "GET", "/v1/people/by-id/" + peer.uuidString.lowercased(), device: core.device)
                 guard value.id == peer, value.id != profile?.id,
-                    value.username.range(of: "^[a-z][a-z0-9_]{2,23}$", options: .regularExpression) != nil,
-                    !value.display_name.isEmpty, value.display_name.unicodeScalars.count <= 80,
-                    !value.display_name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+                    IdentityOnboardingPolicy.isValidPeerProfile(
+                        username: value.username, displayName: value.display_name)
                 else { continue }
+                let stampedMs = Int64(Date().timeIntervalSince1970 * 1_000)
+                let key = peer.uuidString.lowercased()
                 try vault.transaction {
-                    try vault.put("contact", peer.uuidString.lowercased(), JSONEncoder().encode(value))
+                    try vault.put("contact", key, JSONEncoder().encode(value))
+                    try vault.put("contact-fetched-at", key, Data(String(stampedMs).utf8))
                 }
+                contactFetchedAtMs[peer] = stampedMs
                 contacts[peer] = value
             } catch is CancellationError { throw CancellationError() } catch let error as ServiceFailure
                 where error.status == 404
-            { nameLookupAfter[peer] = Date().addingTimeInterval(3600) } catch { break }
+            { nameLookupAfter[peer] = now.addingTimeInterval(3600) } catch { break }
         }
     }
     func report(peer: UUID, message: ChatItem?, reason: HumanReportReason) async throws {

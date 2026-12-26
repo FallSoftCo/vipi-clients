@@ -187,7 +187,8 @@ internal fun VipiModel.navigateBack() {
                 else tutorialReturnScreen
             Screen.LANGUAGE_DOWNLOAD -> languageReturnScreen
             Screen.DELETE_ACCOUNT ->
-                if (chat?.needsProfile == true) Screen.PROFILE else Screen.SETTINGS
+                if (chat?.needsProfile == true || chat?.needsIdentitySetup == true) Screen.PROFILE
+                else Screen.SETTINGS
             Screen.GROUPS -> if (inboxGroup != null) Screen.HOME else Screen.NEW_CHAT
             Screen.LICENSES -> licensesReturnScreen
             Screen.BACKUP,

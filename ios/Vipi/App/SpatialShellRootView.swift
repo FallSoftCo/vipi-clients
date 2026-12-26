@@ -419,6 +419,7 @@ private struct SpatialFloorMinus1StageView: View {
     let chat: ChatSession?
     let isRtl: Bool
     let callbacks: SpatialShellHostCallbacks
+    @State private var editingDisplayName = false
 
     var body: some View {
         let sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
@@ -488,8 +489,40 @@ private struct SpatialFloorMinus1StageView: View {
                         borderless: false,
                         framing: .portrait
                     )
+                ),
+                profileHeader: AnyView(
+                    VipiProfileShellView(
+                        mode: .self(
+                            profile: selfLivingProfileData(),
+                            actions: VipiProfileSelfActions(
+                                onEditDisplayName: {
+                                    if chat != nil, chat?.isGuestAccount != true {
+                                        editingDisplayName = true
+                                    }
+                                },
+                                onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) },
+                                onOpenRhythmWizard: { coordinator.meStore.openSetupWizard() },
+                                onOpenAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
+                                onOpenSettings: { callbacks.onOpenSettings() }
+                            )
+                        )
+                    ) {
+                        MirrorAvatarCanvas(
+                            identity: avatarPortrait,
+                            catalog: coordinator.mirrorVault.currentCatalog(),
+                            surface: .mirrorStudio,
+                            activeClips: [],
+                            explicitReduceMotion: true,
+                            showHybridCornerBadge: false,
+                            borderless: false,
+                            framing: .portrait
+                        )
+                    }
                 )
             )
+            .sheet(isPresented: $editingDisplayName) {
+                if let chat { EditDisplayNameSheet(chat: chat) }
+            }
             .background(colors.canvas.ignoresSafeArea())
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in
@@ -498,6 +531,29 @@ private struct SpatialFloorMinus1StageView: View {
             )
             .accessibilityIdentifier("spatial-floor-minus1-me")
         }
+    }
+
+    private func selfLivingProfileData() -> VipiLivingProfileData {
+        let profile = chat?.profile
+        let hour = Calendar.current.component(.hour, from: Date())
+        let isNight = hour < 6 || hour >= 20
+        let place =
+            (coordinator.meStore.horizonRhythm.primaryPlaceId != nil
+                || coordinator.meStore.activeDailyOverride != nil)
+            ? coordinator.meStore.effectiveHorizonPlaceDisplayName()
+            : nil
+        let rhythm = coordinator.meStore.horizonRhythm.daytimeAnchor.rawValue
+            .replacingOccurrences(of: "_", with: " ")
+            .capitalized
+        return VipiLivingProfileData(
+            id: profile?.id ?? UUID(uuidString: "00000000-0000-0000-0000-000000000000")!,
+            displayName: profile?.display_name ?? String(localized: "You"),
+            username: profile?.username,
+            isGuest: profile?.isGuestPeer == true || chat?.isGuestAccount == true,
+            isNight: isNight,
+            placeLabel: place,
+            rhythmLabel: rhythm
+        )
     }
 }
 

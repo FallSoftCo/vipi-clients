@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -53,6 +55,7 @@ import co.fallsoft.vipi.chat.ContactAvatar
 import co.fallsoft.vipi.chat.HumanReportStore
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
+import co.fallsoft.vipi.chat.EditDisplayNameDialog
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.notifications.NotificationSetup
@@ -66,6 +69,71 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+@Composable
+private fun SettingsIdentityHeader(
+    profile: co.fallsoft.vipi.chat.ChatProfile,
+    onEditName: () -> Unit,
+) {
+    val context = LocalContext.current
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onEditName)
+            .semantics {
+                contentDescription = context.getString(R.string.edit_display_name_title)
+            }
+            .testTag("settings-edit-display-name-header"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ContactAvatar(profile.displayName, profile.id, diameter = 52.dp)
+        Column(Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(profile.displayName, style = MaterialTheme.typography.titleLarge)
+                Icon(
+                    Icons.Outlined.Edit,
+                    contentDescription = null,
+                    tint = secondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                "@" + profile.username,
+                style = MaterialTheme.typography.bodyMedium,
+                color = secondary,
+            )
+        }
+        ScreenSpot(R.drawable.vipi_spot_settings)
+    }
+}
+
+@Composable
+private fun SettingsProfileHeaderSection(
+    model: VipiModel,
+    chat: ChatSession,
+    profile: co.fallsoft.vipi.chat.ChatProfile,
+) {
+    var editingDisplayName by rememberSaveable { mutableStateOf(false) }
+    var editingUsername by rememberSaveable { mutableStateOf(false) }
+    Column {
+        SettingsIdentityHeader(profile) { editingDisplayName = true }
+        ProfileAvatarEditor(chat, profile.id)
+        SettingsAction(
+            stringResource(R.string.settings_change_username),
+            Modifier.testTag("settings-change-username"),
+            value = "@" + profile.username,
+        ) {
+            editingUsername = true
+        }
+        InviteFriendButton(model, settings = true)
+    }
+    if (editingDisplayName) EditDisplayNameDialog(chat) { editingDisplayName = false }
+    if (editingUsername) ChangeUsernameDialog(chat) { editingUsername = false }
+}
 
 @Composable
 internal fun SettingsView(model: VipiModel) {
@@ -83,38 +151,8 @@ internal fun SettingsView(model: VipiModel) {
             Appearance.DARK -> R.string.appearance_dark
         }
     var appearancePicker by rememberSaveable { mutableStateOf(false) }
-    var editingUsername by rememberSaveable { mutableStateOf(false) }
     if (profile != null && !isGuest) {
-        Column {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                ContactAvatar(profile.displayName, profile.id, diameter = 52.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(profile.displayName, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "@" + profile.username,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = secondary,
-                    )
-                }
-                ScreenSpot(R.drawable.vipi_spot_settings)
-            }
-            ProfileAvatarEditor(chat, profile.id)
-            SettingsAction(
-                stringResource(R.string.settings_change_username),
-                Modifier.testTag("settings-change-username"),
-                value = "@" + profile.username,
-            ) {
-                editingUsername = true
-            }
-            InviteFriendButton(model, settings = true)
-        }
-        if (editingUsername) {
-            ChangeUsernameDialog(chat) { editingUsername = false }
-        }
+        SettingsProfileHeaderSection(model, chat, profile)
     }
     SettingsGroup(stringResource(R.string.settings_section_chats)) {
         LanguageSettingsLink(languageName(model.targetLanguage)) {

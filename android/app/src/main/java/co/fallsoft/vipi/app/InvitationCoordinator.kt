@@ -71,7 +71,10 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
             }
         groupToken != null || token != null ->
             navigateToScreen(
-                if (chat?.needsProfile == true && chat?.userID == authentication.userID)
+                if (
+                    (chat?.needsProfile == true || chat?.needsIdentitySetup == true) &&
+                        chat?.userID == authentication.userID
+                )
                     Screen.PROFILE
                 else Screen.HOME
             )
@@ -138,6 +141,7 @@ private fun canDrivePendingInvitation(
         !active.needsReauthentication &&
         !active.needsDeviceRecovery &&
         !active.needsProfile &&
+        !active.needsIdentitySetup &&
         !active.busy &&
         active.profile != null &&
         model.screen == Screen.HOME &&

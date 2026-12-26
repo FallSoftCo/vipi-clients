@@ -24,7 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,6 +61,11 @@ import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityMode
 import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
+import co.fallsoft.vipi.chat.EditDisplayNameDialog
+import co.fallsoft.vipi.chat.VipiLivingProfileData
+import co.fallsoft.vipi.chat.VipiProfileSelfActions
+import co.fallsoft.vipi.chat.VipiProfileShell
+import co.fallsoft.vipi.chat.VipiProfileShellMode
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
 import java.time.ZoneId
@@ -359,6 +366,34 @@ internal fun SpatialFloorMinus1Stage(
                     remember(mirrorState.installedPackIds) {
                         coordinator.mirrorVault.currentCatalog()
                     }
+                var editingSelfDisplayName by remember { mutableStateOf(false) }
+                val ownProfile = chat?.profile
+                val selfLivingData =
+                    remember(ownProfile, coordinator.meStore.horizonRhythm) {
+                        val hour = java.time.LocalTime.now().hour
+                        val isNight = hour < 6 || hour >= 20
+                        val place =
+                            if (
+                                coordinator.meStore.horizonRhythm.primaryPlaceId != null ||
+                                    coordinator.meStore.activeDailyOverride != null
+                            ) {
+                                coordinator.meStore.effectiveHorizonPlaceDisplayName()
+                            } else null
+                        VipiLivingProfileData(
+                            id = ownProfile?.id ?: UUID(0L, 0L),
+                            displayName =
+                                ownProfile?.displayName?.ifBlank { ownProfile.username }
+                                    ?: "You",
+                            username = ownProfile?.username,
+                            isGuest = ownProfile?.isGuest == true,
+                            isNight = isNight,
+                            placeLabel = place,
+                            rhythmLabel =
+                                coordinator.meStore.horizonRhythm.daytimeAnchor.wire
+                                    .replace('_', ' ')
+                                    .replaceFirstChar { it.titlecase() },
+                        )
+                    }
                 MeSpaceScreen(
                     store = coordinator.meStore,
                     sanctuaryActive = sanctuaryActive,
@@ -408,7 +443,58 @@ internal fun SpatialFloorMinus1Stage(
                             modifier = Modifier.size(40.dp).clip(CircleShape),
                         )
                     },
+                    profileHeaderContent = {
+                        VipiProfileShell(
+                            mode =
+                                VipiProfileShellMode.Self(
+                                    profile = selfLivingData,
+                                    actions =
+                                        VipiProfileSelfActions(
+                                            onEditDisplayName = {
+                                                if (chat != null && !chat.isGuest) {
+                                                    editingSelfDisplayName = true
+                                                }
+                                            },
+                                            onOpenYourLook = {
+                                                coordinator.openMinus1SideRoom(
+                                                    FloorMinus1SideRoom.LEADING_MIRROR
+                                                )
+                                            },
+                                            onOpenRhythmWizard = {
+                                                coordinator.meStore.openSetupWizard()
+                                            },
+                                            onOpenAloneTime = {
+                                                coordinator.openMinus1SideRoom(
+                                                    FloorMinus1SideRoom.TRAILING_ALONE_TIME
+                                                )
+                                            },
+                                            onOpenSettings = {
+                                                coordinator.meStore.openDirectory()
+                                            },
+                                        ),
+                                ),
+                            avatarHeroContent = {
+                                MirrorAvatarCanvas(
+                                    identity = portraitIdentity,
+                                    catalog = mirrorCatalog,
+                                    surface = MirrorRenderSurface.MIRROR_STUDIO,
+                                    activeClips = emptyList(),
+                                    reduceMotion = true,
+                                    showHybridCornerBadge = false,
+                                    stageOptions =
+                                        MirrorAvatarStageOptions(
+                                            borderless = false,
+                                            framing = MirrorFraming.PORTRAIT,
+                                        ),
+                                    modifier = Modifier.size(70.dp).clip(CircleShape),
+                                )
+                            },
+                        )
+                    },
                 )
+                if (editingSelfDisplayName && chat != null) {
+                    EditDisplayNameDialog(chat) { editingSelfDisplayName = false }
+                }
             }
     }
 }

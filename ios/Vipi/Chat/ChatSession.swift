@@ -21,11 +21,15 @@ struct ChatProfile: Codable, Identifiable, Hashable {
     let username: String
     let display_name: String
     var is_guest: Bool? = nil
+    var onboarding_state: String? = nil
 
     var isGuestPeer: Bool { is_guest == true }
+    var onboardingState: OnboardingState {
+        OnboardingState.resolve(raw: onboarding_state, isGuest: is_guest == true)
+    }
 
     private enum CodingKeys: String, CodingKey {
-        case id, username, display_name, is_guest
+        case id, username, display_name, is_guest, onboarding_state
     }
 
     func encode(to encoder: Encoder) throws {
@@ -36,6 +40,7 @@ struct ChatProfile: Codable, Identifiable, Hashable {
         if is_guest == true {
             try c.encode(true, forKey: .is_guest)
         }
+        try c.encode(onboardingState.rawValue, forKey: .onboarding_state)
     }
 }
 
@@ -48,6 +53,7 @@ struct AuthenticatedChatProfile: Decodable {
     let pushRegistered: Bool?
     let voipPushRegistered: Bool?
     let isGuest: Bool
+    let onboardingState: OnboardingState
     let guestOrigin: GuestOrigin?
     let guestAllowedPeerID: UUID?
     let guestOutboundCount: Int?
@@ -60,6 +66,7 @@ struct AuthenticatedChatProfile: Decodable {
         case push_registered
         case voip_push_registered
         case is_guest
+        case onboarding_state
         case guest_origin
         case guest_allowed_peer_id
         case guest_outbound_count
@@ -85,6 +92,8 @@ struct AuthenticatedChatProfile: Decodable {
         pushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .push_registered)
         voipPushRegistered = try? fields.decodeIfPresent(Bool.self, forKey: .voip_push_registered)
         isGuest = (try? fields.decodeIfPresent(Bool.self, forKey: .is_guest)) ?? false
+        let rawOnboarding = try? fields.decodeIfPresent(String.self, forKey: .onboarding_state)
+        onboardingState = OnboardingState.resolve(raw: rawOnboarding, isGuest: isGuest)
         if let rawOrigin = try? fields.decodeIfPresent(String.self, forKey: .guest_origin) {
             guestOrigin = GuestOrigin(rawValue: rawOrigin)
         } else {
@@ -237,6 +246,8 @@ struct AuthenticatedChatProfile: Decodable {
     var profile: ChatProfile?
     var nextUsernameChangeAt: Date?
     var needsProfile = false
+    var onboardingState: OnboardingState = .active
+    var needsIdentitySetup = false
     var busy = false
     var syncing = false
     var ready = false
@@ -260,6 +271,7 @@ struct AuthenticatedChatProfile: Decodable {
     var changedIdentities = Set<UUID>()
     var threads: [ChatThread] = []
     var contacts: [UUID: ChatProfile] = [:]
+    var contactFetchedAtMs: [UUID: Int64] = [:]
     var importedPeers: [UUID: HistoryBackupPeer] = [:]
     var historyBusy = false
     var cancelHistoryWork: (() -> Void)?

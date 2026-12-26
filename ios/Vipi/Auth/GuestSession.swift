@@ -19,6 +19,7 @@ enum GuestProtocol {
     static let deviceSecretPattern = "^[A-Za-z0-9_-]{43}$"
 
     static let origins: Set<String> = ["invite", "organic"]
+    static let onboardingStates: Set<String> = ["GUEST", "IDENTITY_REQUIRED", "ACTIVE"]
     static let attestationModes: Set<String> = ["off", "monitor", "enforce"]
 
     static let createSessionPath = "/v1/guest/sessions"
@@ -28,8 +29,11 @@ enum GuestProtocol {
     static let refreshSessionStatus = 200
     static let claimAccountPath = "/v1/guest/claim"
     static let claimAccountStatus = 200
+    static let completeIdentityPath = "/v1/me/complete-identity"
+    static let usernameAvailabilityPath = "/v1/me/username-availability"
+    static let updateProfilePath = "/v1/me"
 
-    static let meFieldsAlways: Set<String> = ["is_guest"]
+    static let meFieldsAlways: Set<String> = ["is_guest", "onboarding_state"]
     static let meFieldsWhenGuest: Set<String> = [
         "guest_origin",
         "guest_allowed_peer_id",
@@ -42,6 +46,7 @@ enum GuestProtocol {
         "username",
         "display_name",
         "is_guest",
+        "onboarding_state",
         "prompt_add_developer",
         "claimed_in_place"
     ]

@@ -96,6 +96,15 @@ extension ChatSession {
                     let contact = try JSONDecoder().decode(ChatProfile.self, from: data)
                     loadedContacts[contact.id] = contact
                 }
+                var loadedContactFetchedAt: [UUID: Int64] = [:]
+                for key in try store.ids("contact-fetched-at") {
+                    guard let peerID = UUID(uuidString: key),
+                        let data = try store.get("contact-fetched-at", key),
+                        let raw = String(data: data, encoding: .utf8),
+                        let ts = Int64(raw)
+                    else { continue }
+                    loadedContactFetchedAt[peerID] = ts
+                }
                 var loadedImported: [UUID: HistoryBackupPeer] = [:]
                 for key in try store.ids("imported-peer") {
                     guard let bytes = try store.get("imported-peer", key) else { continue }
@@ -112,8 +121,8 @@ extension ChatSession {
                 let blocked = Set(try store.ids("blocked").compactMap(UUID.init(uuidString:)))
                 let listPrefs = try ChatListPreferencesStore.loadAllDirectInTransaction(store)
                 return (
-                    previewsOut, previewsIn, isReady, hasPendingReplace, loadedContacts, loadedImported, changed,
-                    blocked, listPrefs
+                    previewsOut, previewsIn, isReady, hasPendingReplace, loadedContacts, loadedContactFetchedAt,
+                    loadedImported, changed, blocked, listPrefs
                 )
             }
             previewsOutsideApp = opened.0
@@ -121,10 +130,11 @@ extension ChatSession {
             ready = opened.2
             hasPendingDeviceReplacement = opened.3
             contacts = opened.4
-            importedPeers = opened.5
-            changedIdentities = opened.6
-            blockedPeers = opened.7
-            directListPrefs = opened.8
+            contactFetchedAtMs = opened.5
+            importedPeers = opened.6
+            changedIdentities = opened.7
+            blockedPeers = opened.8
+            directListPrefs = opened.9
         }
         if let vault {
             AttachmentRepository.registerProtectedBlobIDsProvider(for: value.id) { [weak vault] in
@@ -243,7 +253,11 @@ extension ChatSession {
     }
 
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
-        try open(response.profile)
+        var resolvedProfile = response.profile
+        resolvedProfile.onboarding_state = response.onboardingState.rawValue
+        try open(resolvedProfile)
+        onboardingState = response.onboardingState
+        needsIdentitySetup = response.onboardingState.requiresIdentitySetup
         nextUsernameChangeAt = response.nextUsernameChangeAt
         if response.isGuest {
             isGuestAccount = true
@@ -648,6 +662,117 @@ extension ChatSession {
             await synchronize()
         }
     }
+    @discardableResult
+    func completeIdentity(username: String, name: String) async -> Bool {
+        guard !busy, !closed else { return false }
+        busy = true
+        notice = nil
+        lastProfileErrorCode = nil
+        var saved = false
+        do {
+            let value: AuthenticatedChatProfile = try await request(
+                "POST", GuestProtocol.completeIdentityPath,
+                body: body([
+                    "username": username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                    "display_name": name.trimmingCharacters(in: .whitespacesAndNewlines)
+                ]))
+            saved = true
+            try openAuthenticatedProfile(value)
+            if !ready { try await provision() }
+        } catch is CancellationError {
+            busy = false
+            return false
+        } catch let failure as ServiceFailure
+            where !saved && failure.status == 409 && failure.code == "identity_already_completed"
+        {
+            do {
+                let refreshed: AuthenticatedChatProfile = try await request(
+                    "GET", "/v1/me", device: core?.device)
+                saved = true
+                try openAuthenticatedProfile(refreshed)
+                if !ready { try await provision() }
+            } catch is CancellationError {
+                busy = false
+                return false
+            } catch {
+                lastProfileErrorCode = (error as? ServiceFailure)?.code
+                notice = Self.explanation(error)
+                busy = false
+                return false
+            }
+        } catch {
+            let normalizedFailure: Error
+            if !saved, let failure = error as? ServiceFailure {
+                if failure.code == "username_taken" || (failure.status == 409 && failure.code == "service_unavailable")
+                {
+                    normalizedFailure = ServiceFailure(status: failure.status, code: "username_unavailable")
+                } else if failure.status == 422 && failure.code == "service_unavailable" {
+                    normalizedFailure = ServiceFailure(status: failure.status, code: "invalid_username")
+                } else {
+                    normalizedFailure = error
+                }
+            } else {
+                normalizedFailure = error
+            }
+            lastProfileErrorCode = (normalizedFailure as? ServiceFailure)?.code
+            notice = Self.explanation(normalizedFailure)
+            busy = false
+            return false
+        }
+        busy = false
+        if ready {
+            if serverReportedPushUnregistered {
+                await PushNotifications.shared.recoverRetiredRegistration(for: self)
+            }
+            await synchronize()
+        }
+        return saved
+    }
+
+    func checkUsernameAvailability(_ username: String) async -> UsernameAvailabilityResult? {
+        guard !closed else { return nil }
+        var normalized = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if normalized.hasPrefix("@") { normalized.removeFirst() }
+        guard !normalized.isEmpty else { return nil }
+        do {
+            let result: UsernameAvailabilityResult = try await request(
+                "GET", GuestProtocol.usernameAvailabilityPath,
+                query: ["username": normalized])
+            return result
+        } catch is CancellationError {
+            return nil
+        } catch {
+            return nil
+        }
+    }
+
+    func changeDisplayName(_ name: String) async -> Bool {
+        guard !busy, !closed else { return false }
+        let validation = IdentityOnboardingPolicy.validateDisplayName(name)
+        guard case .valid(let trimmed) = validation else {
+            lastProfileErrorCode = "invalid_display_name"
+            notice = Self.explanation(ServiceFailure(status: 422, code: "invalid_display_name"))
+            return false
+        }
+        busy = true
+        notice = nil
+        lastProfileErrorCode = nil
+        defer { busy = false }
+        do {
+            let value: AuthenticatedChatProfile = try await request(
+                "PATCH", GuestProtocol.updateProfilePath,
+                body: body(["display_name": trimmed]))
+            try openAuthenticatedProfile(value)
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            lastProfileErrorCode = (error as? ServiceFailure)?.code
+            notice = Self.explanation(error)
+            return false
+        }
+    }
+
     func changeUsername(_ username: String) async -> Bool {
         guard !busy, !closed else { return false }
         busy = true
