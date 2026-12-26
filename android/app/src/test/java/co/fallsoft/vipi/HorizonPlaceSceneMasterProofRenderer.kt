@@ -343,12 +343,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render011Montreal() {
         renderNamed(
             id = "ca/montreal",
-            outName = "biome_011_montreal_master_proof.png",
-            title = "011 · Canada · Montreal",
+            outName = "biome_011_montreal_v62_master_proof.png",
+            title = "011 · Canada · Montreal (v6.2)",
             friendsSpec =
                 "red_fox:0.24:18:62:true,tuxedo_cat:0.54:20:60:true,barn_owl:0.82:18:62:false",
             cropsSpec =
-                "gh:720:20:680:520:Crop A · Mount Royal Cross & Oratory,twi:20:140:640:520:Crop B · Triplex & Spiral Stairs,gh:1380:140:780:520:Crop C · Biosphère & Maples,twi:740:300:880:440:Crop D · Sidewalk & Crosswalk",
+                "gh:720:10:700:520:Crop A · Mount Royal Cross & Oratory,twi:20:120:640:520:Crop B · Triplex & Spiral Stairs,gh:1380:140:780:520:Crop C · Biosphère & Maples,twi:740:280:880:460:Crop D · BIXI Dock & Wet Reflections",
         )
     }
 
