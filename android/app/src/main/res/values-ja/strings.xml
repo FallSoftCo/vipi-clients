@@ -2138,4 +2138,20 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ ホライズンを更新 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="notification_channel_dm_messages">ダイレクトメッセージ</string>
+    <string name="notification_channel_group_messages">グループメッセージ</string>
+    <string name="notification_channel_group_invites">グループ招待</string>
+    <string name="notification_channel_group_membership">グループの更新</string>
+    <string name="notification_channel_message_requests">メッセージリクエスト</string>
+    <string name="notification_channel_broadcasts">友だちのモーメント</string>
+    <string name="notification_new_dm_body">新しいダイレクトメッセージ</string>
+    <string name="notification_new_group_message_body">新しいグループメッセージが届いています。</string>
+    <string name="notification_new_group_invite_body">新しいグループ招待が届いています。</string>
+    <string name="notification_group_invite_named_body">%1$sさんがあなたを%2$sに招待しました</string>
+    <string name="notification_group_invite_title_only_body">%1$sへの招待が届いています。</string>
+    <string name="notification_new_group_membership_body">グループのメンバーシップが変更されました。</string>
+    <string name="notification_missed_call_body">不在着信があります。</string>
+    <string name="notification_callback_request_body">折り返し電話のリクエストがあります。</string>
+    <string name="notification_broadcast_moment_body">新しいモーメントが共有されました。</string>
+    <string name="groups_invited_by_label">招待元: %1$s</string>
 </resources>

@@ -1,0 +1,325 @@
+package co.fallsoft.vipi.notifications
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import co.fallsoft.vipi.MainActivity
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.VaultStore
+import java.util.UUID
+
+internal data class GroupInviteAlertPayload(
+    val id: UUID,
+    val title: String,
+    val invitedBy: UUID,
+)
+
+/**
+ * Canonical typed push taxonomy for zero-generic-notification routing on Android. Every backend
+ * push `kind` maps to a dedicated [NotificationChannel] and specific localized fallback copy —
+ * never `"You have a new message."`.
+ */
+internal enum class VipiPushKind(val wire: String) {
+    DM_MESSAGE("dm_message"),
+    GROUP_MESSAGE("group_message"),
+    GROUP_INVITE("group_invite"),
+    GROUP_MEMBERSHIP("group_membership"),
+    MESSAGE_REQUEST("message_request"),
+    INCOMING_CALL("incoming_call"),
+    MISSED_CALL("missed_call"),
+    CALLBACK_REQUEST("callback_request"),
+    BROADCAST_MOMENT("broadcast_moment");
+
+    companion object {
+        private val BY_WIRE = entries.associateBy(VipiPushKind::wire)
+
+        fun parse(raw: String?): VipiPushKind? {
+            val clean = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            if (clean == "inbox_changed") return DM_MESSAGE
+            return BY_WIRE[clean]
+        }
+
+        fun isHandledWireKind(raw: String?): Boolean {
+            val clean = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+            return clean in BY_WIRE
+        }
+    }
+}
+
+internal object NotificationTaxonomy {
+    const val CHANNEL_DM_MESSAGES = "vipi_dm_messages"
+    const val CHANNEL_GROUP_MESSAGES = "vipi_group_messages"
+    const val CHANNEL_GROUP_INVITES = "vipi_group_invites"
+    const val CHANNEL_GROUP_MEMBERSHIP = "vipi_group_membership"
+    const val CHANNEL_MESSAGE_REQUESTS = "vipi_message_requests"
+    const val CHANNEL_CALLS = "vipi_calls"
+    const val CHANNEL_BROADCASTS = "vipi_broadcasts"
+
+    const val POSTED_GROUP_INVITE_KIND = "posted-group-invite-notification"
+    internal const val GROUP_INVITE_TAG_PREFIX = "vipi-group-invite-"
+    internal const val GROUP_INVITE_ALERT_ID = 5
+
+    val ALL_CHANNEL_IDS: Set<String> =
+        setOf(
+            CHANNEL_DM_MESSAGES,
+            CHANNEL_GROUP_MESSAGES,
+            CHANNEL_GROUP_INVITES,
+            CHANNEL_GROUP_MEMBERSHIP,
+            CHANNEL_MESSAGE_REQUESTS,
+            CHANNEL_CALLS,
+            CHANNEL_BROADCASTS,
+        )
+
+    fun channelForKind(kind: VipiPushKind?): String =
+        when (kind) {
+            VipiPushKind.DM_MESSAGE,
+            null -> CHANNEL_DM_MESSAGES
+            VipiPushKind.GROUP_MESSAGE -> CHANNEL_GROUP_MESSAGES
+            VipiPushKind.GROUP_INVITE -> CHANNEL_GROUP_INVITES
+            VipiPushKind.GROUP_MEMBERSHIP -> CHANNEL_GROUP_MEMBERSHIP
+            VipiPushKind.MESSAGE_REQUEST -> CHANNEL_MESSAGE_REQUESTS
+            VipiPushKind.INCOMING_CALL,
+            VipiPushKind.MISSED_CALL,
+            VipiPushKind.CALLBACK_REQUEST -> CHANNEL_CALLS
+            VipiPushKind.BROADCAST_MOMENT -> CHANNEL_BROADCASTS
+        }
+
+    fun fallbackStringResForKind(kind: VipiPushKind?): Int =
+        when (kind) {
+            VipiPushKind.DM_MESSAGE,
+            null -> R.string.notification_new_dm_body
+            VipiPushKind.GROUP_MESSAGE -> R.string.notification_new_group_message_body
+            VipiPushKind.GROUP_INVITE -> R.string.notification_new_group_invite_body
+            VipiPushKind.GROUP_MEMBERSHIP -> R.string.notification_new_group_membership_body
+            VipiPushKind.MESSAGE_REQUEST -> R.string.notification_new_message_request_body
+            VipiPushKind.INCOMING_CALL -> R.string.notification_incoming_call_title
+            VipiPushKind.MISSED_CALL -> R.string.notification_missed_call_body
+            VipiPushKind.CALLBACK_REQUEST -> R.string.notification_callback_request_body
+            VipiPushKind.BROADCAST_MOMENT -> R.string.notification_broadcast_moment_body
+        }
+
+    fun fallbackCopyForKind(context: Context, kind: VipiPushKind?): String =
+        context.getString(fallbackStringResForKind(kind))
+
+    fun groupInviteTag(account: String, invitationId: UUID): String =
+        GROUP_INVITE_TAG_PREFIX +
+            UUID.nameUUIDFromBytes("$account/invite/$invitationId".toByteArray())
+
+    fun ensureTypedChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val channels =
+            listOf(
+                NotificationChannel(
+                        CHANNEL_DM_MESSAGES,
+                        context.getString(R.string.notification_channel_dm_messages),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    )
+                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+                NotificationChannel(
+                        CHANNEL_GROUP_MESSAGES,
+                        context.getString(R.string.notification_channel_group_messages),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    )
+                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+                NotificationChannel(
+                        CHANNEL_GROUP_INVITES,
+                        context.getString(R.string.notification_channel_group_invites),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    )
+                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+                NotificationChannel(
+                        CHANNEL_GROUP_MEMBERSHIP,
+                        context.getString(R.string.notification_channel_group_membership),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
+                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+                NotificationChannel(
+                        CHANNEL_MESSAGE_REQUESTS,
+                        context.getString(R.string.notification_channel_message_requests),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    )
+                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+                NotificationChannel(
+                        CHANNEL_CALLS,
+                        context.getString(R.string.notification_channel_calls),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    )
+                    .apply {
+                        description =
+                            context.getString(R.string.notification_channel_calls_description)
+                        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                        enableVibration(true)
+                        setShowBadge(false)
+                        setSound(
+                            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build(),
+                        )
+                    },
+                NotificationChannel(
+                        CHANNEL_BROADCASTS,
+                        context.getString(R.string.notification_channel_broadcasts),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
+                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+            )
+        channels.forEach(manager::createNotificationChannel)
+    }
+
+    internal fun formatInviterLabel(profile: ChatProfile?): String? {
+        if (profile == null) return null
+        val display = PushDelivery.previewLine(profile.displayName)
+        if (!display.isNullOrBlank()) return display
+        val handle = PushDelivery.previewLine(profile.username)?.trimStart('@')
+        return if (!handle.isNullOrBlank()) "@$handle" else null
+    }
+
+    internal fun formatGroupInviteBody(
+        context: Context,
+        inviterName: String?,
+        groupTitle: String?,
+        previewsAllowed: Boolean,
+    ): String {
+        if (!previewsAllowed) return context.getString(R.string.notification_new_group_invite_body)
+        val cleanTitle =
+            groupTitle?.let(PushDelivery::previewLine)?.takeUnless {
+                it == "Group invitation" || it == "Encrypted group"
+            }
+        val cleanInviter = inviterName?.let(PushDelivery::previewLine)
+        return when {
+            cleanInviter != null && cleanTitle != null ->
+                context.getString(
+                    R.string.notification_group_invite_named_body,
+                    cleanInviter,
+                    cleanTitle,
+                )
+            cleanTitle != null ->
+                context.getString(R.string.notification_group_invite_title_only_body, cleanTitle)
+            else -> context.getString(R.string.notification_new_group_invite_body)
+        }
+    }
+
+    internal fun shouldPostGroupInviteAlert(
+        vault: VaultStore,
+        invitationId: UUID,
+    ): Boolean = vault.transaction {
+        vault.get(POSTED_GROUP_INVITE_KIND, invitationId.toString()) == null
+    }
+
+    internal fun markGroupInviteAlertPosted(
+        vault: VaultStore,
+        invitationId: UUID,
+    ) {
+        vault.transaction {
+            vault.put(POSTED_GROUP_INVITE_KIND, invitationId.toString(), byteArrayOf(1))
+        }
+    }
+
+    internal fun buildGroupInviteNotification(
+        context: Context,
+        account: String,
+        invitation: GroupInviteAlertPayload,
+        inviterLabel: String?,
+        previewsAllowed: Boolean,
+    ): Notification {
+        ensureTypedChannels(context)
+        val tag = groupInviteTag(account, invitation.id)
+        val intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(PushDelivery.ACTION)
+                .setIdentifier(tag)
+                .putExtra("notification_account", account)
+                .putExtra("notification_group_invite", invitation.id.toString())
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pending =
+            PendingIntent.getActivity(
+                context,
+                GROUP_INVITE_ALERT_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val body =
+            formatGroupInviteBody(
+                context = context,
+                inviterName = inviterLabel,
+                groupTitle = invitation.title,
+                previewsAllowed = previewsAllowed,
+            )
+        val publicVersion =
+            NotificationCompat.Builder(context, CHANNEL_GROUP_INVITES)
+                .setSmallIcon(R.drawable.vipi_notification)
+                .setContentTitle(context.getString(R.string.app_brand_name))
+                .setContentText(context.getString(R.string.notification_new_group_invite_body))
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+                .build()
+        return NotificationCompat.Builder(context, CHANNEL_GROUP_INVITES)
+            .setSmallIcon(R.drawable.vipi_notification)
+            .setContentTitle(context.getString(R.string.groups_invitations_heading))
+            .setContentText(body)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .build()
+    }
+
+    internal fun postGroupInviteNotifications(
+        context: Context,
+        chat: ChatSession,
+        protectedStorageAvailable: Boolean,
+    ) {
+        val pendingInvites = chat.pendingGroupInviteAlerts()
+        if (pendingInvites.isEmpty()) return
+        val vault = chat.activeVaultForNotifications() ?: return
+        val previewsAllowed = chat.notificationPreviews && protectedStorageAvailable
+        val manager = NotificationManagerCompat.from(context)
+        for (invitation in pendingInvites) {
+            if (!shouldPostGroupInviteAlert(vault, invitation.id)) continue
+            val inviterLabel = formatInviterLabel(chat.contacts[invitation.invitedBy])
+            val notification =
+                buildGroupInviteNotification(
+                    context = context,
+                    account = chat.userID,
+                    invitation = invitation,
+                    inviterLabel = inviterLabel,
+                    previewsAllowed = previewsAllowed,
+                )
+            try {
+                manager.notify(
+                    groupInviteTag(chat.userID, invitation.id),
+                    GROUP_INVITE_ALERT_ID,
+                    notification,
+                )
+                markGroupInviteAlertPosted(vault, invitation.id)
+            } catch (_: SecurityException) {
+                return
+            }
+        }
+    }
+
+    internal fun clearGroupInviteNotifications(context: Context) {
+        val manager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val compat = NotificationManagerCompat.from(context)
+        manager.activeNotifications
+            .filter {
+                it.id == GROUP_INVITE_ALERT_ID &&
+                    it.tag?.startsWith(GROUP_INVITE_TAG_PREFIX) == true
+            }
+            .forEach { compat.cancel(it.tag, it.id) }
+    }
+}

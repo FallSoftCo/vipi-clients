@@ -162,12 +162,15 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         self.onFinish = onFinish
     }
 
-    static func makeDefaultSession() -> URLSession {
+    static func makeDefaultSession(
+        requestTimeout: TimeInterval = 6,
+        resourceTimeout: TimeInterval = 9
+    ) -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
         config.urlCache = nil
-        config.timeoutIntervalForRequest = 6
-        config.timeoutIntervalForResource = 9
+        config.timeoutIntervalForRequest = requestTimeout
+        config.timeoutIntervalForResource = resourceTimeout
         return URLSession(
             configuration: config,
             delegate: NotificationServiceRefuseRedirects(),
@@ -184,20 +187,25 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         _ request: UNNotificationRequest,
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
+        let rawKind = request.content.userInfo["kind"] as? String
+        let typedKind = VipiPushKind.parse(rawKind)
         let wakeMeta = DeferredAlertScheduler.wakePushMetadata(request.content.userInfo)
-        let isInbox = wakeMeta.isInboxChanged
+        let isInbox = wakeMeta.isInboxChanged || typedKind != nil
         let isWakeV1 = wakeMeta.isWakeV1
-        let isCallUrgency = (request.content.userInfo["urgency"] as? String) == "call"
+        let isCallUrgency =
+            (request.content.userInfo["urgency"] as? String) == "call" || typedKind == .incomingCall
         let candidateTicket = request.content.userInfo["preview"] as? String
         let validTicket = candidateTicket.flatMap { (80...1024).contains($0.utf8.count) ? $0 : nil }
         let rawHintedID =
             (request.content.userInfo["message_id"] as? String)
             ?? (request.content.userInfo["local_message"] as? String)
         let hintedMessageID = rawHintedID.flatMap(UUID.init(uuidString:))
+        let rawEntityID = request.content.userInfo["entity_id"] as? String
+        let entityID = rawEntityID.flatMap(UUID.init(uuidString:))
         Self.logger.notice(
             "nse_did_receive inbox=\(isInbox, privacy: .public) hasTicket=\(validTicket != nil, privacy: .public)")
         if isWakeV1, validTicket == nil {
-            // `wake-v1` server push wake without preview ticket: deliver privacy-safe generic copy
+            // `wake-v1` server push wake without preview ticket: deliver privacy-safe typed copy
             // without opening `MessageVault` while suspended (`KB-IOS-I16.3` / `0xdead10cc`).
             let burstCount = wakeMeta.burstCount ?? 1
             let reason = wakeMeta.isHoldBurstWake ? "wake_v1_burst_no_vault" : "wake_v1_no_vault"
@@ -206,8 +214,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 display.body =
                     burstCount >= 2
                     ? String(localized: "\(burstCount) new messages")
-                    : String(localized: "You have a new message.")
-                display.categoryIdentifier = ""
+                    : NotificationTaxonomy.fallbackBody(for: typedKind ?? .dmMessage)
+                display.categoryIdentifier = (typedKind ?? .dmMessage).rawValue
                 logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
                 contentHandler(display)
             } else {
@@ -216,11 +224,49 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             }
             return
         }
+        if typedKind == .groupInvite, validTicket == nil {
+            let startedAt = uptimeProvider()
+            let invocationID = UUID()
+            let pending = PendingInvocation(
+                original: request.content, isCallUrgency: false, delivery: contentHandler, operation: nil)
+            let pendingCancel = pending.cancelState
+            lock.lock()
+            activeRequests[invocationID] = pending
+            let task = Task { [weak self] in
+                guard let self else { return }
+                await self.serialGate.acquire()
+                defer { Task { await self.serialGate.release() } }
+                await self.processGroupInviteNotification(
+                    invocationID: invocationID, entityID: entityID,
+                    startedAt: startedAt, cancelState: pendingCancel)
+            }
+            if activeRequests[invocationID] != nil {
+                activeRequests[invocationID]?.operation = task
+            } else {
+                task.cancel()
+            }
+            lock.unlock()
+            return
+        }
         guard isInbox, let ticket = validTicket else {
+            if let typedKind,
+                let display = request.content.mutableCopy() as? UNMutableNotificationContent
+            {
+                display.body = NotificationTaxonomy.fallbackBody(for: typedKind)
+                display.categoryIdentifier = typedKind.rawValue
+                let outcome: FinishOutcome =
+                    typedKind == .incomingCall ? .callUrgencyFallback : .fallback
+                logFinish(
+                    outcome: outcome, reason: "typed_kind_no_ticket_\(typedKind.rawValue)",
+                    decrypted: false, repeated: false)
+                contentHandler(display)
+                return
+            }
             if isInbox, isCallUrgency, request.content.body == "You have a new message.",
                 let display = request.content.mutableCopy() as? UNMutableNotificationContent
             {
-                display.body = String(localized: "Incoming voice call")
+                display.body = NotificationTaxonomy.fallbackBody(for: .incomingCall)
+                display.categoryIdentifier = VipiPushKind.incomingCall.rawValue
                 logFinish(
                     outcome: .callUrgencyFallback, reason: "call_urgency_missing_ticket", decrypted: false,
                     repeated: false)
@@ -298,6 +344,18 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             }
             if card.didCommitNewMessage {
                 onVaultCommitted()
+                // Signal-iOS inline receipt flush: MessageVault is already CLOSED here.
+                // Flush coalesced sealed delivery receipts + batch server ACK within budget.
+                let flushNowMs = nowMs?() ?? Int64(Date().timeIntervalSince1970 * 1000)
+                _ = await NotificationServiceReceiptFlush.flushInlineDeliveryReceipts(
+                    grant: grant,
+                    root: root,
+                    baseEndpoint: endpoint,
+                    remainingBudgetSeconds: remainingBudgetSeconds(since: startedAt),
+                    trustRoots: trustRoots,
+                    nowMs: flushNowMs,
+                    sessionFactory: sessionFactory
+                )
             }
             let body: String
             if card.immersion != nil,
@@ -370,6 +428,53 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
             finish(invocationID: invocationID, outcome: .fallback, reason: "\(stage.value):\(errLabel)")
         }
+    }
+
+    private func processGroupInviteNotification(
+        invocationID: UUID,
+        entityID: UUID?,
+        startedAt: TimeInterval,
+        cancelState: OSAllocatedUnfairLock<Bool>
+    ) async {
+        lock.lock()
+        let original = activeRequests[invocationID]?.original
+        lock.unlock()
+        guard let original else { return }
+        var body = NotificationTaxonomy.fallbackBody(for: .groupInvite)
+        var decrypted = false
+        if !cancelState.withLock({ $0 }),
+            remainingBudgetSeconds(since: startedAt) >= NotificationServiceReceiptFlush.minimumRemainingBudgetSeconds,
+            let grant = try? grantProvider(),
+            let root = rootProvider()
+        {
+            let flushNowMs = nowMs?() ?? Int64(Date().timeIntervalSince1970 * 1000)
+            let enriched = await NotificationServiceReceiptFlush.enrichGroupInviteNotification(
+                entityID: entityID,
+                grant: grant,
+                root: root,
+                baseEndpoint: endpoint,
+                trustRoots: trustRoots,
+                nowMs: flushNowMs,
+                sessionFactory: sessionFactory
+            )
+            body = enriched.body
+            decrypted = enriched.decryptedTitle
+        }
+        lock.lock()
+        let pending = activeRequests.removeValue(forKey: invocationID)
+        lock.unlock()
+        guard let pending else { return }
+        let delivered: UNNotificationContent
+        if let display = original.mutableCopy() as? UNMutableNotificationContent {
+            display.title = String(localized: "Invitations")
+            display.body = body
+            display.categoryIdentifier = VipiPushKind.groupInvite.rawValue
+            delivered = display
+        } else {
+            delivered = original
+        }
+        logFinish(outcome: .fallback, reason: "group_invite", decrypted: decrypted, repeated: false)
+        pending.delivery(delivered)
     }
 
     private struct ResolvedCard: Sendable {

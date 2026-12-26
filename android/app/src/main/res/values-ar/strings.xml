@@ -2223,4 +2223,20 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ تم تحديث الأفق · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">← %1$s</string>
+    <string name="notification_channel_dm_messages">الرسائل المباشرة</string>
+    <string name="notification_channel_group_messages">رسائل المجموعات</string>
+    <string name="notification_channel_group_invites">دعوات المجموعات</string>
+    <string name="notification_channel_group_membership">تحديثات المجموعات</string>
+    <string name="notification_channel_message_requests">طلبات الرسائل</string>
+    <string name="notification_channel_broadcasts">لحظات الأصدقاء</string>
+    <string name="notification_new_dm_body">رسالة مباشرة جديدة</string>
+    <string name="notification_new_group_message_body">لديك رسالة جماعية جديدة.</string>
+    <string name="notification_new_group_invite_body">لديك دعوة جديدة إلى مجموعة.</string>
+    <string name="notification_group_invite_named_body">دعاك %1$s إلى %2$s</string>
+    <string name="notification_group_invite_title_only_body">أنت مدعو للانضمام إلى %1$s.</string>
+    <string name="notification_new_group_membership_body">تغيّرت عضويتك في المجموعة.</string>
+    <string name="notification_missed_call_body">فاتتك مكالمة.</string>
+    <string name="notification_callback_request_body">طُلب معاودة الاتصال.</string>
+    <string name="notification_broadcast_moment_body">تمت مشاركة لحظة جديدة.</string>
+    <string name="groups_invited_by_label">دعاك %1$s</string>
 </resources>

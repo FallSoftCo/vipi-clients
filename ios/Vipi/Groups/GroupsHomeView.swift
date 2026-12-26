@@ -21,10 +21,18 @@ struct GroupsHomeView: View {
                 .vipiBannerTransition()
             }
             if !groups.invitations.isEmpty {
+                let peopleByID = Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0) })
                 Section("Invitations") {
                     ForEach(groups.invitations) { invitation in
+                        let inviter = HomeGroupInvitationsSection.inviterLabel(
+                            for: peopleByID[invitation.invited_by])
                         VStack(alignment: .leading, spacing: 12) {
                             Text(invitation.title).font(.headline)
+                            if let inviter {
+                                Text(String(localized: "Invited by \(inviter)"))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(VipiDesign.secondary)
+                            }
                             Text(
                                 "You’re invited to join. You’ll receive messages sent after you join; earlier messages stay private."
                             ).font(.body)

@@ -40,6 +40,29 @@ struct SealedReceiptPayload: Codable {
     let recipient: String
     let sender_device_id: String?
     let receipt_type: String
-    let message_ids: [String]
+    let target_id: String?
+    let message_ids: [String]?
     let createdAt: Int64
+
+    init(
+        version: Int,
+        kind: String,
+        sender: String,
+        recipient: String,
+        sender_device_id: String?,
+        receipt_type: String,
+        message_ids: [String],
+        createdAt: Int64,
+        target_id: String? = nil
+    ) {
+        self.version = version
+        self.kind = kind
+        self.sender = sender
+        self.recipient = recipient
+        self.sender_device_id = sender_device_id
+        self.receipt_type = receipt_type
+        self.target_id = target_id ?? message_ids.first
+        self.message_ids = message_ids
+        self.createdAt = createdAt
+    }
 }

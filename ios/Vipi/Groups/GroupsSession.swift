@@ -33,6 +33,7 @@ import os
     var revision = 0
     @ObservationIgnored private var performWaiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
     @ObservationIgnored private var refreshAgain = false
+    @ObservationIgnored private var lastRefreshUptime: TimeInterval = 0
     @ObservationIgnored var synchronizingGroups = false
     @ObservationIgnored var syncGroupsAgain = false
     static let maxCachedMessageGroups = 6
@@ -510,6 +511,17 @@ import os
         }
     }
 
+    func refreshIfStale(minIntervalSeconds: TimeInterval = 15) async {
+        guard !closed else { return }
+        let nowUptime = ProcessInfo.processInfo.systemUptime
+        if loaded, lastRefreshUptime > 0, nowUptime >= lastRefreshUptime,
+            nowUptime - lastRefreshUptime < minIntervalSeconds
+        {
+            return
+        }
+        await refresh()
+    }
+
     func refresh() async {
         guard !closed else { return }
         if busy {
@@ -547,6 +559,7 @@ import os
                 expectedVersions: expectedPrefVersions,
                 validIDs: Set((outcome.groups + outcome.departedGroups).map(\.id)))
             loaded = true
+            lastRefreshUptime = ProcessInfo.processInfo.systemUptime
             notice = nil
             revision += 1
         } catch is CancellationError {
@@ -752,6 +765,10 @@ import os
                     unbootstrappedCache[value.id] = true
                 }
                 try put(value)
+                if accept && value.isV2 {
+                    let sentBootstrap = await v2.requestBootstrapIfNeeded(for: value, force: true)
+                    if sentBootstrap { revision += 1 }
+                }
             }
             invitations.removeAll { $0.id == invitation.id }
             try completed(scope)

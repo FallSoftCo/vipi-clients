@@ -38,10 +38,12 @@ internal fun GroupsHomeScreen(
     onCreate: () -> Unit,
     onOpen: (UUID) -> Unit,
     onBack: () -> Unit,
+    people: List<ChatProfile> = emptyList(),
 ) {
     val scope = rememberCoroutineScope()
     val motionEnabled = rememberVipiMotionEnabled()
     val revision = session.revision
+    val peopleById = remember(people) { people.associateBy(ChatProfile::id) }
     val streaks =
         streakCounts(
             session.store.vault,
@@ -76,12 +78,21 @@ internal fun GroupsHomeScreen(
                     )
                 }
             items(session.invitations, key = { "invite:${it.id}" }) { invitation ->
+                val inviterLabel =
+                    co.fallsoft.vipi.chat.formatGroupInviterLabel(peopleById[invitation.invitedBy])
                 OutlinedCard(vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth())) {
                     Column(
                         Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(invitation.title, style = MaterialTheme.typography.titleMedium)
+                        inviterLabel?.let { label ->
+                            Text(
+                                stringResource(R.string.groups_invited_by_label, label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
                             stringResource(R.string.groups_invitation_detail),
                             style = MaterialTheme.typography.bodyLarge,

@@ -1222,7 +1222,7 @@ internal constructor(
                 NotificationCompat.Builder(context, SYNC_CHANNEL_ID)
                     .setSmallIcon(R.drawable.vipi_notification)
                     .setContentTitle(context.getString(R.string.app_brand_name))
-                    .setContentText(context.getString(R.string.notification_new_message_body))
+                    .setContentText(context.getString(R.string.notification_new_dm_body))
                     .setSilent(true)
                     .setOnlyAlertOnce(true)
                     .setOngoing(true)

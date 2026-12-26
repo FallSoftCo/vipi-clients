@@ -471,6 +471,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         request.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Events")
+        request.setValue("1", forHTTPHeaderField: "X-Vipi-Delivery-Stream")
         if acceptsGroupEnvelopes {
             request.setValue(String(advertisedGroupProtocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
         }

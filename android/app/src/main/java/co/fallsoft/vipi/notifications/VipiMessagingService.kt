@@ -136,6 +136,10 @@ class VipiMessagingService : FirebaseMessagingService() {
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
             if (data["kind"] == "skdm_sync") return true
+            if (VipiPushKind.isHandledWireKind(data["kind"])) {
+                val urgency = data["urgency"]
+                return urgency == null || urgency in ALLOWED_URGENCIES
+            }
             val wakeMeta = PushWakeNotificationMetadata.parse(data)
             if (wakeMeta.isWakeV1) return true
             if (!wakeMeta.isInboxChanged) return false

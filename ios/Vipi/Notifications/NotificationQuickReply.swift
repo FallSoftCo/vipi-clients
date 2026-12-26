@@ -122,7 +122,9 @@ enum NotificationQuickReply {
     }
 
     static func registerCategories(center: UNUserNotificationCenter = .current()) {
-        center.setNotificationCategories([makeMessageReplyCategory()])
+        var categories = NotificationTaxonomy.makeCategories(replyActionIdentifier: actionIdentifier)
+        categories.insert(makeMessageReplyCategory())
+        center.setNotificationCategories(categories)
     }
 
     static func validatedReplyText(_ rawText: String) -> String? {

@@ -133,6 +133,7 @@ struct AuthenticatedChatProfile: Decodable {
     struct Inbox: Decodable {
         let messages: [RoutedMessage.Received]
         let next_cursor: String?
+        let invitations_revision: Int64?
     }
     struct BlockStatus: Decodable { let blocked: Bool }
     let userID: String
@@ -150,6 +151,7 @@ struct AuthenticatedChatProfile: Decodable {
     @ObservationIgnored var nseCommitObserverToken: NSObjectProtocol?
     @ObservationIgnored var outboxRetryTask: Task<Void, Never>?
     @ObservationIgnored var outboxRetryAttempt: Int = 0
+    @ObservationIgnored var lastSeenInvitationsRevision: Int64 = -1
     static let outboxRetryDelaysSeconds: [Double] = [3, 8, 15, 30, 60]
     var lastChatAdvertisement = Date.distantPast
     var nextKeyInventoryCheckUptime: TimeInterval = 0

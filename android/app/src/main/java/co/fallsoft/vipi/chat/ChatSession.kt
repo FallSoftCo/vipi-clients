@@ -428,6 +428,8 @@ internal class ChatSession(
     internal var syncAgain = false
     internal var callCancelFastPathActive = false
     var lastSyncComplete = false
+    @Volatile
+    internal var lastSeenInvitationsRevision: Long = -1L
         internal set
 
     internal var syncDone: CompletableDeferred<Unit>? = null
@@ -592,6 +594,68 @@ internal class ChatSession(
     internal fun skdmRequestedEvent(groupId: UUID, requesterId: UUID, requesterDeviceId: UUID) {
         val controller = groups?.takeIf { it.remoteAvailable } ?: return
         sessionMediaScope.launch { controller.handleSkdmRequestedEvent(groupId, requesterId) }
+    }
+
+    internal fun pendingGroupInviteAlerts():
+        List<co.fallsoft.vipi.notifications.GroupInviteAlertPayload> =
+        groups?.invitations.orEmpty().map {
+            co.fallsoft.vipi.notifications.GroupInviteAlertPayload(
+                id = it.id,
+                title = it.title,
+                invitedBy = it.invitedBy,
+            )
+        }
+
+    internal fun activeVaultForNotifications(): co.fallsoft.vipi.crypto.VaultStore? =
+        groups?.store?.vault ?: sessionVault
+
+    internal fun wsHelloEvent(invitationsRevision: Long?) {
+        observeInvitationsRevision(invitationsRevision)
+    }
+
+    internal fun groupInvitationsChangedEvent(invitationsRevision: Long) {
+        if (invitationsRevision > lastSeenInvitationsRevision) {
+            lastSeenInvitationsRevision = invitationsRevision
+        }
+        val controller = groups?.takeIf { it.remoteAvailable } ?: return
+        sessionMediaScope.launch {
+            controller.refresh(silent = true)
+            if (!isSessionClosed && ready && !PushDelivery.isUiActivelyVisible(appContext)) {
+                PushDelivery.notifyAsync(appContext, this@ChatSession)
+            }
+        }
+    }
+
+    internal fun observeInvitationsRevision(invitationsRevision: Long?) {
+        if (invitationsRevision == null || invitationsRevision < 0L) return
+        if (invitationsRevision <= lastSeenInvitationsRevision) return
+        lastSeenInvitationsRevision = invitationsRevision
+        val controller = groups?.takeIf { it.remoteAvailable } ?: return
+        sessionMediaScope.launch {
+            controller.refresh(silent = true)
+            if (!isSessionClosed && ready && !PushDelivery.isUiActivelyVisible(appContext)) {
+                PushDelivery.notifyAsync(appContext, this@ChatSession)
+            }
+        }
+    }
+
+    internal fun deliveryStatusEvent(messageId: UUID, state: String, acceptedAtMs: Long?) {
+        val activeCore = sessionCore ?: return
+        if (state !in setOf("accepted", "delivered", "read", "expired", "unavailable", "failed")) {
+            return
+        }
+        sessionMediaScope.launch(Dispatchers.IO) {
+            runCatching {
+                activeCore.journal.applyStatus(
+                    messageId,
+                    if (state == "unavailable") "failed" else state,
+                    serverAcceptedAtMs = acceptedAtMs,
+                )
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (!isSessionClosed) reloadSession()
+            }
+        }
     }
 
     internal fun observeNewMessages(owner: Any, peer: UUID, action: (String, String) -> Unit) {

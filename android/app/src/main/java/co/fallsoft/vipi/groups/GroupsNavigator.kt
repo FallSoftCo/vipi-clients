@@ -202,6 +202,7 @@ internal fun GroupsNavigator(
                 else ->
                     GroupsHomeScreen(
                         session,
+                        people = people,
                         onCreate = { route = "create" },
                         onOpen = {
                             selected = it

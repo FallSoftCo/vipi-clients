@@ -2155,4 +2155,20 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Orizzonte aggiornato · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="notification_channel_dm_messages">Messaggi diretti</string>
+    <string name="notification_channel_group_messages">Messaggi di gruppo</string>
+    <string name="notification_channel_group_invites">Inviti ai gruppi</string>
+    <string name="notification_channel_group_membership">Aggiornamenti di gruppo</string>
+    <string name="notification_channel_message_requests">Richieste di messaggio</string>
+    <string name="notification_channel_broadcasts">Momenti degli amici</string>
+    <string name="notification_new_dm_body">Nuovo messaggio diretto</string>
+    <string name="notification_new_group_message_body">Hai un nuovo messaggio di gruppo.</string>
+    <string name="notification_new_group_invite_body">Hai un nuovo invito a un gruppo.</string>
+    <string name="notification_group_invite_named_body">%1$s ti ha invitato a %2$s</string>
+    <string name="notification_group_invite_title_only_body">Sei stato invitato a unirti a %1$s.</string>
+    <string name="notification_new_group_membership_body">La tua partecipazione al gruppo è cambiata.</string>
+    <string name="notification_missed_call_body">Hai perso una chiamata.</string>
+    <string name="notification_callback_request_body">Richiamata richiesta.</string>
+    <string name="notification_broadcast_moment_body">Nuovo momento condiviso.</string>
+    <string name="groups_invited_by_label">Invito di %1$s</string>
 </resources>

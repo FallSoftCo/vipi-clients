@@ -744,6 +744,18 @@ enum HomeGroupInvitationsVisibility {
 /// Compact, 375pt iPhone SE–safe pending group invitations section rendered in `HomeView`.
 struct HomeGroupInvitationsSection: View {
     let groups: GroupsSession
+    var contacts: [UUID: ChatProfile] = [:]
+
+    static func inviterLabel(for profile: ChatProfile?) -> String? {
+        guard let profile else { return nil }
+        let name = profile.display_name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let handle = profile.username.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "@"))
+        if !name.isEmpty && !handle.isEmpty { return "\(name) (@\(handle))" }
+        if !name.isEmpty { return name }
+        if !handle.isEmpty { return "@\(handle)" }
+        return nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -774,11 +786,18 @@ struct HomeGroupInvitationsSection: View {
             }
             ForEach(groups.invitations) { invitation in
                 let idSuffix = invitation.id.uuidString.lowercased()
+                let inviter = Self.inviterLabel(for: contacts[invitation.invited_by])
                 VStack(alignment: .leading, spacing: 10) {
                     Text(invitation.title)
                         .font(.headline)
                         .foregroundStyle(VipiDesign.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let inviter {
+                        Text(String(localized: "Invited by \(inviter)"))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(VipiDesign.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text(
                         "You’re invited to join. You’ll receive messages sent after you join; earlier messages stay private."
                     )

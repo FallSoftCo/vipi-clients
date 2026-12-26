@@ -115,6 +115,7 @@ class VipiApplication : Application(), Configuration.Provider {
                 }
         )
         PushDelivery.ensureIncomingCallChannel(this)
+        co.fallsoft.vipi.notifications.NotificationTaxonomy.ensureTypedChannels(this)
         CustomSoundChannelManager.ensureDefaultSlotChannels(this)
         val keepAliveEpoch = SessionKeepAliveWorker.currentScheduleEpoch()
         bootstrapScope.launch {

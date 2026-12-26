@@ -183,6 +183,10 @@ extension ChatSession {
         guard !closed, !isInBackground, vault != nil else { return }
         let gate = backgroundGate
         try? await reloadAsync(abortIfBackgrounded: true)
+        guard !closed, !isInBackground else { return }
+        if let core {
+            _ = try? await drainPendingSealedReceiptsIfPossible(core: core)
+        }
         guard !closed, !isInBackground, let groups, !groups.closed else { return }
         await groups.reloadSavedGroupsAsync(shouldAbort: { gate.isInBackground })
         guard !closed, !isInBackground, !groups.closed else { return }

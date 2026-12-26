@@ -798,6 +798,13 @@ internal fun ChatsInbox(
                             ) {
                                 requestsSheet = true
                             }
+                            homeGroupInvitationsSection(
+                                groups,
+                                chat?.contacts.orEmpty(),
+                                searchActive,
+                                isGuest,
+                                motionEnabled,
+                            )
                             val showArchivedRow =
                                 chat != null &&
                                     !isGuest &&

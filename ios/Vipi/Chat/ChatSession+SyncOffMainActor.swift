@@ -547,6 +547,9 @@ extension ChatSession {
         guard let core, !closed, ready else { return false }
         let blockedSnapshot = blockedPeers
         let changedSnapshot = changedIdentities
+        let acceptedSnapshot = acceptedPeers
+        let pendingReqSnapshot = pendingRequestPeers
+        let selfAccount = profile?.id
         let nowMs = now
         let coreBox = VaultWorkBox(core)
         let hasItems = try? await runSyncVaultWork { _ in
@@ -555,10 +558,20 @@ extension ChatSession {
                     !blockedSnapshot.contains($0.recipient) && !changedSnapshot.contains($0.recipient)
                 }) == true
             if deliverableDrafts { return true }
-            let deliverablePending = try? coreBox.value.journal.pending(now: nowMs).contains {
-                !blockedSnapshot.contains($0.recipient) && !changedSnapshot.contains($0.recipient)
-            }
-            return deliverablePending == true
+            let deliverablePending =
+                (try? coreBox.value.journal.pending(now: nowMs).contains {
+                    !blockedSnapshot.contains($0.recipient) && !changedSnapshot.contains($0.recipient)
+                }) == true
+            if deliverablePending { return true }
+            let deliverableSealed =
+                (try? coreBox.value.journal.pendingSealedDeliveryReceipts().keys.contains { peer in
+                    if blockedSnapshot.contains(peer) || changedSnapshot.contains(peer) { return false }
+                    if peer == selfAccount || acceptedSnapshot.contains(peer) { return true }
+                    if pendingReqSnapshot.contains(peer) { return false }
+                    return (try? MessageRequests.isTrusted(coreBox.value.vault, peer: peer, memoize: false))
+                        == true
+                }) == true
+            return deliverableSealed
         }
         return hasItems == true
     }

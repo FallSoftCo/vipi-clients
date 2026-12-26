@@ -142,8 +142,42 @@ extension ChatSession {
     func visibleMessages(_ peer: UUID, incoming: [UUID], outgoing: [UUID]) {
         activity?.visible(peer, incoming: incoming, outgoing: outgoing)
     }
+    func observeInvitationsRevision(_ revision: Int64?) {
+        guard let revision, revision >= 0, revision > lastSeenInvitationsRevision else { return }
+        lastSeenInvitationsRevision = revision
+        guard let groups else { return }
+        Task { @MainActor [weak self] in
+            guard let self, !self.closed else { return }
+            await groups.refresh()
+        }
+    }
     func peerActivityEvent(_ event: ChatForegroundEvent) {
         switch event {
+        case let .hello(invitationsRevision):
+            observeInvitationsRevision(invitationsRevision)
+        case let .groupInvitationsChanged(invitationsRevision):
+            if invitationsRevision > lastSeenInvitationsRevision {
+                lastSeenInvitationsRevision = invitationsRevision
+            }
+            guard let groups else { return }
+            Task { @MainActor [weak self] in
+                guard let self, !self.closed else { return }
+                await groups.refresh()
+            }
+        case let .deliveryStatus(messageID, state, acceptedAtMs):
+            guard let core, !closed,
+                ["accepted", "delivered", "read", "expired", "unavailable", "failed"].contains(state)
+            else { return }
+            let mapped = state == "unavailable" ? "failed" : state
+            let coreBox = VaultWorkBox(core)
+            Task { @MainActor [weak self] in
+                guard let self, !self.closed else { return }
+                try? await self.runSyncVaultWork { _ in
+                    try coreBox.value.journal.applyStatus(
+                        messageID, state: mapped, serverAcceptedAtMs: acceptedAtMs)
+                }
+                if !self.isInBackground && !self.closed { try? self.reload() }
+            }
         case let .groupChanged(groupID, seq, epoch):
             Task { @MainActor [weak self] in
                 await self?.groups?.handleGroupChangedEvent(groupID: groupID, seq: seq, epoch: epoch)

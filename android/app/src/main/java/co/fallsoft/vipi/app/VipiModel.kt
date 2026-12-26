@@ -891,6 +891,9 @@ internal constructor(
                 },
                 onGroupChanged = current::groupChangedEvent,
                 onSkdmRequested = current::skdmRequestedEvent,
+                onGroupInvitationsChanged = current::groupInvitationsChangedEvent,
+                onHello = current::wsHelloEvent,
+                onDeliveryStatus = current::deliveryStatusEvent,
             )
 
     var signingOut by mutableStateOf(false)

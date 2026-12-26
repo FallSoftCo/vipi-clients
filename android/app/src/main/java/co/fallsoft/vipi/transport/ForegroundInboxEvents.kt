@@ -33,6 +33,9 @@ internal class ForegroundInboxEvents(
     private val onSkdmRequested: (java.util.UUID, java.util.UUID, java.util.UUID) -> Unit =
         { _, _, _ ->
         },
+    private val onGroupInvitationsChanged: (Long) -> Unit = {},
+    private val onHello: (Long?) -> Unit = {},
+    private val onDeliveryStatus: (java.util.UUID, String, Long?) -> Unit = { _, _, _ -> },
 ) : AutoCloseable {
     private val base =
         endpoint.toHttpUrl().also {
@@ -91,15 +94,7 @@ internal class ForegroundInboxEvents(
                                 continue
                             }
                         rejected = null
-                        val request =
-                            Request.Builder()
-                                .url(base.newBuilder().encodedPath("/v1/events").build())
-                                .header("Authorization", "Bearer $token")
-                                .header("X-Vipi-Device-ID", currentDevice.id.toString())
-                                .header("X-Vipi-Device-Secret", currentDevice.secret)
-                                .header("X-Vipi-Chat-Events", "1")
-                                .header("X-Vipi-Group-Protocol", "2")
-                                .build()
+                        val request = buildEventsRequest(base, token, currentDevice)
                         val ended = connection(request, signals)
                         val closeAction = classifyCloseCode(ended.code)
                         if (closeAction == CloseAction.VERIFY_DEVICE_REVOKED) {
@@ -174,67 +169,7 @@ internal class ForegroundInboxEvents(
                     override fun onMessage(webSocket: WebSocket, text: String) {
                         if (!done.isActive) return
                         try {
-                            require(text.length <= 512)
-                            val value = JSONObject(text)
-                            when (value.getString("event")) {
-                                "inbox_changed" -> {
-                                    require(value.length() == 1)
-                                    signals.trySend(Unit)
-                                }
-                                "typing",
-                                "receipts_changed" -> {
-                                    val raw = value.getString("peer")
-                                    val peer = java.util.UUID.fromString(raw)
-                                    require(peer.toString() == raw)
-                                    if (value.getString("event") == "typing") {
-                                        require(
-                                            value.length() == 3 && value.get("active") is Boolean
-                                        )
-                                        val active = value.getBoolean("active")
-                                        scope.launch {
-                                            if (done.isActive && job?.isActive == true)
-                                                onTyping(peer, active)
-                                        }
-                                    } else {
-                                        require(value.length() == 2)
-                                        scope.launch {
-                                            if (done.isActive && job?.isActive == true)
-                                                onReceipts(peer)
-                                        }
-                                    }
-                                }
-                                "group_changed" -> {
-                                    val rawGroup = value.getString("group_id")
-                                    val groupId = java.util.UUID.fromString(rawGroup)
-                                    require(groupId.toString() == rawGroup)
-                                    val seq = value.getLong("seq")
-                                    val epoch = value.getInt("epoch")
-                                    require(seq >= 0L && epoch >= 1)
-                                    signals.trySend(Unit)
-                                    scope.launch {
-                                        if (done.isActive && job?.isActive == true)
-                                            onGroupChanged(groupId, seq, epoch)
-                                    }
-                                }
-                                "skdm_requested" -> {
-                                    val rawGroup = value.getString("group_id")
-                                    val rawReq = value.getString("requester_id")
-                                    val rawDev = value.getString("requester_device_id")
-                                    val groupId = java.util.UUID.fromString(rawGroup)
-                                    val requesterId = java.util.UUID.fromString(rawReq)
-                                    val requesterDeviceId = java.util.UUID.fromString(rawDev)
-                                    require(
-                                        groupId.toString() == rawGroup &&
-                                            requesterId.toString() == rawReq &&
-                                            requesterDeviceId.toString() == rawDev
-                                    )
-                                    scope.launch {
-                                        if (done.isActive && job?.isActive == true)
-                                            onSkdmRequested(groupId, requesterId, requesterDeviceId)
-                                    }
-                                }
-                                else -> throw IllegalArgumentException()
-                            }
+                            dispatchEventText(text, done, signals)
                         } catch (_: Exception) {
                             webSocket.close(1008, "Invalid event")
                             finish(1008)
@@ -277,6 +212,80 @@ internal class ForegroundInboxEvents(
         }
     }
 
+    private fun emitIfActive(done: CompletableDeferred<End>, action: () -> Unit) {
+        scope.launch { if (done.isActive && job?.isActive == true) action() }
+    }
+
+    private fun dispatchEventText(
+        text: String,
+        done: CompletableDeferred<End>,
+        signals: Channel<Unit>,
+    ) {
+        require(text.length <= MAX_EVENT_TEXT_LENGTH)
+        val value = JSONObject(text)
+        when (value.getString("event")) {
+            "hello",
+            "delivery_ready" -> {
+                val rev = parseOptionalNonNegativeLong(value, "invitations_revision")
+                emitIfActive(done) { onHello(rev) }
+            }
+            "group_invitations_changed" -> {
+                val rev = requireNonNegativeLong(value, "invitations_revision")
+                emitIfActive(done) { onGroupInvitationsChanged(rev) }
+            }
+            "delivery_status" -> dispatchDeliveryStatusEvent(value, done)
+            "inbox_changed" -> {
+                require(value.length() == 1)
+                signals.trySend(Unit)
+            }
+            "typing",
+            "receipts_changed" -> dispatchPeerEvent(value, done)
+            "group_changed" -> dispatchGroupChangedEvent(value, done, signals)
+            "skdm_requested" -> dispatchSkdmRequestedEvent(value, done)
+            else -> throw IllegalArgumentException()
+        }
+    }
+
+    private fun dispatchDeliveryStatusEvent(value: JSONObject, done: CompletableDeferred<End>) {
+        val messageId = requireCanonicalUuid(value, "message_id")
+        val state = value.getString("state")
+        require(state.isNotEmpty())
+        val acceptedAt = parseOptionalNonNegativeLong(value, "accepted_at_ms")
+        emitIfActive(done) { onDeliveryStatus(messageId, state, acceptedAt) }
+    }
+
+    private fun dispatchPeerEvent(value: JSONObject, done: CompletableDeferred<End>) {
+        val peer = requireCanonicalUuid(value, "peer")
+        if (value.getString("event") == "typing") {
+            require(value.length() == 3 && value.get("active") is Boolean)
+            val active = value.getBoolean("active")
+            emitIfActive(done) { onTyping(peer, active) }
+        } else {
+            require(value.length() == 2)
+            emitIfActive(done) { onReceipts(peer) }
+        }
+    }
+
+    private fun dispatchGroupChangedEvent(
+        value: JSONObject,
+        done: CompletableDeferred<End>,
+        signals: Channel<Unit>,
+    ) {
+        val groupId = requireCanonicalUuid(value, "group_id")
+        val seq = value.getLong("seq")
+        val epoch = value.getInt("epoch")
+        require(seq >= 0L && epoch >= 1)
+        signals.trySend(Unit)
+        emitIfActive(done) { onGroupChanged(groupId, seq, epoch) }
+    }
+
+    private fun dispatchSkdmRequestedEvent(value: JSONObject, done: CompletableDeferred<End>) {
+        val groupId = requireCanonicalUuid(value, "group_id")
+        val requesterId = requireCanonicalUuid(value, "requester_id")
+        val requesterDeviceId = requireCanonicalUuid(value, "requester_device_id")
+        emitIfActive(done) { onSkdmRequested(groupId, requesterId, requesterDeviceId) }
+    }
+
     fun stop() {
         job?.cancel()
         job = null
@@ -307,6 +316,38 @@ internal class ForegroundInboxEvents(
         internal const val HEALTHY_SPREAD_MIN_MS = 2_000L
         internal const val HEALTHY_SPREAD_MAX_MS = 15_000L
         internal const val MAX_BACKOFF_MS = 60_000L
+        internal const val MAX_EVENT_TEXT_LENGTH = 1024
+
+        private fun buildEventsRequest(
+            base: HttpUrl,
+            token: String,
+            currentDevice: DeviceCredential,
+        ): Request =
+            Request.Builder()
+                .url(base.newBuilder().encodedPath("/v1/events").build())
+                .header("Authorization", "Bearer $token")
+                .header("X-Vipi-Device-ID", currentDevice.id.toString())
+                .header("X-Vipi-Device-Secret", currentDevice.secret)
+                .header("X-Vipi-Chat-Events", "1")
+                .header("X-Vipi-Group-Protocol", "2")
+                .header("X-Vipi-Delivery-Stream", "1")
+                .build()
+
+        private fun requireCanonicalUuid(obj: JSONObject, key: String): java.util.UUID {
+            val raw = obj.getString(key)
+            return java.util.UUID.fromString(raw).also { require(it.toString() == raw) }
+        }
+
+        private fun requireNonNegativeLong(obj: JSONObject, key: String): Long {
+            val raw = obj.get(key)
+            require((raw is Int || raw is Long) && (raw as Number).toLong() >= 0L)
+            return (raw as Number).toLong()
+        }
+
+        private fun parseOptionalNonNegativeLong(obj: JSONObject, key: String): Long? {
+            if (!obj.has(key) || obj.isNull(key)) return null
+            return requireNonNegativeLong(obj, key)
+        }
 
         /** Full exponential jitter over `[0, min(60s, base * 2^failures)]`. */
         internal fun backoff(
