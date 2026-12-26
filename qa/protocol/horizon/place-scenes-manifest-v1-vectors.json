@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "d9496e495c2989487e380b818c447371ff6d4f4cbd0b2cdd45873f927274364b",
+  "manifest_sha256": "0a25c7f9aab48000e77b4040f140a904d6d998d7ca1631800584a4b368c22ef7",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2251,6 +2251,21 @@
       },
       "name": "Sultanahmet",
       "total_primitives": 1687
+    },
+    {
+      "id": "ae/dubai",
+      "layer_counts": {
+        "far_horizon": 15,
+        "ground_surface": 931,
+        "lit_night": 225,
+        "mid_architecture": 280,
+        "mid_landmark": 52,
+        "mid_water": 127,
+        "near_street": 124,
+        "sky_haze": 12
+      },
+      "name": "Dubai",
+      "total_primitives": 1766
     }
   ],
   "shard_count": 4,
@@ -2277,12 +2292,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 207336,
+      "gzipBytes": 219859,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 15,
-      "sha256": "cb27659f1e14c0043024f791e76168e2893f3c16bbb504a9c2d111675539c6b9"
+      "sceneCount": 16,
+      "sha256": "ad4ecab56806458147aeb364017936c6aa7368fd2c906cbb76ba224fe527c217"
     }
   },
-  "total_scenes": 150
+  "total_scenes": 151
 }

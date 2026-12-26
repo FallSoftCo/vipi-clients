@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from horizon_v4.places.ae_dubai import build_dubai
 from horizon_v4.places.ar_buenos_aires import build_buenos_aires
 from horizon_v4.places.ar_buenos_aires_palermo import build_palermo
 from horizon_v4.places.ar_buenos_aires_san_telmo import build_san_telmo
@@ -319,4 +320,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_beyoglu,
     build_karakoy,
     build_sultanahmet,
+    build_dubai,
 ]

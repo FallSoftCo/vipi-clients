@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 150,
-  "studio_crafted_count": 150,
+  "crafted_count": 151,
+  "studio_crafted_count": 151,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1699,8 +1699,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Burj Khalifa stepped-silver needle spire & twilight beacon, billowing white-sail Burj Al Arab with blue diagrid & cantilevered helipad over Arabian Gulf, coral-sandstone Bastakiya wind-towers (barjeel) with teak poles & mashrabiya lattices, wooden Dubai Creek abra boat, date palms & desert sandstone quay."
     },
     {
       "order": 152,

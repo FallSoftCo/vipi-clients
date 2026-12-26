@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render151Dubai() =
+        renderNamed(
+            "ae/dubai",
+            "biome_151_dubai_v62_master_proof.png",
+            "151 · UAE · Dubai (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bastakiya Barjeel Wind-Tower,twi:660:0:1040:580:Crop B · Burj Khalifa & Burj Al Arab,gh:840:260:720:340:Crop C · Dubai Creek Abra & Palms,twi:1720:40:680:560:Crop D · East Bastakiya & Mashrabiya",
+        )
+
+    @Test
     fun render150Sultanahmet() =
         renderNamed(
             "tr/istanbul/sultanahmet",
