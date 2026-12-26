@@ -226,3 +226,84 @@ enum HorizonBiomeArtwork {
         )
     }
 }
+
+/// Ground/terrain material archetype replacing uniform brick grids with organic biome grounds.
+enum HorizonTerrainStyle: String, Sendable, CaseIterable {
+    case rainBoulevard
+    case irregularCobbles
+    case flagstoneTreeWalk
+    case alpineMeadowStream
+    case desertSandOasis
+    case tobiIshiGarden
+    case timberPierWater
+    case countryDirtMedian
+    case bambooLotusTerrace
+}
+
+/// Curated 36×38 zero-stroke Mirror v3 character look for strolling Horizon promenade friends.
+public struct PromenadeMirrorEnsemble: Equatable, Sendable {
+    public let speciesId: String
+    public let parts: [String: String]
+}
+
+/// Aspect-preserving camera framing & promenade ground band (`y ~ 0.78..0.88`) for a studio place scene.
+public struct HorizonPlaceSceneViewport: Equatable, Sendable {
+    public let scalePtPerUnit: CGFloat
+    public let originXPt: CGFloat
+    public let originYPt: CGFloat
+    public let promenadeFootYPt: CGFloat
+    public let promenadeFootFraction: CGFloat
+    public let characterHeightPt: CGFloat
+    public let sceneBottomYPt: CGFloat
+}
+
+extension HorizonFlattenedWorldPainter {
+    nonisolated static let promenadeMirrorEnsembles: [PromenadeMirrorEnsemble] = [
+        .init(
+            speciesId: "red_fox",
+            parts: [
+                "glasses": "glasses_round", "outfit_outer": "trench_editorial",
+                "scarf": "scarf_knit", "shoes": "sneakers_canvas"
+            ]),
+        .init(
+            speciesId: "triceratops",
+            parts: ["headwear": "bucket_hat", "outfit_outer": "quilted_vest", "prop_hand": "film_camera"]),
+        .init(
+            speciesId: "tuxedo_cat",
+            parts: [
+                "headwear": "beret_guava", "glasses": "cat_eye_glasses",
+                "outfit_base": "breton_tee", "bottoms": "wide_trousers"
+            ]),
+        .init(
+            speciesId: "barn_owl",
+            parts: ["glasses": "glasses_round", "outfit_outer": "turtleneck_blazer", "prop_hand": "open_book"]),
+        .init(
+            speciesId: "shiba_inu",
+            parts: [
+                "outfit_base": "cozy_cardigan", "scarf": "scarf_knit",
+                "bottoms": "jeans_cuffed", "prop_hand": "coffee_cup"
+            ]),
+        .init(
+            speciesId: "corgi",
+            parts: ["headwear": "beanie_knit", "outfit_base": "hoodie_cozy", "shoes": "chunky_sneakers"]),
+        .init(speciesId: "red_panda", parts: ["outfit_outer": "kimono_haori", "prop_hand": "boba_tea"]),
+        .init(
+            speciesId: "alpaca",
+            parts: ["headwear": "straw_sunhat", "outfit_outer": "serape_poncho", "prop_hand": "canvas_tote"]),
+        .init(
+            speciesId: "capybara",
+            parts: ["glasses": "glasses_round", "outfit_base": "fisherman_cable_knit", "bottoms": "wide_trousers"]),
+        .init(
+            speciesId: "fennec_fox",
+            parts: ["outfit_base": "linen_tunic", "outfit_outer": "crossbody_messenger", "shoes": "hiking_boots"]),
+        .init(speciesId: "axolotl", parts: ["outfit_outer": "waxed_rain_slicker", "shoes": "rubber_wellies"]),
+        .init(
+            speciesId: "octopus",
+            parts: ["headwear": "beret_guava", "glasses": "cat_eye_glasses", "scarf": "scarf_knit"])
+    ]
+
+    nonisolated static func promenadeEnsemble(forSlot slot: Int) -> PromenadeMirrorEnsemble {
+        let count = promenadeMirrorEnsembles.count
+        return promenadeMirrorEnsembles[((slot % count) + count) % count]
+    }
+}

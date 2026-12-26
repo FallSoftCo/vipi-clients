@@ -31,8 +31,20 @@ object MeRoutinePlacementResolver {
     private val featuredPlaceIds =
         listOf(
             "us/nyc/brooklyn/williamsburg",
+            "us/nyc/brooklyn/dumbo",
+            "us/nyc/manhattan/soho",
+            "us/nyc/manhattan/west_village",
+            "us/nyc/brooklyn/greenpoint",
             "us/nyc/brooklyn/park_slope",
             "us/nyc/manhattan/midtown",
+            "us/nyc/queens/astoria",
+            "us/portland",
+            "us/la/santa_monica",
+            "us/la/silver_lake",
+            "us/la/venice",
+            "us/miami/south_beach",
+            "us/miami/wynwood",
+            "us/napa_valley",
             "jp/kyoto/higashiyama/gion",
             "ch/bernese_oberland/lauterbrunnen",
             "ma/marrakech/medina/jemaa",
@@ -41,6 +53,11 @@ object MeRoutinePlacementResolver {
             "mx/cdmx/roma_norte",
             "au/sydney/manly/beachfront",
         )
+
+    fun hasStudioPlaceScene(
+        placeId: String,
+        sceneStore: HorizonPlaceSceneStore = HorizonPlaceSceneStore.DEFAULT,
+    ): Boolean = placeId in sceneStore.allPlaceIds()
 
     fun isWithinQuietWindow(
         localMinuteOfDay: Int,
@@ -307,8 +324,10 @@ object MeRoutinePlacementResolver {
         atlas: HorizonGeoBiomeAtlas = HorizonGeoBiomeAtlas.WORLD_ATLAS_V1,
         query: String = "",
         parentId: String? = null,
-        limit: Int = 24,
+        limit: Int = 28,
+        sceneStore: HorizonPlaceSceneStore = HorizonPlaceSceneStore.DEFAULT,
     ): List<HorizonResolvedPlaceBiome> {
+        val studioIds = sceneStore.allPlaceIds()
         val foldedQuery = MeZeroLlmOverrideParser.foldToken(query)
         if (foldedQuery.isNotEmpty()) {
             return atlas.nodes
@@ -319,12 +338,20 @@ object MeRoutinePlacementResolver {
                     val nameFolded = MeZeroLlmOverrideParser.foldToken(place.name)
                     val trailFolded =
                         MeZeroLlmOverrideParser.foldToken(place.breadcrumb.joinToString(" "))
-                    nameFolded.contains(foldedQuery) || trailFolded.contains(foldedQuery)
+                    val idSlugFolded =
+                        MeZeroLlmOverrideParser.foldToken(place.id.substringAfterLast('/'))
+                    nameFolded.contains(foldedQuery) ||
+                        trailFolded.contains(foldedQuery) ||
+                        idSlugFolded == foldedQuery
                 }
                 .sortedWith(
                     compareByDescending<HorizonResolvedPlaceBiome> {
-                            MeZeroLlmOverrideParser.foldToken(it.name).startsWith(foldedQuery)
+                            val nameFolded = MeZeroLlmOverrideParser.foldToken(it.name)
+                            val slugFolded =
+                                MeZeroLlmOverrideParser.foldToken(it.id.substringAfterLast('/'))
+                            nameFolded.startsWith(foldedQuery) || slugFolded == foldedQuery
                         }
+                        .thenByDescending { it.id in studioIds }
                         .thenByDescending { it.tier }
                         .thenBy { it.name }
                 )
@@ -335,7 +362,11 @@ object MeRoutinePlacementResolver {
             val children =
                 atlas.nodes
                     .filter { it.parentId == parentId }
-                    .sortedWith(compareBy<HorizonGeoBiomeNode> { it.tier }.thenBy { it.name })
+                    .sortedWith(
+                        compareBy<HorizonGeoBiomeNode> { it.tier }
+                            .thenByDescending { it.id in studioIds }
+                            .thenBy { it.name }
+                    )
                     .mapNotNull { atlas.resolveById(it.id) }
             if (children.isNotEmpty()) return children.take(limit.coerceAtLeast(1))
         }
@@ -343,7 +374,10 @@ object MeRoutinePlacementResolver {
         val cities =
             atlas.nodes
                 .filter { it.tier == 1 && featured.none { f -> f.id == it.id } }
-                .sortedBy { it.name }
+                .sortedWith(
+                    compareByDescending<HorizonGeoBiomeNode> { it.id in studioIds }
+                        .thenBy { it.name }
+                )
                 .mapNotNull { atlas.resolveById(it.id) }
         return (featured + cities).take(limit.coerceAtLeast(1))
     }

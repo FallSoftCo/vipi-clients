@@ -6,7 +6,7 @@ import co.fallsoft.vipi.horizon.HorizonConnectorPackCodec
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
 import co.fallsoft.vipi.horizon.HorizonPackPrimitive
 import co.fallsoft.vipi.horizon.HorizonPlaceScene
-import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
+import co.fallsoft.vipi.horizon.HorizonPlaceSceneStore
 import co.fallsoft.vipi.horizon.HorizonPlaceSceneViewport
 import co.fallsoft.vipi.horizon.HorizonResolvedPlaceBiome
 import co.fallsoft.vipi.horizon.HorizonSceneGeometry
@@ -528,7 +528,7 @@ internal object SpatialStudioProofHorizonRenderer {
         val rawGlow =
             HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay).coerceIn(0f, 1f)
         val skyHazeAlpha = HorizonFlattenedWorldPainter.skyHazeAlphaForNightGlow(rawGlow)
-        val order = HorizonPlaceScenePackCodec.PLACE_SCENES_V1.layerOrder
+        val order = HorizonPlaceSceneStore.DEFAULT.layerOrder
         for (layer in order) {
             if (layer == "lit_night") continue
             val prims = scene.layerPrimitives(layer)

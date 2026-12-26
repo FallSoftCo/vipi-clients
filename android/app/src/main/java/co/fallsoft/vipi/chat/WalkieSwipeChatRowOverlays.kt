@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +59,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.walkieflow.ChatRowSwipeConfig
 import co.fallsoft.vipi.walkieflow.ChatRowSwipeEngine
+import co.fallsoft.vipi.walkieflow.ChatRowSwipePhase
 import co.fallsoft.vipi.walkieflow.TriageActionKind
 import co.fallsoft.vipi.walkieflow.WalkieFlowPolicy
 
@@ -104,6 +104,7 @@ internal fun BoxScope.WalkieMorphingVideoCircleOverlay(
     visualState: WalkieMorphingCircleVisualState,
     countdown: ExpressCaptureCountdown,
     palette: VipiPalette,
+    swipePhase: ChatRowSwipePhase = ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE,
     cameraPreviewContent: (@Composable () -> Unit)? = null,
 ) {
     val diameterDp = visualState.circleDiameterDp.dp
@@ -161,14 +162,10 @@ internal fun BoxScope.WalkieMorphingVideoCircleOverlay(
                         if (cameraPreviewContent != null) {
                             cameraPreviewContent()
                         } else {
-                            Icon(
-                                imageVector = Icons.Outlined.Videocam,
-                                contentDescription = null,
-                                tint = palette.spokenInk,
-                                modifier =
-                                    Modifier.size(
-                                        (28f * visualState.morphFraction).coerceAtLeast(18f).dp
-                                    ),
+                            WalkieVideoCircleCameraPreview(
+                                swipePhase = swipePhase,
+                                morphFraction = visualState.morphFraction,
+                                fallbackTint = palette.spokenInk,
                             )
                         }
                         if (visualState.morphFraction >= 0.72f) {

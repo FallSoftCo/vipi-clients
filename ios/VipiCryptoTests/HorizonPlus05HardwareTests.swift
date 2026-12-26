@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 import VipiCore
 import XCTest
 @testable import Vipi
@@ -449,6 +450,88 @@ final class HorizonPlus05HardwareTests: XCTestCase {
                 viewAngle: .threeQuarterRight
             )
             XCTAssertTrue(compiled.valid, "Promenade ensemble \(slot) (\(ensemble.speciesId)) must compile cleanly")
+        }
+    }
+
+    @MainActor
+    func testShardedPlaceSceneStoreAndShard02HardwareGpuRasterization() throws {
+        let store = HorizonPlaceSceneStore.shared
+        store.clearCache()
+        XCTAssertTrue(store.cachedShardIds().isEmpty)
+        XCTAssertGreaterThanOrEqual(store.allPlaceIds().count, 62)
+
+        for shard02Id in [
+            "us/nyc/brooklyn/dumbo",
+            "us/nyc/manhattan/soho",
+            "us/nyc/manhattan/west_village",
+            "us/nyc/queens/astoria",
+            "us/portland",
+            "us/or/portland"
+        ] {
+            let scene = HorizonFlattenedWorldPainter.resolvePlaceScene(shard02Id)
+            XCTAssertNotNil(scene, "Expected live shard-02 place scene for \(shard02Id)")
+            XCTAssertGreaterThan(scene?.totalPrimitives() ?? 0, 50)
+        }
+        XCTAssertTrue(store.cachedShardIds().contains("shard-02"))
+        XCTAssertLessThanOrEqual(store.cachedShardIds().count, 3)
+
+        let brokenStore = HorizonPlaceSceneStore(
+            manifest: store.manifest,
+            resourceLoader: { _ in nil }
+        )
+        XCTAssertNil(
+            HorizonFlattenedWorldPainter.resolvePlaceScene("us/nyc/brooklyn/dumbo", store: brokenStore)
+        )
+        XCTAssertNotNil(HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("us/nyc/brooklyn/dumbo"))
+
+        for placeId in ["us/nyc/brooklyn/dumbo", "us/portland"] {
+            let canvasView = LivingHorizonCanvas(
+                state: LivingHorizonUiState(
+                    expandFraction: 1.0,
+                    fullFillHeightPt: 320,
+                    localMinuteOfDay: 16 * 60 + 30,
+                    peers: [HorizonPeerPresence(peerId: "maya", displayName: "Maya", zone: .cafe)],
+                    placeId: placeId
+                ),
+                actions: LivingHorizonActions(),
+                reduceMotionOverride: true
+            )
+            .frame(width: 360, height: 320)
+
+            let renderer = ImageRenderer(content: canvasView)
+            renderer.scale = 1.0
+            let cgImage = try XCTUnwrap(renderer.cgImage, "Expected GPU CGImage for \(placeId)")
+            let data = try XCTUnwrap(cgImage.dataProvider?.data)
+            let ptr = try XCTUnwrap(CFDataGetBytePtr(data))
+            let len = CFDataGetLength(data)
+            var quantized = Set<Int>()
+            var idx = 0
+            while idx + 3 < len {
+                let b0 = Int(ptr[idx]) >> 4
+                let b1 = Int(ptr[idx + 1]) >> 4
+                let b2 = Int(ptr[idx + 2]) >> 4
+                quantized.insert((b0 << 8) | (b1 << 4) | b2)
+                idx += 64
+            }
+            XCTAssertGreaterThanOrEqual(
+                quantized.count,
+                24,
+                "Shard-02 scene \(placeId) must rasterize richly on iOS hardware (\(quantized.count) buckets)"
+            )
+        }
+
+        let pickerIds = Set(MeRoutinePlacementResolver.browsePlaces(limit: 28).map(\.id))
+        for expected in [
+            "us/nyc/brooklyn/dumbo",
+            "us/nyc/manhattan/soho",
+            "us/nyc/manhattan/west_village",
+            "us/portland",
+            "us/nyc/queens/astoria",
+            "us/la/santa_monica",
+            "us/miami/wynwood",
+            "us/napa_valley"
+        ] {
+            XCTAssertTrue(pickerIds.contains(expected), "Expected Beat 3 picker to surface \(expected)")
         }
     }
 }

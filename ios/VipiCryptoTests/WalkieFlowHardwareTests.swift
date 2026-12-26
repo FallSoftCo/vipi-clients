@@ -382,4 +382,61 @@ final class WalkieFlowHardwareTests: XCTestCase {
         XCTAssertLessThan(shrinkCancel.circleDiameterPt, 100)
         XCTAssertEqual(shrinkCancel.verticalLayoutHeightDeltaPt, 0)
     }
+
+    func testVideoCircleCameraSessionControllerPermissionFallbackStartAndCleanTeardown() {
+        let deniedController = WalkieVideoCircleCameraSessionController(
+            authorizationProvider: { .notDetermined },
+            hardwareProbeProvider: { .init(hasFrontCamera: true, hasBackCamera: true) },
+            useSyntheticSessionDriver: true
+        )
+        let deniedDecision = deniedController.updateLifecycle(
+            swipePhase: .expressVideoCircle,
+            isAppForeground: true
+        )
+        XCTAssertFalse(deniedDecision.shouldRunSession)
+        XCTAssertTrue(deniedDecision.showFallbackGlyph)
+        XCTAssertFalse(deniedController.isSessionRunning)
+        XCTAssertEqual(deniedController.startTransitionCount, 0)
+
+        let authorizedController = WalkieVideoCircleCameraSessionController(
+            authorizationProvider: { .authorized },
+            hardwareProbeProvider: { .init(hasFrontCamera: true, hasBackCamera: true) },
+            useSyntheticSessionDriver: true
+        )
+        _ = authorizedController.updateLifecycle(
+            swipePhase: .expressWalkiePtt,
+            isAppForeground: true
+        )
+        XCTAssertFalse(authorizedController.isSessionRunning)
+
+        let started = authorizedController.updateLifecycle(
+            swipePhase: .expressVideoCircle,
+            isAppForeground: true
+        )
+        XCTAssertTrue(started.shouldRunSession)
+        XCTAssertEqual(started.selectedLens, .front)
+        XCTAssertTrue(authorizedController.isSessionRunning)
+        XCTAssertEqual(authorizedController.activeLens, .front)
+        XCTAssertEqual(authorizedController.startTransitionCount, 1)
+
+        _ = authorizedController.updateLifecycle(
+            swipePhase: .expressCancelZone,
+            isAppForeground: true
+        )
+        XCTAssertFalse(authorizedController.isSessionRunning)
+        XCTAssertEqual(authorizedController.activeLens, .none)
+        XCTAssertEqual(authorizedController.stopTransitionCount, 1)
+
+        _ = authorizedController.updateLifecycle(
+            swipePhase: .expressVideoCircle,
+            isAppForeground: true
+        )
+        XCTAssertTrue(authorizedController.isSessionRunning)
+        _ = authorizedController.updateLifecycle(
+            swipePhase: .expressVideoCircle,
+            isAppForeground: false
+        )
+        XCTAssertFalse(authorizedController.isSessionRunning)
+        XCTAssertEqual(authorizedController.stopTransitionCount, 2)
+    }
 }

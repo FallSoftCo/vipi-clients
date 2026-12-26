@@ -34,13 +34,19 @@ struct WalkieAvatarAudioPulseHaloView: View {
 public struct WalkieMorphingVideoCircleOverlayView: View {
     public let visualState: WalkieMorphingCircleVisualState
     public let countdown: ExpressCaptureCountdown
+    public let swipePhase: ChatRowSwipePhase
+    public let cameraPreviewContent: AnyView?
 
     public init(
         visualState: WalkieMorphingCircleVisualState,
-        countdown: ExpressCaptureCountdown
+        countdown: ExpressCaptureCountdown,
+        swipePhase: ChatRowSwipePhase = .expressVideoCircle,
+        cameraPreviewContent: AnyView? = nil
     ) {
         self.visualState = visualState
         self.countdown = countdown
+        self.swipePhase = swipePhase
+        self.cameraPreviewContent = cameraPreviewContent
     }
 
     public var body: some View {
@@ -68,14 +74,15 @@ public struct WalkieMorphingVideoCircleOverlayView: View {
                     .frame(width: max(36, diameter - 8), height: max(36, diameter - 8))
                     .shadow(color: VipiDesign.ink.opacity(0.18), radius: 12, y: 4)
                     .overlay {
-                        Image(systemName: "video")
-                            .font(
-                                .system(
-                                    size: max(18, 28 * visualState.morphFraction),
-                                    weight: .medium
-                                )
+                        if let cameraPreviewContent {
+                            cameraPreviewContent
+                                .clipShape(Circle())
+                        } else {
+                            WalkieVideoCircleCameraPreviewView(
+                                swipePhase: swipePhase,
+                                morphFraction: visualState.morphFraction
                             )
-                            .foregroundStyle(VipiDesign.spokenInk)
+                        }
                     }
                     .overlay(alignment: .top) {
                         if visualState.morphFraction >= 0.72 {
