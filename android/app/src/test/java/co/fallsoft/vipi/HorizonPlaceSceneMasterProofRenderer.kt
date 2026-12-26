@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render072Mission() =
+        renderNamed(
+            "us/sf/mission",
+            "biome_072_mission_v62_master_proof.png",
+            "072 · United States · California · SF · Mission District (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:500:500:Crop A · Clarion Mural Wall,twi:480:110:420:500:Crop B · Panadería & Papel Picado,gh:880:40:640:540:Crop C · Mission Dolores & Palms,twi:1480:110:920:500:Crop D · Taquería & Bookshop",
+        )
+
+    @Test
     fun render071Marina() =
         renderNamed(
             "us/sf/marina",

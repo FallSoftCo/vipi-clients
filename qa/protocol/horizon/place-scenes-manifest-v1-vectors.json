@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "2e4f70b42b083349a8abf9de1722c32b8f4fcf2661382dc4ec90db83d39afda7",
+  "manifest_sha256": "20470f38896774581886c1ef7924320eacd969cdd594ba29c94709b123b95583",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1066,6 +1066,21 @@
       },
       "name": "Marina",
       "total_primitives": 1910
+    },
+    {
+      "id": "us/sf/mission",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 805,
+        "lit_night": 184,
+        "mid_architecture": 523,
+        "mid_landmark": 122,
+        "mid_water": 0,
+        "near_street": 71,
+        "sky_haze": 19
+      },
+      "name": "Mission District",
+      "total_primitives": 1730
     }
   ],
   "shard_count": 2,
@@ -1078,12 +1093,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 486791,
+      "gzipBytes": 502203,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 27,
-      "sha256": "a058b406d0599bf4bfaa5ff246943d886069483c2bb353fb47e23aa736d2d9ad"
+      "sceneCount": 28,
+      "sha256": "096ed67f4ed5fead6056e925f033db2e96c94d9121c45338a317a73e60016592"
     }
   },
-  "total_scenes": 71
+  "total_scenes": 72
 }

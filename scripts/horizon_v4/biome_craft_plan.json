@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 71,
-  "studio_crafted_count": 71,
+  "crafted_count": 72,
+  "studio_crafted_count": 72,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -830,8 +830,8 @@
       "tier": 2,
       "parentId": "us/sf",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,730 prims, shard-02): Mission Dolores whitewashed adobe, Dolores Park palms & distant SF skyline, Clarion Alley mural wall, Panader\u00eda w/ papel picado & conchas, Taquer\u00eda, indigo Bookshop."
     },
     {
       "order": 73,

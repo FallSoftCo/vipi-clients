@@ -83,7 +83,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 069 | `us/sf/haight` | Haight-Ashbury | T2 | `studio_crafted` | v6.2 master-craft (1,884 prims, shard-02): Conservatory of Flowers, Queen Anne turret, vinyl shop, sunburst mural, camper van, Book & Tea house. |
 | 070 | `us/sf/hayes_valley` | Hayes Valley | T2 | `studio_crafted` | v6.2 master-craft (1,777 prims, shard-02): Axial SF City Hall dome, Edwardian patisserie, cedar design gallery, shipping-container Biergarten, book & flower shop. |
 | 071 | `us/sf/marina` | Marina | T2 | `studio_crafted` | v6.2 master-craft (1,910 prims, shard-02): Palace of Fine Arts, Golden Gate, Yacht Harbor, boathouse, Mission Revival rowhouses. |
-| 072 | `us/sf/mission` | Mission District | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 072 | `us/sf/mission` | Mission District | T2 | `studio_crafted` | v6.2 master-craft (1,730 prims, shard-02): Mission Dolores, Clarion mural, Dolores palms, Panadería, Taquería, Bookshop. |
 | 073 | `us/sf/mission/valencia` | Valencia Street | T3 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 074 | `us/sf/north_beach` | North Beach | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 075 | `us/sf/sunset` | Outer Sunset | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
