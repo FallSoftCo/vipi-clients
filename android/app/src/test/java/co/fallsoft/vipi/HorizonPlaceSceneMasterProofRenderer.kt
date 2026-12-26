@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render171Kerala() =
+        renderNamed(
+            "in/kerala",
+            "biome_171_kerala_v62_master_proof.png",
+            "171 · India · Kerala (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Malabar Cottage & Palms,twi:660:0:1040:580:Crop B · Kettuvallam & Backwaters,gh:840:260:720:340:Crop C · Dugout Canoe & Laterite Bank,twi:1720:40:680:560:Crop D · Cheena Vala Fishing Nets",
+        )
+
+    @Test
     fun render170PinkCity() =
         renderNamed(
             "in/jaipur/pink_city",

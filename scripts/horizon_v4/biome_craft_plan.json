@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 170,
-  "studio_crafted_count": 170,
+  "crafted_count": 171,
+  "studio_crafted_count": 171,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1919,8 +1919,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Emerald Vembanad Kerala backwaters, curved thatched kettuvallam rice houseboat, cantilevered Fort Kochi Cheena Vala Chinese fishing nets with counterweight boulders, Malabar tiled-roof cottages, leaning coconut palms, hibiscus shrubs, moored vallam canoe & mossy laterite promenade."
     },
     {
       "order": 172,
