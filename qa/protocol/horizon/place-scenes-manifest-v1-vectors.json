@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e7f15c06bf8344a44ad2279116a8f6faf5c4a2e7b9d437133fba2cb202288756",
+  "manifest_sha256": "7ddb7d77469fb0d1538ef221b6411be49db4c38024242ccc8fd3158aa135e402",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2446,6 +2446,21 @@
       },
       "name": "Bo-Kaap",
       "total_primitives": 1758
+    },
+    {
+      "id": "za/cape_town/camps_bay",
+      "layer_counts": {
+        "far_horizon": 172,
+        "ground_surface": 911,
+        "lit_night": 115,
+        "mid_architecture": 96,
+        "mid_landmark": 54,
+        "mid_water": 218,
+        "near_street": 146,
+        "sky_haze": 17
+      },
+      "name": "Camps Bay",
+      "total_primitives": 1729
     }
   ],
   "shard_count": 4,
@@ -2472,12 +2487,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 380247,
+      "gzipBytes": 393856,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 28,
-      "sha256": "d889a4af7da23e10922cadd3248a3e1da495dba99da4f12f5343e81c50d0a663"
+      "sceneCount": 29,
+      "sha256": "87a869c2f2401799f2a43d15cdfacf6bf3664b9c68154e6ea67b823e52ec47e4"
     }
   },
-  "total_scenes": 163
+  "total_scenes": 164
 }
