@@ -57,6 +57,7 @@ from horizon_v4.places.gr_cyclades_oia import build_oia
 from horizon_v4.places.hk_hong_kong import build_hong_kong
 from horizon_v4.places.id_bali import build_bali
 from horizon_v4.places.id_bali_canggu import build_canggu
+from horizon_v4.places.id_bali_uluwatu import build_uluwatu
 from horizon_v4.places.ie_dublin import build_dublin
 from horizon_v4.places.il_jerusalem import build_jerusalem
 from horizon_v4.places.is_reykjavik import build_reykjavik
@@ -353,4 +354,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_hong_kong,
     build_bali,
     build_canggu,
+    build_uluwatu,
 ]

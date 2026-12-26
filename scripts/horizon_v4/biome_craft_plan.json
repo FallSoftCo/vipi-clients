@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 167,
-  "studio_crafted_count": 167,
+  "crafted_count": 168,
+  "studio_crafted_count": 168,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1886,8 +1886,8 @@
       "tier": 2,
       "parentId": "id/bali",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Sheer 70m Bukit Peninsula pale-limestone sea cliffs with eroded cave and crashing spray, cliff-top Pura Luhur Uluwatu multi-tier Meru towers & Candi Bentar split gate, curling left-hand reef barrels, bale bengong lookout pavilion, poleng-wrapped stone lamps, bougainvillea, frangipani & pale limestone flagstones."
     },
     {
       "order": 169,

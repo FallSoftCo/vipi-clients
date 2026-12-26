@@ -64,6 +64,7 @@
     "id/bali": "shard-04",
     "id/bali/canggu": "shard-04",
     "id/bali/ubud": "core",
+    "id/bali/uluwatu": "shard-04",
     "ie/dublin": "shard-03",
     "il/jerusalem": "shard-04",
     "is/reykjavik": "shard-03",
@@ -193,11 +194,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 435257,
+      "gzipBytes": 451936,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 32,
-      "sha256": "28e4e97d0a55d2b8855bdc50c1da5444f64cd6363248d470f11e861d4c252d0c"
+      "sceneCount": 33,
+      "sha256": "5f487ea8aa22722a92d7dcc9c525e53c46a655efadf7fe80ac59067e9d5e299f"
     }
   },
   "version": 1
