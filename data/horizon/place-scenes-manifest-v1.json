@@ -28,6 +28,7 @@
     "mx/oaxaca/jalatlaco": "core",
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
+    "pe/sacred_valley/ollantaytambo": "shard-03",
     "pt/lisbon/alfama": "core",
     "us/austin": "core",
     "us/austin/south_congress": "core",
@@ -106,11 +107,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 34519,
+      "gzipBytes": 54171,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 2,
-      "sha256": "4d39c1e5f957034814f767e5e6b20bb8570eb2daea77d7d3c07a4d70df732c9f"
+      "sceneCount": 3,
+      "sha256": "947df488bd891e9edc9e64e6fab19313110b59c3f2e80f3c6445ea0020c89855"
     }
   },
   "version": 1

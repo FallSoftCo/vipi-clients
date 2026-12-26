@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e1520d7c53922b73a1ae0e47fe5c87e074a4dbe35bf435ccfc1ed4b29b6a0619",
+  "manifest_sha256": "fbbf814da3c321d347925f22a06d49de9b7de3cd012a530149bef6138f922f54",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1306,6 +1306,21 @@
       },
       "name": "Cusco",
       "total_primitives": 1783
+    },
+    {
+      "id": "pe/sacred_valley/ollantaytambo",
+      "layer_counts": {
+        "far_horizon": 132,
+        "ground_surface": 889,
+        "lit_night": 81,
+        "mid_architecture": 321,
+        "mid_landmark": 181,
+        "mid_water": 110,
+        "near_street": 60,
+        "sky_haze": 18
+      },
+      "name": "Ollantaytambo",
+      "total_primitives": 1792
     }
   ],
   "shard_count": 3,
@@ -1325,12 +1340,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 34519,
+      "gzipBytes": 54171,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 2,
-      "sha256": "4d39c1e5f957034814f767e5e6b20bb8570eb2daea77d7d3c07a4d70df732c9f"
+      "sceneCount": 3,
+      "sha256": "947df488bd891e9edc9e64e6fab19313110b59c3f2e80f3c6445ea0020c89855"
     }
   },
-  "total_scenes": 87
+  "total_scenes": 88
 }

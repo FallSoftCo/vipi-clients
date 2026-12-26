@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render088Ollantaytambo() =
+        renderNamed(
+            "pe/sacred_valley/ollantaytambo",
+            "biome_088_ollantaytambo_v62_master_proof.png",
+            "088 · Peru · Sacred Valley · Ollantaytambo (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Inca Cancha & Ichu Roof,twi:620:30:860:550:Crop B · Temple Hill & Six Monoliths,gh:1440:40:460:540:Crop C · Pinkuylluna Qollqas,twi:1780:50:620:550:Crop D · Panadería & Acequia Canal",
+        )
+
+    @Test
     fun render087Cusco() =
         renderNamed(
             "pe/sacred_valley/cusco",

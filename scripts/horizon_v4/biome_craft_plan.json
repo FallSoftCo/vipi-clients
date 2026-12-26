@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 87,
-  "studio_crafted_count": 87,
+  "crafted_count": 88,
+  "studio_crafted_count": 88,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1006,8 +1006,8 @@
       "tier": 2,
       "parentId": "pe/sacred_valley",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,792 prims, shard-03): Temple Hill 7-tier steep Inca terraces & diagonal stairs to rose-pink Wall of the Six Monoliths, Pinkuylluna Qollqa cliffside storehouses, living Inca cancha with ichu thatch & trapezoidal door, village panader\u00eda & stone-lined running acequia canal."
     },
     {
       "order": 89,
