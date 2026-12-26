@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render145Belem() =
+        renderNamed(
+            "pt/lisbon/belem",
+            "biome_145_belem_v62_master_proof.png",
+            "145 · Portugal · Lisbon · Belem (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pasteis de Belem & Palms,twi:660:40:1040:560:Crop B · Torre de Belem Fortress & Loggia,gh:980:260:640:340:Crop C · Sailboat & Padrao Monument,twi:1720:40:680:560:Crop D · East Palms & Ochre Kiosk",
+        )
+
+    @Test
     fun render144Baixa() =
         renderNamed(
             "pt/lisbon/baixa",

@@ -68,6 +68,7 @@ from horizon_v4.places.no_western_fjords_flam import build_flam
 from horizon_v4.places.pt_lisbon import build_lisbon
 from horizon_v4.places.pt_lisbon_bairro_alto import build_bairro_alto
 from horizon_v4.places.pt_lisbon_baixa import build_baixa
+from horizon_v4.places.pt_lisbon_belem import build_belem
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -307,4 +308,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_lisbon,
     build_bairro_alto,
     build_baixa,
+    build_belem,
 ]

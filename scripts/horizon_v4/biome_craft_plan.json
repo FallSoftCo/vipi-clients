@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 144,
-  "studio_crafted_count": 144,
+  "crafted_count": 145,
+  "studio_crafted_count": 145,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1633,8 +1633,8 @@
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Cream-limestone Manueline Torre de Belém rising from the Tagus with rope trim, shield merlons, domed bartizans & Venetian loggia, Padrão dos Descobrimentos sail prow, sailboat, Pastéis de Belém bakery, date palms & undulating Calçada Portuguesa."
     },
     {
       "order": 146,
