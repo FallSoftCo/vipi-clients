@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render176Colaba() =
+        renderNamed(
+            "in/mumbai/colaba",
+            "biome_176_colaba_v62_master_proof.png",
+            "176 · India · Mumbai · Colaba (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Irani Café & Kaali-Peeli Taxi,twi:660:0:1040:580:Crop B · Gateway of India & Taj Dome,gh:840:260:720:340:Crop C · Apollo Bunder Plaza & Bollards,twi:1720:40:680:560:Crop D · Taj Mahal Palace & East Café",
+        )
+
+    @Test
+    fun render175Bandra() =
+        renderNamed(
+            "in/mumbai/bandra",
+            "biome_175_bandra_v62_master_proof.png",
+            "175 · India · Mumbai · Bandra (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ranwar Cottage & Gulmohar,twi:660:0:1040:580:Crop B · Bandra-Worli Sea Link Pylons,gh:840:260:720:340:Crop C · Bandstand Benches & Bay Glow,twi:1720:40:680:560:Crop D · East Cottage & Mural",
+        )
+
+    @Test
+    fun render174Mumbai() =
+        renderNamed(
+            "in/mumbai",
+            "biome_174_mumbai_v62_master_proof.png",
+            "174 · India · Mumbai (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Art Deco Block & Palms,twi:660:0:1040:580:Crop B · Queen's Necklace & Back Bay,gh:840:260:720:340:Crop C · Kaali-Peeli Taxi & Tetrapods,twi:1720:40:680:560:Crop D · East Art Deco & Cart",
+        )
+
+    @Test
+    fun render173Munnar() =
+        renderNamed(
+            "in/kerala/munnar",
+            "biome_173_munnar_v62_master_proof.png",
+            "173 · India · Kerala · Munnar (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Tea Bungalow & Silver Oaks,twi:660:0:1040:580:Crop B · Western Ghats & Tea Contours,gh:840:260:720:340:Crop C · Tea Baskets & Neelakurinji,twi:1720:40:680:560:Crop D · East Bungalow & Mist",
+        )
+
+    @Test
+    fun render172Alleppey() =
+        renderNamed(
+            "in/kerala/alleppey",
+            "biome_172_alleppey_v62_master_proof.png",
+            "172 · India · Kerala · Alleppey (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pastel Malabar Canal Villas,twi:660:0:1040:580:Crop B · Arched Bridge & Kettuvallam,gh:840:260:720:340:Crop C · Lotus Pads & Teak Boardwalk,twi:1720:40:680:560:Crop D · East Canal Villas & Palms",
+        )
+
+    @Test
+    fun render171Kerala() =
+        renderNamed(
+            "in/kerala",
+            "biome_171_kerala_v62_master_proof.png",
+            "171 · India · Kerala (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Malabar Cottage & Palms,twi:660:0:1040:580:Crop B · Kettuvallam & Backwaters,gh:840:260:720:340:Crop C · Dugout Canoe & Laterite Bank,twi:1720:40:680:560:Crop D · Cheena Vala Fishing Nets",
+        )
+
+    @Test
+    fun render170PinkCity() =
+        renderNamed(
+            "in/jaipur/pink_city",
+            "biome_170_pink_city_v62_master_proof.png",
+            "170 · India · Jaipur · Pink City (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Johari Bazaar Arcade & Awnings,twi:660:0:1040:580:Crop B · Hawa Mahal Honeycomb Facade,gh:840:260:720:340:Crop C · Auto-Rickshaw & Textile Cart,twi:1720:40:680:560:Crop D · East Chhatri & Bazaar Silks",
+        )
+
+    @Test
+    fun render169Jaipur() =
+        renderNamed(
+            "in/jaipur",
+            "biome_169_jaipur_v62_master_proof.png",
+            "169 · India · Jaipur (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Colonnade Pavilion & Palms,twi:660:0:1040:580:Crop B · Amber Fort & Jal Mahal,gh:840:260:720:340:Crop C · Man Sagar Reflections & Lamps,twi:1720:40:680:560:Crop D · East Chhatris & Marigolds",
+        )
+
+    @Test
+    fun render168Uluwatu() =
+        renderNamed(
+            "id/bali/uluwatu",
+            "biome_168_uluwatu_v62_master_proof.png",
+            "168 · Indonesia · Bali · Uluwatu (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Sheer Cliff & Pura Uluwatu,twi:660:0:1040:580:Crop B · Meru Towers & Sea Spray,gh:840:260:720:340:Crop C · Reef Barrels & Stone Lamps,twi:1720:40:680:560:Crop D · Bale Bengong & Frangipani",
+        )
+
+    @Test
+    fun render167Canggu() =
+        renderNamed(
+            "id/bali/canggu",
+            "biome_167_canggu_v62_master_proof.png",
+            "167 · Indonesia · Bali · Canggu (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · West Bamboo Warung & Palms,twi:660:0:1040:580:Crop B · Tanah Lot & Echo Beach Surf,gh:840:260:720:340:Crop C · Black Sand Longboards & Beanbags,twi:1720:40:680:560:Crop D · East Warung & Surf Umbrellas",
+        )
+
+    @Test
+    fun render166Bali() =
+        renderNamed(
+            "id/bali",
+            "biome_166_bali_v62_master_proof.png",
+            "166 · Indonesia · Bali (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Palms & Candi Bentar Gate,twi:660:0:1040:580:Crop B · Mount Agung & Ulun Danu Temple,gh:840:260:720:340:Crop C · Lake Bratan Lotus & Reflections,twi:1720:40:680:560:Crop D · East Penjor & Hibiscus",
+        )
+
+    @Test
+    fun render165HongKong() =
+        renderNamed(
+            "hk/hong_kong",
+            "biome_165_hong_kong_v62_master_proof.png",
+            "165 · Hong Kong (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Tong Lau & Crimson Neon Sign,twi:660:0:1040:580:Crop B · Bank of China IFC2 & Peak,gh:840:260:720:340:Crop C · Star Ferry & Harbour Glints,twi:1720:40:680:560:Crop D · Red Junk Boat & Teal Neon",
+        )
+
+    @Test
     fun render164CampsBay() =
         renderNamed(
             "za/cape_town/camps_bay",

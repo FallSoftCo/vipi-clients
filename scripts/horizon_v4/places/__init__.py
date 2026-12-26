@@ -54,8 +54,20 @@ from horizon_v4.places.gb_scottish_highlands import build_scottish_highlands
 from horizon_v4.places.gb_scottish_highlands_skye import build_skye
 from horizon_v4.places.gr_cyclades import build_cyclades
 from horizon_v4.places.gr_cyclades_oia import build_oia
+from horizon_v4.places.hk_hong_kong import build_hong_kong
+from horizon_v4.places.id_bali import build_bali
+from horizon_v4.places.id_bali_canggu import build_canggu
+from horizon_v4.places.id_bali_uluwatu import build_uluwatu
 from horizon_v4.places.ie_dublin import build_dublin
 from horizon_v4.places.il_jerusalem import build_jerusalem
+from horizon_v4.places.in_jaipur import build_jaipur
+from horizon_v4.places.in_jaipur_pink_city import build_pink_city
+from horizon_v4.places.in_kerala import build_kerala
+from horizon_v4.places.in_kerala_alleppey import build_alleppey
+from horizon_v4.places.in_kerala_munnar import build_munnar
+from horizon_v4.places.in_mumbai import build_mumbai
+from horizon_v4.places.in_mumbai_bandra import build_bandra
+from horizon_v4.places.in_mumbai_colaba import build_colaba
 from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.jo_wadi_rum import build_wadi_rum
 from horizon_v4.places.it_rome import build_rome
@@ -347,4 +359,16 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_cape_town,
     build_bo_kaap,
     build_camps_bay,
+    build_hong_kong,
+    build_bali,
+    build_canggu,
+    build_uluwatu,
+    build_jaipur,
+    build_pink_city,
+    build_kerala,
+    build_alleppey,
+    build_munnar,
+    build_mumbai,
+    build_bandra,
+    build_colaba,
 ]

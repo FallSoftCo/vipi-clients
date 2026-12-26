@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 164,
-  "studio_crafted_count": 164,
+  "crafted_count": 176,
+  "studio_crafted_count": 176,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1853,8 +1853,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Victoria Peak misty ridge behind Central glass canyon, Bank of China Tower diagonal X-brace trusses & IFC Two crown, green-and-white Star Ferry, crimson ribbed-sail Chinese junk boat, glowing Hong Kong vertical neon blade signs & Tsim Sha Tsui promenade."
     },
     {
       "order": 166,
@@ -1864,8 +1864,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Sacred Mount Agung volcano rising above glassy Lake Bratan, 9-tier thatched Pura Ulun Danu Beratan water temple & twin shrines, carved volcanic Candi Bentar split gate, ceremonial bamboo penjor poles, coconut palms, pink lotus pads & mossy basalt flagstones."
     },
     {
       "order": 167,
@@ -1875,8 +1875,8 @@
       "tier": 2,
       "parentId": "id/bali",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Echo Beach volcanic black-sand surf coast with curling barrels, distant Tanah Lot sea-stack silhouette, twin thatched bamboo beach warungs with Edison string lights, leaning coconut palms, colorful standing retro longboards & boho rattan beanbags."
     },
     {
       "order": 168,
@@ -1886,8 +1886,8 @@
       "tier": 2,
       "parentId": "id/bali",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Sheer 70m Bukit Peninsula pale-limestone sea cliffs with eroded cave and crashing spray, cliff-top Pura Luhur Uluwatu multi-tier Meru towers & Candi Bentar split gate, curling left-hand reef barrels, bale bengong lookout pavilion, poleng-wrapped stone lamps, bougainvillea, frangipani & pale limestone flagstones."
     },
     {
       "order": 169,
@@ -1897,8 +1897,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Symmetrical pink-sandstone Jal Mahal water palace rising from Man Sagar Lake with Mughal cusped arches, corner chhatri domes & curved bangla roof, Aravalli Hills crowned by Amber Fort crenellated ramparts, flanking Jaipur colonnade pavilions with marigold torans, brass lanterns, royal date palms & sandstone/cream promenade."
     },
     {
       "order": 170,
@@ -1908,8 +1908,8 @@
       "tier": 2,
       "parentId": "in/jaipur",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Iconic terracotta-pink Hawa Mahal honeycomb pyramid of stepped curved jharokha lattice windows, stained-glass panes & chhatri domes, flanked by Johari Bazaar pink-sandstone arcades, textile awnings, bandhani silk handcart, garlanded green/yellow auto-rickshaw & sandstone cobbles."
     },
     {
       "order": 171,
@@ -1919,8 +1919,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Emerald Vembanad Kerala backwaters, curved thatched kettuvallam rice houseboat, cantilevered Fort Kochi Cheena Vala Chinese fishing nets with counterweight boulders, Malabar tiled-roof cottages, leaning coconut palms, hibiscus shrubs, moored vallam canoe & mossy laterite promenade."
     },
     {
       "order": 172,
@@ -1930,8 +1930,8 @@
       "tier": 2,
       "parentId": "in/kerala",
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Alappuzha emerald canal corridor lined with pastel Malabar tiled-roof villas, arched wooden footbridge with festoon lanterns, twin kettuvallam houseboats, pink lotus pads, overhanging coconut palms, mooring bollards & weathered teak boardwalk."
     },
     {
       "order": 173,
@@ -1941,8 +1941,8 @@
       "tier": 2,
       "parentId": "in/kerala",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Western Ghats Anamudi ridge threaded with valley mist ribbons, sweeping contour-lined emerald Munnar tea plantation hills, colonial stone-and-whitewash tea bungalows with chimneys & dormers, silver-oak shade trees, woven tea-plucking baskets, blue-violet Neelakurinji wildflowers & mossy basalt trail."
     },
     {
       "order": 174,
@@ -1952,8 +1952,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Sweeping Marine Drive Queen's Necklace curve overlooking shimmering Back Bay & Nariman Point skyline, cream/peach curved Art Deco oceanfront blocks, concrete coastal tetrapods, twin-arm curved promenade lamps, vintage black-and-yellow kaali-peeli taxi & speckled terrazzo seawall."
     },
     {
       "order": 175,
@@ -1963,8 +1963,8 @@
       "tier": 2,
       "parentId": "in/mumbai",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Soaring white inverted-Y cable-stayed Bandra-Worli Sea Link sweeping across Mahim Bay with harp stay cables & glowing deck lights, Ranwar Village Portuguese pastel cottages with balcão balconies & botanical murals, scarlet Gulmohar trees, benches & basalt promenade."
     },
     {
       "order": 176,
@@ -1974,8 +1974,8 @@
       "tier": 2,
       "parentId": "in/mumbai",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Monumental honey-basalt Gateway of India triumphal arch and Taj Mahal Palace Hotel crimson Florentine dome rising side-by-side over Apollo Bunder, flanked by Colaba Causeway Irani café awnings, Victorian heritage lamps, vintage kaali-peeli taxi & dressed basalt plaza."
     },
     {
       "order": 177,
