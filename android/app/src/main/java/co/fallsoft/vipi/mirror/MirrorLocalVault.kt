@@ -46,10 +46,14 @@ internal constructor(
     val currentState: MirrorLocalVaultState
         get() = _stateFlow.value
 
-    /** Returns [MirrorStarterAnimalPack.CATALOG] merged with all verified installed packs. */
+    /**
+     * Returns the SHA-256-verified unified `36 × 38` zero-stroke
+     * [MirrorV3CatalogCodec.CORE_PACK_V3] catalog merged with all verified installed
+     * `.vipiavatarpack` gift packs.
+     */
     fun currentCatalog(): MirrorCatalog =
         synchronized(lock) {
-            var merged = MirrorStarterAnimalPack.CATALOG
+            var merged = MirrorV3CatalogCodec.CORE_PACK_V3
             for (pack in installedEnvelopes.values) {
                 merged = merged.mergingPack(pack)
             }
@@ -167,7 +171,7 @@ internal constructor(
         identity: MirrorIdentityDescriptor,
         title: String,
         authorLabel: String? = null,
-        previewClipId: String = "wave_hello",
+        previewClipId: String = "wave_hi",
         createdAtMs: Long = System.currentTimeMillis(),
     ): ExportedMirrorGiftPack =
         synchronized(lock) {

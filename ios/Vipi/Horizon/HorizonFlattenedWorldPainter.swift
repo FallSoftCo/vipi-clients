@@ -15,9 +15,212 @@ enum HorizonTerrainStyle: String, Sendable, CaseIterable {
     case bambooLotusTerrace
 }
 
-/// Pure SwiftUI `GraphicsContext` painter for the **Horizon v5.1 Seamless Flattened World**.
+/// Curated 36×38 zero-stroke Mirror v3 character look for strolling Horizon promenade friends.
+public struct PromenadeMirrorEnsemble: Equatable, Sendable {
+    public let speciesId: String
+    public let parts: [String: String]
+}
+
+/// Aspect-preserving camera framing & promenade ground band (`y ~ 0.78..0.88`) for a studio place scene.
+public struct HorizonPlaceSceneViewport: Equatable, Sendable {
+    public let scalePtPerUnit: CGFloat
+    public let originXPt: CGFloat
+    public let originYPt: CGFloat
+    public let promenadeFootYPt: CGFloat
+    public let promenadeFootFraction: CGFloat
+    public let characterHeightPt: CGFloat
+    public let sceneBottomYPt: CGFloat
+}
+
+/// Pure SwiftUI `GraphicsContext` painter for the **Horizon v5.1 / v6.2 Seamless Flattened World**.
 /// All helpers are `nonisolated static func` for strict Swift 6 `Canvas` concurrency compliance.
 enum HorizonFlattenedWorldPainter {
+    nonisolated static let defaultPlaceId = "us/ny/nyc/brooklyn/williamsburg"
+
+    nonisolated static let promenadeMirrorEnsembles: [PromenadeMirrorEnsemble] = [
+        PromenadeMirrorEnsemble(
+            speciesId: "red_fox",
+            parts: [
+                "glasses": "glasses_round", "outfit_outer": "trench_editorial", "scarf": "scarf_knit",
+                "shoes": "sneakers_canvas"
+            ]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "triceratops",
+            parts: ["headwear": "bucket_hat", "outfit_outer": "quilted_vest", "prop_hand": "film_camera"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "tuxedo_cat",
+            parts: [
+                "headwear": "beret_guava", "glasses": "cat_eye_glasses", "outfit_base": "breton_tee",
+                "bottoms": "wide_trousers"
+            ]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "barn_owl",
+            parts: ["glasses": "glasses_round", "outfit_outer": "turtleneck_blazer", "prop_hand": "open_book"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "shiba_inu",
+            parts: [
+                "outfit_base": "cozy_cardigan", "scarf": "scarf_knit", "bottoms": "jeans_cuffed",
+                "prop_hand": "coffee_cup"
+            ]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "corgi",
+            parts: ["headwear": "beanie_knit", "outfit_base": "hoodie_cozy", "shoes": "chunky_sneakers"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "red_panda",
+            parts: ["outfit_outer": "kimono_haori", "prop_hand": "boba_tea"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "alpaca",
+            parts: ["headwear": "straw_sunhat", "outfit_outer": "serape_poncho", "prop_hand": "canvas_tote"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "capybara",
+            parts: ["glasses": "glasses_round", "outfit_base": "fisherman_cable_knit", "bottoms": "wide_trousers"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "fennec_fox",
+            parts: ["outfit_base": "linen_tunic", "outfit_outer": "crossbody_messenger", "shoes": "hiking_boots"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "axolotl",
+            parts: ["outfit_outer": "waxed_rain_slicker", "shoes": "rubber_wellies"]
+        ),
+        PromenadeMirrorEnsemble(
+            speciesId: "octopus",
+            parts: ["headwear": "beret_guava", "glasses": "cat_eye_glasses", "scarf": "scarf_knit"]
+        )
+    ]
+
+    nonisolated static func promenadeEnsemble(forSlot slot: Int) -> PromenadeMirrorEnsemble {
+        let count = promenadeMirrorEnsembles.count
+        return promenadeMirrorEnsembles[((slot % count) + count) % count]
+    }
+
+    nonisolated private static let placeIdPrefixAliases: [(String, String)] = [
+        ("us/ny/nyc", "us/nyc"),
+        ("us/ca/la", "us/la"),
+        ("us/il/chicago", "us/chicago"),
+        ("us/ma/boston", "us/boston"),
+        ("us/tx/austin", "us/austin"),
+        ("us/co/denver", "us/denver"),
+        ("us/hi/honolulu", "us/honolulu")
+    ]
+
+    nonisolated static func normalizePlaceId(_ rawPlaceId: String) -> String {
+        let cleaned =
+            rawPlaceId
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if cleaned.isEmpty { return "" }
+        for (aliasPrefix, canonicalPrefix) in placeIdPrefixAliases {
+            if cleaned == aliasPrefix { return canonicalPrefix }
+            if cleaned.hasPrefix(aliasPrefix + "/") {
+                return canonicalPrefix + cleaned.dropFirst(aliasPrefix.count)
+            }
+        }
+        return cleaned
+    }
+
+    nonisolated static func resolvePlaceScene(
+        _ rawPlaceId: String,
+        pack: HorizonPlaceScenePack = HorizonPlaceScenePackCodec.placeScenesV1
+    ) -> HorizonPlaceScene? {
+        let normalized = normalizePlaceId(rawPlaceId)
+        guard !normalized.isEmpty else { return nil }
+        return pack.byId(normalized)
+    }
+
+    nonisolated static func resolveGeoBiomeFallback(
+        _ rawPlaceId: String,
+        atlas: HorizonGeoBiomeAtlas = HorizonGeoBiomeAtlas.worldAtlasV1
+    ) -> HorizonResolvedPlaceBiome? {
+        let normalized = normalizePlaceId(rawPlaceId)
+        guard !normalized.isEmpty else { return nil }
+        return atlas.resolveById(normalized)
+    }
+
+    nonisolated static func skyHazeAlpha(forNightGlow nightGlow: CGFloat) -> CGFloat {
+        min(1, max(0.14, 1 - min(max(nightGlow, 0), 1) * 0.85))
+    }
+
+    nonisolated private static func isTopClippedSunbeam(
+        layerName: String,
+        prim: HorizonPackPrimitive,
+        originYPt: CGFloat
+    ) -> Bool {
+        guard layerName == "sky_haze", originYPt > 2 else { return false }
+        switch prim {
+        case .path(let d, _, _, _):
+            return d.contains(",0.0L") || d.contains(",0L")
+        case .ellipse(_, _, _, let ry, _, let gradient, _):
+            if let grad = gradient, grad.isRadial, ry < grad.radius * 0.55 {
+                return true
+            }
+            return false
+        default:
+            return false
+        }
+    }
+
+    nonisolated static func computeSolarNightGlow(
+        localMinuteOfDay: Int,
+        aloneTimeActive: Bool = false
+    ) -> CGFloat {
+        let base = CGFloat(
+            min(1, max(0, HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay: localMinuteOfDay))))
+        return aloneTimeActive ? min(1, max(0, base * 0.64)) : base
+    }
+
+    nonisolated static func layerVerticalParallaxUnits(layerName: String, expandFraction: CGFloat) -> CGFloat {
+        let collapse = 1 - min(max(expandFraction, 0), 1)
+        switch layerName {
+        case "sky_haze": return collapse * 14
+        case "far_horizon": return collapse * 11
+        case "mid_water": return collapse * 6
+        case "mid_landmark": return collapse * 4.5
+        default: return 0
+        }
+    }
+
+    nonisolated static func computePlaceSceneViewport(
+        canvasWidthPt: CGFloat,
+        canvasHeightPt: CGFloat,
+        expandFraction: CGFloat,
+        viewBoxW: CGFloat = 960,
+        viewBoxH: CGFloat = 320,
+        sceneGroundY: CGFloat = 232
+    ) -> HorizonPlaceSceneViewport {
+        let e = min(max(expandFraction, 0), 1)
+        let safeW = max(canvasWidthPt, 160)
+        let safeH = max(canvasHeightPt, 64)
+        let vbW = max(viewBoxW, 1)
+        let vbH = max(viewBoxH, 1)
+        let walkFrac = HorizonSceneGeometry.lerpCGFloat(0.81, 0.85, e)
+        let footYPt = safeH * walkFrac
+        let walkSceneY = min(sceneGroundY + 11, vbH - 12)
+        let widthFitScale = safeW / vbW
+        let heightTargetScale = (safeH * HorizonSceneGeometry.lerpCGFloat(1.16, 0.50, e)) / vbH
+        let scale = max(widthFitScale, heightTargetScale)
+        let originX = (safeW - vbW * scale) * 0.5
+        let originY = footYPt - walkSceneY * scale
+        let charH = HorizonSceneGeometry.lerpCGFloat(26, 52, e)
+        return HorizonPlaceSceneViewport(
+            scalePtPerUnit: scale,
+            originXPt: originX,
+            originYPt: originY,
+            promenadeFootYPt: footYPt,
+            promenadeFootFraction: walkFrac,
+            characterHeightPt: charH,
+            sceneBottomYPt: originY + vbH * scale
+        )
+    }
     nonisolated static func terrainStyle(for surface: String) -> HorizonTerrainStyle {
         switch surface {
         case "granite_avenue": return .rainBoulevard
@@ -44,6 +247,18 @@ enum HorizonFlattenedWorldPainter {
         let stops = zones.map {
             HorizonTimezoneStop(xFrac: $0.xFrac, utcOffsetMinutes: $0.utcOffsetMinutes, cityLabel: $0.place.name)
         }
+        drawTimezoneStopsSkyColumns(
+            stops: stops, utcMinutes: utcMinutes, columnWidth: columnWidth, in: &context, size: size)
+    }
+
+    nonisolated static func drawTimezoneStopsSkyColumns(
+        stops: [HorizonTimezoneStop],
+        utcMinutes: Int,
+        columnWidth: CGFloat = 8,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        guard !stops.isEmpty else { return }
         var x: CGFloat = 0
         while x < size.width {
             let frac = Float(min(1, max(0, (x + columnWidth * 0.5) / max(1, size.width))))
@@ -199,6 +414,222 @@ enum HorizonFlattenedWorldPainter {
                 HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: la, in: &ctx)
             }
         }
+    }
+
+    nonisolated static func drawResponsivePlaceScene(
+        _ scene: HorizonPlaceScene,
+        viewport: HorizonPlaceSceneViewport,
+        localMinuteOfDay: Int,
+        expandFraction: CGFloat,
+        skyWash: HorizonSkyWash,
+        aloneTimeActive: Bool = false,
+        layerOrder: [String] = HorizonPlaceScenePackCodec.placeScenesV1.layerOrder,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let scale = viewport.scalePtPerUnit
+        let ox = viewport.originXPt
+        let oy = viewport.originYPt
+        if viewport.sceneBottomYPt < size.height + 1 {
+            let (topCol, botCol) = extractBottomGroundColors(scene)
+            let topY = max(0, viewport.sceneBottomYPt - 2)
+            let rect = CGRect(x: 0, y: topY, width: size.width, height: max(1, size.height - topY))
+            context.fill(
+                Path(rect),
+                with: .linearGradient(
+                    Gradient(colors: [topCol, botCol]),
+                    startPoint: CGPoint(x: 0, y: topY),
+                    endPoint: CGPoint(x: 0, y: max(topY + 1, size.height))
+                )
+            )
+        }
+
+        let rawGlow = CGFloat(
+            min(1, max(0, HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay: localMinuteOfDay))))
+        let skyHazeAlpha = Self.skyHazeAlpha(forNightGlow: rawGlow)
+        for layer in layerOrder where layer != "lit_night" {
+            let prims = scene.layerPrimitives(layer)
+            guard !prims.isEmpty else { continue }
+            let layerAlpha: CGFloat = layer == "sky_haze" ? skyHazeAlpha : 1.0
+            let parallaxY = layerVerticalParallaxUnits(layerName: layer, expandFraction: expandFraction)
+            var layerCtx = context
+            layerCtx.translateBy(x: ox, y: oy + parallaxY * scale)
+            layerCtx.scaleBy(x: scale, y: scale)
+            for prim in prims {
+                if isTopClippedSunbeam(layerName: layer, prim: prim, originYPt: oy) { continue }
+                HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: layerAlpha, in: &layerCtx)
+            }
+        }
+
+        drawSolarAndSanctuaryGlaze(
+            localMinuteOfDay: localMinuteOfDay,
+            aloneTimeActive: aloneTimeActive,
+            skyWash: skyWash,
+            in: &context,
+            size: size
+        )
+
+        let glow = computeSolarNightGlow(localMinuteOfDay: localMinuteOfDay, aloneTimeActive: aloneTimeActive)
+        let litPrims = scene.layerPrimitives("lit_night")
+        if glow > 0.005 && !litPrims.isEmpty {
+            var litCtx = context
+            litCtx.translateBy(x: ox, y: oy)
+            litCtx.scaleBy(x: scale, y: scale)
+            for prim in litPrims {
+                HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: glow, in: &litCtx)
+            }
+        }
+    }
+
+    nonisolated static func drawGeoBiomeFallbackScene(
+        _ place: HorizonResolvedPlaceBiome,
+        viewport: HorizonPlaceSceneViewport,
+        localMinuteOfDay: Int,
+        skyWash: HorizonSkyWash,
+        aloneTimeActive: Bool = false,
+        buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let groundTop = viewport.promenadeFootYPt - 10
+        drawBlendedGroundPlane(
+            zones: [HorizonBiomeBlendZone(xFrac: 0.5, place: place)],
+            groundY: groundTop,
+            in: &context,
+            size: size
+        )
+        let profile = place.baseBiome.profile
+        let signature = place.signatureBuildings.compactMap { buildingPack.byId($0) }
+        let pool = !signature.isEmpty ? signature : buildingPack.forBiome(profile.defaultDensity)
+        guard !pool.isEmpty else { return }
+
+        let minCount = max(2, profile.minStructures)
+        let maxCount = max(minCount, min(6, profile.maxStructures))
+        let count = min(max(pool.count, minCount), maxCount)
+        let glow = computeSolarNightGlow(localMinuteOfDay: localMinuteOfDay, aloneTimeActive: aloneTimeActive)
+        let targetWidth = min(max(size.width / (CGFloat(count) + 0.4), 72), 168)
+
+        for idx in 0..<count {
+            let bld = pool[idx % pool.count]
+            let frac = (CGFloat(idx) + 0.5) / CGFloat(count)
+            let cx = size.width * (0.08 + frac * 0.84)
+            HorizonBuildingPackPainter.draw(
+                bld,
+                centerX: cx,
+                baselineY: groundTop + 2,
+                targetWidth: targetWidth,
+                nightGlow: glow,
+                opacity: 1,
+                in: &context
+            )
+        }
+
+        drawSolarAndSanctuaryGlaze(
+            localMinuteOfDay: localMinuteOfDay,
+            aloneTimeActive: aloneTimeActive,
+            skyWash: skyWash,
+            in: &context,
+            size: size
+        )
+    }
+
+    nonisolated private static func drawSolarAndSanctuaryGlaze(
+        localMinuteOfDay: Int,
+        aloneTimeActive: Bool,
+        skyWash: HorizonSkyWash,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let mod = ((localMinuteOfDay % 1440) + 1440) % 1440
+        let h = Double(mod) / 60.0
+        let (glazeHex, glazeAlpha): (UInt32, Double)
+        if h < 5.0 || h >= 20.75 {
+            (glazeHex, glazeAlpha) = (0xFF14_112B, 0.40)
+        } else if h < 7.75 {
+            let u = 1.0 - min(1.0, max(0.0, (h - 5.0) / 2.75))
+            (glazeHex, glazeAlpha) = (0xFF3E_3058, 0.26 * u)
+        } else if h < 16.0 {
+            (glazeHex, glazeAlpha) = (0xFFEA_F4FA, 0.04)
+        } else if h < 19.0 {
+            let peak = 1.0 - min(1.0, max(0.0, abs((h - 17.5) / 1.5)))
+            (glazeHex, glazeAlpha) = (0xFFFF_B46E, 0.11 * peak)
+        } else {
+            let u = min(1.0, max(0.0, (h - 19.0) / 1.75))
+            (glazeHex, glazeAlpha) = (0xFF1D_173B, 0.14 + 0.26 * u)
+        }
+        let rect = CGRect(origin: .zero, size: size)
+        if glazeAlpha > 0.005 {
+            context.fill(
+                Path(rect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: rgba(glazeHex, alpha: 0), location: 0.0),
+                        .init(color: rgba(glazeHex, alpha: 0), location: 0.32),
+                        .init(color: rgba(glazeHex, alpha: glazeAlpha * 0.56), location: 0.64),
+                        .init(color: rgba(glazeHex, alpha: glazeAlpha), location: 1.0)
+                    ]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: 0, y: max(1, size.height))
+                )
+            )
+        }
+        if aloneTimeActive {
+            let v = skyWash.lowerMidArgb
+            context.fill(
+                Path(rect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: rgba(v, alpha: 0), location: 0.0),
+                        .init(color: rgba(v, alpha: 0.06), location: 0.30),
+                        .init(color: rgba(v, alpha: 0.20), location: 0.65),
+                        .init(color: rgba(v, alpha: 0.28), location: 1.0)
+                    ]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: 0, y: max(1, size.height))
+                )
+            )
+        }
+    }
+
+    nonisolated private static func extractBottomGroundColors(_ scene: HorizonPlaceScene) -> (Color, Color) {
+        let gs = scene.layerPrimitives("ground_surface")
+        var chosenHex: String?
+        for prim in gs.reversed() {
+            if case .rect(_, let y, let w, let h, _, let fillHex, let grad, _) = prim,
+                w >= scene.viewBoxW * 0.8 && y + h >= scene.viewBoxH - 4
+            {
+                chosenHex = grad?.stops.max(by: { $0.offset < $1.offset })?.hex ?? fillHex
+                if chosenHex != nil { break }
+            }
+        }
+        if chosenHex == nil, let first = gs.first {
+            switch first {
+            case .rect(_, _, _, _, _, let f, let g, _),
+                .ellipse(_, _, _, _, let f, let g, _),
+                .path(_, let f, let g, _):
+                chosenHex = g?.stops.last?.hex ?? f
+            }
+        }
+        let hexStr = (chosenHex ?? "4E423E").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(
+            of: "#", with: "")
+        let rgb = Int(hexStr, radix: 16) ?? 0x4E423E
+        let r = Double((rgb >> 16) & 0xFF) / 255.0
+        let g = Double((rgb >> 8) & 0xFF) / 255.0
+        let b = Double(rgb & 0xFF) / 255.0
+        return (
+            Color(.sRGB, red: r, green: g, blue: b, opacity: 1.0),
+            Color(.sRGB, red: r * 0.82, green: g * 0.82, blue: b * 0.84, opacity: 1.0)
+        )
+    }
+
+    nonisolated private static func rgba(_ v: UInt32, alpha: Double) -> Color {
+        Color(
+            .sRGB,
+            red: Double((v >> 16) & 0xFF) / 255.0,
+            green: Double((v >> 8) & 0xFF) / 255.0,
+            blue: Double(v & 0xFF) / 255.0,
+            opacity: alpha
+        )
     }
 
     nonisolated private static func argb(_ v: UInt32) -> Color {

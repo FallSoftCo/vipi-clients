@@ -2,6 +2,13 @@ import Foundation
 import Observation
 import VipiCore
 
+/// Exported `.vipiavatarpack` gift result verified by `MirrorPackCodec`.
+struct ExportedMirrorGiftPack: Sendable {
+    let envelope: MirrorAvatarPackEnvelope
+    let canonicalJson: String
+    let packFileURL: URL
+}
+
 /// App-private, iCloud-backup-excluded local `Mirror` avatar vault (`Floor -1`).
 ///
 /// Persists the user's active `MirrorIdentityDescriptor`, SHA-256-verified `.vipiavatarpack`
@@ -64,7 +71,7 @@ final class MirrorLocalVault {
     }
 
     func currentCatalog() -> MirrorCatalog {
-        var merged = MirrorStarterAnimalPack.catalog
+        var merged = MirrorV3CatalogCodec.corePackV3
         for packId in installedEnvelopes.keys.sorted() {
             if let pack = installedEnvelopes[packId] {
                 merged = merged.mergingPack(pack)
@@ -190,7 +197,7 @@ final class MirrorLocalVault {
         identity: MirrorIdentityDescriptor,
         title: String,
         authorLabel: String? = nil,
-        previewClipId: String = "wave_hello",
+        previewClipId: String = "wave_hi",
         createdAtMs: Int64 = Int64(Date().timeIntervalSince1970 * 1_000)
     ) throws -> ExportedMirrorGiftPack {
         var seenIds = Set<String>()

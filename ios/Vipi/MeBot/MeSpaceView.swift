@@ -159,12 +159,13 @@ struct MeSpaceView: View {
                 Text("Hold to reveal")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(store.isHoldingToReveal ? colors.onAction : colors.ink)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, 14)
+                    .frame(minWidth: 44, minHeight: 44)
                     .background(
-                        store.isHoldingToReveal ? colors.actionFill : colors.botCardFill,
-                        in: RoundedRectangle(cornerRadius: 11)
+                        store.isHoldingToReveal ? colors.actionFill : colors.surface.opacity(0.72),
+                        in: Capsule()
                     )
+                    .contentShape(Capsule())
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { _ in
@@ -196,9 +197,6 @@ struct MeSpaceView: View {
 
     private var undoBannerSection: some View {
         HStack {
-            Text(String(format: String(localized: "Undo (%1$lld)"), Int64(store.undoDepth)))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(colors.ink)
             Spacer()
             Button {
                 VipiHaptics.selectionChanged()
@@ -210,16 +208,16 @@ struct MeSpaceView: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(colors.accentSwatch)
-                .frame(minHeight: 44)
+                .padding(.horizontal, 8)
+                .frame(minWidth: 44, minHeight: 44)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.vertical, 2)
         .overlay(alignment: .bottom) {
             Divider().background(colors.separator.opacity(0.55))
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 2)
     }
 
     private var timelineSection: some View {
@@ -230,14 +228,11 @@ struct MeSpaceView: View {
                         "Jot a private thought, make a checklist, or adjust quiet hours—100% offline on this device."
                     )
                     .font(.body)
+                    .lineSpacing(4)
                     .foregroundStyle(colors.secondaryInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18)
-                            .stroke(colors.separator, lineWidth: 1)
-                    )
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 20)
                 }
 
                 ForEach(store.timeline) { entry in
@@ -310,10 +305,10 @@ struct MeSpaceView: View {
             Text(verbatim: title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(selected ? colors.onAction : colors.ink)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 36)
+                .padding(.horizontal, 16)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(
-                    selected ? colors.actionFill : colors.botCardFill,
+                    selected ? colors.actionFill : colors.botCardFill.opacity(0.72),
                     in: Capsule()
                 )
         }
@@ -518,13 +513,9 @@ private struct MeSpaceTimelineEntryView: View {
         return Text(verbatim: label)
             .font(.footnote.weight(.medium))
             .foregroundStyle(colors.secondaryInk)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(colors.separator, lineWidth: 1)
-            )
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(colors.botCardFill.opacity(0.78), in: Capsule())
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -27,6 +27,106 @@ object MirrorV3CatalogCodec {
         decodeCatalogJson(json) ?: error("Failed to decode Mirror v3 core pack JSON")
     }
 
+    private val LEGACY_SPECIES_TO_V3: Map<String, String> =
+        mapOf(
+            "calico_cat" to "tuxedo_cat",
+            "moon_bear" to "grizzly_bear",
+            "lop_rabbit" to "cottontail_rabbit",
+        )
+
+    private val LEGACY_PART_TO_V3: Map<String, String> =
+        mapOf(
+            "beret" to "beret_guava",
+            "beanie" to "beanie_knit",
+            "sunhat" to "straw_sunhat",
+            "turban" to "dastar_turban",
+            "sweater" to "cozy_cardigan",
+            "scarf_coat" to "cozy_cardigan",
+            "hoodie" to "hoodie_cozy",
+            "kimono_collar" to "linen_tunic",
+            "glasses_round_wire" to "glasses_round",
+            "glasses_sun_shades" to "cat_eye_glasses",
+            "matcha_cup" to "coffee_cup",
+            "headphones" to "canvas_tote",
+            "lantern" to "umbrella",
+            "crescent_moon" to "open_book",
+            "ramen_bowl" to "boba_tea",
+            "eyes_warm_almond" to "expr_eyes_calm_warm",
+            "eyes_chill_round" to "expr_eyes_curious_tilt",
+            "eyes_sleepy_closed" to "expr_eyes_sleepy_cozy",
+            "brows_soft_arc" to "expr_brows_calm_warm",
+            "brows_curious_tilt" to "expr_brows_curious_tilt",
+            "brows_shiba_dots" to "brows_default",
+            "mouth_warm_smile" to "expr_mouth_joyful_smile",
+            "mouth_sip_smile" to "expr_mouth_calm_warm",
+            "mouth_calm_rest" to "expr_mouth_sleepy_cozy",
+        )
+
+    private val LEGACY_CLIP_TO_V3: Map<String, String> =
+        mapOf(
+            "wave_hello" to "wave_hi",
+            "morning_coffee" to "sip_coffee",
+            "listening_vinyl" to "listening_music",
+            "alone_time_sleepy" to "stargaze",
+            "walkie_talk" to "wave_hi",
+            "tickle_bounce" to "happy_hop",
+        )
+
+    /**
+     * Upgrades legacy starter v2 species and wardrobe IDs to their v3 zero-stroke counterparts when
+     * rendering or editing against [catalog], while acting as a strict no-op if IDs already exist
+     * in [catalog] (preserving v2 `MirrorStarterAnimalPack` golden tests).
+     */
+    fun upgradeLegacyIdentity(
+        identity: MirrorIdentityDescriptor,
+        catalog: MirrorCatalog = CORE_PACK_V3,
+    ): MirrorIdentityDescriptor {
+        val nextSpecies =
+            if (identity.speciesId in catalog.species) {
+                identity.speciesId
+            } else {
+                LEGACY_SPECIES_TO_V3[identity.speciesId]?.takeIf { it in catalog.species }
+                    ?: identity.speciesId
+            }
+        var partsChanged = false
+        val nextParts = LinkedHashMap<String, String>(identity.parts.size)
+        for ((slot, partId) in identity.parts) {
+            if (partId == MirrorPolicy.REMOVED_PART_SENTINEL || partId in catalog.parts) {
+                nextParts[slot] = partId
+            } else {
+                val mapped = LEGACY_PART_TO_V3[partId]
+                if (mapped != null && catalog.parts[mapped]?.slot == slot) {
+                    nextParts[slot] = mapped
+                    partsChanged = true
+                } else if (partId == "aura_morning_halo" || partId.startsWith("fx_")) {
+                    partsChanged = true
+                } else {
+                    nextParts[slot] = partId
+                }
+            }
+        }
+        return if (nextSpecies == identity.speciesId && !partsChanged) {
+            identity
+        } else {
+            identity.copy(speciesId = nextSpecies, parts = nextParts)
+        }
+    }
+
+    fun upgradeLegacyClips(
+        activeClips: List<MirrorActiveClipInstance>,
+        catalog: MirrorCatalog = CORE_PACK_V3,
+    ): List<MirrorActiveClipInstance> {
+        if (activeClips.all { it.clipId in catalog.clips }) return activeClips
+        return activeClips.map { inst ->
+            if (inst.clipId in catalog.clips) {
+                inst
+            } else {
+                val mapped = LEGACY_CLIP_TO_V3[inst.clipId]?.takeIf { it in catalog.clips }
+                if (mapped != null) inst.copy(clipId = mapped) else inst
+            }
+        }
+    }
+
     fun gunzipUtf8(gzBytes: ByteArray): String =
         GZIPInputStream(ByteArrayInputStream(gzBytes)).use {
             it.readBytes().toString(Charsets.UTF_8)

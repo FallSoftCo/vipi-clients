@@ -82,7 +82,7 @@ struct AloneTimeSanctuaryView: View {
             Spacer()
 
             HStack(spacing: 6) {
-                Image(systemName: "moon.stars")
+                Image(systemName: "moon.fill")
                     .foregroundStyle(colors.accentSwatch)
                 Text("Alone Time")
                     .font(.headline.weight(.bold))
@@ -319,12 +319,13 @@ struct AloneTimeSanctuaryView: View {
     }
 
     private var restorativeShelfCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             Text("Restorative Off-Ramps")
                 .font(.headline.weight(.bold))
                 .foregroundStyle(colors.ink)
+                .padding(.bottom, 4)
 
-            ForEach(store.shelf.items, id: \.id) { item in
+            ForEach(Array(store.shelf.items.enumerated()), id: \.element.id) { idx, item in
                 Button {
                     VipiHaptics.selectionChanged()
                     store.recordShelfOffRampEnjoyed(item.kind)
@@ -339,11 +340,13 @@ struct AloneTimeSanctuaryView: View {
                             .font(.caption)
                             .foregroundStyle(colors.secondaryInk)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 46)
-                    .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle())
+                if idx < store.shelf.items.count - 1 {
+                    Divider().background(colors.separator.opacity(0.45))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

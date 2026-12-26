@@ -112,7 +112,7 @@ public struct Floor1BroadcastsView: View {
             Floor1OpenSpatialSkyCanvasView(skyWash: skyWash)
                 .ignoresSafeArea()
 
-            VStack(spacing: 14) {
+            VStack(spacing: 4) {
                 minimalHeaderBar(
                     currentIndex: cards.isEmpty ? 0 : resolvedIndex + 1,
                     totalCards: cards.count
@@ -241,6 +241,8 @@ public struct Floor1BroadcastsView: View {
                 Text("↓ " + String(localized: "Back to Horizon"))
                     .font(.subheadline)
                     .foregroundStyle(VipiPalette.color(.ink))
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(VipiPressStyle())
 
@@ -263,6 +265,8 @@ public struct Floor1BroadcastsView: View {
                 Text("+ " + String(localized: "Share to Circle"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VipiPalette.color(.action))
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(VipiPressStyle())
         }
@@ -275,13 +279,16 @@ public struct Floor1BroadcastsView: View {
         HStack(spacing: 6) {
             ForEach(0..<capped, id: \.self) { idx in
                 let isCurrent = idx == currentIndex
-                Capsule()
-                    .fill(isCurrent ? VipiPalette.color(.action) : VipiPalette.color(.ink).opacity(0.16))
-                    .frame(height: 3)
-                    .frame(maxWidth: isCurrent ? .infinity : 24)
-                    .onTapGesture {
-                        stepToCard(at: idx, in: cards)
-                    }
+                Button {
+                    stepToCard(at: idx, in: cards)
+                } label: {
+                    Capsule()
+                        .fill(isCurrent ? VipiPalette.color(.action) : VipiPalette.color(.ink).opacity(0.16))
+                        .frame(height: 3)
+                        .frame(maxWidth: isCurrent ? .infinity : 24, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -340,6 +347,9 @@ public struct Floor1BroadcastsView: View {
                 Text(String(localized: "Share to Circle"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VipiPalette.color(.action))
+                    .padding(.horizontal, 12)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(VipiPressStyle())
         }

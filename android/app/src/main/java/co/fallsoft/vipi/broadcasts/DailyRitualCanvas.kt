@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -492,16 +493,21 @@ internal fun DailyRitualClusterCard(
             }
             Spacer(Modifier.height(16.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(palette.separator))
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = reciprocateLabel,
-                color = palette.action,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+            Spacer(Modifier.height(6.dp))
+            Box(
+                contentAlignment = Alignment.CenterStart,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable { onReciprocateRitual(reciprocateKind, lead?.broadcastId) },
-            )
+            ) {
+                Text(
+                    text = reciprocateLabel,
+                    color = palette.action,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                )
+            }
         }
     }
 }
@@ -557,16 +563,21 @@ private fun RitualGreetingMemberRow(
                     )
                 }
             }
-            Text(
-                text = stringResource(R.string.broadcasts_reply_send_cta),
-                color = palette.action,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
+            Box(
+                contentAlignment = Alignment.CenterEnd,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable(onClick = onQuickReply)
-                        .padding(vertical = 4.dp),
-            )
+                        .padding(start = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.broadcasts_reply_send_cta),
+                    color = palette.action,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                )
+            }
         }
         if (!note.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))

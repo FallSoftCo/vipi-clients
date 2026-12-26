@@ -20,6 +20,7 @@ enum HorizonArtworkPainter {
         layout: HorizonSceneLayout,
         phase: CGFloat,
         reduceMotion: Bool,
+        includeProceduralHills: Bool = true,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -32,6 +33,7 @@ enum HorizonArtworkPainter {
             layout: layout, atmo: atmo, phase: phase, reduceMotion: reduceMotion,
             in: &context, size: size
         )
+        guard includeProceduralHills else { return }
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
             canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
         )
@@ -412,13 +414,12 @@ enum HorizonArtworkPainter {
         }
     }
 
-    private static let promenadeMirrorSpecies: [String] = [
-        "red_fox", "grizzly_bear", "tuxedo_cat", "barn_owl", "shiba_inu", "red_panda"
-    ]
-
     static func drawPromenadeFriendCharacter(
         _ orb: HorizonPeerOrbLayout, layout: HorizonSceneLayout,
-        phase: CGFloat, reduceMotion: Bool, in context: inout GraphicsContext
+        phase: CGFloat, reduceMotion: Bool,
+        footYPtOverride: CGFloat? = nil,
+        characterHeightPtOverride: CGFloat? = nil,
+        in context: inout GraphicsContext
     ) {
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
             canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
@@ -429,8 +430,8 @@ enum HorizonArtworkPainter {
         )
         let wash = layout.skyWash
         let cx = orb.centerXPt + pose.xOffsetPt
-        let footY = metrics.groundYPt + pose.bobYPt
-        let h = metrics.characterHeightPt
+        let footY = (footYPtOverride ?? metrics.groundYPt) + pose.bobYPt
+        let h = characterHeightPtOverride ?? metrics.characterHeightPt
         let w = h * 0.62
         let isNight = isNightWash(wash)
 
@@ -456,13 +457,11 @@ enum HorizonArtworkPainter {
             Path(ellipseIn: CGRect(x: cx - w * 0.48, y: footY - h * 0.05, width: w * 0.96, height: h * 0.12)),
             with: .color(color(wash.structureInkArgb, opacity: isNight ? 0.42 : 0.24)))
 
-        let count = promenadeMirrorSpecies.count
-        let slotIdx = ((orb.avatarSlot % count) + count) % count
-        let speciesId = promenadeMirrorSpecies[slotIdx]
+        let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: orb.avatarSlot)
         let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / 30) * 30
         let viewAngle: MirrorViewAngle = pose.facingRight ? .threeQuarterRight : .threeQuarterLeft
         let scene = MirrorLayerGraph.compileScene(
-            identity: MirrorIdentityDescriptor(revision: 1, speciesId: speciesId),
+            identity: MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts),
             catalog: MirrorV3CatalogCodec.corePackV3,
             appearance: isNight ? .dark : .light,
             activeClips: [

@@ -1,9 +1,7 @@
 package co.fallsoft.vipi.mebot
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -229,7 +226,8 @@ private fun MeSpaceHeaderBar(
                 shape = RoundedCornerShape(999.dp),
                 shadowElevation = 2.dp,
                 modifier =
-                    Modifier.defaultMinSize(minHeight = 42.dp).clickable(onClick = onStepMirror),
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clickable(onClick = onStepMirror),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -275,7 +273,7 @@ private fun MeSpaceHeaderBar(
                     shape = RoundedCornerShape(999.dp),
                     shadowElevation = 2.dp,
                     modifier =
-                        Modifier.defaultMinSize(minHeight = 42.dp)
+                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
                             .clickable(onClick = onStepAloneTime),
                 ) {
                     Row(
@@ -300,7 +298,7 @@ private fun MeSpaceHeaderBar(
 
                 IconButton(
                     onClick = { store.openThemePicker() },
-                    modifier = Modifier.size(42.dp).semantics { contentDescription = themesDesc },
+                    modifier = Modifier.size(44.dp).semantics { contentDescription = themesDesc },
                 ) {
                     Icon(
                         Icons.Outlined.Palette,
@@ -311,7 +309,7 @@ private fun MeSpaceHeaderBar(
 
                 IconButton(
                     onClick = { store.openDirectory() },
-                    modifier = Modifier.size(42.dp).semantics { contentDescription = moreDesc },
+                    modifier = Modifier.size(44.dp).semantics { contentDescription = moreDesc },
                 ) {
                     Icon(Icons.Outlined.MoreHoriz, contentDescription = null, tint = colors.ink)
                 }
@@ -330,8 +328,10 @@ private fun MeSpaceHeaderBar(
                 modifier = Modifier.weight(1f),
             )
             Box(
+                contentAlignment = Alignment.Center,
                 modifier =
-                    Modifier.clip(RoundedCornerShape(999.dp))
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .background(
                             if (store.isHoldingToReveal) colors.actionFill
                             else colors.surface.copy(alpha = 0.72f)
@@ -345,7 +345,7 @@ private fun MeSpaceHeaderBar(
                                 }
                             )
                         }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
                     text = stringResource(R.string.me_space_hold_to_reveal),
@@ -368,19 +368,13 @@ private fun MeSpaceUndoBar(
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.End,
         ) {
-            Text(
-                text = stringResource(R.string.me_space_undo_count, undoDepth),
-                color = colors.secondaryInk,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-            )
             TextButton(
                 onClick = onUndo,
-                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
             ) {
                 Icon(
                     Icons.Outlined.Undo,
@@ -480,22 +474,25 @@ private fun MeSpaceTimelineRow(
                                 shape = RoundedCornerShape(999.dp),
                                 shadowElevation = 1.dp,
                                 modifier =
-                                    Modifier.defaultMinSize(minHeight = 38.dp).clickable {
-                                        store.activateCueChip(
-                                            entry = entry,
-                                            chip = chip,
-                                            onOpenPeerChat = onOpenPeerChat,
-                                        )
-                                    },
+                                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                        .clickable {
+                                            store.activateCueChip(
+                                                entry = entry,
+                                                chip = chip,
+                                                onOpenPeerChat = onOpenPeerChat,
+                                            )
+                                        },
                             ) {
-                                Text(
-                                    text = chip.label,
-                                    color = colors.ink,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier =
-                                        Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = chip.label,
+                                        color = colors.ink,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier =
+                                            Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -507,11 +504,10 @@ private fun MeSpaceTimelineRow(
                 HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.me_composer_mode_checklist).uppercase(),
+                    text = stringResource(R.string.me_composer_mode_checklist),
                     color = colors.accentSwatch,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.0.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
                 entry.checklistItems.forEachIndexed { idx, item ->
@@ -678,14 +674,16 @@ private fun MeSpaceComposer(
                 .forEach { (mode, labelRes) ->
                     val selected = store.composerMode == mode
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier =
-                            Modifier.clip(RoundedCornerShape(999.dp))
+                            Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                .clip(RoundedCornerShape(999.dp))
                                 .background(
                                     if (selected) colors.actionFill
                                     else colors.botCardFill.copy(alpha = 0.72f)
                                 )
                                 .clickable { store.setComposerModeValue(mode) }
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
                         Text(
                             text = stringResource(labelRes),
@@ -764,148 +762,5 @@ private fun MeSpaceComposer(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MeSpaceThemePickerSheetContent(
-    activeTheme: MeSpaceAppTheme,
-    colors: MeThemeResolvedColors,
-    onSelectTheme: (MeSpaceAppTheme) -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.me_space_themes_title),
-            color = colors.ink,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = stringResource(R.string.me_space_themes_subtitle),
-            color = colors.secondaryInk,
-            fontSize = 14.sp,
-        )
-        for (theme in MeSpaceAppTheme.entries) {
-            val preview = theme.resolveColors(sanctuaryDesaturated = false)
-            val isSelected = theme == activeTheme
-            Surface(
-                color = preview.canvas,
-                shape = RoundedCornerShape(16.dp),
-                border =
-                    BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) preview.accentSwatch else preview.separator,
-                    ),
-                modifier =
-                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).clickable {
-                        onSelectTheme(theme)
-                    },
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(theme.titleRes),
-                        color = preview.ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier.size(width = 64.dp, height = 24.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                preview.horizonSky.skyTop,
-                                                preview.horizonSky.skyMid,
-                                                preview.horizonSky.skyHorizon,
-                                            )
-                                        )
-                                    )
-                                    .border(1.dp, preview.separator, RoundedCornerShape(12.dp))
-                        )
-                        Box(
-                            modifier =
-                                Modifier.size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(preview.accentSwatch)
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-private fun MeSpaceDirectorySheetContent(
-    colors: MeThemeResolvedColors,
-    onPick: (MeDirectoryDestination) -> Unit,
-) {
-    val entries =
-        listOf(
-            MeDirectoryDestination.APP_THEMES to R.string.me_space_themes_title,
-            MeDirectoryDestination.MIRROR to R.string.me_space_step_mirror,
-            MeDirectoryDestination.ALONE_TIME to R.string.me_space_step_alone_time,
-            MeDirectoryDestination.ROUTINE_AND_ETIQUETTE to R.string.me_directory_routine,
-            MeDirectoryDestination.CUSTOM_SOUNDS to R.string.me_directory_sounds,
-            MeDirectoryDestination.LEARNED_PHRASES to R.string.me_directory_memory,
-            MeDirectoryDestination.HISTORY_BACKUP to R.string.me_directory_backup,
-            MeDirectoryDestination.DELETE_ACCOUNT to R.string.me_directory_delete_account,
-        )
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.me_directory_title),
-            color = colors.ink,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        for ((dest, labelRes) in entries) {
-            val isDestructive = dest == MeDirectoryDestination.DELETE_ACCOUNT
-            Surface(
-                color = colors.botCardFill,
-                shape = RoundedCornerShape(14.dp),
-                modifier =
-                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp).clickable {
-                        onPick(dest)
-                    },
-            ) {
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        color = if (isDestructive) colors.accentSwatch else colors.ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = null,
-                        tint = colors.secondaryInk,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
     }
 }

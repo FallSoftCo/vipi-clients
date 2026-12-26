@@ -15,6 +15,9 @@ public struct LivingHorizonUiState: Equatable, Sendable {
     public var heldAlertCount: Int
     public var commuteDelayMinutes: Int
     public var parcelSession: HorizonParcelSessionState
+    public var placeId: String
+    public var peerPlaceIds: [String]
+    public var timezoneStops: [HorizonTimezoneStop]
 
     public init(
         expandFraction: CGFloat = 0,
@@ -27,7 +30,10 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         broadcastItems: [HorizonBroadcastBubbleItem] = [],
         heldAlertCount: Int = 0,
         commuteDelayMinutes: Int = 0,
-        parcelSession: HorizonParcelSessionState = HorizonParcelSessionState()
+        parcelSession: HorizonParcelSessionState = HorizonParcelSessionState(),
+        placeId: String = "us/ny/nyc/brooklyn/williamsburg",
+        peerPlaceIds: [String] = [],
+        timezoneStops: [HorizonTimezoneStop] = []
     ) {
         self.expandFraction = expandFraction
         self.fullFillHeightPt = fullFillHeightPt
@@ -40,6 +46,9 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         self.heldAlertCount = heldAlertCount
         self.commuteDelayMinutes = commuteDelayMinutes
         self.parcelSession = parcelSession
+        self.placeId = placeId
+        self.peerPlaceIds = peerPlaceIds
+        self.timezoneStops = timezoneStops
     }
 }
 
@@ -125,9 +134,31 @@ public struct LivingHorizonCanvas: View {
         GeometryReader { proxy in
             let width = max(proxy.size.width, 160)
             let layout = buildSceneLayout(viewportWidth: width)
+            let resolvedPlaceScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
+            let resolvedGeoBiome =
+                resolvedPlaceScene == nil
+                ? HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
+                : nil
+            let activeStudioScene = !layout.isCalmEmptyDaySky && (resolvedPlaceScene != nil || resolvedGeoBiome != nil)
+            let placeViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                canvasWidthPt: width,
+                canvasHeightPt: layout.canvasHeightPt,
+                expandFraction: layout.expandFraction,
+                viewBoxW: CGFloat(resolvedPlaceScene?.viewBoxW ?? 960),
+                viewBoxH: CGFloat(resolvedPlaceScene?.viewBoxH ?? 320),
+                sceneGroundY: CGFloat(resolvedPlaceScene?.groundY ?? 232)
+            )
+            let footYOverride: CGFloat? = activeStudioScene ? placeViewport.promenadeFootYPt : nil
+            let charHeightOverride: CGFloat? = activeStudioScene ? placeViewport.characterHeightPt : nil
+
             ZStack(alignment: .topLeading) {
                 HorizonWatercolorBackdropCanvas(
                     layout: layout,
+                    state: state,
+                    resolvedPlaceScene: resolvedPlaceScene,
+                    resolvedGeoBiome: resolvedGeoBiome,
+                    placeViewport: placeViewport,
+                    activeStudioScene: activeStudioScene,
                     reduceMotion: reduceMotion
                 )
                 HorizonLampInteractiveOverlay(
@@ -138,6 +169,8 @@ public struct LivingHorizonCanvas: View {
                     HorizonPromenadeFriendOverlay(
                         orb: orb,
                         layout: layout,
+                        footYPtOverride: footYOverride,
+                        characterHeightPtOverride: charHeightOverride,
                         onTap: { actions.onPeerOrbTapped(orb.peerId) }
                     )
                 }
@@ -211,9 +244,31 @@ public struct LivingHorizonCanvas: View {
 
 private struct HorizonWatercolorBackdropCanvas: View {
     let layout: HorizonSceneLayout
+    let state: LivingHorizonUiState
+    let resolvedPlaceScene: HorizonPlaceScene?
+    let resolvedGeoBiome: HorizonResolvedPlaceBiome?
+    let placeViewport: HorizonPlaceSceneViewport
+    let activeStudioScene: Bool
     let reduceMotion: Bool
 
+    private var effectiveTimezoneStops: [HorizonTimezoneStop] {
+        if state.timezoneStops.count >= 2 { return state.timezoneStops }
+        guard !state.peerPlaceIds.isEmpty else { return [] }
+        let places = ([state.placeId] + state.peerPlaceIds).compactMap {
+            HorizonFlattenedWorldPainter.resolveGeoBiomeFallback($0)
+        }
+        guard places.count >= 2 else { return [] }
+        return places.enumerated().map { idx, p in
+            HorizonTimezoneStop(
+                xFrac: Float(idx) / Float(places.count - 1),
+                utcOffsetMinutes: p.utcOffsetMinutes,
+                cityLabel: p.name
+            )
+        }
+    }
+
     var body: some View {
+        let tzStops = effectiveTimezoneStops
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion)) { timeline in
             let seconds = timeline.date.timeIntervalSinceReferenceDate
             let phase: CGFloat =
@@ -226,38 +281,82 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 )
                 HorizonArtworkPainter.drawSkyAndHills(
                     layout: layout, phase: phase, reduceMotion: reduceMotion,
+                    includeProceduralHills: !activeStudioScene,
                     in: &context, size: size
                 )
-                drawPaperGrain(in: &context, size: size)
+                if tzStops.count >= 2, let first = tzStops.first {
+                    HorizonFlattenedWorldPainter.drawTimezoneStopsSkyColumns(
+                        stops: tzStops,
+                        utcMinutes: state.localMinuteOfDay - first.utcOffsetMinutes,
+                        in: &context,
+                        size: size
+                    )
+                }
                 drawSolarArcAndLamp(in: &context)
-                HorizonArtworkPainter.drawMidgroundStreetInfill(
-                    layout: layout, in: &context, size: size
-                )
-                if let shimmer = layout.wayfinderShimmer {
-                    drawWayfinderShimmer(shimmer, phase: phase, in: &context)
-                }
-                for structure in layout.structures {
-                    let seated = HorizonStructureLayout(
-                        structureId: structure.structureId,
-                        centerXPt: structure.centerXPt,
-                        baselineYPt: metrics.groundYPt,
-                        widthPt: structure.widthPt * metrics.buildingScaleMultiplier,
-                        heightPt: structure.heightPt * metrics.buildingScaleMultiplier,
-                        opacity: structure.opacity,
-                        occupantPeerIds: structure.occupantPeerIds
+
+                if activeStudioScene {
+                    if let scene = resolvedPlaceScene {
+                        HorizonFlattenedWorldPainter.drawResponsivePlaceScene(
+                            scene,
+                            viewport: placeViewport,
+                            localMinuteOfDay: state.localMinuteOfDay,
+                            expandFraction: layout.expandFraction,
+                            skyWash: layout.skyWash,
+                            aloneTimeActive: state.aloneTimeActive,
+                            in: &context,
+                            size: size
+                        )
+                    } else if let geoBiome = resolvedGeoBiome {
+                        HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
+                            geoBiome,
+                            viewport: placeViewport,
+                            localMinuteOfDay: state.localMinuteOfDay,
+                            skyWash: layout.skyWash,
+                            aloneTimeActive: state.aloneTimeActive,
+                            in: &context,
+                            size: size
+                        )
+                    }
+                    if let shimmer = layout.wayfinderShimmer {
+                        drawWayfinderShimmer(shimmer, phase: phase, in: &context)
+                    }
+                    drawPaperGrain(in: &context, size: size)
+                } else {
+                    drawPaperGrain(in: &context, size: size)
+                    HorizonArtworkPainter.drawMidgroundStreetInfill(
+                        layout: layout, in: &context, size: size
                     )
-                    HorizonStructuresPainter.drawIllustratedStructure(
-                        seated, wash: layout.skyWash, phase: phase,
-                        reduceMotion: reduceMotion, in: &context
+                    if let shimmer = layout.wayfinderShimmer {
+                        drawWayfinderShimmer(shimmer, phase: phase, in: &context)
+                    }
+                    for structure in layout.structures {
+                        let seated = HorizonStructureLayout(
+                            structureId: structure.structureId,
+                            centerXPt: structure.centerXPt,
+                            baselineYPt: metrics.groundYPt,
+                            widthPt: structure.widthPt * metrics.buildingScaleMultiplier,
+                            heightPt: structure.heightPt * metrics.buildingScaleMultiplier,
+                            opacity: structure.opacity,
+                            occupantPeerIds: structure.occupantPeerIds
+                        )
+                        HorizonStructuresPainter.drawIllustratedStructure(
+                            seated, wash: layout.skyWash, phase: phase,
+                            reduceMotion: reduceMotion, in: &context
+                        )
+                    }
+                    HorizonArtworkPainter.drawCobblestoneAndLamps(
+                        layout: layout, phase: phase, in: &context, size: size
                     )
                 }
-                HorizonArtworkPainter.drawCobblestoneAndLamps(
-                    layout: layout, phase: phase, in: &context, size: size
-                )
+                let footY: CGFloat? = activeStudioScene ? placeViewport.promenadeFootYPt : nil
+                let charH: CGFloat? = activeStudioScene ? placeViewport.characterHeightPt : nil
                 for orb in layout.peerOrbs {
                     HorizonArtworkPainter.drawPromenadeFriendCharacter(
                         orb, layout: layout, phase: phase,
-                        reduceMotion: reduceMotion, in: &context
+                        reduceMotion: reduceMotion,
+                        footYPtOverride: footY,
+                        characterHeightPtOverride: charH,
+                        in: &context
                     )
                 }
             }
@@ -420,15 +519,19 @@ private struct HorizonLampInteractiveOverlay: View {
 private struct HorizonPromenadeFriendOverlay: View {
     let orb: HorizonPeerOrbLayout
     let layout: HorizonSceneLayout
+    let footYPtOverride: CGFloat?
+    let characterHeightPtOverride: CGFloat?
     let onTap: () -> Void
 
     var body: some View {
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
             canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
         )
-        let hitW = max(metrics.characterHeightPt * 0.85, 44)
-        let hitH = max(metrics.characterHeightPt + 18, 44)
-        let centerY = metrics.groundYPt - metrics.characterHeightPt * 0.5 + 2
+        let charH = characterHeightPtOverride ?? metrics.characterHeightPt
+        let groundY = footYPtOverride ?? metrics.groundYPt
+        let hitW = max(charH * 0.85, 44)
+        let hitH = max(charH + 18, 44)
+        let centerY = groundY - charH * 0.5 + 2
         Button(action: onTap) {
             VStack {
                 Spacer(minLength: 0)
@@ -484,9 +587,10 @@ private struct HorizonSpatialBroadcastStrip: View {
                                     .foregroundStyle(VipiDesign.ink)
                                     .lineLimit(1)
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(VipiDesign.surface.opacity(0.78), in: Capsule())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(VipiDesign.surface.opacity(0.82), in: Capsule())
                             Circle()
                                 .fill(VipiDesign.surface.opacity(0.78))
                                 .frame(width: 5, height: 5)
@@ -501,46 +605,6 @@ private struct HorizonSpatialBroadcastStrip: View {
             .padding(.horizontal, 16)
             .padding(.top, expandFraction < 0.6 ? 8 : 14)
         }
-    }
-}
-
-private struct HorizonBroadcastClusterOverlay: View {
-    let cluster: HorizonBroadcastClusterLayout
-    let onTap: () -> Void
-
-    var body: some View {
-        Button(action: onTap) {
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(VipiDesign.surface.opacity(0.76))
-                    .frame(width: max(cluster.widthPt - 18, 40), height: max(cluster.heightPt - 8, 22))
-                    .rotationEffect(.degrees(-5))
-                    .offset(x: -10, y: 4)
-                    .shadow(color: VipiDesign.ink.opacity(0.12), radius: 3, y: 2)
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(VipiDesign.surface.opacity(0.95))
-                    .frame(width: max(cluster.widthPt - 18, 40), height: max(cluster.heightPt - 6, 22))
-                    .rotationEffect(.degrees(1.5))
-                    .offset(x: -8, y: 0)
-                    .shadow(color: VipiDesign.ink.opacity(0.16), radius: 6, y: 3)
-                VStack(spacing: -6) {
-                    ForEach(Array(cluster.previewMonograms.prefix(3).enumerated()), id: \.offset) { idx, mono in
-                        let slot = idx < cluster.previewAvatarSlots.count ? cluster.previewAvatarSlots[idx] : 0
-                        Text(verbatim: mono)
-                            .font(.system(size: 8, weight: .semibold, design: .rounded))
-                            .foregroundStyle(VipiDesign.ink)
-                            .frame(width: 20, height: 20)
-                            .background(VipiPalette.avatar(slot % 4), in: Circle())
-                            .overlay(Circle().strokeBorder(VipiDesign.surface, lineWidth: 1.4))
-                            .shadow(color: VipiDesign.ink.opacity(0.14), radius: 2, y: 1)
-                    }
-                }
-            }
-            .frame(width: cluster.widthPt, height: cluster.heightPt + 8)
-        }
-        .buttonStyle(VipiPressStyle())
-        .position(x: cluster.centerXPt, y: cluster.centerYPt)
-        .accessibilityLabel(Text("\(Int64(cluster.totalCount)) new broadcasts waiting"))
     }
 }
 

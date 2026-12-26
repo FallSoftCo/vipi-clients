@@ -24,12 +24,245 @@ enum class HorizonTerrainStyle {
     BAMBOO_LOTUS_TERRACE,
 }
 
+/** Curated 36×38 zero-stroke Mirror v3 character look for strolling Horizon promenade friends. */
+data class PromenadeMirrorEnsemble(
+    val speciesId: String,
+    val parts: Map<String, String>,
+)
+
 /**
- * Pure Compose `DrawScope` painter for the **Horizon v5.1 Seamless Flattened World**: blends `C¹`
- * horizontal timezone sky washes, overlapping cosine-feathered biome parallax backdrops, and
- * **organic biome-specific terrain planes** (zero repetitive brick grids!).
+ * Aspect-preserving camera framing & promenade ground band (`y ~ 0.78..0.88`) for a studio place
+ * scene.
+ */
+data class HorizonPlaceSceneViewport(
+    val scalePtPerUnit: Float,
+    val originXPt: Float,
+    val originYPt: Float,
+    val promenadeFootYPt: Float,
+    val promenadeFootFraction: Float,
+    val characterHeightPt: Float,
+    val sceneBottomYPt: Float,
+)
+
+/**
+ * Pure Compose `DrawScope` painter for the **Horizon v5.1 / v6.2 Seamless Flattened World**: blends
+ * `C¹` horizontal timezone sky washes, individually hand-crafted 8-layer lineless gouache place
+ * scenes (`place-scenes-v1.json.gz`), `54/54` studio building fallbacks
+ * (`buildings-pack-v1.json.gz`), and organic biome-specific terrain planes.
  */
 object HorizonFlattenedWorldPainter {
+    const val DEFAULT_PLACE_ID: String = "us/ny/nyc/brooklyn/williamsburg"
+
+    val PROMENADE_MIRROR_ENSEMBLES: List<PromenadeMirrorEnsemble> =
+        listOf(
+            PromenadeMirrorEnsemble(
+                "red_fox",
+                mapOf(
+                    "glasses" to "glasses_round",
+                    "outfit_outer" to "trench_editorial",
+                    "scarf" to "scarf_knit",
+                    "shoes" to "sneakers_canvas",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "triceratops",
+                mapOf(
+                    "headwear" to "bucket_hat",
+                    "outfit_outer" to "quilted_vest",
+                    "prop_hand" to "film_camera",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "tuxedo_cat",
+                mapOf(
+                    "headwear" to "beret_guava",
+                    "glasses" to "cat_eye_glasses",
+                    "outfit_base" to "breton_tee",
+                    "bottoms" to "wide_trousers",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "barn_owl",
+                mapOf(
+                    "glasses" to "glasses_round",
+                    "outfit_outer" to "turtleneck_blazer",
+                    "prop_hand" to "open_book",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "shiba_inu",
+                mapOf(
+                    "outfit_base" to "cozy_cardigan",
+                    "scarf" to "scarf_knit",
+                    "bottoms" to "jeans_cuffed",
+                    "prop_hand" to "coffee_cup",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "corgi",
+                mapOf(
+                    "headwear" to "beanie_knit",
+                    "outfit_base" to "hoodie_cozy",
+                    "shoes" to "chunky_sneakers",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "red_panda",
+                mapOf("outfit_outer" to "kimono_haori", "prop_hand" to "boba_tea"),
+            ),
+            PromenadeMirrorEnsemble(
+                "alpaca",
+                mapOf(
+                    "headwear" to "straw_sunhat",
+                    "outfit_outer" to "serape_poncho",
+                    "prop_hand" to "canvas_tote",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "capybara",
+                mapOf(
+                    "glasses" to "glasses_round",
+                    "outfit_base" to "fisherman_cable_knit",
+                    "bottoms" to "wide_trousers",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "fennec_fox",
+                mapOf(
+                    "outfit_base" to "linen_tunic",
+                    "outfit_outer" to "crossbody_messenger",
+                    "shoes" to "hiking_boots",
+                ),
+            ),
+            PromenadeMirrorEnsemble(
+                "axolotl",
+                mapOf("outfit_outer" to "waxed_rain_slicker", "shoes" to "rubber_wellies"),
+            ),
+            PromenadeMirrorEnsemble(
+                "octopus",
+                mapOf(
+                    "headwear" to "beret_guava",
+                    "glasses" to "cat_eye_glasses",
+                    "scarf" to "scarf_knit",
+                ),
+            ),
+        )
+
+    fun promenadeEnsembleForSlot(slot: Int): PromenadeMirrorEnsemble =
+        PROMENADE_MIRROR_ENSEMBLES[Math.floorMod(slot, PROMENADE_MIRROR_ENSEMBLES.size)]
+
+    private val PLACE_ID_PREFIX_ALIASES: List<Pair<String, String>> =
+        listOf(
+            "us/ny/nyc" to "us/nyc",
+            "us/ca/la" to "us/la",
+            "us/il/chicago" to "us/chicago",
+            "us/ma/boston" to "us/boston",
+            "us/tx/austin" to "us/austin",
+            "us/co/denver" to "us/denver",
+            "us/hi/honolulu" to "us/honolulu",
+        )
+
+    fun normalizePlaceId(rawPlaceId: String): String {
+        val cleaned = rawPlaceId.trim().lowercase().trim('/')
+        if (cleaned.isEmpty()) return ""
+        for ((aliasPrefix, canonicalPrefix) in PLACE_ID_PREFIX_ALIASES) {
+            if (cleaned == aliasPrefix) return canonicalPrefix
+            if (cleaned.startsWith("$aliasPrefix/")) {
+                return canonicalPrefix + cleaned.removePrefix(aliasPrefix)
+            }
+        }
+        return cleaned
+    }
+
+    fun resolvePlaceScene(
+        rawPlaceId: String,
+        pack: HorizonPlaceScenePack = HorizonPlaceScenePackCodec.PLACE_SCENES_V1,
+    ): HorizonPlaceScene? {
+        val normalized = normalizePlaceId(rawPlaceId)
+        if (normalized.isEmpty()) return null
+        return pack.byId(normalized)
+    }
+
+    fun resolveGeoBiomeFallback(
+        rawPlaceId: String,
+        atlas: HorizonGeoBiomeAtlas = HorizonGeoBiomeAtlas.WORLD_ATLAS_V1,
+    ): HorizonResolvedPlaceBiome? {
+        val normalized = normalizePlaceId(rawPlaceId)
+        if (normalized.isEmpty()) return null
+        return atlas.resolveById(normalized)
+    }
+
+    fun skyHazeAlphaForNightGlow(nightGlow: Float): Float =
+        (1f - nightGlow.coerceIn(0f, 1f) * 0.85f).coerceIn(0.14f, 1f)
+
+    internal fun isTopClippedSunbeam(
+        layerName: String,
+        prim: HorizonPackPrimitive,
+        originYPt: Float,
+    ): Boolean {
+        if (layerName != "sky_haze" || originYPt <= 2f) return false
+        return when (prim) {
+            is HorizonPackPrimitive.Path -> prim.d.contains(",0.0L") || prim.d.contains(",0L")
+            is HorizonPackPrimitive.Ellipse -> {
+                val grad = prim.gradient
+                grad != null && grad.isRadial && prim.ry < grad.radius * 0.55f
+            }
+            else -> false
+        }
+    }
+
+    fun computeSolarNightGlow(
+        localMinuteOfDay: Int,
+        aloneTimeActive: Boolean = false,
+    ): Float {
+        val base = HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay).coerceIn(0f, 1f)
+        return if (aloneTimeActive) (base * 0.64f).coerceIn(0f, 1f) else base
+    }
+
+    fun layerVerticalParallaxUnits(layerName: String, expandFraction: Float): Float {
+        val collapse = 1f - expandFraction.coerceIn(0f, 1f)
+        return when (layerName) {
+            "sky_haze" -> collapse * 14f
+            "far_horizon" -> collapse * 11f
+            "mid_water" -> collapse * 6f
+            "mid_landmark" -> collapse * 4.5f
+            else -> 0f
+        }
+    }
+
+    fun computePlaceSceneViewport(
+        canvasWidthPt: Float,
+        canvasHeightPt: Float,
+        expandFraction: Float,
+        viewBoxW: Float = 960f,
+        viewBoxH: Float = 320f,
+        sceneGroundY: Float = 232f,
+    ): HorizonPlaceSceneViewport {
+        val e = expandFraction.coerceIn(0f, 1f)
+        val safeW = canvasWidthPt.coerceAtLeast(160f)
+        val safeH = canvasHeightPt.coerceAtLeast(64f)
+        val vbW = viewBoxW.coerceAtLeast(1f)
+        val vbH = viewBoxH.coerceAtLeast(1f)
+        val walkFrac = HorizonSceneGeometry.lerpFloat(0.81f, 0.85f, e)
+        val footYPt = safeH * walkFrac
+        val walkSceneY = (sceneGroundY + 11f).coerceAtMost(vbH - 12f)
+        val widthFitScale = safeW / vbW
+        val heightTargetScale = (safeH * HorizonSceneGeometry.lerpFloat(1.16f, 0.50f, e)) / vbH
+        val scale = maxOf(widthFitScale, heightTargetScale)
+        val originX = (safeW - vbW * scale) * 0.5f
+        val originY = footYPt - walkSceneY * scale
+        val charH = HorizonSceneGeometry.lerpFloat(26f, 52f, e)
+        return HorizonPlaceSceneViewport(
+            scalePtPerUnit = scale,
+            originXPt = originX,
+            originYPt = originY,
+            promenadeFootYPt = footYPt,
+            promenadeFootFraction = walkFrac,
+            characterHeightPt = charH,
+            sceneBottomYPt = originY + vbH * scale,
+        )
+    }
+
     fun terrainStyleFor(surface: String): HorizonTerrainStyle =
         when (surface) {
             "granite_avenue" -> HorizonTerrainStyle.RAIN_BOULEVARD
@@ -53,6 +286,15 @@ object HorizonFlattenedWorldPainter {
     ) {
         if (zones.isEmpty()) return
         val stops = zones.map { HorizonTimezoneStop(it.xFrac, it.utcOffsetMinutes, it.place.name) }
+        drawTimezoneStopsSkyColumns(stops, utcMinutes, columnWidthPx)
+    }
+
+    fun DrawScope.drawTimezoneStopsSkyColumns(
+        stops: List<HorizonTimezoneStop>,
+        utcMinutes: Int,
+        columnWidthPx: Float = 8f,
+    ) {
+        if (stops.isEmpty()) return
         var x = 0f
         while (x < size.width) {
             val frac = ((x + columnWidthPx * 0.5f) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -217,5 +459,206 @@ object HorizonFlattenedWorldPainter {
                 }
             }
         }
+    }
+
+    /**
+     * Aspect-preserving Floor `+0.5` live viewport renderer for `place-scenes-v1.json.gz` with
+     * 8-layer `expandFraction` vertical parallax, continuous `localMinuteOfDay` solar atmosphere,
+     * `aloneTimeActive` sanctuary desaturation, and luminous `lit_night` interior/lantern pools.
+     */
+    fun DrawScope.drawResponsivePlaceScene(
+        scene: HorizonPlaceScene,
+        viewport: HorizonPlaceSceneViewport,
+        pxPerPt: Float,
+        localMinuteOfDay: Int,
+        expandFraction: Float,
+        skyWash: HorizonSkyWash,
+        aloneTimeActive: Boolean = false,
+        layerOrder: List<String> = HorizonPlaceScenePackCodec.PLACE_SCENES_V1.layerOrder,
+    ) {
+        val scalePx = viewport.scalePtPerUnit * pxPerPt
+        val oxPx = viewport.originXPt * pxPerPt
+        val oyPx = viewport.originYPt * pxPerPt
+        val sceneBottomPx = viewport.sceneBottomYPt * pxPerPt
+        if (sceneBottomPx < size.height + 1f) {
+            val baseCol = extractBottomGroundColor(scene)
+            val topY = (sceneBottomPx - 2f * pxPerPt).coerceAtLeast(0f)
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(
+                        baseCol,
+                        baseCol.copy(
+                            red = baseCol.red * 0.82f,
+                            green = baseCol.green * 0.82f,
+                            blue = baseCol.blue * 0.84f,
+                        ),
+                    ),
+                    topY,
+                    size.height.coerceAtLeast(topY + 1f),
+                ),
+                Offset(0f, topY),
+                Size(size.width, (size.height - topY).coerceAtLeast(1f)),
+            )
+        }
+
+        val rawNightGlow =
+            HorizonTimezonePanorama.localNightGlowFactor(localMinuteOfDay).coerceIn(0f, 1f)
+        val skyHazeAlpha = skyHazeAlphaForNightGlow(rawNightGlow)
+        for (layer in layerOrder) {
+            if (layer == "lit_night") continue
+            val prims = scene.layerPrimitives(layer)
+            if (prims.isEmpty()) continue
+            val layerAlpha = if (layer == "sky_haze") skyHazeAlpha else 1f
+            val parallaxY = layerVerticalParallaxUnits(layer, expandFraction)
+            withTransform({
+                translate(left = oxPx, top = oyPx + parallaxY * scalePx)
+                scale(scaleX = scalePx, scaleY = scalePx, pivot = Offset.Zero)
+            }) {
+                for (prim in prims) {
+                    if (isTopClippedSunbeam(layer, prim, viewport.originYPt)) continue
+                    drawPackPrimitive(prim, layerAlpha)
+                }
+            }
+        }
+
+        drawSolarAndSanctuaryGlaze(
+            localMinuteOfDay = localMinuteOfDay,
+            aloneTimeActive = aloneTimeActive,
+            skyWash = skyWash,
+        )
+
+        val glow = computeSolarNightGlow(localMinuteOfDay, aloneTimeActive)
+        val litPrims = scene.layerPrimitives("lit_night")
+        if (glow > 0.005f && litPrims.isNotEmpty()) {
+            withTransform({
+                translate(left = oxPx, top = oyPx)
+                scale(scaleX = scalePx, scaleY = scalePx, pivot = Offset.Zero)
+            }) {
+                for (prim in litPrims) {
+                    drawPackPrimitive(prim, glow)
+                }
+            }
+        }
+    }
+
+    /**
+     * Studio `54/54` `HorizonBuildingPackPainter` fallback vignette for any of the `221` geo-atlas
+     * places that does not yet have a dedicated `place-scenes-v1.json.gz` entry.
+     */
+    fun DrawScope.drawGeoBiomeFallbackScene(
+        place: HorizonResolvedPlaceBiome,
+        viewport: HorizonPlaceSceneViewport,
+        pxPerPt: Float,
+        localMinuteOfDay: Int,
+        skyWash: HorizonSkyWash,
+        aloneTimeActive: Boolean = false,
+        buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
+    ) {
+        val groundTopPx = (viewport.promenadeFootYPt - 10f) * pxPerPt
+        drawBlendedGroundPlane(
+            zones = listOf(HorizonBiomeBlendZone(0.5f, place)),
+            groundY = groundTopPx,
+        )
+        val profile = place.baseBiome.profile
+        val signature = place.signatureBuildings.mapNotNull { buildingPack.byId(it) }
+        val pool =
+            if (signature.isNotEmpty()) signature else buildingPack.forBiome(profile.defaultDensity)
+        if (pool.isEmpty()) return
+
+        val count =
+            pool.size.coerceIn(
+                profile.minStructures.coerceAtLeast(2),
+                profile.maxStructures.coerceAtMost(6),
+            )
+        val selected = List(count) { idx -> pool[idx % pool.size] }
+        val glow = computeSolarNightGlow(localMinuteOfDay, aloneTimeActive)
+        val targetWidthPx = (size.width / (count + 0.4f)).coerceIn(72f * pxPerPt, 168f * pxPerPt)
+
+        selected.forEachIndexed { idx, bld ->
+            val frac = (idx + 0.5f) / count.toFloat()
+            val cx = size.width * (0.08f + frac * 0.84f)
+            drawPackBuilding(
+                building = bld,
+                centerX = cx,
+                baselineY = groundTopPx + 2f * pxPerPt,
+                targetWidth = targetWidthPx,
+                nightGlow = glow,
+                opacity = 1f,
+            )
+        }
+
+        drawSolarAndSanctuaryGlaze(
+            localMinuteOfDay = localMinuteOfDay,
+            aloneTimeActive = aloneTimeActive,
+            skyWash = skyWash,
+        )
+    }
+
+    private fun DrawScope.drawSolarAndSanctuaryGlaze(
+        localMinuteOfDay: Int,
+        aloneTimeActive: Boolean,
+        skyWash: HorizonSkyWash,
+    ) {
+        val h = Math.floorMod(localMinuteOfDay, 1440) / 60f
+        val (glazeColor, glazeAlpha) =
+            when {
+                h < 5.0f || h >= 20.75f -> Color(0xFF14112BL) to 0.40f
+                h < 7.75f -> {
+                    val u = 1f - ((h - 5.0f) / 2.75f).coerceIn(0f, 1f)
+                    Color(0xFF3E3058L) to (0.26f * u)
+                }
+                h < 16.0f -> Color(0xFFEAF4FAL) to 0.04f
+                h < 19.0f -> {
+                    val peak = 1f - abs(((h - 17.5f) / 1.5f)).coerceIn(0f, 1f)
+                    Color(0xFFFFB46EL) to (0.11f * peak)
+                }
+                else -> {
+                    val u = ((h - 19.0f) / 1.75f).coerceIn(0f, 1f)
+                    Color(0xFF1D173BL) to (0.14f + 0.26f * u)
+                }
+            }
+        if (glazeAlpha > 0.005f) {
+            drawRect(
+                Brush.verticalGradient(
+                    0f to glazeColor.copy(alpha = 0f),
+                    0.32f to glazeColor.copy(alpha = 0f),
+                    0.64f to glazeColor.copy(alpha = glazeAlpha * 0.56f),
+                    1f to glazeColor.copy(alpha = glazeAlpha),
+                ),
+                Offset.Zero,
+                size,
+            )
+        }
+        if (aloneTimeActive) {
+            val veil = Color(skyWash.lowerMidArgb)
+            drawRect(
+                Brush.verticalGradient(
+                    0f to veil.copy(alpha = 0f),
+                    0.30f to veil.copy(alpha = 0.06f),
+                    0.65f to veil.copy(alpha = 0.20f),
+                    1f to veil.copy(alpha = 0.28f),
+                ),
+                Offset.Zero,
+                size,
+            )
+        }
+    }
+
+    private fun extractBottomGroundColor(scene: HorizonPlaceScene): Color {
+        val gs = scene.layerPrimitives("ground_surface")
+        for (prim in gs.asReversed()) {
+            if (
+                prim is HorizonPackPrimitive.Rect &&
+                    prim.w >= scene.viewBoxW * 0.8f &&
+                    prim.y + prim.h >= scene.viewBoxH - 4f
+            ) {
+                val hex = prim.gradient?.stops?.maxByOrNull { it.offset }?.hex ?: prim.fillHex
+                val parsed = hex?.let { parsePackHex(it, 1f) }
+                if (parsed != null) return parsed
+            }
+        }
+        val first = gs.firstOrNull()
+        val fallbackHex = first?.gradient?.stops?.lastOrNull()?.hex ?: first?.fillHex
+        return fallbackHex?.let { parsePackHex(it, 1f) } ?: Color(0xFF4E423EL)
     }
 }

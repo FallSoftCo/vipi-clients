@@ -523,7 +523,7 @@ private enum SpatialShellProjection {
                 HorizonPeerPresence(
                     peerId: thread.peer.uuidString.lowercased(),
                     displayName: chat?.name(thread.peer) ?? String(thread.peer.uuidString.prefix(6)),
-                    zone: zones[idx % zones.count], avatarSlot: idx % 4)
+                    zone: zones[idx % zones.count], avatarSlot: idx)
             }
         let deck = coordinator.broadcastsStore.currentDeck()
         let bubbles = deck.horizonPreview.topSenderOrbs.enumerated().map { idx, orb in

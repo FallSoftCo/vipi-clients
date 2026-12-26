@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -151,13 +152,11 @@ internal fun BroadcastPrivateDmReplyLine(
                 },
             )
             val clean = BroadcastGraphemes.sanitizeSingleLine(draft)
-            Text(
-                text = stringResource(R.string.broadcasts_reply_send_cta),
-                color = palette.action,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+            Box(
+                contentAlignment = Alignment.CenterEnd,
                 modifier =
-                    Modifier.semantics { role = Role.Button }
+                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .semantics { role = Role.Button }
                         .clickable {
                             VipiHaptics.sendCommit(view)
                             onSendPrivateReply(
@@ -166,8 +165,15 @@ internal fun BroadcastPrivateDmReplyLine(
                             )
                             draft = ""
                         }
-                        .padding(vertical = 4.dp),
-            )
+                        .padding(start = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.broadcasts_reply_send_cta),
+                    color = palette.action,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
 }

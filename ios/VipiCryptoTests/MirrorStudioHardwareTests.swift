@@ -371,4 +371,79 @@ final class MirrorStudioHardwareTests: XCTestCase {
         XCTAssertEqual(reducedScene.rig.bones["head"]?.localRotationDeg ?? 0.0, 3.5, accuracy: 1e-6)
         XCTAssertEqual(reducedScene.rig.slotPartOverrides["prop_hand"], "matcha_cup")
     }
+
+    func testLiveV3VaultCatalog36Species38WardrobesZ104GlassesAndTurnaround() throws {
+        let (vault, _) = makeIsolatedVault()
+        let catalog = vault.currentCatalog()
+        XCTAssertEqual(catalog.species.count, 36)
+        XCTAssertEqual(MirrorStudioCatalog.orderedFamilies.count, 7)
+        for family in MirrorStudioCatalog.orderedFamilies {
+            XCTAssertFalse(
+                MirrorStudioCatalog.speciesInFamily(family, catalog: catalog).isEmpty,
+                "Expected species in \(family)"
+            )
+        }
+        XCTAssertEqual(MirrorStudioCatalog.countCustomizableWardrobeItems(catalog: catalog), 38)
+
+        var angle: MirrorViewAngle = .front
+        var visited: Set<MirrorViewAngle> = [angle]
+        for _ in 0..<5 {
+            angle = MirrorStudioCatalog.stepTurnaroundAngle(angle, delta: 1)
+            visited.insert(angle)
+        }
+        XCTAssertEqual(angle, .front)
+        XCTAssertEqual(visited.count, 5)
+
+        for speciesId in ["red_fox", "triceratops", "octopus", "barn_owl"] {
+            let identity = MirrorIdentityDescriptor(
+                revision: 1,
+                speciesId: speciesId,
+                parts: [
+                    "glasses": "glasses_round",
+                    "headwear": "beret_guava",
+                    "outfit_outer": "trench_editorial"
+                ]
+            )
+            for viewAngle: MirrorViewAngle in [.front, .threeQuarterRight, .profileRight] {
+                let scene = MirrorLayerGraph.compileScene(
+                    identity: identity,
+                    catalog: catalog,
+                    appearance: .light,
+                    framing: .fullBody,
+                    viewAngle: viewAngle
+                )
+                XCTAssertTrue(scene.valid)
+                let glassIdx = scene.layers.firstIndex { $0.slot == "glasses" }
+                XCTAssertNotNil(glassIdx, "z=104 glasses missing on \(speciesId) @ \(viewAngle)")
+                if let gIdx = glassIdx,
+                    let mIdx = scene.layers.firstIndex(where: { $0.slot == "nose_muzzle" }),
+                    viewAngle != .front
+                {
+                    XCTAssertLessThan(gIdx, mIdx, "z=104 glasses must sit behind z=110 nose_muzzle")
+                }
+                let cgImg = try XCTUnwrap(MirrorVectorGraphics.renderToCGImage(scene: scene, pixelSize: 256))
+                XCTAssertEqual(cgImg.width, 256)
+                XCTAssertEqual(cgImg.height, 256)
+            }
+            let backScene = MirrorLayerGraph.compileScene(
+                identity: identity,
+                catalog: catalog,
+                appearance: .light,
+                framing: .fullBody,
+                viewAngle: .back
+            )
+            XCTAssertTrue(backScene.valid)
+            XCTAssertFalse(backScene.layers.contains { $0.slot == "glasses" })
+        }
+
+        let legacy = MirrorIdentityDescriptor(
+            revision: 1,
+            speciesId: "calico_cat",
+            parts: ["headwear": "beret", "prop_hand": "matcha_cup"]
+        )
+        let upgraded = MirrorV3CatalogCodec.upgradeLegacyIdentity(legacy, catalog: catalog)
+        XCTAssertEqual(upgraded.speciesId, "tuxedo_cat")
+        XCTAssertEqual(upgraded.parts["headwear"], "beret_guava")
+        XCTAssertEqual(upgraded.parts["prop_hand"], "coffee_cup")
+    }
 }

@@ -1,21 +1,13 @@
 package co.fallsoft.vipi.horizon
 
-import android.graphics.RuntimeShader
-import android.os.Build
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
@@ -543,76 +535,13 @@ object HorizonArchitectureCatalog {
     }
 }
 
-private const val WATERCOLOR_SKY_AGSL =
-    """
-    uniform float2 uResolution;
-    uniform float4 uZenith;
-    uniform float4 uUpperMid;
-    uniform float4 uLowerMid;
-    uniform float4 uHorizon;
-    uniform float4 uBloomA;
-    uniform float4 uBloomB;
-    uniform float uGrainAlpha;
-    uniform float uTimePhase;
-    float hash21(float2 p) {
-        p = fract(p * float2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-    }
-    half4 main(float2 fragCoord) {
-        float2 uv = fragCoord / max(uResolution, float2(1.0));
-        float3 col = mix(uZenith.rgb, uUpperMid.rgb, smoothstep(0.0, 0.36, uv.y));
-        col = mix(col, uLowerMid.rgb, smoothstep(0.32, 0.68, uv.y));
-        col = mix(col, uHorizon.rgb, smoothstep(0.64, 1.0, uv.y));
-        float wobble = sin(uv.x * 5.2 + uTimePhase * 6.28318) * 0.03;
-        float dA = length((uv - float2(0.20, 0.22 + wobble)) * float2(1.0, 1.18));
-        col = mix(col, uBloomA.rgb, smoothstep(0.56, 0.0, dA) * uBloomA.a);
-        float dB = length((uv - float2(0.60, 0.18 - wobble * 0.6)) * float2(0.95, 1.2));
-        col = mix(col, uBloomB.rgb, smoothstep(0.60, 0.0, dB) * uBloomB.a);
-        float grain = (hash21(floor(fragCoord * 0.72)) - 0.5) * uGrainAlpha * 1.9;
-        return half4(clamp(col + grain, 0.0, 1.0), 1.0);
-    }
-    """
-
-@Composable
-fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): ShaderBrush? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val shader =
-        remember { runCatching { RuntimeShader(WATERCOLOR_SKY_AGSL) }.getOrNull() } ?: return null
-    val wash = layout.skyWash
-    val atmo =
-        remember(wash.phase, wash.isSanctuaryDesaturated) {
-            HorizonArchitectureCatalog.atmosphereFor(wash.phase, false, wash.isSanctuaryDesaturated)
-        }
-    return remember(wash, phase, layout.canvasWidthPt, layout.canvasHeightPt) {
-        val z = Color(wash.zenithArgb)
-        val u = Color(wash.upperMidArgb)
-        val l = Color(wash.lowerMidArgb)
-        val h = Color(wash.horizonGlowArgb)
-        val bA = Color(atmo.blooms[0].colorArgb)
-        val bB = Color(atmo.blooms[1].colorArgb)
-        shader.setFloatUniform(
-            "uResolution",
-            layout.canvasWidthPt.coerceAtLeast(1f) * 3f,
-            layout.canvasHeightPt.coerceAtLeast(1f) * 3f,
-        )
-        shader.setFloatUniform("uZenith", z.red, z.green, z.blue, 1f)
-        shader.setFloatUniform("uUpperMid", u.red, u.green, u.blue, 1f)
-        shader.setFloatUniform("uLowerMid", l.red, l.green, l.blue, 1f)
-        shader.setFloatUniform("uHorizon", h.red, h.green, h.blue, 1f)
-        shader.setFloatUniform("uBloomA", bA.red, bA.green, bA.blue, atmo.blooms[0].alpha)
-        shader.setFloatUniform("uBloomB", bB.red, bB.green, bB.blue, atmo.blooms[1].alpha)
-        shader.setFloatUniform("uGrainAlpha", wash.paperGrainAlpha)
-        shader.setFloatUniform("uTimePhase", phase)
-        ShaderBrush(shader)
-    }
-}
-
 fun DrawScope.drawWatercolorAtmosphereAndHills(
     layout: HorizonSceneLayout,
     grainBrush: ShaderBrush,
     skyShaderBrush: ShaderBrush?,
     ripplePhase: Float,
+    includeProceduralHills: Boolean = true,
+    includePaperGrain: Boolean = true,
 ) {
     val wash = layout.skyWash
     val darkTheme = isNightWash(wash)
@@ -624,8 +553,12 @@ fun DrawScope.drawWatercolorAtmosphereAndHills(
 
     drawSkyWashAndBlooms(layout, atmo, skyShaderBrush, groundPx)
     drawSkyStarsAndClouds(layout, atmo, ripplePhase)
-    drawLayeredHills(wash, groundPx, layout.expandFraction, darkTheme)
-    drawRect(brush = grainBrush)
+    if (includeProceduralHills) {
+        drawLayeredHills(wash, groundPx, layout.expandFraction, darkTheme)
+    }
+    if (includePaperGrain) {
+        drawRect(brush = grainBrush)
+    }
 }
 
 private fun DrawScope.drawSkyWashAndBlooms(
@@ -817,68 +750,4 @@ private fun DrawScope.drawLayeredHills(
             close()
         }
     drawPath(mid, Color(wash.distantHillArgb).copy(alpha = if (isNight) 0.68f else 0.38f))
-}
-
-fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePhase: Float) {
-    val wash = layout.skyWash
-    val atmo =
-        HorizonArchitectureCatalog.atmosphereFor(wash.phase, false, wash.isSanctuaryDesaturated)
-    val arcPath = Path()
-    for (step in 0..32) {
-        val (xPt, yPt) =
-            HorizonSceneGeometry.solarArcPoint(
-                ((step / 32f) * 1439f).toInt(),
-                layout.canvasWidthPt,
-                layout.canvasHeightPt,
-                layout.expandFraction,
-                layout.isRtl,
-            )
-        if (step == 0) arcPath.moveTo(xPt.dp.toPx(), yPt.dp.toPx())
-        else arcPath.lineTo(xPt.dp.toPx(), yPt.dp.toPx())
-    }
-    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 7.dp.toPx()))
-    drawPath(
-        arcPath,
-        Color(wash.structureInkArgb).copy(alpha = 0.13f),
-        style = Stroke(1.0.dp.toPx(), cap = StrokeCap.Round, pathEffect = dash),
-    )
-    val center = Offset(layout.lamp.centerXPt.dp.toPx(), layout.lamp.centerYPt.dp.toPx())
-    val haloPx = layout.lamp.haloRadiusPt.dp.toPx()
-    val corePx = layout.lamp.radiusPt.dp.toPx()
-    drawCircle(
-        Brush.radialGradient(
-            listOf(Color(wash.lampHaloArgb).copy(alpha = 0.56f), Color.Transparent),
-            center,
-            haloPx * 1.18f,
-        ),
-        haloPx * 1.18f,
-        center,
-    )
-    if (!layout.lamp.isMoonLamp && atmo.showSunRays && layout.expandFraction > 0.22f) {
-        val alpha =
-            ((layout.expandFraction - 0.22f) / 0.78f) *
-                (if (wash.isSanctuaryDesaturated) 0.28f else 0.58f)
-        val drift = if (layout.reduceMotion) 0f else ripplePhase * (360f / atmo.rayCount)
-        for (i in 0 until atmo.rayCount) {
-            val rad = (i * (360f / atmo.rayCount) + drift) * (PI / 180.0)
-            val r0 = corePx * 1.24f
-            val r1 = corePx * (if (i % 2 == 0) 1.72f else 1.50f)
-            drawLine(
-                Color(wash.lampCoreArgb).copy(alpha = alpha),
-                Offset(center.x + cos(rad).toFloat() * r0, center.y + sin(rad).toFloat() * r0),
-                Offset(center.x + cos(rad).toFloat() * r1, center.y + sin(rad).toFloat() * r1),
-                2.1.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-        }
-    }
-    drawCircle(Color(wash.lampCoreArgb), corePx, center)
-    if (layout.lamp.isMoonLamp) {
-        val dx = if (layout.isRtl) -corePx * 0.34f else corePx * 0.34f
-        drawCircle(
-            Color(wash.upperMidArgb),
-            corePx * 0.78f,
-            Offset(center.x + dx, center.y - corePx * 0.20f),
-        )
-    }
 }
