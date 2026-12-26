@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render053Soho() =
+        renderNamed(
+            "us/nyc/manhattan/soho",
+            "biome_053_soho_v62_master_proof.png",
+            "053 · United States · NYC · Manhattan · SoHo (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.48:24:64:true,tuxedo_cat:0.82:24:60:false",
+            "gh:0:80:720:540:Crop A · Greene St. & Patisserie,twi:780:40:840:540:Crop B · Cast-Iron Art Gallery,gh:1640:60:740:520:Crop C · Mercer St. & Boutique,twi:620:420:1140:360:Crop D · Vault Lights & Cobbles",
+        )
+
+    @Test
     fun render052Harlem() =
         renderNamed(
             "us/nyc/manhattan/harlem",

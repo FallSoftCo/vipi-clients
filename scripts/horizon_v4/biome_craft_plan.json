@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 52,
-  "studio_crafted_count": 52,
+  "crafted_count": 53,
+  "studio_crafted_count": 53,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -621,8 +621,8 @@
       "tier": 3,
       "parentId": "us/nyc/manhattan",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): SoHo Cast-Iron Historic District (Greene & Mercer St.) \u2014 cream-ivory Queen of Greene St. loft (fluted pilasters, dentil cornice, arched steel grids, day/night diagonal fire escape, sage Patisserie w/ cake stands, bistro table/chairs & A-frame), hero sage-celadon Beaux-Arts Art Gallery (pediment cornice, fluted pilasters, arched grids, track lights & abstract canvases), terracotta Mercer St. loft (cedar water tower, day/night diagonal fire escape, boutique w/ sculptural vases & Edison pendants), iconic purple-grey circular sidewalk vault-light panels, Belgian-block granite cobblestones, 560 flecks & mint bike (1,754 primitives, 0 strokes, max_layer=737, 259 LOC, 144.8 KiB shard-02 gz)."
     },
     {
       "order": 54,
