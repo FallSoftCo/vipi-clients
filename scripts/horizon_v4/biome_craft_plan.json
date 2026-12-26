@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 182,
-  "studio_crafted_count": 182,
+  "crafted_count": 183,
+  "studio_crafted_count": 183,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2051,8 +2051,8 @@
       "tier": 2,
       "parentId": "jp/kyoto",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Iconic 5-tier Yasaka Pagoda (Hōkan-ji) towering above stepped Ninenzaka stone lane, flanked by cedar machiya townhouses with shōji lattices, split noren curtains & glowing chōchin lanterns, autumn momiji maples & red-cloth tea benches."
     },
     {
       "order": 184,

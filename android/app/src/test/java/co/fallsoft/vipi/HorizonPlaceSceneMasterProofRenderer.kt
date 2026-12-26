@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render183Higashiyama() =
+        renderNamed(
+            "jp/kyoto/higashiyama",
+            "biome_183_higashiyama_v62_master_proof.png",
+            "183 · Japan · Kyoto · Higashiyama (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Machiya Townhouses & Noren,twi:660:0:1040:580:Crop B · Yasaka Pagoda (Hōkan-ji),gh:840:260:720:340:Crop C · Ninenzaka Stone Steps & Lanterns,twi:1720:40:680:560:Crop D · East Tea Shop & Maples",
+        )
+
+    @Test
     fun render182Arashiyama() =
         renderNamed(
             "jp/kyoto/arashiyama",
