@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 10492.6,
-    "canonical_json_sha256": "76ca87a4f98a7dab480b91a6f8d39dad1143ea73de47168120ea90e81d7e97cb",
-    "gzip_bytes": 367241,
+    "avg_bytes_per_scene_gz": 10769.5,
+    "canonical_json_sha256": "30930828ac95885b2c8406b4ad00373dcb1980e835697c5207ea37afbe605b6f",
+    "gzip_bytes": 376932,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2290958,
+    "raw_json_bytes": 2348290,
     "scene_count": 35
   },
   "scenes": [
@@ -52,17 +52,17 @@
     {
       "id": "us/nyc/brooklyn/park_slope",
       "layer_counts": {
-        "far_horizon": 44,
-        "ground_surface": 138,
-        "lit_night": 144,
-        "mid_architecture": 708,
-        "mid_landmark": 54,
-        "mid_water": 5,
-        "near_street": 180,
-        "sky_haze": 22
+        "far_horizon": 80,
+        "ground_surface": 235,
+        "lit_night": 239,
+        "mid_architecture": 995,
+        "mid_landmark": 164,
+        "mid_water": 7,
+        "near_street": 276,
+        "sky_haze": 30
       },
       "name": "Park Slope",
-      "total_primitives": 1295
+      "total_primitives": 2026
     },
     {
       "id": "ch/bernese_oberland/lauterbrunnen",

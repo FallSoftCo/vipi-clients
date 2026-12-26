@@ -446,12 +446,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render003ParkSlope() {
         renderNamed(
             id = "us/nyc/brooklyn/park_slope",
-            outName = "biome_003_park_slope_master_proof.png",
-            title = "003 · New York City · Brooklyn · Park Slope",
+            outName = "biome_003_park_slope_v62_master_proof.png",
+            title = "003 · New York City · Brooklyn · Park Slope (v6.2)",
             friendsSpec =
-                "corgi:0.26:44:62:true,barn_owl:0.56:46:64:false,cottontail_rabbit:0.84:42:58:false",
+                "corgi:0.18:44:62:true,barn_owl:0.56:46:64:false,cottontail_rabbit:0.84:42:58:false",
             cropsSpec =
-                "gh:1560:40:680:520:Crop A · Grand Army Plaza Arch,twi:20:140:680:520:Crop B · Brownstone Stoops,gh:1340:170:860:540:Crop C · Autumn Trees & Wall,twi:580:250:840:480:Crop D · Leaves & Lamp Pools",
+                "gh:1540:20:700:540:Crop A · Grand Army Plaza Arch,twi:20:100:680:540:Crop B · Brownstone Interiors & Stoops,gh:1340:170:860:540:Crop C · Park Fence & Autumn Canopy,twi:460:220:880:490:Crop D · Little Library & Bluestone",
         )
     }
 
