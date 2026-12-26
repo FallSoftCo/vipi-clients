@@ -112,6 +112,42 @@ def leg_pair_xs(s: SpeciesSpec, ang: str) -> tuple[float, float, float, float]:
         if ang == "prof":
             return 124.0, 318.0, 130.0, 318.0
         return cx - 15.5, 318.0, cx + 15.5, 318.0
+    if s.species_id == "atlantic_puffin":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 124.0, 318.0, 130.0, 318.0
+        return cx - 14.5, 318.0, cx + 14.5, 318.0
+    if s.species_id == "ankylosaurus":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 124.0, 318.0, 130.0, 318.0
+        return cx - 17.5, 318.0, cx + 17.5, 318.0
+    if s.species_id == "parasaurolophus":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 124.0, 318.0, 130.0, 318.0
+        return cx - 15.5, 318.0, cx + 15.5, 318.0
+    if s.species_id == "flamingo":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 124.0, 318.0, 130.0, 318.0
+        return cx - 12.5, 318.0, cx + 12.5, 318.0
+    if s.species_id == "kingfisher":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 124.0, 318.0, 130.0, 318.0
+        return cx - 12.5, 318.0, cx + 12.5, 318.0
+    if s.species_id == "pangolin":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 124.0, 318.0, 130.0, 318.0
+        return cx - 15.0, 318.0, cx + 15.0, 318.0
     if s.species_id in V4_IDS:
         if ang in ("3q", "prof"):
             return cx - 8.0, 316.0, cx + 14.0, 318.0

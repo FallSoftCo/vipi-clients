@@ -31,6 +31,12 @@ from .snow_leopard_master import snow_leopard_coffee_cup_fit
 from .axolotl_master import axolotl_coffee_cup_fit
 from .blue_whale_master import bw_coffee_cup_fit
 from .brachiosaurus_master import br_coffee_cup_fit
+from .ankylosaurus_master import ak_coffee_cup_fit
+from .flamingo_master import fl_coffee_cup_fit
+from .kingfisher_master import kf_coffee_cup_fit
+from .pangolin_master import pg_coffee_cup_fit
+from .parasaurolophus_master import ps_coffee_cup_fit
+from .atlantic_puffin_master import pf_coffee_cup_fit
 from .raccoon_master import rc_coffee_cup_fit
 from .highland_cow_master import hcow_coffee_cup_fit
 from .sea_turtle_master import turtle_coffee_cup_fit
@@ -175,6 +181,18 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return br_coffee_cup_fit(s, ang)
     if s.species_id == "raccoon":
         return rc_coffee_cup_fit(s, ang)
+    if s.species_id == "atlantic_puffin":
+        return pf_coffee_cup_fit(s, ang)
+    if s.species_id == "ankylosaurus":
+        return ak_coffee_cup_fit(s, ang)
+    if s.species_id == "parasaurolophus":
+        return ps_coffee_cup_fit(s, ang)
+    if s.species_id == "flamingo":
+        return fl_coffee_cup_fit(s, ang)
+    if s.species_id == "kingfisher":
+        return kf_coffee_cup_fit(s, ang)
+    if s.species_id == "pangolin":
+        return pg_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)
