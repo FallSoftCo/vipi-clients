@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 189,
-  "studio_crafted_count": 189,
+  "crafted_count": 190,
+  "studio_crafted_count": 190,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2128,8 +2128,8 @@
       "tier": 3,
       "parentId": "jp/tokyo/shibuya",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Daikanyama T-Site interlocking white T-lattice bookstore pavilion with double-height bookshelves, board-formed concrete & cedar boutiques, zelkova & autumn ginkgo trees, café terrace tables, cargo bicycle & travertine-and-oak boardwalk."
     },
     {
       "order": 191,

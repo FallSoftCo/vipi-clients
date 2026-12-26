@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9e39cc05e3abf237cd50f677ee634236765d92765853ff86f4cacce0738ab637",
+  "manifest_sha256": "3b648439727db7e4a70da4f33420356556f55ed0547bdfe65f72de70f25dbbb9",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2836,6 +2836,21 @@
       },
       "name": "Shibuya",
       "total_primitives": 1765
+    },
+    {
+      "id": "jp/tokyo/shibuya/daikanyama",
+      "layer_counts": {
+        "far_horizon": 27,
+        "ground_surface": 838,
+        "lit_night": 220,
+        "mid_architecture": 112,
+        "mid_landmark": 250,
+        "mid_water": 0,
+        "near_street": 264,
+        "sky_haze": 12
+      },
+      "name": "Daikanyama",
+      "total_primitives": 1723
     }
   ],
   "shard_count": 5,
@@ -2869,12 +2884,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 43748,
+      "gzipBytes": 57473,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 3,
-      "sha256": "b2d3aa3dd81d771bb42b95ab85dba7c16792a3f2acc0d0b0a8c6c8e26fe36dc7"
+      "sceneCount": 4,
+      "sha256": "afe871c2c66914da5c88dc0cb74b2cb4087fdffb47d3b2978763657d9933d820"
     }
   },
-  "total_scenes": 189
+  "total_scenes": 190
 }

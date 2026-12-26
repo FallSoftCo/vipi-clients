@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render190Daikanyama() =
+        renderNamed(
+            "jp/tokyo/shibuya/daikanyama",
+            "biome_190_daikanyama_v62_master_proof.png",
+            "190 · Japan · Tokyo · Daikanyama (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Concrete Boutique & Terrace,twi:740:60:920:540:Crop B · T-Site White Lattice Bookstore,gh:520:140:460:460:Crop C · Zelkova & Ginkgo Courtyard,twi:1760:40:640:560:Crop D · East Design Studio & Boardwalk",
+        )
+
+    @Test
     fun render189Shibuya() =
         renderNamed(
             "jp/tokyo/shibuya",
