@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "ca13e1cd7f93e90c0f3e3df4fc094a36ba8b4ac5317ba3bff63fffc565f036ea",
+  "manifest_sha256": "4359a566a892b0a8d69e71e43a5afe4d7b4277c929fcce53e7aa45380b5dd3bc",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2521,6 +2521,21 @@
       },
       "name": "Uluwatu",
       "total_primitives": 1834
+    },
+    {
+      "id": "in/jaipur",
+      "layer_counts": {
+        "far_horizon": 68,
+        "ground_surface": 664,
+        "lit_night": 226,
+        "mid_architecture": 272,
+        "mid_landmark": 127,
+        "mid_water": 284,
+        "near_street": 94,
+        "sky_haze": 19
+      },
+      "name": "Jaipur",
+      "total_primitives": 1754
     }
   ],
   "shard_count": 4,
@@ -2547,12 +2562,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 451936,
+      "gzipBytes": 467116,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 33,
-      "sha256": "5f487ea8aa22722a92d7dcc9c525e53c46a655efadf7fe80ac59067e9d5e299f"
+      "sceneCount": 34,
+      "sha256": "0ecbdc21a030645fb639e067d34aaec0375c58ce492e14bf0fdedc0fba3e1755"
     }
   },
-  "total_scenes": 168
+  "total_scenes": 169
 }

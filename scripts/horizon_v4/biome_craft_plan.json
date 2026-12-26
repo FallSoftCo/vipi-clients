@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 168,
-  "studio_crafted_count": 168,
+  "crafted_count": 169,
+  "studio_crafted_count": 169,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1897,8 +1897,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Symmetrical pink-sandstone Jal Mahal water palace rising from Man Sagar Lake with Mughal cusped arches, corner chhatri domes & curved bangla roof, Aravalli Hills crowned by Amber Fort crenellated ramparts, flanking Jaipur colonnade pavilions with marigold torans, brass lanterns, royal date palms & sandstone/cream promenade."
     },
     {
       "order": 170,

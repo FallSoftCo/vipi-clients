@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render169Jaipur() =
+        renderNamed(
+            "in/jaipur",
+            "biome_169_jaipur_v62_master_proof.png",
+            "169 · India · Jaipur (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Colonnade Pavilion & Palms,twi:660:0:1040:580:Crop B · Amber Fort & Jal Mahal,gh:840:260:720:340:Crop C · Man Sagar Reflections & Lamps,twi:1720:40:680:560:Crop D · East Chhatris & Marigolds",
+        )
+
+    @Test
     fun render168Uluwatu() =
         renderNamed(
             "id/bali/uluwatu",
