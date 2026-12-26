@@ -2,11 +2,11 @@
   "format": "vipi-horizon-buildings-pack-v1-vectors",
   "pack_audit": {
     "biome_counts": {
-      "rural": 25,
-      "suburban": 34,
-      "urban": 37
+      "rural": 33,
+      "suburban": 44,
+      "urban": 45
     },
-    "building_count": 54,
+    "building_count": 70,
     "building_ids": [
       "artisan_pottery_studio",
       "artisan_woodshop",
@@ -30,6 +30,22 @@
       "harbor_warehouse",
       "heritage_synagogue",
       "hindu_mandir",
+      "home_brick_loft_walkup",
+      "home_canal_houseboat",
+      "home_craftsman_bungalow",
+      "home_desert_adobe_casita",
+      "home_english_stone_cottage",
+      "home_italian_terracotta_apartment",
+      "home_japanese_machiya_home",
+      "home_mediterranean_stucco_villa",
+      "home_midcentury_modern",
+      "home_modern_glass_penthouse",
+      "home_parisian_haussmann_flat",
+      "home_scandinavian_aframe_cabin",
+      "home_seoul_brick_villa",
+      "home_suburban_colonial_house",
+      "home_tropical_stilt_bungalow",
+      "home_victorian_painted_lady",
       "istanbul_wooden_yali",
       "kyoto_machiya_teahouse",
       "lisbon_azulejo_townhouse",
@@ -63,19 +79,20 @@
       "village_church",
       "vinyl_record_store"
     ],
-    "canonical_json_sha256": "c929663b980a73434bf28ceaf984e8076c4b703def324018b0c61b3451f64e06",
+    "canonical_json_sha256": "fe69fe6bb0cf00ae670237d70ddc1a1c9c3b18085a681348aaca2e82328743ef",
     "category_counts": {
       "civic": 5,
       "common": 12,
+      "home": 16,
       "landmark": 12,
       "regional": 12,
       "sacred": 5,
       "workplace": 8
     },
-    "gzip_bytes": 157326,
+    "gzip_bytes": 186702,
     "max_gzip_bytes": 262144,
-    "min_avg_bytes_per_building_gz": 2913.4,
-    "raw_json_bytes": 937222
+    "min_avg_bytes_per_building_gz": 2667.2,
+    "raw_json_bytes": 1143847
   },
   "timezone_vectors": [
     {

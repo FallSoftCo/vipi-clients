@@ -8,6 +8,7 @@ public enum HorizonBuildingCategory: String, Sendable, CaseIterable {
     case civic
     case sacred
     case workplace
+    case home
 }
 
 public enum HorizonStreetscapeDensity: String, Sendable, CaseIterable {
@@ -154,7 +155,7 @@ public struct HorizonBuildingPack: Equatable, Sendable {
 
 public enum HorizonBuildingPackCodec: Sendable {
     public static let maxPackGzipBytes: Int = 262_144
-    public static let packV1Sha256: String = "c929663b980a73434bf28ceaf984e8076c4b703def324018b0c61b3451f64e06"
+    public static let packV1Sha256: String = "fe69fe6bb0cf00ae670237d70ddc1a1c9c3b18085a681348aaca2e82328743ef"
 
     public static let buildingsPackV1: HorizonBuildingPack = {
         guard

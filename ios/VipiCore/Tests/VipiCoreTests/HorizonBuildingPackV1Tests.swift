@@ -3,10 +3,10 @@ import XCTest
 
 @testable import VipiCore
 
-/// Verifies Horizon v4.0 data-driven building pack integrity, SHA-256 pinning, gzip size budget
-/// (`<= 110 KiB`), 36-building category/biome distribution, tamper rejection, and cross-timezone
-/// "Flatten the World" solar interpolation against shared canonical fixture
-/// `qa/protocol/horizon/buildings-pack-v1-vectors.json`.
+/// Verifies Horizon v4.0/v6.2 data-driven building pack integrity, SHA-256 pinning, gzip size
+/// budget (`<= 256 KiB`), 70-building category/biome distribution (including 16 `"home"` styles),
+/// tamper rejection, and cross-timezone "Flatten the World" solar interpolation against shared
+/// canonical fixture `qa/protocol/horizon/buildings-pack-v1-vectors.json`.
 final class HorizonBuildingPackV1Tests: XCTestCase {
     private func loadVectors() throws -> [String: Any] {
         let thisFile = URL(fileURLWithPath: #filePath)
@@ -37,6 +37,8 @@ final class HorizonBuildingPackV1Tests: XCTestCase {
         XCTAssertEqual(pack.byCategory(.civic).count, cats["civic"])
         XCTAssertEqual(pack.byCategory(.sacred).count, cats["sacred"])
         XCTAssertEqual(pack.byCategory(.workplace).count, cats["workplace"])
+        XCTAssertEqual(pack.byCategory(.home).count, cats["home"])
+        XCTAssertEqual(pack.byCategory(.home).count, 16)
 
         let biomes = try XCTUnwrap(audit["biome_counts"] as? [String: Int])
         XCTAssertEqual(pack.forBiome(.rural).count, biomes["rural"])
