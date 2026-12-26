@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21946.5,
-    "canonical_json_sha256": "58f0b6e11ed61323bcacb42d481a2df62c1a98bc9ec6bc4da437332bf1275927",
-    "gzip_bytes": 768127,
+    "avg_bytes_per_scene_gz": 21726.4,
+    "canonical_json_sha256": "d6020fa19060180435e475d3060d229282c159219cabb6382cd56942e7a6d03f",
+    "gzip_bytes": 825603,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5251455,
-    "scene_count": 35
+    "raw_json_bytes": 5655157,
+    "scene_count": 38
   },
   "scenes": [
     {
@@ -543,6 +543,51 @@
       },
       "name": "Downtown LA",
       "total_primitives": 1801
+    },
+    {
+      "id": "us/la/santa_monica",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 741,
+        "lit_night": 269,
+        "mid_architecture": 78,
+        "mid_landmark": 384,
+        "mid_water": 70,
+        "near_street": 184,
+        "sky_haze": 19
+      },
+      "name": "Santa Monica",
+      "total_primitives": 1749
+    },
+    {
+      "id": "us/la/silver_lake",
+      "layer_counts": {
+        "far_horizon": 50,
+        "ground_surface": 677,
+        "lit_night": 145,
+        "mid_architecture": 540,
+        "mid_landmark": 218,
+        "mid_water": 20,
+        "near_street": 65,
+        "sky_haze": 11
+      },
+      "name": "Silver Lake",
+      "total_primitives": 1726
+    },
+    {
+      "id": "us/la/venice",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 720,
+        "lit_night": 187,
+        "mid_architecture": 318,
+        "mid_landmark": 295,
+        "mid_water": 67,
+        "near_street": 248,
+        "sky_haze": 21
+      },
+      "name": "Venice Beach",
+      "total_primitives": 1866
     }
   ]
 }

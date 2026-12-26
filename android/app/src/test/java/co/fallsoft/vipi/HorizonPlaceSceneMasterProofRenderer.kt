@@ -36,6 +36,44 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render038Venice() {
+        renderNamed(
+            id = "us/la/venice",
+            outName = "biome_038_venice_v62_master_proof.png",
+            title = "038 · United States · Los Angeles · Venice Beach (v6.2)",
+            friendsSpec =
+                "capybara:0.105:24:62:true,red_fox:0.46:24:62:true,corgi:0.79:24:60:false",
+            cropsSpec =
+                "gh:40:260:640:440:Crop A · Muscle Beach & Umbrellas,twi:460:120:640:480:Crop B · VENICE Sign & Colonnade,gh:1100:260:620:420:Crop C · Skatepark Bowl & Coping,twi:1720:140:660:520:Crop D · Surf Shop Mural & Cruiser",
+        )
+    }
+
+    @Test
+    fun render037SilverLake() {
+        renderNamed(
+            id = "us/la/silver_lake",
+            outName = "biome_037_silver_lake_v62_master_proof.png",
+            title = "037 · United States · Los Angeles · Silver Lake (v6.2)",
+            friendsSpec =
+                "red_fox:0.10:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            cropsSpec =
+                "gh:780:160:820:480:Crop A · Painted Stairs & Reservoir,twi:20:180:660:460:Crop B · Breeze Block & Roastery,gh:1680:200:680:460:Crop C · Vinyl Shop & Florist,twi:580:360:1120:380:Crop D · Purple Jacarandas & Petals",
+        )
+    }
+
+    @Test
+    fun render036SantaMonica() {
+        renderNamed(
+            id = "us/la/santa_monica",
+            outName = "biome_036_santa_monica_v62_master_proof.png",
+            title = "036 · United States · Los Angeles · Santa Monica (v6.2)",
+            friendsSpec = "capybara:0.25:28:62:true,corgi:0.62:28:60:true,red_fox:0.78:28:62:false",
+            cropsSpec =
+                "twi:1100:20:640:460:Crop A · Pacific Wheel & LEDs,gh:280:160:580:400:Crop B · Yacht Harbor Arch & Tower,twi:1580:180:720:420:Crop C · Carousel & Arcade,gh:720:400:900:360:Crop D · Surf Pilings & Planks",
+        )
+    }
+
+    @Test
     fun render035Dtla() {
         renderNamed(
             id = "us/la/downtown",

@@ -1,16 +1,16 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 35,
-  "studio_crafted_count": 35,
+  "crafted_count": 38,
+  "studio_crafted_count": 38,
   "waves": {
-    "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
-    "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
-    "3": "Wave 3 \u2014 South America",
-    "4": "Wave 4 \u2014 Europe (Historic Cities, Alps, Fjords & Ruralities)",
-    "5": "Wave 5 \u2014 Africa & Middle East",
-    "6": "Wave 6 \u2014 Asia (East, Southeast & South Asia)",
-    "7": "Wave 7 \u2014 Oceania"
+    "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
+    "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
+    "3": "Wave 3 — South America",
+    "4": "Wave 4 — Europe (Historic Cities, Alps, Fjords & Ruralities)",
+    "5": "Wave 5 — Africa & Middle East",
+    "6": "Wave 6 — Asia (East, Southeast & South Asia)",
+    "7": "Wave 7 — Oceania"
   },
   "entries": [
     {
@@ -23,7 +23,7 @@
       "baseBiome": "historic_old_town",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, caf\u00e9 chairs"
+      "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, café chairs"
     },
     {
       "order": 2,
@@ -221,7 +221,7 @@
       "order": 18,
       "wave": 2,
       "id": "mx/cdmx/coyoacan",
-      "name": "Coyoac\u00e1n",
+      "name": "Coyoacán",
       "tier": 2,
       "parentId": "mx/cdmx",
       "baseBiome": "historic_old_town",
@@ -434,8 +434,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,749 primitives, 0 strokes, max_layer=741, 351 LOC): Pacific sunset over Malibu coastline w/ ocean sun & wave_glint surf, Santa Monica Pier on barnacled timber pilings, royal-blue & gold SANTA MONICA Yacht Harbor entrance arch w/ framing bulbs, 18-spoke Pacific Wheel w/ colorful gondolas & solar LED ring/starburst, West Coaster curve & 2-car red train, Looff Hippodrome Carousel Pavilion w/ stained-glass mullions, carnival pennant festoons, arcade/concession stand w/ marquee bulbs, baby-blue Santa Monica lifeguard tower on sand, 4 notched Mexican fan palms, vintage pier globe lamps, Route 66 End-of-Trail sign, coin binoculars, bench, cruiser bike, lemonade cart & weathered redwood plank promenade."
     },
     {
       "order": 37,
@@ -445,8 +445,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,726 primitives, 0 strokes, max_layer=677, 351 LOC): apricot-lavender SoCal sunset behind cantilevered Mid-Century cliffside bungalows & twinkling hills over shimmering Silver Lake Reservoir, iconic Micheltorena painted rainbow-heart stairway w/ wrought-iron rails, masonry retaining walls, bougainvillea, blue agave & Italian cypress spires, Sunset Junction Indie Roastery (concrete breeze-block screen, sage board-and-batten, espresso machine, hanging pothos & cup blade sign), dusty-terracotta Vinyl Shop & Botanical Florist (voussoirs, balusters, flower boxes, LP sleeves & flower buckets), twin blooming purple jacarandas w/ 210 fallen lavender petals, Edison patio festoon, terracotta café patio, bistro candle, easel, agave planters, bench & spoked commuter bike w/ wicker basket."
     },
     {
       "order": 38,
@@ -456,8 +456,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,866 primitives, 0 strokes, max_layer=720, 470 LOC): electric apricot-coral-lavender Pacific sunset over distant Palos Verdes headland & shimmering turquoise surf w/ 2 surfers, iconic hanging VENICE illuminated marquee sign suspended between stepped cream/terracotta Windward Ave Mission/Art Deco colonnade towers (arch voussoirs, pendant lanterns, bulbs clear of glyphs & Blue Hour halo), grounded Venice Skatepark sunken concrete bowl & berm (pastel wave mural, brushed-steel coping, steps, pipe rail, resting cruiser skateboard & bollards), Muscle Beach timber gymnastics rig (rings & dip bars), turquoise/coral Surf & Skate Shop (surfboards, skate decks, fin blade sign), ochre Bohemian Vinyl & Acai Cafe (sunburst mural, organic cascading bougainvillea & chalkboard easel), golden sandy beach drifting across painted boardwalk bike lane, striped umbrellas, beach blanket, upright surfboard, 5 soaring Mexican fan palms, globe lamps, bench, agave planters, seashells, driftwood & spoked seafoam beach cruiser bike."
     },
     {
       "order": 39,
@@ -969,7 +969,7 @@
       "order": 85,
       "wave": 3,
       "id": "co/medellin",
-      "name": "Medell\u00edn",
+      "name": "Medellín",
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
@@ -1156,7 +1156,7 @@
       "order": 102,
       "wave": 4,
       "id": "es/barcelona/gracia",
-      "name": "Gr\u00e0cia",
+      "name": "Gràcia",
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
@@ -1585,7 +1585,7 @@
       "order": 141,
       "wave": 4,
       "id": "no/western_fjords/flam",
-      "name": "Fl\u00e5m",
+      "name": "Flåm",
       "tier": 2,
       "parentId": "no/western_fjords",
       "baseBiome": "coastal_harbor",
@@ -1629,7 +1629,7 @@
       "order": 145,
       "wave": 4,
       "id": "pt/lisbon/belem",
-      "name": "Bel\u00e9m",
+      "name": "Belém",
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "coastal_harbor",
@@ -1662,7 +1662,7 @@
       "order": 148,
       "wave": 4,
       "id": "tr/istanbul/beyoglu",
-      "name": "Beyo\u011flu",
+      "name": "Beyoğlu",
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "historic_old_town",
@@ -1673,7 +1673,7 @@
       "order": 149,
       "wave": 4,
       "id": "tr/istanbul/karakoy",
-      "name": "Karak\u00f6y",
+      "name": "Karaköy",
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "coastal_harbor",
@@ -1794,7 +1794,7 @@
       "order": 160,
       "wave": 5,
       "id": "ma/marrakech/gueliz",
-      "name": "Gu\u00e9liz",
+      "name": "Guéliz",
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",
