@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e20900c50d793a09a9c953d45b3329d5eea2c09a95f4d36764f2587123ac489f",
+  "manifest_sha256": "be53479193a52581fe1964ec447b9e7d95417ade45c7a77a5f1301e25d855c9a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1276,9 +1276,24 @@
       },
       "name": "Medell\u00edn",
       "total_primitives": 1804
+    },
+    {
+      "id": "pe/sacred_valley",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 789,
+        "lit_night": 96,
+        "mid_architecture": 315,
+        "mid_landmark": 183,
+        "mid_water": 295,
+        "near_street": 78,
+        "sky_haze": 16
+      },
+      "name": "Sacred Valley",
+      "total_primitives": 1776
     }
   ],
-  "shard_count": 2,
+  "shard_count": 3,
   "shards": {
     "core": {
       "gzipBytes": 928179,
@@ -1293,7 +1308,14 @@
       "resource": "place-scenes-shard-02.json.gz",
       "sceneCount": 41,
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
+    },
+    "shard-03": {
+      "gzipBytes": 19214,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-03.json.gz",
+      "sceneCount": 1,
+      "sha256": "c0da7abde4483e591aab37fe4c55d65de7380b1b8a9fa24af3e126445502f404"
     }
   },
-  "total_scenes": 85
+  "total_scenes": 86
 }

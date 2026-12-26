@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from horizon_v4.place_canvas import PLACE_GROUND_Y, PLACE_VB_H, PLACE_VB_W, SCENE_LAYERS  # noqa: E402
-from horizon_v4.places import PLACE_BUILDERS, SHARD_02_BUILDERS  # noqa: E402
+from horizon_v4.places import PLACE_BUILDERS, SHARD_02_BUILDERS, SHARD_03_BUILDERS  # noqa: E402
 
 MAX_CORE_GZIP_BYTES = 1_048_576
 MAX_SHARD_GZIP_BYTES = 819_200
@@ -78,6 +78,10 @@ def main() -> int:
     if SHARD_02_BUILDERS:
         shard_defs.append(
             ("shard-02", "place-scenes-shard-02.json.gz", SHARD_02_BUILDERS, MAX_SHARD_GZIP_BYTES)
+        )
+    if SHARD_03_BUILDERS:
+        shard_defs.append(
+            ("shard-03", "place-scenes-shard-03.json.gz", SHARD_03_BUILDERS, MAX_SHARD_GZIP_BYTES)
         )
 
     shards_meta: dict[str, dict[str, Any]] = {}

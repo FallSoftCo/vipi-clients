@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 85,
-  "studio_crafted_count": 85,
+  "crafted_count": 86,
+  "studio_crafted_count": 86,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -984,8 +984,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,776 prims, shard-03): Snow-dusted Cordillera Urubamba & condors, curved Inca agricultural stone andenes terraces & trapezoidal gateway, emerald Urubamba River, ochre adobe weaving house with rod-hung Quechua aguayos, Inca-ashlar chicher\u00eda, eucalyptus & polygonal riverstone lane."
     },
     {
       "order": 87,

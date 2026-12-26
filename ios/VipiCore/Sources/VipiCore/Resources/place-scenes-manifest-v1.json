@@ -26,6 +26,7 @@
     "mx/cdmx/roma_norte": "core",
     "mx/oaxaca": "core",
     "mx/oaxaca/jalatlaco": "core",
+    "pe/sacred_valley": "shard-03",
     "pt/lisbon/alfama": "core",
     "us/austin": "core",
     "us/austin/south_congress": "core",
@@ -102,6 +103,13 @@
       "resource": "place-scenes-shard-02.json.gz",
       "sceneCount": 41,
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
+    },
+    "shard-03": {
+      "gzipBytes": 19214,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-03.json.gz",
+      "sceneCount": 1,
+      "sha256": "c0da7abde4483e591aab37fe4c55d65de7380b1b8a9fa24af3e126445502f404"
     }
   },
   "version": 1

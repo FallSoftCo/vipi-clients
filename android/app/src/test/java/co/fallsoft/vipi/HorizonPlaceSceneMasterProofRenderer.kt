@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render086SacredValley() =
+        renderNamed(
+            "pe/sacred_valley",
+            "biome_086_sacred_valley_v62_master_proof.png",
+            "086 · Peru · Sacred Valley (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Weaving House & Aguayos,twi:680:40:760:550:Crop B · Cordillera & Inca Andenes,gh:1380:80:480:520:Crop C · Eucalyptus & River,twi:1800:70:600:530:Crop D · Inca-Ashlar Chichería",
+        )
+
+    @Test
     fun render085Medellin() =
         renderNamed(
             "co/medellin",
