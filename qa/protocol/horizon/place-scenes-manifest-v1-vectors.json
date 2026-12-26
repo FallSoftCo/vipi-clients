@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "dde0b67726a4b6f29840e28c4926095c9a818f427aa574b40312bb262c47dda4",
+  "manifest_sha256": "1b420b4482ef9e6fc0a2d9583ccd5743abf38bd64c0b541dd7ce81f5f861279d",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1666,6 +1666,21 @@
       },
       "name": "Gordes",
       "total_primitives": 1676
+    },
+    {
+      "id": "gb/cotswolds",
+      "layer_counts": {
+        "far_horizon": 44,
+        "ground_surface": 767,
+        "lit_night": 88,
+        "mid_architecture": 320,
+        "mid_landmark": 139,
+        "mid_water": 301,
+        "near_street": 64,
+        "sky_haze": 12
+      },
+      "name": "The Cotswolds",
+      "total_primitives": 1735
     }
   ],
   "shard_count": 3,
@@ -1685,12 +1700,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 417230,
+      "gzipBytes": 431813,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 26,
-      "sha256": "e5fe9f9db608d50655a6d2c8e70a937541edbacbf06515b92bb735f1bf077cdd"
+      "sceneCount": 27,
+      "sha256": "8c282fec53b48150c9c2c9fa174823152c4acc56f52d2540e5971053527300a1"
     }
   },
-  "total_scenes": 111
+  "total_scenes": 112
 }

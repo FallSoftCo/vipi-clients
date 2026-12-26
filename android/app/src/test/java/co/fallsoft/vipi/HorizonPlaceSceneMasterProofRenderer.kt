@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render112Cotswolds() =
+        renderNamed(
+            "gb/cotswolds",
+            "biome_112_cotswolds_v62_master_proof.png",
+            "112 · United Kingdom · The Cotswolds (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Tea Room & Red Postbox,twi:780:20:820:580:Crop B · Cotswold Manor & Spire,gh:1380:160:520:440:Crop C · Sheep Pasture & Dry-Stone Wall,twi:1780:60:620:540:Crop D · Rose Cottage & Oaks",
+        )
+
+    @Test
     fun render111Gordes() =
         renderNamed(
             "fr/provence/gordes",
