@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 17288.8,
-    "canonical_json_sha256": "25335b8136e962c39d7fd538ef0ba41d01133ad2db992630102de563dc898e57",
-    "gzip_bytes": 605108,
+    "avg_bytes_per_scene_gz": 17676.0,
+    "canonical_json_sha256": "9037b3c7c73e8b2aef00f05fb2faf509aaf9384db2c0e4f5b9f811d14c068696",
+    "gzip_bytes": 618660,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 4022175,
+    "raw_json_bytes": 4130977,
     "scene_count": 35
   },
   "scenes": [
@@ -367,17 +367,17 @@
     {
       "id": "us/boston",
       "layer_counts": {
-        "far_horizon": 41,
-        "ground_surface": 61,
-        "lit_night": 118,
+        "far_horizon": 156,
+        "ground_surface": 806,
+        "lit_night": 457,
         "mid_architecture": 0,
-        "mid_landmark": 35,
-        "mid_water": 32,
-        "near_street": 100,
-        "sky_haze": 9
+        "mid_landmark": 56,
+        "mid_water": 149,
+        "near_street": 158,
+        "sky_haze": 19
       },
       "name": "Boston",
-      "total_primitives": 396
+      "total_primitives": 1801
     },
     {
       "id": "us/boston/beacon_hill",
