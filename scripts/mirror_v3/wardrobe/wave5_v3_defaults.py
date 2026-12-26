@@ -15,6 +15,7 @@ from .angles.octopus_master import octopus_beret_fit
 from .angles.red_fox_master import red_fox_beret_fit
 from .angles.red_panda_master import rp_beret_fit
 from .angles.sea_otter_master import otter_beret_fit
+from .angles.shiba_inu_master import shiba_beret_fit
 from .angles.triceratops_master import triceratops_beret_fit
 from .angles.tuxedo_cat_master import tuxedo_cat_beret_fit
 from .helpers import ALL_SPECIES, V4_IDS
@@ -190,6 +191,8 @@ def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
         return corgi_beret_fit(s, "front")
     if s.species_id == "red_panda":
         return rp_beret_fit(s, "front")
+    if s.species_id == "shiba_inu":
+        return shiba_beret_fit(s, "front")
     cx = 128.0
     is_frog = s.species_id == "tree_frog"
     tall_ears = s.ear_style in ("fox_tall", "rabbit_tall", "fennec_giant")

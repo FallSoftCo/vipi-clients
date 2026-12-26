@@ -15,6 +15,7 @@ from .angles.octopus_master import octopus_front_trench_fit
 from .angles.red_fox_master import red_fox_front_trench_fit
 from .angles.red_panda_master import rp_front_trench_fit
 from .angles.sea_otter_master import otter_front_trench_fit
+from .angles.shiba_inu_master import shiba_front_trench_fit
 from .angles.triceratops_master import triceratops_front_trench_fit
 from .angles.tuxedo_cat_master import tuxedo_cat_front_trench_fit
 from .wave3_cultural import wrist_paws
@@ -215,6 +216,8 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return corgi_front_trench_fit(s)
     if s.species_id == "red_panda":
         return rp_front_trench_fit(s)
+    if s.species_id == "shiba_inu":
+        return shiba_front_trench_fit(s)
     cx, ny = 128.0, s.neck_y
     is_v4 = s.species_id in V4_IDS
     sh = s.shoulder_hw + 5.0
@@ -318,6 +321,8 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
     elif s.species_id == "corgi":
         mcx, mcy = 185.0, s.shoulder_y + 43.0
     elif s.species_id == "red_panda":
+        mcx, mcy = 183.5, s.shoulder_y + 42.5
+    elif s.species_id == "shiba_inu":
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     else:
         mcx = hx - (4.5 if is_v4 else 0.5)
