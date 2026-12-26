@@ -54,6 +54,7 @@
     "us/nyc/manhattan/harlem": "shard-02",
     "us/nyc/manhattan/midtown": "core",
     "us/nyc/manhattan/soho": "shard-02",
+    "us/nyc/manhattan/upper_west": "shard-02",
     "us/vermont/stowe": "core"
   },
   "shards": {
@@ -65,11 +66,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 144797,
+      "gzipBytes": 158821,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 9,
-      "sha256": "afc0d15b8b2934e11b10a7e7841c228e98edeab6a5fefee850cf6f65537704c1"
+      "sceneCount": 10,
+      "sha256": "76a5dacb1092734c9ede57ce6255a23286b576408a5bcf1daba8e4c9571da1f7"
     }
   },
   "version": 1

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 53,
-  "studio_crafted_count": 53,
+  "crafted_count": 54,
+  "studio_crafted_count": 54,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -632,8 +632,8 @@
       "tier": 3,
       "parentId": "us/nyc/manhattan",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Central Park West autumn dusk w/ twin classical limestone rooftop temple domes of The San Remo, hero 1884 The Dakota (ochre-buff sandstone chateau, 150 stone flecks, slate mansard, pointed gable dormers, corner cylindrical turrets, tall brick chimneys, arched carriage gate w/ bronze globe torches & cohesive transomed/draped windows across all 3 floors), pre-war Gourmet Deli (cornice dentils, orange/cream awning, bagels/loaves & pendants), red-brick Bookshop (cedar water tower, cornice dentils, day/night balcony, burgundy awning, angled book spines & pendants), 72nd St. green-globe subway kiosk, golden-amber autumn elm strictly clear of windows, 640 granite flecks, bench, spoked sage bike & 84 fallen leaves (1,746 primitives, 0 strokes, max_layer=772, 283 LOC, 158.8 KiB shard-02 gz)."
     },
     {
       "order": 55,
