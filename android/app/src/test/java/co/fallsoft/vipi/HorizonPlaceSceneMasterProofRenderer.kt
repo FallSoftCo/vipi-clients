@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render166Bali() =
+        renderNamed(
+            "id/bali",
+            "biome_166_bali_v62_master_proof.png",
+            "166 · Indonesia · Bali (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Palms & Candi Bentar Gate,twi:660:0:1040:580:Crop B · Mount Agung & Ulun Danu Temple,gh:840:260:720:340:Crop C · Lake Bratan Lotus & Reflections,twi:1720:40:680:560:Crop D · East Penjor & Hibiscus",
+        )
+
+    @Test
     fun render165HongKong() =
         renderNamed(
             "hk/hong_kong",
