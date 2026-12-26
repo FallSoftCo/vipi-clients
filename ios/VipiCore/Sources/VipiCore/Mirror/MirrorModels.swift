@@ -19,7 +19,7 @@ public enum MirrorPolicy: Sendable {
     public static let outerMaskRadius: Double = 120.0
     public static let maxStarterV3GzipBytes: Int = 2_097_152
     public static let corePackV3Sha256: String =
-        "d823af3efb1c6af9d3b5fe5a50a2da45dc7c42e71ea9564e0db9b9add4f86925"
+        "8286511ce3eea832a13d81a14f638d08c8d7cb5a631cb3d1773045bc0c738608"
 
     public static let minCoordinate: Double = -512.0
     public static let maxCoordinate: Double = 768.0

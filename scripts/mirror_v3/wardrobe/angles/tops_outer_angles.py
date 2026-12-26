@@ -18,6 +18,7 @@ from .common import (
     torso_bounds,
     torso_shell_d,
 )
+from .alpaca_master import alpaca_trench_fit
 from .barn_owl_master import barn_owl_trench_fit
 from .capybara_master import capybara_trench_fit
 from .cottontail_rabbit_master import rabbit_trench_fit
@@ -69,6 +70,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return shiba_trench_fit(s, ang)
     if s.species_id == "emperor_penguin":
         return penguin_trench_fit(s, ang)
+    if s.species_id == "alpaca":
+        return alpaca_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"

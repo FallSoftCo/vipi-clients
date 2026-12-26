@@ -9,6 +9,7 @@ from ...schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad
 from ...species_registry import SpeciesSpec
 from ..helpers import V4_IDS
 from .common import make_angle_parts
+from .alpaca_master import alpaca_coffee_cup_fit
 from .barn_owl_master import barn_owl_coffee_cup_fit
 from .capybara_master import capybara_coffee_cup_fit
 from .cottontail_rabbit_master import rabbit_coffee_cup_fit
@@ -124,6 +125,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return shiba_coffee_cup_fit(s, ang)
     if s.species_id == "emperor_penguin":
         return penguin_coffee_cup_fit(s, ang)
+    if s.species_id == "alpaca":
+        return alpaca_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)
