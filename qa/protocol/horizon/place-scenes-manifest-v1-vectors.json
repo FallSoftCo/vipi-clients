@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "7abd929dea6e2e5be88cb414477083a53d774dd43dd254d81e6b4b6208b27644",
+  "manifest_sha256": "5cea894310cf0fd6b2fd05a48e001233f26adaae182c57314ae808f185c450e3",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2116,6 +2116,21 @@
       },
       "name": "Fl\u00e5m",
       "total_primitives": 1789
+    },
+    {
+      "id": "pt/lisbon",
+      "layer_counts": {
+        "far_horizon": 35,
+        "ground_surface": 788,
+        "lit_night": 171,
+        "mid_architecture": 304,
+        "mid_landmark": 178,
+        "mid_water": 119,
+        "near_street": 108,
+        "sky_haze": 12
+      },
+      "name": "Lisbon",
+      "total_primitives": 1715
     }
   ],
   "shard_count": 4,
@@ -2142,12 +2157,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 88006,
+      "gzipBytes": 102309,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 6,
-      "sha256": "5a7b8848d972fca47ef7ebf5f95f24b38a56ea55d5a38d918663954e2bc6cc6d"
+      "sceneCount": 7,
+      "sha256": "c31b6e81427fc997264cdba97f91646072939a32f4fa422b0c2662694f49c280"
     }
   },
-  "total_scenes": 141
+  "total_scenes": 142
 }

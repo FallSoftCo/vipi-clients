@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 141,
-  "studio_crafted_count": 141,
+  "crafted_count": 142,
+  "studio_crafted_count": 142,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1600,8 +1600,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Praça do Comércio yellow Pombaline colonnades & monumental white-limestone Arco da Rua Augusta with clock dial & crown statue, Ponte 25 de Abril suspension bridge & Cristo Rei across the Tagus, orange Cacilheiro ferry, sailboats, Dom José I plinth & Calçada Portuguesa waves."
     },
     {
       "order": 143,

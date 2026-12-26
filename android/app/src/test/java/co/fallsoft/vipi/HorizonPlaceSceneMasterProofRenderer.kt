@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render142Lisbon() =
+        renderNamed(
+            "pt/lisbon",
+            "biome_142_lisbon_v62_master_proof.png",
+            "142 · Portugal · Lisbon (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pastel Rose Azulejo House,twi:660:40:1040:560:Crop B · Arco da Rua Augusta & Bridge,gh:840:260:720:340:Crop C · Cacilheiro Ferry & Calcada,twi:1720:40:680:560:Crop D · Cristo Rei & Ochre Facade",
+        )
+
+    @Test
     fun render141Flam() =
         renderNamed(
             "no/western_fjords/flam",
