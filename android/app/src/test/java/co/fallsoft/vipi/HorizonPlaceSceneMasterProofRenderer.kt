@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render107Montmartre() =
+        renderNamed(
+            "fr/paris/montmartre",
+            "biome_107_montmartre_v62_master_proof.png",
+            "107 · France · Paris · Montmartre (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · La Maison Rose Café,twi:800:0:820:580:Crop B · Sacré-Cœur Domes & Stairs,gh:1380:140:460:460:Crop C · Artist Easel & Moulin,twi:1780:40:620:560:Crop D · Montmartre Atelier & Lampadaires",
+        )
+
+    @Test
     fun render106LeMarais() =
         renderNamed(
             "fr/paris/le_marais",

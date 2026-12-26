@@ -36,6 +36,7 @@
     "fr/paris/canal_saint_martin": "shard-03",
     "fr/paris/latin_quarter": "shard-03",
     "fr/paris/le_marais": "shard-03",
+    "fr/paris/montmartre": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -125,11 +126,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 342640,
+      "gzipBytes": 358075,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 21,
-      "sha256": "e3b1fe918bea0c388b994f7b1b4e916de4db55bf2965827bd6725d9366b9db61"
+      "sceneCount": 22,
+      "sha256": "fe456ff7d036acac73abab525d3b0eddc9d0bdf09e3a4469b75f7f17f936098a"
     }
   },
   "version": 1

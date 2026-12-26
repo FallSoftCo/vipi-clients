@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 106,
-  "studio_crafted_count": 106,
+  "crafted_count": 107,
+  "studio_crafted_count": 107,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1215,8 +1215,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Montmartre Paris: Basilique du Sacre-Coeur white travertine Byzantine domes, balustrade terrace, campanile belltower and stairs over emerald hillside with red Funiculaire cable car; La Maison Rose coral cafe, Montmartre Atelier, peeking Moulin windmill sails, hilltop cottages, artist easel, chestnut trees, and lampadaires."
     },
     {
       "order": 108,

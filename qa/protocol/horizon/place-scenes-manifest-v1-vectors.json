@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9d3e2dd82dd3f7d11801acb1acea53df33e3af31cd255ae3075a28043cd80ef1",
+  "manifest_sha256": "c521f2dad852899172256097112932a48095615b58eeaa3b4d00015f6829a5c3",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1591,6 +1591,21 @@
       },
       "name": "Le Marais",
       "total_primitives": 1747
+    },
+    {
+      "id": "fr/paris/montmartre",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 769,
+        "lit_night": 109,
+        "mid_architecture": 446,
+        "mid_landmark": 130,
+        "mid_water": 227,
+        "near_street": 73,
+        "sky_haze": 12
+      },
+      "name": "Montmartre",
+      "total_primitives": 1784
     }
   ],
   "shard_count": 3,
@@ -1610,12 +1625,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 342640,
+      "gzipBytes": 358075,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 21,
-      "sha256": "e3b1fe918bea0c388b994f7b1b4e916de4db55bf2965827bd6725d9366b9db61"
+      "sceneCount": 22,
+      "sha256": "fe456ff7d036acac73abab525d3b0eddc9d0bdf09e3a4469b75f7f17f936098a"
     }
   },
-  "total_scenes": 106
+  "total_scenes": 107
 }
