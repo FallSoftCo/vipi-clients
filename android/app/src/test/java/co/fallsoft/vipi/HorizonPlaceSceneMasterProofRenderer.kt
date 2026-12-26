@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render186Minato() =
+        renderNamed(
+            "jp/tokyo/minato",
+            "biome_186_minato_v62_master_proof.png",
+            "186 · Japan · Tokyo · Minato (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Glass Atrium & Bronze Canopy,twi:780:0:840:580:Crop B · Tokyo Tower & Mori Skyline,gh:540:200:560:400:Crop C · Ginkgo LEDs & Rain Sheen,twi:1800:40:600:560:Crop D · East Atrium Café Night Glow",
+        )
+
+    @Test
     fun render185Tokyo() =
         renderNamed(
             "jp/tokyo",

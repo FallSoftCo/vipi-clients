@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 185,
-  "studio_crafted_count": 185,
+  "crafted_count": 186,
+  "studio_crafted_count": 186,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2084,8 +2084,8 @@
       "tier": 2,
       "parentId": "jp/tokyo",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Keyakizaka illumination boulevard down to close-up Tokyo Tower X-lattice, Roppongi Mori-inspired skyline towers, double-height glass atrium cafés with bronze canopies, golden autumn ginkgo trees wrapped in white-gold LEDs, glowing bollards & rain-sheen granite reflections."
     },
     {
       "order": 187,

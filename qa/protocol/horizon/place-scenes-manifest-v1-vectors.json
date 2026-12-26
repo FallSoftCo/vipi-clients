@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "6ef1095ee8ecf2122bdc1e4c16c78a79979d470d2097fef4a8e7d17541630f8a",
+  "manifest_sha256": "55230290e818a01d5ed623b2d54181c167e2d7b4e11f88ec8f8406f174a7a120",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2776,6 +2776,21 @@
       },
       "name": "Tokyo",
       "total_primitives": 1745
+    },
+    {
+      "id": "jp/tokyo/minato",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 821,
+        "lit_night": 626,
+        "mid_architecture": 152,
+        "mid_landmark": 69,
+        "mid_water": 0,
+        "near_street": 186,
+        "sky_haze": 12
+      },
+      "name": "Minato",
+      "total_primitives": 1866
     }
   ],
   "shard_count": 4,
@@ -2802,12 +2817,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 710756,
+      "gzipBytes": 727196,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 50,
-      "sha256": "f75b91262e1fb193f1c343d8011bda0e5b83fac27b01ccbc931584d8e1180777"
+      "sceneCount": 51,
+      "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     }
   },
-  "total_scenes": 185
+  "total_scenes": 186
 }
