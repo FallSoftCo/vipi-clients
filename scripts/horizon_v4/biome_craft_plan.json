@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 45,
-  "studio_crafted_count": 45,
+  "crafted_count": 46,
+  "studio_crafted_count": 46,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -544,8 +544,8 @@
       "tier": 2,
       "parentId": "us/nyc",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Golden-peach-indigo Brooklyn dusk w/ blue-steel Manhattan Bridge arch & tower, Brooklyn Tower neo-Gothic crown w/ gold pinnacles, One Hanson Place clocktower, hero Brooklyn Borough Hall (marble portico, 6 columns, classical pediment, 160 ashlar flecks, verdigris cupola & glowing finial), red-brick Bakery (tiered pastries on ceramic stands & cedar water tower), sage Bookshop (colored spines), cream Espresso bar (brass machine, cups & pendants) & terracotta Vinyl shop (peeking LP discs, mounted RECORDS blade sign & crisp day/night fire escape), green-globe Borough Hall subway kiosk, 2 autumn plane trees in open plaza pockets, 680 granite flecks & spoked bike (2,229 primitives, 0 strokes, max_layer=815, 417 LOC, 37.1 KiB shard-02 gz)."
     },
     {
       "order": 47,
