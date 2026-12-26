@@ -267,12 +267,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render017Cdmx() {
         renderNamed(
             id = "mx/cdmx",
-            outName = "biome_017_cdmx_master_proof.png",
-            title = "017 · Mexico · Mexico City",
+            outName = "biome_017_cdmx_v62_master_proof.png",
+            title = "017 · Mexico · Mexico City (v6.2)",
             friendsSpec =
                 "axolotl:0.28:18:62:true,fennec_fox:0.60:18:60:true,red_fox:0.84:18:62:false",
             cropsSpec =
-                "gh:720:10:480:520:Crop A · El Ángel & Glorieta,gh:500:40:440:400:Crop B · Torre Latino & Volcanoes,twi:20:140:580:500:Crop C · Jacaranda & Mansion,twi:1060:260:760:440:Crop D · CDMX Taxi & Bookshop",
+                "gh:780:10:420:520:Crop A · El Ángel & Glorieta,gh:500:40:440:400:Crop B · Torre Latino & Volcanoes,twi:20:140:580:500:Crop C · Jacaranda Papel Picado & Mansion,twi:1060:220:760:460:Crop D · Taxi Puesto de Flores & Bookshop",
         )
     }
 
