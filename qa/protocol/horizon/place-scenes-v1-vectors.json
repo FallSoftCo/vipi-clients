@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21450.9,
-    "canonical_json_sha256": "0c74f57acf0692e19d83596f2fb37c1de870cd467f6e3161b69a49a37e03d148",
-    "gzip_bytes": 879488,
+    "avg_bytes_per_scene_gz": 21323.8,
+    "canonical_json_sha256": "585b582543882bbdbcd89f4f2d8a587d331b50eeb81b1cd250567cd07a00df9e",
+    "gzip_bytes": 895598,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 6048189,
-    "scene_count": 41
+    "raw_json_bytes": 6178187,
+    "scene_count": 42
   },
   "scenes": [
     {
@@ -633,6 +633,21 @@
       },
       "name": "Wynwood",
       "total_primitives": 1687
+    },
+    {
+      "id": "us/napa_valley",
+      "layer_counts": {
+        "far_horizon": 312,
+        "ground_surface": 806,
+        "lit_night": 66,
+        "mid_architecture": 185,
+        "mid_landmark": 315,
+        "mid_water": 0,
+        "near_street": 31,
+        "sky_haze": 18
+      },
+      "name": "Napa Valley",
+      "total_primitives": 1733
     }
   ]
 }

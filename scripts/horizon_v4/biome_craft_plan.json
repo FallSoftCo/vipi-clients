@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 41,
-  "studio_crafted_count": 41,
+  "crafted_count": 42,
+  "studio_crafted_count": 42,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -500,8 +500,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,733 primitives, 0 strokes, max_layer=806, 309 LOC): golden-apricot-lavender California sunset behind Mayacamas/Vaca hills, rolling striped hillside vineyards, olive groves & cypress windbreaks, historic Napa fieldstone winery barn (220 staggered fieldstones, standing-seam roof, louvered cupola, weathervane, arched planked cedar doors w/ voussoirs, brass rings & iron hinges, climbing roses, coach lanterns & round cedar water tower on cross-braced stilts), open-air cedar tasting pergola draped in grapevines & Edison string lights, oak wine-barrel tables, stacked barrels & glowing stone hearth fireplace w/ firewood, decomposed-granite gravel lane w/ 520 pebbles, grounded Cabernet vine rows w/ purple grape clusters, wild golden mustard & lavender, bollard lights & spoked sage bike."
     },
     {
       "order": 43,

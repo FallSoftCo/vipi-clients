@@ -36,6 +36,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render042NapaValley() {
+        renderNamed(
+            id = "us/napa_valley",
+            outName = "biome_042_napa_valley_v62_master_proof.png",
+            title = "042 · United States · Napa Valley (v6.2)",
+            friendsSpec = "alpaca:0.205:24:64:true,red_fox:0.46:24:62:true,corgi:0.73:24:60:false",
+            cropsSpec =
+                "gh:0:200:640:480:Crop A · Vineyards & Water Tower,twi:820:60:620:540:Crop B · Stone Winery & Barrels,gh:1480:160:660:460:Crop C · Tasting Pergola & Hearth,twi:1720:260:660:420:Crop D · Vines Cypress & Touring Bike",
+        )
+    }
+
+    @Test
     fun render041Wynwood() {
         renderNamed(
             id = "us/miami/wynwood",
