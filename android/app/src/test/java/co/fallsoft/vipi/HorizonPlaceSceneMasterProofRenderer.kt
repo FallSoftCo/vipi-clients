@@ -280,11 +280,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render016Kitsilano() {
         renderNamed(
             id = "ca/vancouver/kitsilano",
-            outName = "biome_016_kitsilano_master_proof.png",
-            title = "016 · Canada · Vancouver · Kitsilano",
+            outName = "biome_016_kitsilano_v62_master_proof.png",
+            title = "016 · Canada · Vancouver · Kitsilano (v6.2)",
             friendsSpec = "capybara:0.22:18:62:true,corgi:0.56:18:62:true,alpaca:0.82:18:64:false",
             cropsSpec =
-                "gh:460:200:760:460:Crop A · Saltwater Kits Pool & Bathhouse,twi:1240:140:640:500:Crop B · Lifeguard Stand & Surfboards,gh:720:40:560:440:Crop C · Sunset & Sailboats,twi:520:320:960:420:Crop D · Driftwood & Seawall",
+                "gh:460:200:760:460:Crop A · Kits Pool & Bathhouse,twi:1160:140:680:500:Crop B · Volleyball Lifeguard & Coffee Shack,gh:540:40:760:440:Crop C · Sunset Freighter & Aquabus,twi:460:320:960:420:Crop D · Sand Driftwood & Seawall",
         )
     }
 

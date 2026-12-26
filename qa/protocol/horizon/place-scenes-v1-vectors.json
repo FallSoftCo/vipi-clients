@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 14612.4,
-    "canonical_json_sha256": "5b38eb9bd77119b83a460f6c6c5a1307153631b4b77dac977e1501bfd54a3ab0",
-    "gzip_bytes": 511435,
+    "avg_bytes_per_scene_gz": 14916.9,
+    "canonical_json_sha256": "26eac78d9866204b4d12f21d28f99d7ba04b2792ab371e00a5bc11fc156e027b",
+    "gzip_bytes": 522093,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3264883,
+    "raw_json_bytes": 3353992,
     "scene_count": 35
   },
   "scenes": [
@@ -247,17 +247,17 @@
     {
       "id": "ca/vancouver/kitsilano",
       "layer_counts": {
-        "far_horizon": 10,
-        "ground_surface": 115,
-        "lit_night": 83,
-        "mid_architecture": 201,
-        "mid_landmark": 115,
-        "mid_water": 51,
-        "near_street": 138,
-        "sky_haze": 18
+        "far_horizon": 65,
+        "ground_surface": 911,
+        "lit_night": 204,
+        "mid_architecture": 253,
+        "mid_landmark": 134,
+        "mid_water": 114,
+        "near_street": 163,
+        "sky_haze": 23
       },
       "name": "Kitsilano",
-      "total_primitives": 731
+      "total_primitives": 1867
     },
     {
       "id": "mx/cdmx",
