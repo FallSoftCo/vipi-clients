@@ -36,6 +36,44 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render044Bronx() {
+        renderNamed(
+            id = "us/nyc/bronx",
+            outName = "biome_044_bronx_v62_master_proof.png",
+            title = "044 · United States · New York City · The Bronx (v6.2)",
+            friendsSpec =
+                "red_fox:0.15:24:62:true,tuxedo_cat:0.43:24:60:true,corgi:0.73:24:60:false",
+            cropsSpec =
+                "gh:0:60:640:540:Crop A · Grand Concourse Art Deco,twi:620:140:560:460:Crop B · Elevated 4-Train Viaduct,gh:1140:80:780:520:Crop C · Yankee Stadium Frieze,twi:1860:140:540:520:Crop D · Corner Bodega & Subway",
+        )
+    }
+
+    @Test
+    fun render043Nyc() {
+        renderNamed(
+            id = "us/nyc",
+            outName = "biome_043_nyc_v62_master_proof.png",
+            title = "043 · United States · New York City (v6.2)",
+            friendsSpec =
+                "tuxedo_cat:0.15:24:60:true,red_fox:0.48:24:62:true,corgi:0.79:24:60:false",
+            cropsSpec =
+                "gh:0:180:660:460:Crop A · Liberty & Staten Island Ferry,twi:500:40:680:520:Crop B · One WTC & West Bridge Tower,gh:1040:40:720:520:Crop C · Woolworth & East Tower,twi:1840:180:560:500:Crop D · Pretzel Cart & Autumn Plane",
+        )
+    }
+
+    @Test
+    fun render042NapaValley() {
+        renderNamed(
+            id = "us/napa_valley",
+            outName = "biome_042_napa_valley_v62_master_proof.png",
+            title = "042 · United States · Napa Valley (v6.2)",
+            friendsSpec = "alpaca:0.205:24:64:true,red_fox:0.46:24:62:true,corgi:0.73:24:60:false",
+            cropsSpec =
+                "gh:0:200:640:480:Crop A · Vineyards & Water Tower,twi:820:60:620:540:Crop B · Stone Winery & Barrels,gh:1480:160:660:460:Crop C · Tasting Pergola & Hearth,twi:1720:260:660:420:Crop D · Vines Cypress & Touring Bike",
+        )
+    }
+
+    @Test
     fun render041Wynwood() {
         renderNamed(
             id = "us/miami/wynwood",

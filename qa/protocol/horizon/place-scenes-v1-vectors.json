@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21450.9,
-    "canonical_json_sha256": "0c74f57acf0692e19d83596f2fb37c1de870cd467f6e3161b69a49a37e03d148",
-    "gzip_bytes": 879488,
+    "avg_bytes_per_scene_gz": 21095.0,
+    "canonical_json_sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf",
+    "gzip_bytes": 928179,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 6048189,
-    "scene_count": 41
+    "raw_json_bytes": 6438113,
+    "scene_count": 44
   },
   "scenes": [
     {
@@ -633,6 +633,51 @@
       },
       "name": "Wynwood",
       "total_primitives": 1687
+    },
+    {
+      "id": "us/napa_valley",
+      "layer_counts": {
+        "far_horizon": 312,
+        "ground_surface": 806,
+        "lit_night": 66,
+        "mid_architecture": 185,
+        "mid_landmark": 315,
+        "mid_water": 0,
+        "near_street": 31,
+        "sky_haze": 18
+      },
+      "name": "Napa Valley",
+      "total_primitives": 1733
+    },
+    {
+      "id": "us/nyc",
+      "layer_counts": {
+        "far_horizon": 49,
+        "ground_surface": 603,
+        "lit_night": 570,
+        "mid_architecture": 0,
+        "mid_landmark": 284,
+        "mid_water": 78,
+        "near_street": 138,
+        "sky_haze": 18
+      },
+      "name": "New York City",
+      "total_primitives": 1740
+    },
+    {
+      "id": "us/nyc/bronx",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 816,
+        "lit_night": 234,
+        "mid_architecture": 380,
+        "mid_landmark": 285,
+        "mid_water": 0,
+        "near_street": 57,
+        "sky_haze": 15
+      },
+      "name": "The Bronx",
+      "total_primitives": 1793
     }
   ]
 }

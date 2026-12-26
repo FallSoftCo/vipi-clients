@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 41,
-  "studio_crafted_count": 41,
+  "crafted_count": 44,
+  "studio_crafted_count": 44,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -500,8 +500,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,733 primitives, 0 strokes, max_layer=806, 309 LOC): golden-apricot-lavender California sunset behind Mayacamas/Vaca hills, rolling striped hillside vineyards, olive groves & cypress windbreaks, historic Napa fieldstone winery barn (220 staggered fieldstones, standing-seam roof, louvered cupola, weathervane, arched planked cedar doors w/ voussoirs, brass rings & iron hinges, climbing roses, coach lanterns & round cedar water tower on cross-braced stilts), open-air cedar tasting pergola draped in grapevines & Edison string lights, oak wine-barrel tables, stacked barrels & glowing stone hearth fireplace w/ firewood, decomposed-granite gravel lane w/ 520 pebbles, grounded Cabernet vine rows w/ purple grape clusters, wild golden mustard & lavender, bollard lights & spoked sage bike."
     },
     {
       "order": 43,
@@ -511,8 +511,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,740 primitives, 0 strokes, max_layer=603, 271 LOC): golden-copper-violet NYC dusk over shimmering East River w/ misty Statue of Liberty glowing torch & orange Staten Island Ferry, Lower Manhattan skyline (One WTC faceted glass spire + beacon, Woolworth neo-Gothic crown, 40 Wall St. copper spire & 17 varied FiDi towers w/ lit office windows & river reflections), hero Brooklyn Bridge (twin granite neo-Gothic towers w/ pointed lancet arches, waving flag pennants, weathered ashlar blocks, catenary cables, diagonal stay-cables & Blue Hour amber cable lights), granite DUMBO promenade w/ 520 mica flecks, wrought-iron balustrade, green park benches, globe lamps, striped pretzel cart (handlebar, steamer & lamp), 2 autumn London plane trees & fallen leaves."
     },
     {
       "order": 44,
@@ -522,8 +522,8 @@
       "tier": 2,
       "parentId": "us/nyc",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,793 primitives, 0 strokes, max_layer=816, 302 LOC): golden-amber-plum NYC dusk w/ distant Manhattan across Harlem River, hero Yankee Stadium Indiana-limestone gate facade (scalloped white-marble rooftop frieze lacework, 110 limestone flecks, radial arch voussoirs, concourse mullions & pendant bulbs, navy banners & glowing light standards), elevated dark-green IRT/4-Train riveted steel viaduct w/ 3-car stainless-steel MTA subway train, Grand Concourse Art Deco red-brick apartment (limestone entrance surround, fire escape & rooftop cedar water tower), corner bodega (green/gold awning, stacked produce crates, deli counter & glowing Edison window), green-globe subway kiosk, red hydrant, blue mailbox, bench, plane trees, autumn leaves & spoked bike."
     },
     {
       "order": 45,
