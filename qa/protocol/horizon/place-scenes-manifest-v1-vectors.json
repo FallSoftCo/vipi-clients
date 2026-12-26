@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "5eddcb29aa850c7cc5fd6c77c8dfd04bf29cb67b1658c0b1fbcfc917466a3fe4",
+  "manifest_sha256": "4e1bb087507ed48e0ef0f5175f623c8ad64d3f9dba88314183be668e9eae8c71",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1891,6 +1891,21 @@
       },
       "name": "Oia",
       "total_primitives": 1716
+    },
+    {
+      "id": "ie/dublin",
+      "layer_counts": {
+        "far_horizon": 67,
+        "ground_surface": 971,
+        "lit_night": 156,
+        "mid_architecture": 310,
+        "mid_landmark": 0,
+        "mid_water": 114,
+        "near_street": 98,
+        "sky_haze": 12
+      },
+      "name": "Dublin",
+      "total_primitives": 1728
     }
   ],
   "shard_count": 3,
@@ -1910,12 +1925,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 618409,
+      "gzipBytes": 630075,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 41,
-      "sha256": "941c11b21221607bcc179c6a9258d63edc33f9c8d4c243e6a88101c8dedc4eda"
+      "sceneCount": 42,
+      "sha256": "b496c771b3f2912f9ec48d54e55d1d51de452f7dfddac65d2b29e9b0b8ca5d8b"
     }
   },
-  "total_scenes": 126
+  "total_scenes": 127
 }

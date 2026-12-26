@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render127Dublin() =
+        renderNamed(
+            "ie/dublin",
+            "biome_127_dublin_v62_master_proof.png",
+            "127 · Ireland · Dublin (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Temple Bar Pub & Flower Boxes,twi:660:60:1040:540:Crop B · Ha'penny Bridge & Custom House,gh:920:260:640:340:Crop C · River Liffey Arch Reflections,twi:1760:40:640:560:Crop D · Colorful Georgian Doors & Fanlights",
+        )
+
+    @Test
     fun render126Oia() =
         renderNamed(
             "gr/cyclades/oia",
