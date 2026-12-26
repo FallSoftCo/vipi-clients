@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render083SantaTeresa() =
+        renderNamed(
+            "br/rio/santa_teresa",
+            "biome_083_santa_teresa_v62_master_proof.png",
+            "083 · Brazil · Rio de Janeiro · Santa Teresa (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Casarão & Bougainvillea,twi:620:60:680:530:Crop B · Arcos da Lapa & Bondinho,gh:1280:60:580:530:Crop C · Aqueduct Arches & Valley,twi:1800:80:600:520:Crop D · Coral Boteco & Azulejos",
+        )
+
+    @Test
     fun render082Ipanema() =
         renderNamed(
             "br/rio/ipanema",

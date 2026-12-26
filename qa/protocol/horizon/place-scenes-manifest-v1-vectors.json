@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "3ab36ac2efa7151b20d7e33b8c523b48c2e59d7c9c2934144d0c61a27e71089e",
+  "manifest_sha256": "0aada6d6bc9c9dba21dd8f8ae36420e0c7da2ee2540aca4207817e63d079d09f",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1231,6 +1231,21 @@
       },
       "name": "Ipanema",
       "total_primitives": 2109
+    },
+    {
+      "id": "br/rio/santa_teresa",
+      "layer_counts": {
+        "far_horizon": 19,
+        "ground_surface": 853,
+        "lit_night": 127,
+        "mid_architecture": 443,
+        "mid_landmark": 137,
+        "mid_water": 189,
+        "near_street": 57,
+        "sky_haze": 19
+      },
+      "name": "Santa Teresa",
+      "total_primitives": 1844
     }
   ],
   "shard_count": 2,
@@ -1243,12 +1258,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 679280,
+      "gzipBytes": 696284,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 38,
-      "sha256": "fd604847950133cafc260d368ab996d6d4080c17a7baabc3a506f40102b66d2a"
+      "sceneCount": 39,
+      "sha256": "6f1d6a4ad5ff00e71a4a08be8043a861ed61c3ae176b0f8f071e555370579e1d"
     }
   },
-  "total_scenes": 82
+  "total_scenes": 83
 }
