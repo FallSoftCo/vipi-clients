@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 149,
-  "studio_crafted_count": 149,
+  "crafted_count": 150,
+  "studio_crafted_count": 150,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1688,8 +1688,8 @@
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04 · 150th studio scene!): Hagia Sophia terracotta-rose Byzantine dome, striped masonry & twin minarets facing Blue Mosque slate-blue cascading domes & 4 needle pencil minarets, wooden Ottoman konak houses, sentinel cypresses, turquoise Sultanahmet Park reflecting fountain, crimson/gold tulip parterre & Anatolian travertine plaza."
     },
     {
       "order": 151,

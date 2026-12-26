@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "396a4f775f0000cf7c99d8ba4c02e7cad62ab80d6bdb9eea141e502f57eada61",
+  "manifest_sha256": "d9496e495c2989487e380b818c447371ff6d4f4cbd0b2cdd45873f927274364b",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2236,6 +2236,21 @@
       },
       "name": "Karak\u00f6y",
       "total_primitives": 1859
+    },
+    {
+      "id": "tr/istanbul/sultanahmet",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 911,
+        "lit_night": 126,
+        "mid_architecture": 24,
+        "mid_landmark": 282,
+        "mid_water": 0,
+        "near_street": 322,
+        "sky_haze": 12
+      },
+      "name": "Sultanahmet",
+      "total_primitives": 1687
     }
   ],
   "shard_count": 4,
@@ -2262,12 +2277,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 195379,
+      "gzipBytes": 207336,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 14,
-      "sha256": "26fc8d13647ec4ce780dc3bb7d484e5fe448d07b148158e25795c0638fcdc1a5"
+      "sceneCount": 15,
+      "sha256": "cb27659f1e14c0043024f791e76168e2893f3c16bbb504a9c2d111675539c6b9"
     }
   },
-  "total_scenes": 149
+  "total_scenes": 150
 }

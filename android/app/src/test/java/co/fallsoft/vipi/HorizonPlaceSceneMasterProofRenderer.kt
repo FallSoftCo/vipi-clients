@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render150Sultanahmet() =
+        renderNamed(
+            "tr/istanbul/sultanahmet",
+            "biome_150_sultanahmet_v62_master_proof.png",
+            "150 · Turkey · Istanbul · Sultanahmet (v6.2 · shard-04 · 150th Studio Scene!)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hagia Sophia Dome & Buttresses,twi:660:40:1040:560:Crop B · Cypress Park & Konak Houses,gh:840:260:720:340:Crop C · Turquoise Fountain & Tulips,twi:1720:40:680:560:Crop D · Blue Mosque & Pencil Minarets",
+        )
+
+    @Test
     fun render149Karakoy() =
         renderNamed(
             "tr/istanbul/karakoy",

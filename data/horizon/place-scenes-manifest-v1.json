@@ -91,6 +91,7 @@
     "tr/istanbul": "shard-04",
     "tr/istanbul/beyoglu": "shard-04",
     "tr/istanbul/karakoy": "shard-04",
+    "tr/istanbul/sultanahmet": "shard-04",
     "us/austin": "core",
     "us/austin/south_congress": "core",
     "us/boston": "core",
@@ -175,11 +176,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 195379,
+      "gzipBytes": 207336,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 14,
-      "sha256": "26fc8d13647ec4ce780dc3bb7d484e5fe448d07b148158e25795c0638fcdc1a5"
+      "sceneCount": 15,
+      "sha256": "cb27659f1e14c0043024f791e76168e2893f3c16bbb504a9c2d111675539c6b9"
     }
   },
   "version": 1

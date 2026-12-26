@@ -73,6 +73,7 @@ from horizon_v4.places.se_stockholm import build_stockholm
 from horizon_v4.places.tr_istanbul import build_istanbul
 from horizon_v4.places.tr_istanbul_beyoglu import build_beyoglu
 from horizon_v4.places.tr_istanbul_karakoy import build_karakoy
+from horizon_v4.places.tr_istanbul_sultanahmet import build_sultanahmet
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -317,4 +318,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_istanbul,
     build_beyoglu,
     build_karakoy,
+    build_sultanahmet,
 ]
