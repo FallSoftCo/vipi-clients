@@ -284,7 +284,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
     ts_z = 64 if (angle == "back" and sid in ("sea_turtle", "stegosaurus", "ankylosaurus", "raccoon")) else 25
     add("tail", "tail", ts_prims, z=ts_z)
 
-    # Bare organic master torso & flat-grounded bare legs for #08 Triceratops
+    # Bare organic master torso & flat-grounded bare legs for #08 Triceratops & #09 Octopus
     if sid == "triceratops":
         from .wardrobe.angles.triceratops_master import (
             triceratops_bare_arms as _trike_arms,
@@ -294,14 +294,29 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
 
         add("leg_l", "hips", _trike_legs(s, suf.lstrip("_") or "front"), z=34)
         add("torso", "torso", _trike_torso(s, suf.lstrip("_") or "front"), z=40)
+        _master_arms = _trike_arms
+    elif sid == "octopus":
+        from .wardrobe.angles.octopus_master import (
+            octopus_bare_arms as _octo_arms,
+            octopus_bare_torso as _octo_torso,
+            octopus_flat_tentacle_legs as _octo_legs,
+        )
+
+        add("leg_l", "hips", _octo_legs(s, suf.lstrip("_") or "front"), z=34)
+        add("torso", "torso", _octo_torso(s, suf.lstrip("_") or "front"), z=40)
+        _master_arms = _octo_arms
+        _octo_legs_fn = _octo_legs
     else:
-        _trike_arms = None
+        _master_arms = None
+        _octo_legs_fn = None
 
     # Legs & angle-coherent footwear!
     use_jeans = sid not in ("octopus", "atlantic_puffin", "flamingo", "kingfisher")
     shoe_col = s.accent_primary
     leg_prims: list[Prim] = []
-    if angle in ("front", "back"):
+    if sid == "octopus":
+        pass
+    elif angle in ("front", "back"):
         if sid == "octopus":
             for side in (-1, 1):
                 lx = cx + side * 16.0
@@ -394,8 +409,8 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
     add("outfit_base", "torso", t_prims, z=50)
 
     # Arms (naturally draped curved sleeves with knitted cuffs matching v3.2 flagship polish!)
-    if _trike_arms is not None:
-        m_arms = _trike_arms(s, suf.lstrip("_") or "front")
+    if _master_arms is not None:
+        m_arms = _master_arms(s, suf.lstrip("_") or "front")
         add("arm_l", "arm_l", [p for p in m_arms if p.bone_id == "arm_l"], z=54)
         add("arm_r", "arm_r", [p for p in m_arms if p.bone_id == "arm_r"], z=42 if angle == "three_quarter_right" else 54)
     elif angle in ("front", "back"):

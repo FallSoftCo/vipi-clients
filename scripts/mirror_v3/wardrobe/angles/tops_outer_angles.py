@@ -22,6 +22,7 @@ from .barn_owl_master import barn_owl_trench_fit
 from .capybara_master import capybara_trench_fit
 from .cottontail_rabbit_master import rabbit_trench_fit
 from .grizzly_bear_master import bear_trench_fit
+from .octopus_master import octopus_trench_fit
 from .red_fox_master import red_fox_trench_fit
 from .sea_otter_master import otter_trench_fit
 from .triceratops_master import triceratops_trench_fit
@@ -54,6 +55,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return otter_trench_fit(s, ang)
     if s.species_id == "triceratops":
         return triceratops_trench_fit(s, ang)
+    if s.species_id == "octopus":
+        return octopus_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"

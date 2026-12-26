@@ -368,12 +368,66 @@ def validate_triceratops_invariants(catalog: dict[str, Any]) -> None:
     )
 
 
+def validate_octopus_invariants(catalog: dict[str, Any]) -> None:
+    """Assert flat GROUND_Y=318 tentacle pads, hidden boots on all 4 angles & crown beret z-order for #09 Octopus."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    sid = "octopus"
+    for sfx, split in (("", 4), ("_3q", 4), ("_prof", 4), ("_back", 3)):
+        prims = by_id[f"leg_l_{sid}{sfx}"]["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 0.1, f"{sid} leg_l{sfx}: uneven pads far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{sid} leg_l{sfx}: near pad {near_y} off ground plane"
+    for psfx in ("", "__3q", "__prof", "__back"):
+        assert by_id[f"hiking_boots{psfx}"]["speciesFits"][sid].get("hidden") is True, (
+            f"{sid} hiking_boots{psfx} must be hidden for cohesive tentacle anatomy"
+        )
+
+    def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
+        p = by_id[part_id]
+        base = p.get("baseZIndex", CANONICAL_SLOT_Z[slot])
+        z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
+        return int(base) + int(z_off)
+
+    for sfx, psfx, label in (("", "", "FRONT"), ("_3q", "__3q", "3/4"), ("_prof", "__prof", "PROFILE"), ("_back", "__back", "BACK")):
+        z_hd = eff_z(f"head_{sid}{sfx}", "head")
+        z_mk = eff_z(f"markings_{sid}{sfx}", "markings")
+        z_br = eff_z(f"beret_guava{psfx}", "headwear", sid)
+        assert z_br > max(z_hd, z_mk), f"{sid} {label} z invalid: beret={z_br} <= head={z_hd}/markings={z_mk}"
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
     for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter"):
         validate_master_species_invariants(catalog, master_sid)
     validate_triceratops_invariants(catalog)
+    validate_octopus_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))

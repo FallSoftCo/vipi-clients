@@ -476,7 +476,7 @@ def hiking_boot_front(cx: float, sole_y: float, rx: float, bone_id: str, dim: bo
 
 def fit_hiking_boots(s: SpeciesSpec) -> SpeciesFit:
     """#14 Hiking Boots — oiled chestnut leather alpine boots with Vibram lugs & brass hooks (0 strokes!)."""
-    if s.species_id in ("emperor_penguin", "tree_frog"):
+    if s.species_id in ("emperor_penguin", "tree_frog", "octopus"):
         return SpeciesFit(hidden=True)
     cx = 128.0
     dx = s.leg_dx + (0.5 if s.species_id in V4_IDS else 1.5)

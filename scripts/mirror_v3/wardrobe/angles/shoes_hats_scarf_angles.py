@@ -11,6 +11,7 @@ from .barn_owl_master import barn_owl_beret_fit
 from .capybara_master import capybara_beret_fit
 from .cottontail_rabbit_master import rabbit_beret_fit
 from .grizzly_bear_master import bear_beret_fit
+from .octopus_master import octopus_beret_fit
 from .red_fox_master import red_fox_beret_fit
 from .sea_otter_master import otter_beret_fit
 from .triceratops_master import triceratops_beret_fit
@@ -140,6 +141,8 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return otter_beret_fit(s, ang)
     if s.species_id == "triceratops":
         return triceratops_beret_fit(s, ang)
+    if s.species_id == "octopus":
+        return octopus_beret_fit(s, ang)
     hx, by, hw = head_frame(s, ang)
     if ang == "back":
         return SpeciesFit(z_offset=4, paths=[

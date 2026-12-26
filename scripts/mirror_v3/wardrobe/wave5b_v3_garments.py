@@ -10,6 +10,7 @@ from .angles.barn_owl_master import barn_owl_front_trench_fit
 from .angles.capybara_master import capybara_front_trench_fit
 from .angles.cottontail_rabbit_master import rabbit_front_trench_fit
 from .angles.grizzly_bear_master import bear_front_trench_fit
+from .angles.octopus_master import octopus_front_trench_fit
 from .angles.red_fox_master import red_fox_front_trench_fit
 from .angles.sea_otter_master import otter_front_trench_fit
 from .angles.triceratops_master import triceratops_front_trench_fit
@@ -206,6 +207,8 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return otter_front_trench_fit(s)
     if s.species_id == "triceratops":
         return triceratops_front_trench_fit(s)
+    if s.species_id == "octopus":
+        return octopus_front_trench_fit(s)
     cx, ny = 128.0, s.neck_y
     is_v4 = s.species_id in V4_IDS
     sh = s.shoulder_hw + 5.0
@@ -304,6 +307,8 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "triceratops":
         mcx, mcy = 187.5, s.shoulder_y + 43.0
+    elif s.species_id == "octopus":
+        mcx, mcy = 183.5, s.shoulder_y + 42.0
     else:
         mcx = hx - (4.5 if is_v4 else 0.5)
         mcy = hy - (4.0 if is_v4 else 2.0)
