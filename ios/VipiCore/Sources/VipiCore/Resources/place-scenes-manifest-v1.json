@@ -50,6 +50,7 @@
     "us/nyc/brooklyn/park_slope": "core",
     "us/nyc/brooklyn/williamsburg": "core",
     "us/nyc/manhattan": "shard-02",
+    "us/nyc/manhattan/chinatown": "shard-02",
     "us/nyc/manhattan/midtown": "core",
     "us/vermont/stowe": "core"
   },
@@ -62,11 +63,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 104046,
+      "gzipBytes": 117392,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 6,
-      "sha256": "f0682e7166ddeb7f09b74591fa93b74351bb4e50cb6941c5ca26ea6d326d4a70"
+      "sceneCount": 7,
+      "sha256": "19e0c6f2347896a71fabb11040d12366889cd541e8fcf5c21fc40b1e20ae3cbe"
     }
   },
   "version": 1

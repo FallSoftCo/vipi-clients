@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 50,
-  "studio_crafted_count": 50,
+  "crafted_count": 51,
+  "studio_crafted_count": 51,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -599,8 +599,8 @@
       "tier": 3,
       "parentId": "us/nyc/manhattan",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Mott St. & Doyers St. Chinatown vermilion-apricot-plum dusk w/ 14 overhead crimson/gold silk lanterns & tassels, hero Pagoda-Eave building (tiered jade glazed-tile eaves, brass finials, 160 brick flecks, day/night gold balcony railing, lacquered columns, ceramic teapots, glowing interior ruby lanterns & crimson/jade blade signs), iconic pagoda-topped red NYC phone booth, Dim Sum Parlor (steaming bamboo baskets, herbal apothecary drawers, tea table w/ jade cup & stools), Chinese Bakery (mooncakes/egg tarts & pendants), day/night fire escapes, sharp produce crates (bok choy/oranges/dragonfruit), bamboo urns, 620 wet-granite flecks & ruby/gold puddle reflections (1,899 primitives, 0 strokes, max_layer=828, 302 LOC, 117.4 KiB shard-02 gz)."
     },
     {
       "order": 52,

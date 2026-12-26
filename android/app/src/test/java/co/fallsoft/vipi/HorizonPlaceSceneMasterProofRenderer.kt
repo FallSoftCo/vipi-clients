@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render051Chinatown() {
+        renderNamed(
+            id = "us/nyc/manhattan/chinatown",
+            outName = "biome_051_chinatown_v62_master_proof.png",
+            title = "051 · United States · NYC · Manhattan · Chinatown (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.18:24:62:true,shiba_inu:0.50:24:64:true,tuxedo_cat:0.84:24:60:false",
+            cropsSpec =
+                "gh:0:120:620:500:Crop A · Dim Sum & Phone Booth,twi:740:40:920:520:Crop B · Pagoda Eaves & Lanterns,gh:1560:120:840:500:Crop C · Bakery & Market Crates,twi:620:360:1160:360:Crop D · Lantern Reflections",
+        )
+    }
+
+    @Test
     fun render050Manhattan() {
         renderNamed(
             id = "us/nyc/manhattan",
