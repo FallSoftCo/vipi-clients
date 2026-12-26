@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "43aa021bb7d12e251402c0383b53554c11f1e8ac1f79cf626aab2db61f0a282a",
+  "manifest_sha256": "31876a66a1ced12f874bba3b4bf7a5f6689fde713612e62def3a6092158fd129",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2686,6 +2686,21 @@
       },
       "name": "Niseko",
       "total_primitives": 1693
+    },
+    {
+      "id": "jp/hokkaido/sapporo",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 909,
+        "lit_night": 522,
+        "mid_architecture": 115,
+        "mid_landmark": 96,
+        "mid_water": 0,
+        "near_street": 39,
+        "sky_haze": 12
+      },
+      "name": "Sapporo",
+      "total_primitives": 1695
     }
   ],
   "shard_count": 4,
@@ -2712,12 +2727,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 617728,
+      "gzipBytes": 632677,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 44,
-      "sha256": "05207940f14d24aa3acd09cd21b8e75cf7112c25a0e325cd526ebf01ae724e98"
+      "sceneCount": 45,
+      "sha256": "b67dfc6f19739c42646b326eaa8c2614830339adcc538cf8a600b41397c7fe6d"
     }
   },
-  "total_scenes": 179
+  "total_scenes": 180
 }

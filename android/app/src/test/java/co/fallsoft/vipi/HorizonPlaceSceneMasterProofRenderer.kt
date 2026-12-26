@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render180Sapporo() =
+        renderNamed(
+            "jp/hokkaido/sapporo",
+            "biome_180_sapporo_v62_master_proof.png",
+            "180 · Japan · Hokkaido · Sapporo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Sapporo Clock Tower,twi:660:0:1040:580:Crop B · Odori Park TV Tower,gh:840:260:720:340:Crop C · City Tramway & Snow Rails,twi:1720:40:680:560:Crop D · Susukino Ramen & Chōchin",
+        )
+
+    @Test
     fun render179Niseko() =
         renderNamed(
             "jp/hokkaido/niseko",

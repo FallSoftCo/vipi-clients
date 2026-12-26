@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 179,
-  "studio_crafted_count": 179,
+  "crafted_count": 180,
+  "studio_crafted_count": 180,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2018,8 +2018,8 @@
       "tier": 2,
       "parentId": "jp/hokkaido",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Crimson-and-ivory lattice Sapporo TV Tower over Odori Park, cream-and-red Sapporo Clock Tower (Tokeidai), Susukino miso-ramen shop with noren curtains & glowing blade sign, green-and-ivory Sapporo City Tramway, fairy-lit winter elms & snowy tram rails."
     },
     {
       "order": 181,
