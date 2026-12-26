@@ -315,7 +315,7 @@ def _build_ears(s: SpeciesSpec) -> list[PartDef]:
     parts: list[PartDef] = []
     # Tuck ears slightly behind head (`ears_back`, z=65 -> wait, head is 60, let's set base_z=59 for ears behind head OR 75 for front!)
     # Fox/Cat/Rabbit/Bear/Koala/Panda ears look MUCH cleaner slightly tucked behind the head silhouette!
-    ez = 59 if s.ear_style != "owl_tufts" else 75
+    ez = 63 if s.species_id == "red_fox" else (59 if s.ear_style != "owl_tufts" else 75)
     if l_prims:
         parts.append(PartDef(f"ear_l_{s.species_id}", f"{s.display_name} Left Ear", "ears_back", "ear_l", (128 - s.ear_base_x, s.ear_base_y), l_prims, base_z=ez))
     if r_prims:
