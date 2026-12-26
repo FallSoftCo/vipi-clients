@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 116,
-  "studio_crafted_count": 116,
+  "crafted_count": 128,
+  "studio_crafted_count": 128,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1325,8 +1325,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Art Deco Portland-stone Hackney Town Hall with clock lantern, London Fields parkland canopy, distant City of London skyline, Broadway Market Victorian stock-brick sourdough bakery & vinyl florist with flower buckets, festoon-lit market stalls, parked commuter bike & Yorkstone lane."
     },
     {
       "order": 118,
@@ -1336,8 +1336,8 @@
       "tier": 3,
       "parentId": "gb/london/hackney",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Riveted London Overground viaduct with 3-car orange-stripe train above glowing Brick Lane arches, Truman Brewery tall brick chimney, red-brick & slate warehouse lofts with vibrant geometric street-art murals, Crittall windows, neon coffee roastery, striped market stalls, festoon bulbs & rain-slick neon cobbles."
     },
     {
       "order": 119,
@@ -1347,8 +1347,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Royal Albert Hall red-brick & cream-terracotta rotunda with mosaic frieze, ribbed glowing elliptical dome & cupola, Albert Memorial spire over Hyde Park canopy, white-stucco Kensington mansions with patisserie, terracotta Albertopolis bookshop, classic black London cab, gilded-tip wrought-iron railings & Yorkstone promenade."
     },
     {
       "order": 120,
@@ -1358,8 +1358,8 @@
       "tier": 3,
       "parentId": "gb/london/kensington",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Iconic 8-house Portobello Road pastel rainbow Victorian terrace (blush rose, duck-egg blue, butter yellow, lavender, sage mint, apricot coral, periwinkle, cream) with white columned porticoes, glossy doors, wrought-iron Juliette balconies, climbing wisteria, blue travel bookshop, antique market stalls, florist buckets & festoon bulbs."
     },
     {
       "order": 121,
@@ -1369,8 +1369,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Soaring faceted glass pyramid of The Shard with twilight beacons, Southwark Cathedral spire & Shakespeare's Globe half-timbered playhouse, green Victorian Borough Market cast-iron & glass canopy, produce crates (tomatoes/lemons/greens/bread), festoon bulbs & cobbled lane."
     },
     {
       "order": 122,
@@ -1380,8 +1380,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Trafalgar Square with fluted granite Nelson's Column & bronze Landseer lions, neoclassical National Gallery with central dome & Corinthian portico, twin glowing turquoise fountains, scarlet double-decker bus, Whitehall Georgian flanks & Portland granite paving."
     },
     {
       "order": 123,
@@ -1391,8 +1391,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Sweeping stone Glenfinnan Viaduct carrying the black steam locomotive & crimson Jacobite Express trailing curling steam plumes over mirror-calm Loch Shiel, misty purple-heather Munros, whitewashed stone bothy with peat chimney smoke, dry-stone dyke, shaggy ginger Highland cow with curved horns & Scots pines."
     },
     {
       "order": 124,
@@ -1402,8 +1402,8 @@
       "tier": 2,
       "parentId": "gb/scottish_highlands",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Jagged basalt needle of the Old Man of Storr & Cuillin Ridge, colorful Portree Harbour waterfront rowhouses reflected in turquoise Portree Bay, moored Hebridean fishing trawler, headland beacon lighthouse, coiled-rope bollards, pink sea-thrift & wet granite pier."
     },
     {
       "order": 125,
@@ -1413,8 +1413,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Iconic whitewashed Cycladic windmill with thatched roof & radiating canvas sails, cobalt-domed chapel, shimmering Aegean sea & sailboat, sugar-cube whitewashed houses with cobalt shutters & bougainvillea, terracotta amphorae & white-grouted slate lane."
     },
     {
       "order": 126,
@@ -1424,8 +1424,8 @@
       "tier": 2,
       "parentId": "gr/cyclades",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Glowing Santorini sunset over volcanic caldera, iconic Oia Three Blue Domes with white crosses & pink-trimmed bell-gable, cliff-hugging pink/apricot/white cave houses, magenta bougainvillea, terracotta amphorae & marble sunset terrace."
     },
     {
       "order": 127,
@@ -1435,8 +1435,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): White cast-iron elliptical Ha'penny Bridge with lantern portals spanning the River Liffey, Custom House pale-copper dome, crimson Temple Bar pub with floral window boxes, Dublin Georgian red-brick townhouses with emerald & ochre doors + white fanlights & wet cobbles."
     },
     {
       "order": 128,
@@ -1446,8 +1446,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Undulating emerald-mint-violet Aurora Borealis dancing across starry Arctic sky above snow-dusted Mount Esja & Faxafloi Bay, soaring stepped basalt-column spire of Hallgrimskirkja, corrugated-iron Nordic fjord-blue/mustard/crimson/teal houses & iconic rainbow-painted Skolavordustigur street."
     },
     {
       "order": 129,

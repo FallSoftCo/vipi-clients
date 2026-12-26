@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render128Reykjavik() =
+        renderNamed(
+            "is/reykjavik",
+            "biome_128_reykjavik_v62_master_proof.png",
+            "128 · Iceland · Reykjavík (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Corrugated Blue & Mustard Houses,twi:660:0:1040:580:Crop B · Hallgrímskirkja & Aurora Borealis,gh:840:300:720:300:Crop C · Rainbow Street & Portal,twi:1760:40:640:560:Crop D · Crimson & Teal Nordic Houses",
+        )
+
+    @Test
+    fun render127Dublin() =
+        renderNamed(
+            "ie/dublin",
+            "biome_127_dublin_v62_master_proof.png",
+            "127 · Ireland · Dublin (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Temple Bar Pub & Flower Boxes,twi:660:60:1040:540:Crop B · Ha'penny Bridge & Custom House,gh:920:260:640:340:Crop C · River Liffey Arch Reflections,twi:1760:40:640:560:Crop D · Colorful Georgian Doors & Fanlights",
+        )
+
+    @Test
+    fun render126Oia() =
+        renderNamed(
+            "gr/cyclades/oia",
+            "biome_126_oia_v62_master_proof.png",
+            "126 · Greece · Cyclades · Oia (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Whitewash Villa & Bougainvillea,twi:660:40:980:560:Crop B · Three Blue Domes & Bell-Gable,gh:720:260:940:340:Crop C · Sunset Caldera & Amphorae,twi:1760:40:640:560:Crop D · Blush Cave Villa & Sconce",
+        )
+
+    @Test
+    fun render125Cyclades() =
+        renderNamed(
+            "gr/cyclades",
+            "biome_125_cyclades_v62_master_proof.png",
+            "125 · Greece · Cyclades (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Whitewash & Bougainvillea,twi:660:40:980:560:Crop B · Cycladic Windmill & Chapel,gh:720:260:940:340:Crop C · Aegean Sailboat & Amphorae,twi:1760:40:640:560:Crop D · Cobalt Shutters & Sconce",
+        )
+
+    @Test
+    fun render124Skye() =
+        renderNamed(
+            "gb/scottish_highlands/skye",
+            "biome_124_skye_v62_master_proof.png",
+            "124 · United Kingdom · Scottish Highlands · Isle of Skye (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:720:540:Crop A · Portree Blue & Rose Cottages,twi:740:60:740:540:Crop B · White Sage & Slate Row,gh:1380:0:560:520:Crop C · Old Man of Storr Needle,twi:1680:160:720:440:Crop D · Fishing Trawler & Lighthouse",
+        )
+
+    @Test
+    fun render123ScottishHighlands() =
+        renderNamed(
+            "gb/scottish_highlands",
+            "biome_123_scottish_highlands_v62_master_proof.png",
+            "123 · United Kingdom · Scottish Highlands (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:480:Crop A · Whitewashed Bothy & Dyke,twi:680:40:1040:540:Crop B · Glenfinnan Viaduct & Steam Train,gh:840:280:660:320:Crop C · Loch Shiel Arches & Reflections,twi:1800:120:600:480:Crop D · Highland Cow & Scots Pines",
+        )
+
+    @Test
+    fun render122Westminster() =
+        renderNamed(
+            "gb/london/westminster",
+            "biome_122_westminster_v62_master_proof.png",
+            "122 · United Kingdom · London · Westminster (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Whitehall Pub & Red Bus,twi:660:0:1040:580:Crop B · Nelson's Column & Gallery,gh:720:280:940:320:Crop C · Turquoise Trafalgar Fountains,twi:1760:40:640:560:Crop D · Whitehall Bookshop",
+        )
+
+    @Test
+    fun render121Southwark() =
+        renderNamed(
+            "gb/london/southwark",
+            "biome_121_southwark_v62_master_proof.png",
+            "121 · United Kingdom · London · Southwark (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Warehouse & Artisan Bakery,twi:700:0:960:580:Crop B · The Shard Cathedral & Globe,gh:640:260:1100:340:Crop C · Borough Market Produce Stalls,twi:1760:40:640:560:Crop D · Hop Exchange & Cheese Shop",
+        )
+
+    @Test
+    fun render120NottingHill() =
+        renderNamed(
+            "gb/london/kensington/notting_hill",
+            "biome_120_notting_hill_v62_master_proof.png",
+            "120 · United Kingdom · London · Kensington · Notting Hill (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Blush Pink & Duck-Egg Houses,twi:620:40:800:560:Crop B · Yellow Lavender & Mint Terrace,gh:620:260:720:340:Crop C · Portobello Antique Stalls,twi:1740:40:660:560:Crop D · Coral Bookshop & Florist",
+        )
+
+    @Test
+    fun render119Kensington() =
+        renderNamed(
+            "gb/london/kensington",
+            "biome_119_kensington_v62_master_proof.png",
+            "119 · United Kingdom · London · Kensington (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · White Stucco & Patisserie,twi:660:0:1040:580:Crop B · Royal Albert Hall Dome & Frieze,gh:740:300:600:300:Crop C · Black London Cab & Railings,twi:1760:40:640:560:Crop D · Albertopolis & Bookshop",
+        )
+
+    @Test
+    fun render118Shoreditch() =
+        renderNamed(
+            "gb/london/hackney/shoreditch",
+            "biome_118_shoreditch_v62_master_proof.png",
+            "118 · United Kingdom · London · Hackney · Shoreditch (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Warehouse Loft & Mural,twi:620:40:1140:560:Crop B · Overground Train & Truman Stack,gh:920:260:640:340:Crop C · Brick Lane Viaduct Arches,twi:1760:40:640:560:Crop D · Street Art Gallery & Neon",
+        )
+
+    @Test
+    fun render117Hackney() =
+        renderNamed(
+            "gb/london/hackney",
+            "biome_117_hackney_v62_master_proof.png",
+            "117 · United Kingdom · London · Hackney (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Sourdough Bakery & Stock Brick,twi:720:20:960:580:Crop B · Art Deco Town Hall & Clock,gh:920:240:620:360:Crop C · Broadway Market Stalls & Bike,twi:1760:40:640:560:Crop D · Vinyl Florist & Flower Buckets",
+        )
+
+    @Test
     fun render116Greenwich() =
         renderNamed(
             "gb/london/greenwich",

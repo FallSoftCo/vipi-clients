@@ -40,6 +40,18 @@ from horizon_v4.places.gb_cotswolds_bibury import build_bibury
 from horizon_v4.places.gb_london import build_london
 from horizon_v4.places.gb_london_camden import build_camden
 from horizon_v4.places.gb_london_greenwich import build_greenwich
+from horizon_v4.places.gb_london_hackney import build_hackney
+from horizon_v4.places.gb_london_hackney_shoreditch import build_shoreditch
+from horizon_v4.places.gb_london_kensington import build_kensington
+from horizon_v4.places.gb_london_kensington_notting_hill import build_notting_hill
+from horizon_v4.places.gb_london_southwark import build_southwark
+from horizon_v4.places.gb_london_westminster import build_westminster
+from horizon_v4.places.gb_scottish_highlands import build_scottish_highlands
+from horizon_v4.places.gb_scottish_highlands_skye import build_skye
+from horizon_v4.places.gr_cyclades import build_cyclades
+from horizon_v4.places.gr_cyclades_oia import build_oia
+from horizon_v4.places.ie_dublin import build_dublin
+from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -247,4 +259,16 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_london,
     build_camden,
     build_greenwich,
+    build_hackney,
+    build_shoreditch,
+    build_kensington,
+    build_notting_hill,
+    build_southwark,
+    build_westminster,
+    build_scottish_highlands,
+    build_skye,
+    build_cyclades,
+    build_oia,
+    build_dublin,
+    build_reykjavik,
 ]

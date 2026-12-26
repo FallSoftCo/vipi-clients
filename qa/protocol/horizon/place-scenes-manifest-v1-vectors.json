@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9dcb1b62b7191e2eb9f2646d86805ba897f8c6fd8bed4e630c053b1e0a0d3c2d",
+  "manifest_sha256": "d620d1d75a9edcebcf441c06c6f85f8de1715a7e51b28bd82393448ac4fb5c4a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1741,6 +1741,186 @@
       },
       "name": "Greenwich",
       "total_primitives": 1762
+    },
+    {
+      "id": "gb/london/hackney",
+      "layer_counts": {
+        "far_horizon": 52,
+        "ground_surface": 821,
+        "lit_night": 199,
+        "mid_architecture": 363,
+        "mid_landmark": 118,
+        "mid_water": 57,
+        "near_street": 152,
+        "sky_haze": 12
+      },
+      "name": "Hackney",
+      "total_primitives": 1774
+    },
+    {
+      "id": "gb/london/hackney/shoreditch",
+      "layer_counts": {
+        "far_horizon": 46,
+        "ground_surface": 815,
+        "lit_night": 216,
+        "mid_architecture": 364,
+        "mid_landmark": 161,
+        "mid_water": 1,
+        "near_street": 150,
+        "sky_haze": 12
+      },
+      "name": "Shoreditch",
+      "total_primitives": 1765
+    },
+    {
+      "id": "gb/london/kensington",
+      "layer_counts": {
+        "far_horizon": 48,
+        "ground_surface": 727,
+        "lit_night": 140,
+        "mid_architecture": 374,
+        "mid_landmark": 209,
+        "mid_water": 1,
+        "near_street": 159,
+        "sky_haze": 12
+      },
+      "name": "Kensington",
+      "total_primitives": 1670
+    },
+    {
+      "id": "gb/london/kensington/notting_hill",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 753,
+        "lit_night": 197,
+        "mid_architecture": 898,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 171,
+        "sky_haze": 12
+      },
+      "name": "Notting Hill",
+      "total_primitives": 2031
+    },
+    {
+      "id": "gb/london/southwark",
+      "layer_counts": {
+        "far_horizon": 32,
+        "ground_surface": 855,
+        "lit_night": 213,
+        "mid_architecture": 325,
+        "mid_landmark": 40,
+        "mid_water": 1,
+        "near_street": 181,
+        "sky_haze": 12
+      },
+      "name": "Southwark",
+      "total_primitives": 1659
+    },
+    {
+      "id": "gb/london/westminster",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 845,
+        "lit_night": 159,
+        "mid_architecture": 330,
+        "mid_landmark": 186,
+        "mid_water": 140,
+        "near_street": 78,
+        "sky_haze": 12
+      },
+      "name": "Westminster",
+      "total_primitives": 1754
+    },
+    {
+      "id": "gb/scottish_highlands",
+      "layer_counts": {
+        "far_horizon": 92,
+        "ground_surface": 981,
+        "lit_night": 124,
+        "mid_architecture": 0,
+        "mid_landmark": 235,
+        "mid_water": 65,
+        "near_street": 197,
+        "sky_haze": 12
+      },
+      "name": "Scottish Highlands",
+      "total_primitives": 1706
+    },
+    {
+      "id": "gb/scottish_highlands/skye",
+      "layer_counts": {
+        "far_horizon": 64,
+        "ground_surface": 819,
+        "lit_night": 151,
+        "mid_architecture": 336,
+        "mid_landmark": 49,
+        "mid_water": 117,
+        "near_street": 83,
+        "sky_haze": 12
+      },
+      "name": "Isle of Skye",
+      "total_primitives": 1631
+    },
+    {
+      "id": "gr/cyclades",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 941,
+        "lit_night": 134,
+        "mid_architecture": 328,
+        "mid_landmark": 80,
+        "mid_water": 123,
+        "near_street": 55,
+        "sky_haze": 12
+      },
+      "name": "Cyclades",
+      "total_primitives": 1675
+    },
+    {
+      "id": "gr/cyclades/oia",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 921,
+        "lit_night": 178,
+        "mid_architecture": 340,
+        "mid_landmark": 147,
+        "mid_water": 78,
+        "near_street": 38,
+        "sky_haze": 13
+      },
+      "name": "Oia",
+      "total_primitives": 1716
+    },
+    {
+      "id": "ie/dublin",
+      "layer_counts": {
+        "far_horizon": 67,
+        "ground_surface": 971,
+        "lit_night": 156,
+        "mid_architecture": 310,
+        "mid_landmark": 0,
+        "mid_water": 114,
+        "near_street": 98,
+        "sky_haze": 12
+      },
+      "name": "Dublin",
+      "total_primitives": 1728
+    },
+    {
+      "id": "is/reykjavik",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 963,
+        "lit_night": 216,
+        "mid_architecture": 168,
+        "mid_landmark": 139,
+        "mid_water": 119,
+        "near_street": 70,
+        "sky_haze": 6
+      },
+      "name": "Reykjav\u00edk",
+      "total_primitives": 1685
     }
   ],
   "shard_count": 3,
@@ -1760,12 +1940,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 490932,
+      "gzipBytes": 641720,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 31,
-      "sha256": "f25bbf5cad9c22d30ecc5268c1f64bdf9a753d5dc537ca9a882e2881a884557d"
+      "sceneCount": 43,
+      "sha256": "4fee7fbefce3d5d6f45b1a0a77ee1edfab2a5fb19c7124ae286576e29ff91a8f"
     }
   },
-  "total_scenes": 116
+  "total_scenes": 128
 }
