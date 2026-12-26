@@ -228,12 +228,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render020Oaxaca() {
         renderNamed(
             id = "mx/oaxaca",
-            outName = "biome_020_oaxaca_master_proof.png",
-            title = "020 · Mexico · Oaxaca",
+            outName = "biome_020_oaxaca_v62_master_proof.png",
+            title = "020 · Mexico · Oaxaca (v6.2)",
             friendsSpec =
-                "axolotl:0.22:18:62:true,alpaca:0.50:18:64:true,fennec_fox:0.84:18:60:false",
+                "axolotl:0.24:28:62:true,alpaca:0.50:28:64:true,fennec_fox:0.84:28:60:false",
             cropsSpec =
-                "gh:660:40:600:500:Crop A · Santo Domingo & Domes,twi:20:140:560:500:Crop B · Gallery & Barro Negro,gh:1320:120:600:520:Crop C · Mezcaleria & Bougainvillea,twi:460:260:960:440:Crop D · Organ Cacti & Cantera Verde",
+                "gh:820:60:760:520:Crop A · Santo Domingo & Domes,twi:20:160:620:520:Crop B · Gallery Alebrijes & Tapetes,gh:1740:140:640:540:Crop C · Mezcalería & Bougainvillea,twi:620:280:1140:460:Crop D · Organ Cacti & Cantera Verde",
         )
     }
 
