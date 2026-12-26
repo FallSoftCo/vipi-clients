@@ -17,6 +17,7 @@ from scripts.mirror_v3.expressions import build_expression_parts
 from scripts.mirror_v3.eyes_and_faces import build_brows_parts, build_eyes_parts, build_muzzle_and_mouth_parts
 from scripts.mirror_v3.jaw_anchors import validate_jaw_anchors
 from scripts.mirror_v3.schema import (
+    CANONICAL_SLOT_Z,
     DEFAULT_CLIP_MASKS,
     FULL_BODY_SKELETON,
     VIEWBOX_HEIGHT,
@@ -271,10 +272,42 @@ def validate_red_fox_ground_plane(catalog: dict[str, Any]) -> None:
         assert 317.5 <= near_y <= 319.0, f"{pid}: near sole {near_y} off ground plane"
 
 
+def validate_red_fox_beret_3d_order(catalog: dict[str, Any]) -> None:
+    """Assert physically coherent 3D ear/beret occlusion across all 4 angles for #01 Red Fox."""
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+
+    def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
+        p = by_id[part_id]
+        base = p.get("baseZIndex", CANONICAL_SLOT_Z[slot])
+        z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
+        return int(base) + int(z_off)
+
+    f_head = eff_z("head_red_fox", "head")
+    f_beret = eff_z("beret_guava", "headwear", "red_fox")
+    f_el, f_er = eff_z("ear_l_red_fox", "ears_back"), eff_z("ear_r_red_fox", "ears_front")
+    assert f_head < f_beret < min(f_el, f_er), f"FRONT z invalid: head={f_head} beret={f_beret} ears=({f_el},{f_er})"
+
+    for sfx, label in (("3q", "3/4"), ("prof", "PROFILE")):
+        far = by_id[f"ears_back_red_fox_{sfx}"]
+        assert far["boneId"] == "ear_r", f"{label} ears_back must be far right ear (ear_r), got {far['boneId']}"
+        z_far = eff_z(f"ears_back_red_fox_{sfx}", "ears_back")
+        z_hd = eff_z(f"head_red_fox_{sfx}", "head")
+        z_br = eff_z(f"beret_guava__{sfx}", "headwear", "red_fox")
+        z_nr = eff_z(f"ears_front_red_fox_{sfx}", "ears_front")
+        assert z_far < z_hd < z_br < z_nr, f"{label} z invalid: far={z_far} head={z_hd} beret={z_br} near={z_nr}"
+
+    b_el = eff_z("ears_back_red_fox_back", "ears_back")
+    b_er = eff_z("ears_front_red_fox_back", "ears_front")
+    b_hd = eff_z("head_red_fox_back", "head")
+    b_br = eff_z("beret_guava__back", "headwear", "red_fox")
+    assert b_br > max(b_el, b_er, b_hd), f"BACK z invalid: beret={b_br} <= ears=({b_el},{b_er}) head={b_hd}"
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
     validate_red_fox_ground_plane(catalog)
+    validate_red_fox_beret_3d_order(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))

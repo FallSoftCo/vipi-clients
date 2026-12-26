@@ -485,96 +485,109 @@ def red_fox_beret_fit(s: SpeciesSpec, ang: str) -> SpeciesFit:
         ])
 
     if ang == "3q":
-        # Full-width (~64px x ~21px) sleek Parisian beret sweeping across forehead, draping back-left!
+        # Full-width sleek Parisian beret wrapping across far brow (covering far ear base cleanly!)
+        # z_offset=-88 (effZ=62): ears_back far right (59) < head (60) < beret (62) < ears_front near left (63)
         band_d = (
-            f"{move(96.0, 81.0)} {quad(128.0, 74.5, 155.5, 80.0)} "
-            f"{line(154.0, 84.8)} {quad(128.0, 79.8, 97.0, 85.8)} Z"
+            f"{move(96.0, 81.0)} {quad(129.0, 74.0, 159.5, 79.2)} "
+            f"{line(158.0, 84.4)} {quad(129.0, 79.5, 97.0, 85.8)} Z"
         )
         sh_d = (
-            f"{move(97.0, 85.8)} {quad(128.0, 79.8, 154.0, 84.8)} "
-            f"{quad(128.0, 83.2, 97.0, 88.8)} Z"
+            f"{move(97.0, 85.8)} {quad(129.0, 79.5, 158.0, 84.4)} "
+            f"{quad(129.0, 83.4, 97.0, 89.0)} Z"
         )
         dome_d = (
             f"{move(95.0, 81.0)} "
-            f"{cubic(82.0, 71.5, 92.0, 56.5, 122.0, 57.0)} "
-            f"{cubic(147.0, 57.5, 165.0, 66.5, 156.0, 80.0)} "
-            f"{quad(128.0, 74.5, 95.0, 81.0)} Z"
+            f"{cubic(81.0, 71.0, 92.0, 56.0, 123.0, 56.5)} "
+            f"{cubic(150.0, 57.0, 169.0, 66.0, 160.0, 79.5)} "
+            f"{quad(129.0, 74.0, 95.0, 81.0)} Z"
         )
         hi_d = (
-            f"{move(94.0, 71.5)} {cubic(102.0, 61.5, 124.0, 59.8, 140.0, 64.0)} "
-            f"{cubic(123.0, 64.2, 108.0, 66.5, 99.0, 73.0)} Z"
+            f"{move(94.0, 71.5)} {cubic(102.0, 61.0, 125.0, 59.4, 143.0, 63.8)} "
+            f"{cubic(124.0, 64.0, 108.0, 66.5, 99.0, 73.0)} Z"
         )
         fold_d = (
             f"{move(90.0, 73.5)} {quad(106.0, 75.5, 120.0, 72.5)} "
             f"{quad(105.0, 78.5, 90.0, 76.5)} Z"
         )
         stem_d = (
-            f"{move(119.5, 57.5)} {quad(116.5, 50.8, 111.5, 51.6)} "
-            f"{quad(111.2, 53.8, 113.5, 54.2)} {quad(116.2, 53.8, 117.5, 58.2)} Z"
+            f"{move(122.0, 57.0)} {quad(119.5, 50.2, 114.5, 51.0)} "
+            f"{quad(114.2, 53.2, 116.5, 53.6)} {quad(119.0, 53.3, 120.2, 57.8)} Z"
         )
         return SpeciesFit(z_offset=-88, paths=[
-            Prim(d=sh_d, fill="#2E1C28", opacity=0.20),
-            Prim(d=dome_d, grad=lin_grad(84, 56, 162, 84, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
+            Prim(d=sh_d, fill="#2E1C28", opacity=0.26),
+            Prim(d=dome_d, grad=lin_grad(83, 56, 166, 84, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
             Prim(d=fold_d, fill="accent_primary:-0.30", opacity=0.30),
             Prim(d=hi_d, fill=CREAM_HI, opacity=0.30),
-            Prim(d=band_d, grad=lin_grad(96, 75, 155, 86, "accent_primary:-0.14", "accent_primary:-0.34")),
+            Prim(d=band_d, grad=lin_grad(96, 74, 159, 86, "accent_primary:-0.14", "accent_primary:-0.34")),
             Prim(d=stem_d, fill="accent_primary:-0.34"),
         ])
 
     if ang == "prof":
-        # Full-size (~62px x ~20px) sleek backward-slouched beret hugging skull curve from forehead to nape!
+        # Full-size backward-slouched beret wrapping cleanly IN FRONT OF far ear (59), BEHIND near ear (63)!
         band_d = (
-            f"{move(92.0, 81.5)} {quad(124.0, 75.5, 152.5, 80.5)} "
-            f"{line(151.0, 85.2)} {quad(124.0, 80.8, 93.0, 86.2)} Z"
+            f"{move(91.5, 81.5)} {quad(125.0, 74.8, 157.5, 79.8)} "
+            f"{line(156.0, 84.8)} {quad(125.0, 80.2, 92.5, 86.2)} Z"
         )
         sh_d = (
-            f"{move(93.0, 86.2)} {quad(124.0, 80.8, 151.0, 85.2)} "
-            f"{quad(124.0, 84.0, 93.0, 89.0)} Z"
+            f"{move(92.5, 86.2)} {quad(125.0, 80.2, 156.0, 84.8)} "
+            f"{quad(125.0, 84.0, 92.5, 89.2)} Z"
         )
         dome_d = (
-            f"{move(91.0, 81.5)} "
-            f"{cubic(78.0, 76.5, 86.0, 58.0, 118.0, 57.5)} "
-            f"{cubic(144.0, 57.0, 160.0, 67.5, 153.0, 80.5)} "
-            f"{quad(124.0, 75.5, 91.0, 81.5)} Z"
+            f"{move(90.5, 81.5)} "
+            f"{cubic(77.0, 76.2, 86.0, 57.5, 120.0, 57.0)} "
+            f"{cubic(147.0, 56.5, 166.0, 66.8, 158.0, 80.0)} "
+            f"{quad(125.0, 74.8, 90.5, 81.5)} Z"
         )
         hi_d = (
-            f"{move(92.0, 72.5)} {cubic(100.0, 62.0, 122.0, 60.5, 138.0, 64.8)} "
-            f"{cubic(121.0, 64.8, 105.0, 67.0, 96.5, 73.5)} Z"
+            f"{move(92.0, 72.5)} {cubic(100.0, 61.5, 123.0, 60.0, 141.0, 64.5)} "
+            f"{cubic(122.0, 64.5, 105.0, 67.0, 96.5, 73.5)} Z"
         )
         stem_d = (
-            f"{move(114.5, 58.0)} {quad(110.5, 51.2, 105.5, 52.4)} "
-            f"{quad(105.5, 54.6, 108.0, 54.8)} {quad(111.5, 54.5, 112.8, 58.6)} Z"
+            f"{move(114.5, 57.5)} {quad(110.5, 50.8, 105.5, 52.0)} "
+            f"{quad(105.5, 54.2, 108.0, 54.4)} {quad(111.5, 54.0, 112.8, 58.2)} Z"
         )
         return SpeciesFit(z_offset=-88, paths=[
-            Prim(d=sh_d, fill="#2E1C28", opacity=0.20),
-            Prim(d=dome_d, grad=lin_grad(80, 57, 158, 84, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
+            Prim(d=sh_d, fill="#2E1C28", opacity=0.26),
+            Prim(d=dome_d, grad=lin_grad(79, 56, 164, 84, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
             Prim(d=hi_d, fill=CREAM_HI, opacity=0.30),
-            Prim(d=band_d, grad=lin_grad(92, 76, 152, 86, "accent_primary:-0.14", "accent_primary:-0.34")),
+            Prim(d=band_d, grad=lin_grad(92, 75, 157, 86, "accent_primary:-0.14", "accent_primary:-0.34")),
             Prim(d=stem_d, fill="accent_primary:-0.34"),
         ])
 
-    # BACK: matching full-width (~66px x ~22px) sleek rear beret behind both intact rear ears!
+    # BACK (180°): z_offset=0 (effZ=150) > head (60) > ears (59)!
+    # Physically coherent 3D rotation: since beret sits behind ears in FRONT, from BACK
+    # the beret's plush rear crown wraps IN FRONT OF both ear bases & casts a soft shadow on the skull!
+    sh_d = (
+        f"{move(cx - 32.0, 86.2)} {quad(cx, 80.2, cx + 32.0, 84.4)} "
+        f"{quad(cx, 85.4, cx - 32.0, 90.2)} Z"
+    )
     band_d = (
-        f"{move(cx - 31.0, 80.5)} {quad(cx, 74.5, cx + 31.0, 78.5)} "
-        f"{line(cx + 30.0, 83.6)} {quad(cx, 79.8, cx - 30.0, 85.4)} Z"
+        f"{move(cx - 32.5, 81.2)} {quad(cx, 74.8, cx + 32.5, 79.0)} "
+        f"{line(cx + 31.8, 84.6)} {quad(cx, 80.6, cx - 31.8, 86.6)} Z"
     )
     dome_d = (
-        f"{move(cx - 32.0, 80.5)} "
-        f"{cubic(cx - 42.0, 68.0, cx - 26.0, 54.5, cx + 2.0, 55.0)} "
-        f"{cubic(cx + 28.0, 55.5, cx + 44.0, 65.5, cx + 32.0, 78.5)} "
-        f"{quad(cx, 74.5, cx - 32.0, 80.5)} Z"
+        f"{move(cx - 33.5, 81.2)} "
+        f"{cubic(cx - 44.0, 68.0, cx - 27.0, 54.5, cx + 2.0, 55.0)} "
+        f"{cubic(cx + 29.0, 55.5, cx + 45.0, 65.8, cx + 33.5, 79.0)} "
+        f"{quad(cx, 74.8, cx - 33.5, 81.2)} Z"
     )
     hi_d = (
-        f"{move(cx - 27.0, 71.5)} {cubic(cx - 21.0, 60.0, cx - 2.0, 57.5, cx + 15.0, 61.0)} "
-        f"{cubic(cx, 62.0, cx - 15.0, 65.0, cx - 22.0, 72.5)} Z"
+        f"{move(cx - 28.0, 71.8)} {cubic(cx - 22.0, 60.0, cx - 2.0, 57.5, cx + 16.0, 61.2)} "
+        f"{cubic(cx, 62.2, cx - 15.0, 65.2, cx - 23.0, 72.8)} Z"
+    )
+    fold_d = (
+        f"{move(cx + 9.0, 69.8)} {quad(cx + 25.0, 68.6, cx + 34.0, 73.2)} "
+        f"{quad(cx + 22.0, 74.2, cx + 9.0, 69.8)} Z"
     )
     stem_d = (
-        f"{move(cx + 1.5, 55.5)} {quad(cx + 4.8, 49.0, cx + 10.2, 49.8)} "
-        f"{quad(cx + 10.8, 52.0, cx + 8.6, 52.6)} {quad(cx + 5.6, 52.2, cx + 4.5, 56.2)} Z"
+        f"{move(cx - 1.5, 55.5)} {quad(cx - 4.8, 49.0, cx - 10.2, 49.8)} "
+        f"{quad(cx - 10.8, 52.0, cx - 8.6, 52.6)} {quad(cx - 5.6, 52.2, cx - 4.5, 56.2)} Z"
     )
-    return SpeciesFit(z_offset=-88, paths=[
-        Prim(d=dome_d, grad=lin_grad(cx - 38, 55, cx + 38, 82, "accent_primary:+0.22", "accent_primary:-0.04", "accent_primary:-0.28")),
+    return SpeciesFit(z_offset=0, paths=[
+        Prim(d=sh_d, fill="#2E1C28", opacity=0.26),
+        Prim(d=dome_d, grad=lin_grad(cx - 40, 55, cx + 40, 83, "accent_primary:+0.22", "accent_primary:-0.04", "accent_primary:-0.28")),
+        Prim(d=fold_d, fill="accent_primary:-0.30", opacity=0.28),
         Prim(d=hi_d, fill=CREAM_HI, opacity=0.22),
-        Prim(d=band_d, grad=lin_grad(cx - 31, 75, cx + 31, 85, "accent_primary:-0.18", "accent_primary:-0.36")),
+        Prim(d=band_d, grad=lin_grad(cx - 32, 75, cx + 32, 86, "accent_primary:-0.18", "accent_primary:-0.36")),
         Prim(d=stem_d, fill="accent_primary:-0.36"),
     ])

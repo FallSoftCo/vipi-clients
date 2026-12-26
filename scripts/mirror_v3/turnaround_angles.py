@@ -981,7 +981,7 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
                 ep = [Prim(d=f"{move(116, 68)} {quad(110, 50, 124, 58)} {quad(128, 46, 134, 60)} {quad(141, 52, 139, 68)} Z", fill="#474166")]
             else:
                 ep = [Prim(d=ellipse_d(bx, by - h * 0.28, w * 0.56, h * 0.56), fill="fur_primary:-0.12")]
-            add("ears_back" if side < 0 else "ears_front", "ear_l" if side < 0 else "ear_r", ep, z=63 if sid == "red_fox" else 59)
+            add("ears_back" if side < 0 else "ears_front", "ear_l" if side < 0 else "ear_r", ep, z=59)
 
     # Pure back of head (ZERO face/eyes/mouth!)
     ht, rx = s.head_top_y, s.head_rx_cheek

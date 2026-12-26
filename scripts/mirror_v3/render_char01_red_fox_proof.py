@@ -132,22 +132,25 @@ def render_sheet() -> None:
         clothed_hi[ang] = char_2x
         img.alpha_composite(char_2x.resize((336, 444), Image.Resampling.LANCZOS), (x + (cw - 336) // 2, y2c + 4))
 
-    # Row 3: 4 High-Res 2x Detail Crops
+    # Row 3: 5 High-Res 2x Detail Crops (ALL 4 BERET ANGLES + BOOTS GROUND PLANE!)
     y3 = y2c + ch + row_gap
-    draw.text((pad, y3), "ROW 3 · 2× CLOSE-UP DETAIL INSPECTION CROPS", fill="#3E2735", font=f_row)
+    draw.text((pad, y3), "ROW 3 · 2× CLOSE-UP 3D TURNAROUND INSPECTION (ALL 4 BERET ANGLES + GROUND PLANE)", fill="#3E2735", font=f_row)
     y3c = y3 + row_label_h
+    gap3 = 16
+    cw3 = (canvas_w - 2 * pad - 4 * gap3) // 5
     crops = [
-        ("front", (125, 42, 545, 462), "FRONT · HEAD, BERET, EARS & GLASSES"),
-        ("three_quarter_right", (125, 42, 545, 462), "3/4 RIGHT · HEAD, BERET, GLASSES & ARM"),
-        ("profile_right", (120, 42, 540, 462), "PROFILE · HEAD, BERET, EAR DEPTH & ARM"),
-        ("three_quarter_right", (90, 495, 510, 888), "3/4 RIGHT · BOOTS GROUND PLANE & TAIL"),
+        ("front", (125, 42, 545, 462), "FRONT · BEHIND BOTH EARS"),
+        ("three_quarter_right", (125, 42, 545, 462), "3/4 R · FRONT OF FAR, BEHIND NEAR"),
+        ("profile_right", (120, 42, 540, 462), "PROFILE · FRONT OF FAR, BEHIND NEAR"),
+        ("back", (125, 42, 545, 462), "BACK · IN FRONT OF BOTH EARS"),
+        ("three_quarter_right", (90, 495, 510, 888), "3/4 R · BOOTS PLANE (0px DIFF)"),
     ]
     for i, (ang, box, clbl) in enumerate(crops):
-        x = pad + i * (cw + gap)
-        _card(draw, x, y3c, cw, ch, clbl, f_lbl)
+        x = pad + i * (cw3 + gap3)
+        _card(draw, x, y3c, cw3, ch, clbl, f_lbl)
         sub = clothed_hi[ang].crop(box)
-        sub_fit = sub.resize((cw - 36, ch - 44), Image.Resampling.LANCZOS)
-        img.alpha_composite(sub_fit, (x + 18, y3c + 10))
+        sub_fit = sub.resize((cw3 - 28, ch - 44), Image.Resampling.LANCZOS)
+        img.alpha_composite(sub_fit, (x + 14, y3c + 10))
 
     # Automated rendered-pixel ground-plane assertion (excluding shadow_ground)!
     for label, ov, ang in [
