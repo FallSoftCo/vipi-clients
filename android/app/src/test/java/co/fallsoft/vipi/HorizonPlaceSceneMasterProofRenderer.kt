@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render092Interlaken() =
+        renderNamed(
+            "ch/bernese_oberland/interlaken",
+            "biome_092_interlaken_v62_master_proof.png",
+            "092 · Switzerland · Bernese Oberland · Interlaken (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Höheweg Confiserie & Watches,twi:700:20:820:570:Crop B · Paragliders & Grand Hotel,gh:1380:40:440:520:Crop C · Jungfrau & Aare Canal,twi:1780:50:620:550:Crop D · Bootsverleih & Swiss Flag",
+        )
+
+    @Test
     fun render091Grindelwald() =
         renderNamed(
             "ch/bernese_oberland/grindelwald",

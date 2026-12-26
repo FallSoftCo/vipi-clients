@@ -18,6 +18,7 @@
     "ca/vancouver/kitsilano": "core",
     "ch/bernese_oberland": "shard-03",
     "ch/bernese_oberland/grindelwald": "shard-03",
+    "ch/bernese_oberland/interlaken": "shard-03",
     "ch/bernese_oberland/lauterbrunnen": "core",
     "cl/patagonia": "shard-02",
     "co/medellin": "shard-02",
@@ -110,11 +111,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 99925,
+      "gzipBytes": 119127,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 6,
-      "sha256": "5f03926900ebefca28f4f19ed82dc296df8fc0b5049eba5e14560a5f302334a4"
+      "sceneCount": 7,
+      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
     }
   },
   "version": 1

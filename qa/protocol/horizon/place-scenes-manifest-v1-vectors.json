@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "ccad294f5d6ad594621ff7ccaad23b9712f57cc5d21002838fdb0322bb4a1476",
+  "manifest_sha256": "6f9aa85a137595d531d9c2b65eb6840f968bc556676229ad5dab2f2013c110b7",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1366,6 +1366,21 @@
       },
       "name": "Grindelwald",
       "total_primitives": 1816
+    },
+    {
+      "id": "ch/bernese_oberland/interlaken",
+      "layer_counts": {
+        "far_horizon": 3,
+        "ground_surface": 807,
+        "lit_night": 116,
+        "mid_architecture": 329,
+        "mid_landmark": 201,
+        "mid_water": 325,
+        "near_street": 78,
+        "sky_haze": 29
+      },
+      "name": "Interlaken",
+      "total_primitives": 1888
     }
   ],
   "shard_count": 3,
@@ -1385,12 +1400,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 99925,
+      "gzipBytes": 119127,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 6,
-      "sha256": "5f03926900ebefca28f4f19ed82dc296df8fc0b5049eba5e14560a5f302334a4"
+      "sceneCount": 7,
+      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
     }
   },
-  "total_scenes": 91
+  "total_scenes": 92
 }

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 91,
-  "studio_crafted_count": 91,
+  "crafted_count": 92,
+  "studio_crafted_count": 92,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1050,8 +1050,8 @@
       "tier": 2,
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,888 prims, shard-03): 4 colorful paragliders soaring past sunlit Jungfrau, twin-cupola Belle \u00c9poque Grand Hotel, turquoise Aare canal, H\u00f6heweg confiserie & watchmaker, lakeside Bootsverleih pavilion with Swiss cross flag, flower planters & granite promenade."
     },
     {
       "order": 93,
