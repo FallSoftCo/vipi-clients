@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "35395b3c89b6bc6152697b397a03ff5c10cc7104bcc2ada6376edd395158e00e",
+  "manifest_sha256": "d3dcb5bfef44b704878e5555c7b3498b97bc3918a6107d9e558ef454e6c76e6f",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2881,6 +2881,21 @@
       },
       "name": "Shinjuku",
       "total_primitives": 1753
+    },
+    {
+      "id": "jp/tokyo/taito",
+      "layer_counts": {
+        "far_horizon": 56,
+        "ground_surface": 868,
+        "lit_night": 160,
+        "mid_architecture": 130,
+        "mid_landmark": 43,
+        "mid_water": 208,
+        "near_street": 238,
+        "sky_haze": 12
+      },
+      "name": "Taito",
+      "total_primitives": 1715
     }
   ],
   "shard_count": 5,
@@ -2914,12 +2929,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 86153,
+      "gzipBytes": 101867,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 6,
-      "sha256": "6dea2d515bcb57f607f08360b4577d391587b3ae8550c368e0e68be8286b84cb"
+      "sceneCount": 7,
+      "sha256": "ab37ca81f50ec25dbd678bc4ead40adc452aa75bc9d41b50925d25b12ebbc6a7"
     }
   },
-  "total_scenes": 192
+  "total_scenes": 193
 }

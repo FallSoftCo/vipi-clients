@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render193Taito() =
+        renderNamed(
+            "jp/tokyo/taito",
+            "biome_193_taito_v62_master_proof.png",
+            "193 · Japan · Tokyo · Taito (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Tea Shop & Sakura,twi:740:20:920:580:Crop B · Benten-dō & Skytree Vista,gh:540:260:520:340:Crop C · Lotus Pond & Swan Boat,twi:1760:40:640:560:Crop D · East Tea Shop & Stone Lanterns",
+        )
+
+    @Test
     fun render192Shinjuku() =
         renderNamed(
             "jp/tokyo/shinjuku",

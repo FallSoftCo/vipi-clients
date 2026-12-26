@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 192,
-  "studio_crafted_count": 192,
+  "crafted_count": 193,
+  "studio_crafted_count": 193,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2161,8 +2161,8 @@
       "tier": 2,
       "parentId": "jp/tokyo",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Ueno Shinobazu Pond dotted with lotus pads & swan boat, vermilion hexagonal Benten-dō hall on stone islet, distant Tokyo Skytree needle, wooden tea shops with noren/chōchin, sakura cherry trees, stone tōrō lanterns & flagstone walk."
     },
     {
       "order": 194,

@@ -86,6 +86,7 @@ from horizon_v4.places.jp_tokyo_shibuya import build_shibuya
 from horizon_v4.places.jp_tokyo_shibuya_daikanyama import build_daikanyama
 from horizon_v4.places.jp_tokyo_shibuya_harajuku import build_harajuku
 from horizon_v4.places.jp_tokyo_shinjuku import build_shinjuku
+from horizon_v4.places.jp_tokyo_taito import build_taito
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -407,4 +408,5 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_daikanyama,
     build_harajuku,
     build_shinjuku,
+    build_taito,
 ]
