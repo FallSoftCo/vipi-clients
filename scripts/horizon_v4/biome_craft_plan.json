@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 159,
-  "studio_crafted_count": 159,
+  "crafted_count": 160,
+  "studio_crafted_count": 160,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1798,8 +1798,8 @@
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Electric Majorelle Blue Art Deco studio villa with lemon-yellow shutters, bamboo grove, water-lily basin & giant painted urns, prickly pear cacti, flanking rosy/ivory 1930s Art Deco Avenue Mohammed V blocks & bitter orange trees."
     },
     {
       "order": 161,

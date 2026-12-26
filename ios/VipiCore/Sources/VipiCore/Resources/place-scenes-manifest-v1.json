@@ -76,6 +76,7 @@
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
     "ma/marrakech": "shard-04",
+    "ma/marrakech/gueliz": "shard-04",
     "ma/marrakech/medina/jemaa": "core",
     "mx/cdmx": "core",
     "mx/cdmx/coyoacan": "core",
@@ -185,11 +186,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 330679,
+      "gzipBytes": 343868,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 24,
-      "sha256": "bc5636b0e452574535497fc95f873e5ce6bb49892464e1cca239e1db0d77ec08"
+      "sceneCount": 25,
+      "sha256": "76d353f0734f6a8b02f52ee3685bc4bc8a0e98dbf93f83083617a68ed85907b9"
     }
   },
   "version": 1
