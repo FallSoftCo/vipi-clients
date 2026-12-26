@@ -77,11 +77,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render032Boulder() {
         renderNamed(
             id = "us/denver/boulder",
-            outName = "biome_032_boulder_master_proof.png",
-            title = "032 · United States · Denver · Boulder",
-            friendsSpec = "red_fox:0.18:18:62:true,corgi:0.42:18:60:true,alpaca:0.80:18:64:false",
+            outName = "biome_032_boulder_v62_master_proof.png",
+            title = "032 · United States · Denver · Boulder (v6.2)",
+            friendsSpec = "red_fox:0.13:28:62:true,corgi:0.42:28:60:true,alpaca:0.83:28:64:false",
             cropsSpec =
-                "gh:780:40:760:460:Crop A · Tilted Flatirons Slabs,twi:20:200:640:440:Crop B · Brick Roastery & Pendants,gh:1660:240:680:440:Crop C · Bookstore Spines & Awning,twi:820:420:760:340:Crop D · Bench Bike & Pavers",
+                "gh:700:30:980:460:Crop A · Flatirons Chautauqua & CU,twi:20:200:680:480:Crop B · Gear Outfitter & Roastery,gh:1680:200:700:480:Crop C · Book Store & Teahouse,twi:840:400:860:380:Crop D · BCycle Planters & Bricks",
         )
     }
 
