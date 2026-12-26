@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render095Kreuzberg() =
+        renderNamed(
+            "de/berlin/kreuzberg",
+            "biome_095_kreuzberg_v62_master_proof.png",
+            "095 · Germany · Berlin · Kreuzberg (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Oranienstraße Späti & Mural,twi:780:20:720:570:Crop B · Oberbaumbrücke & U1 Train,gh:1380:20:460:560:Crop C · Twin Neo-Gothic Turrets,twi:1780:50:620:550:Crop D · Brick Turkish Bakery",
+        )
+
+    @Test
     fun render094Berlin() =
         renderNamed(
             "de/berlin",

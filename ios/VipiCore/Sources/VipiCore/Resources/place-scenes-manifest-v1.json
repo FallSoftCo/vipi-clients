@@ -24,6 +24,7 @@
     "co/medellin": "shard-02",
     "cz/prague": "shard-03",
     "de/berlin": "shard-03",
+    "de/berlin/kreuzberg": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -113,11 +114,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 156534,
+      "gzipBytes": 175267,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 9,
-      "sha256": "cb2f35c6375deccfa9327e7dec1af2b44f59b89ed6b05738e1475322dd80f287"
+      "sceneCount": 10,
+      "sha256": "d48c4d8a23b75b68057f27af098a09850f534c56a2a88c45981378f64f855273"
     }
   },
   "version": 1
