@@ -67,6 +67,7 @@ from horizon_v4.places.in_kerala_alleppey import build_alleppey
 from horizon_v4.places.in_kerala_munnar import build_munnar
 from horizon_v4.places.in_mumbai import build_mumbai
 from horizon_v4.places.in_mumbai_bandra import build_bandra
+from horizon_v4.places.in_mumbai_colaba import build_colaba
 from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.jo_wadi_rum import build_wadi_rum
 from horizon_v4.places.it_rome import build_rome
@@ -369,4 +370,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_munnar,
     build_mumbai,
     build_bandra,
+    build_colaba,
 ]

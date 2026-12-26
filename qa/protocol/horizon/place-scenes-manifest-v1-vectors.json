@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "983e31b5c3a948b2e68d2be11db5120022f6be30e4d15980347ddc7e3410711a",
+  "manifest_sha256": "a6f73bc90d74499ebe6b9f7b5ee5dd9c19323654a632a45b8901c0c5e4921377",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2626,6 +2626,21 @@
       },
       "name": "Bandra",
       "total_primitives": 1810
+    },
+    {
+      "id": "in/mumbai/colaba",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 823,
+        "lit_night": 184,
+        "mid_architecture": 132,
+        "mid_landmark": 289,
+        "mid_water": 217,
+        "near_street": 62,
+        "sky_haze": 16
+      },
+      "name": "Colaba",
+      "total_primitives": 1723
     }
   ],
   "shard_count": 4,
@@ -2652,12 +2667,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 558079,
+      "gzipBytes": 571876,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 40,
-      "sha256": "30b64b20c7cd6c5dfd408d6b8f440d70af90a509d250f94081081ea48564c394"
+      "sceneCount": 41,
+      "sha256": "1aeb7c11549fd75f7c73d23bffce305237b5cbcc3fb4c5996f6556da7589036f"
     }
   },
-  "total_scenes": 175
+  "total_scenes": 176
 }
