@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "98e3ff653faa046a50f79acd28d8666eb7c67efc65df29a71de0455733f3a8e4",
+  "manifest_sha256": "ec5e066a34ff67ffbe3939ce5e0cf4134a71840f7b77c7586a62de4fc51912ba",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2491,6 +2491,21 @@
       },
       "name": "Bali",
       "total_primitives": 1715
+    },
+    {
+      "id": "id/bali/canggu",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 605,
+        "lit_night": 266,
+        "mid_architecture": 240,
+        "mid_landmark": 50,
+        "mid_water": 260,
+        "near_street": 207,
+        "sky_haze": 19
+      },
+      "name": "Canggu",
+      "total_primitives": 1658
     }
   ],
   "shard_count": 4,
@@ -2517,12 +2532,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 420335,
+      "gzipBytes": 435257,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 31,
-      "sha256": "53ebf854d9421ad558fa127a57fff7a5d91cc8ba6e9ba79a73697df1bd762366"
+      "sceneCount": 32,
+      "sha256": "28e4e97d0a55d2b8855bdc50c1da5444f64cd6363248d470f11e861d4c252d0c"
     }
   },
-  "total_scenes": 166
+  "total_scenes": 167
 }
