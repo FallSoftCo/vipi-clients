@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 15852.9,
-    "canonical_json_sha256": "9e543c0ad3362ea03edf08144127232d1908b3802f654f09d824f1f88a71af24",
-    "gzip_bytes": 554850,
+    "avg_bytes_per_scene_gz": 16225.6,
+    "canonical_json_sha256": "583d4a5d4279da02397af81661839c445a8453adccedc17238413938f7756fe5",
+    "gzip_bytes": 567896,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3618829,
+    "raw_json_bytes": 3722500,
     "scene_count": 35
   },
   "scenes": [
@@ -307,17 +307,17 @@
     {
       "id": "mx/oaxaca",
       "layer_counts": {
-        "far_horizon": 5,
-        "ground_surface": 124,
-        "lit_night": 42,
-        "mid_architecture": 149,
-        "mid_landmark": 130,
+        "far_horizon": 37,
+        "ground_surface": 668,
+        "lit_night": 140,
+        "mid_architecture": 543,
+        "mid_landmark": 352,
         "mid_water": 0,
-        "near_street": 77,
-        "sky_haze": 9
+        "near_street": 140,
+        "sky_haze": 20
       },
       "name": "Oaxaca",
-      "total_primitives": 536
+      "total_primitives": 1900
     },
     {
       "id": "mx/oaxaca/jalatlaco",
