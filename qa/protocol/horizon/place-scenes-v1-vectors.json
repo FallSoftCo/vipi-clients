@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11119.7,
-    "canonical_json_sha256": "57f4b27331d4430ae63711cbdc1a7aef93b28e8b52aeb73daa1c4724cf4af905",
-    "gzip_bytes": 389189,
+    "avg_bytes_per_scene_gz": 11288.1,
+    "canonical_json_sha256": "d3fb24573aa22b3fb8e3833ceef4298b8c160840236ca49530a1a11431b52157",
+    "gzip_bytes": 395085,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2402626,
+    "raw_json_bytes": 2439339,
     "scene_count": 35
   },
   "scenes": [
@@ -82,17 +82,17 @@
     {
       "id": "ma/marrakech/medina/jemaa",
       "layer_counts": {
-        "far_horizon": 20,
-        "ground_surface": 162,
-        "lit_night": 171,
-        "mid_architecture": 704,
-        "mid_landmark": 94,
+        "far_horizon": 21,
+        "ground_surface": 351,
+        "lit_night": 208,
+        "mid_architecture": 693,
+        "mid_landmark": 119,
         "mid_water": 1,
-        "near_street": 167,
-        "sky_haze": 15
+        "near_street": 366,
+        "sky_haze": 19
       },
       "name": "Jemaa el-Fnaa",
-      "total_primitives": 1334
+      "total_primitives": 1778
     },
     {
       "id": "jp/kyoto/higashiyama/gion",

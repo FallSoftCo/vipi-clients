@@ -420,12 +420,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render005Marrakech() {
         renderNamed(
             id = "ma/marrakech/medina/jemaa",
-            outName = "biome_005_marrakech_master_proof.png",
-            title = "005 · Morocco · Marrakech · Jemaa el-Fnaa",
+            outName = "biome_005_marrakech_v62_master_proof.png",
+            title = "005 · Morocco · Marrakech · Jemaa el-Fnaa (v6.2)",
             friendsSpec =
-                "fennec_fox:0.20:42:62:true,alpaca:0.78:44:64:false,barn_owl:0.90:40:60:false",
+                "fennec_fox:0.18:42:62:true,alpaca:0.78:44:64:false,barn_owl:0.90:40:60:false",
             cropsSpec =
-                "gh:920:20:560:520:Crop A · Koutoubia Minaret,twi:20:160:660:500:Crop B · Souk & Berber Rugs,gh:840:280:760:460:Crop C · Oasis Pool & Palms,twi:1480:200:760:500:Crop D · Lanterns & Spices",
+                "gh:900:10:600:520:Crop A · Koutoubia Minaret,twi:200:110:700:540:Crop B · Stork & Orange Cart,gh:840:260:760:480:Crop C · Oasis Fountain & Palms,twi:1440:160:780:540:Crop D · Mint Tea & Lanterns",
         )
     }
 
