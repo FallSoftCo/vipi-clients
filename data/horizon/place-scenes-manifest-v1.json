@@ -85,6 +85,7 @@
     "pt/lisbon": "shard-04",
     "pt/lisbon/alfama": "core",
     "pt/lisbon/bairro_alto": "shard-04",
+    "pt/lisbon/baixa": "shard-04",
     "us/austin": "core",
     "us/austin/south_congress": "core",
     "us/boston": "core",
@@ -169,11 +170,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 116507,
+      "gzipBytes": 130502,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 8,
-      "sha256": "3b2c709a323baffffb124ddc101cf6bdc59e1d63cf69012b211b4ed58bbacead"
+      "sceneCount": 9,
+      "sha256": "4598372d2475b358954a3e8b7dacc77e7f3c078a6419d04301b0ac0c98c8bf7d"
     }
   },
   "version": 1

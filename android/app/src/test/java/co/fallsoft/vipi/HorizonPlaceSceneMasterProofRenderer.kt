@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render144Baixa() =
+        renderNamed(
+            "pt/lisbon/baixa",
+            "biome_144_baixa_v62_master_proof.png",
+            "144 · Portugal · Lisbon · Baixa (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pombaline Mansards & Carmo Arch,twi:660:40:1040:560:Crop B · Elevador de Santa Justa & Skywalk,gh:980:260:640:340:Crop C · Castanhas Cart & Calcada Waves,twi:1720:40:680:560:Crop D · Dusty Rose Facade & Planters",
+        )
+
+    @Test
     fun render143BairroAlto() =
         renderNamed(
             "pt/lisbon/bairro_alto",

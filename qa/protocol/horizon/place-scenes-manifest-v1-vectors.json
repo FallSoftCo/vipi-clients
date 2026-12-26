@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "17245c626f7445556441bfbca6f03f1bd9ecba4e2c2cbce2a2488fe4eb567d25",
+  "manifest_sha256": "25e9cde774850b102692ba46b481ff09625ee2c483eedbf3fa9937a346d615ac",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2146,6 +2146,21 @@
       },
       "name": "Bairro Alto",
       "total_primitives": 1778
+    },
+    {
+      "id": "pt/lisbon/baixa",
+      "layer_counts": {
+        "far_horizon": 16,
+        "ground_surface": 888,
+        "lit_night": 152,
+        "mid_architecture": 548,
+        "mid_landmark": 110,
+        "mid_water": 0,
+        "near_street": 40,
+        "sky_haze": 15
+      },
+      "name": "Baixa",
+      "total_primitives": 1769
     }
   ],
   "shard_count": 4,
@@ -2172,12 +2187,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 116507,
+      "gzipBytes": 130502,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 8,
-      "sha256": "3b2c709a323baffffb124ddc101cf6bdc59e1d63cf69012b211b4ed58bbacead"
+      "sceneCount": 9,
+      "sha256": "4598372d2475b358954a3e8b7dacc77e7f3c078a6419d04301b0ac0c98c8bf7d"
     }
   },
-  "total_scenes": 143
+  "total_scenes": 144
 }
