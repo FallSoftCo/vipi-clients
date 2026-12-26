@@ -39,12 +39,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render035Dtla() {
         renderNamed(
             id = "us/la/downtown",
-            outName = "biome_035_dtla_master_proof.png",
-            title = "035 · United States · Los Angeles · Downtown LA",
+            outName = "biome_035_dtla_v62_master_proof.png",
+            title = "035 · United States · Los Angeles · Downtown LA (v6.2)",
             friendsSpec =
-                "red_fox:0.16:18:62:true,corgi:0.46:18:60:true,tuxedo_cat:0.80:18:60:false",
+                "red_fox:0.17:18:62:true,corgi:0.48:18:60:true,tuxedo_cat:0.78:18:60:false",
             cropsSpec =
-                "gh:40:140:700:460:Crop A · Disney Concert Hall Sails,twi:960:30:620:420:Crop B · U.S. Bank & Wilshire Grand,gh:820:240:620:380:Crop C · Angels Flight Funicular,twi:1620:140:760:480:Crop D · Grand Central Market Neon",
+                "gh:20:120:720:480:Crop A · Disney Hall & The Broad,twi:860:20:760:420:Crop B · DTLA Skyline & Eastern Col.,gh:840:240:640:380:Crop C · Angels Flight Funicular,twi:1640:120:740:500:Crop D · Grand Central Market Neon",
         )
     }
 
