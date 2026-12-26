@@ -51,6 +51,7 @@
     "gb/london/kensington": "shard-03",
     "gb/london/kensington/notting_hill": "shard-03",
     "gb/london/southwark": "shard-03",
+    "gb/london/westminster": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -140,11 +141,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 559824,
+      "gzipBytes": 571874,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 36,
-      "sha256": "6eb60e0846307e084c85cff347d2dcb763d9a5df49579f7eb1ac8cdf1ab2c41d"
+      "sceneCount": 37,
+      "sha256": "57f1d3c7611abd4b9bc1bb78695b10eda6f9d5d522e9256a354cf83cf4ac1bc7"
     }
   },
   "version": 1

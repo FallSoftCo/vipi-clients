@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render122Westminster() =
+        renderNamed(
+            "gb/london/westminster",
+            "biome_122_westminster_v62_master_proof.png",
+            "122 · United Kingdom · London · Westminster (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Whitehall Pub & Red Bus,twi:660:0:1040:580:Crop B · Nelson's Column & Gallery,gh:720:280:940:320:Crop C · Turquoise Trafalgar Fountains,twi:1760:40:640:560:Crop D · Whitehall Bookshop",
+        )
+
+    @Test
     fun render121Southwark() =
         renderNamed(
             "gb/london/southwark",

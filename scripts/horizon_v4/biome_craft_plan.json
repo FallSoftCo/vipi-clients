@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 121,
-  "studio_crafted_count": 121,
+  "crafted_count": 122,
+  "studio_crafted_count": 122,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1380,8 +1380,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Trafalgar Square with fluted granite Nelson's Column & bronze Landseer lions, neoclassical National Gallery with central dome & Corinthian portico, twin glowing turquoise fountains, scarlet double-decker bus, Whitehall Georgian flanks & Portland granite paving."
     },
     {
       "order": 123,
