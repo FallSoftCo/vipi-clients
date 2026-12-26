@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "1a623bcfcdb314c3b98e101e499b53d27c4e3d88919224679cfb53771598c12b",
+  "manifest_sha256": "0ef3dec6aff5788babe3c6a116ea500ae206fe7e6c1467430eaf8b26dd2dd578",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -766,6 +766,81 @@
       },
       "name": "Chinatown",
       "total_primitives": 1899
+    },
+    {
+      "id": "us/nyc/manhattan/harlem",
+      "layer_counts": {
+        "far_horizon": 22,
+        "ground_surface": 855,
+        "lit_night": 219,
+        "mid_architecture": 399,
+        "mid_landmark": 262,
+        "mid_water": 0,
+        "near_street": 17,
+        "sky_haze": 18
+      },
+      "name": "Harlem",
+      "total_primitives": 1792
+    },
+    {
+      "id": "us/nyc/manhattan/soho",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 737,
+        "lit_night": 267,
+        "mid_architecture": 520,
+        "mid_landmark": 220,
+        "mid_water": 0,
+        "near_street": 4,
+        "sky_haze": 6
+      },
+      "name": "SoHo",
+      "total_primitives": 1754
+    },
+    {
+      "id": "us/nyc/manhattan/upper_west",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 772,
+        "lit_night": 225,
+        "mid_architecture": 412,
+        "mid_landmark": 262,
+        "mid_water": 0,
+        "near_street": 40,
+        "sky_haze": 18
+      },
+      "name": "Upper West Side",
+      "total_primitives": 1746
+    },
+    {
+      "id": "us/nyc/manhattan/west_village",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 904,
+        "lit_night": 249,
+        "mid_architecture": 576,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 27,
+        "sky_haze": 14
+      },
+      "name": "West Village",
+      "total_primitives": 1770
+    },
+    {
+      "id": "us/nyc/queens",
+      "layer_counts": {
+        "far_horizon": 117,
+        "ground_surface": 890,
+        "lit_night": 270,
+        "mid_architecture": 0,
+        "mid_landmark": 79,
+        "mid_water": 185,
+        "near_street": 184,
+        "sky_haze": 18
+      },
+      "name": "Queens",
+      "total_primitives": 1743
     }
   ],
   "shard_count": 2,
@@ -778,12 +853,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 117392,
+      "gzipBytes": 195258,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 7,
-      "sha256": "19e0c6f2347896a71fabb11040d12366889cd541e8fcf5c21fc40b1e20ae3cbe"
+      "sceneCount": 12,
+      "sha256": "db6ddcf41413e08b1112f515d281fb23260563fdd2f33b5557e27069bdc7e2b6"
     }
   },
-  "total_scenes": 51
+  "total_scenes": 56
 }

@@ -36,6 +36,56 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render056Queens() =
+        renderNamed(
+            "us/nyc/queens",
+            "biome_056_queens_v62_master_proof.png",
+            "056 · United States · NYC · Queens (v6.2 · shard-02)",
+            "red_fox:0.20:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.81:24:60:false",
+            "gh:300:60:520:460:Crop A · NY State Pavilion & Towers,twi:860:40:680:520:Crop B · The Unisphere & Mist,gh:1560:120:760:420:Crop C · 7-Train & LIC Skyline,twi:620:360:1140:340:Crop D · Reflecting Pool & Lamps",
+        )
+
+    @Test
+    fun render055WestVillage() =
+        renderNamed(
+            "us/nyc/manhattan/west_village",
+            "biome_055_west_village_v62_master_proof.png",
+            "055 · United States · NYC · Manhattan · West Village (v6.2 · shard-02)",
+            "red_fox:0.19:24:62:true,shiba_inu:0.50:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Bakery & Bistro,twi:640:80:780:520:Crop B · Jazz Cellar & Ivy,gh:1700:120:700:500:Crop C · Village Bookshop & Bike,twi:620:420:1140:360:Crop D · Cobblestones & Glow",
+        )
+
+    @Test
+    fun render054UpperWest() =
+        renderNamed(
+            "us/nyc/manhattan/upper_west",
+            "biome_054_upper_west_v62_master_proof.png",
+            "054 · United States · NYC · Manhattan · Upper West Side (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:260:40:640:500:Crop A · San Remo & Deli,twi:720:20:960:540:Crop B · The Dakota Gables,gh:1740:100:660:520:Crop C · Bookshop & Autumn Elm,twi:620:360:1140:360:Crop D · Courtyard Gate & Bench",
+        )
+
+    @Test
+    fun render053Soho() =
+        renderNamed(
+            "us/nyc/manhattan/soho",
+            "biome_053_soho_v62_master_proof.png",
+            "053 · United States · NYC · Manhattan · SoHo (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.48:24:64:true,tuxedo_cat:0.82:24:60:false",
+            "gh:0:80:720:540:Crop A · Greene St. & Patisserie,twi:780:40:840:540:Crop B · Cast-Iron Art Gallery,gh:1640:60:740:520:Crop C · Mercer St. & Boutique,twi:620:420:1140:360:Crop D · Vault Lights & Cobbles",
+        )
+
+    @Test
+    fun render052Harlem() =
+        renderNamed(
+            "us/nyc/manhattan/harlem",
+            "biome_052_harlem_v62_master_proof.png",
+            "052 · United States · NYC · Manhattan · Harlem (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,shiba_inu:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Brownstones & Jazz,twi:740:20:880:520:Crop B · Apollo Blade & Marquee,gh:1680:100:720:520:Crop C · Bakery & Bookshop,twi:620:360:1100:360:Crop D · Subway & Reflections",
+        )
+
+    @Test
     fun render051Chinatown() {
         renderNamed(
             id = "us/nyc/manhattan/chinatown",
