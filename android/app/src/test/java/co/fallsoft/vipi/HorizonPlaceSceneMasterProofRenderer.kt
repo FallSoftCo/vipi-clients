@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render071Marina() =
+        renderNamed(
+            "us/sf/marina",
+            "biome_071_marina_v62_master_proof.png",
+            "071 · United States · California · SF · Marina (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:420:490:Crop A · Yacht Club Boathouse,twi:360:110:640:460:Crop B · Golden Gate & Sailboats,gh:1060:60:680:520:Crop C · Palace of Fine Arts,twi:1800:100:600:500:Crop D · Mission Revival Rowhouses",
+        )
+
+    @Test
     fun render070HayesValley() =
         renderNamed(
             "us/sf/hayes_valley",

@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "2f52a3d2479318d6e538a6907f5122853340261679af43461f988ca54374ea51",
+  "manifest_sha256": "2e4f70b42b083349a8abf9de1722c32b8f4fcf2661382dc4ec90db83d39afda7",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1051,6 +1051,21 @@
       },
       "name": "Hayes Valley",
       "total_primitives": 1777
+    },
+    {
+      "id": "us/sf/marina",
+      "layer_counts": {
+        "far_horizon": 22,
+        "ground_surface": 853,
+        "lit_night": 165,
+        "mid_architecture": 311,
+        "mid_landmark": 88,
+        "mid_water": 369,
+        "near_street": 82,
+        "sky_haze": 20
+      },
+      "name": "Marina",
+      "total_primitives": 1910
     }
   ],
   "shard_count": 2,
@@ -1063,12 +1078,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 465503,
+      "gzipBytes": 486791,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 26,
-      "sha256": "f49b16239a4f79792f46251e6d52dd78a1aea3373d102663f4b2bbef873bfd0b"
+      "sceneCount": 27,
+      "sha256": "a058b406d0599bf4bfaa5ff246943d886069483c2bb353fb47e23aa736d2d9ad"
     }
   },
-  "total_scenes": 70
+  "total_scenes": 71
 }
