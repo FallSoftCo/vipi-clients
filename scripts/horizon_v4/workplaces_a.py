@@ -278,40 +278,205 @@ def _creative_tech_studio() -> dict[str, Any]:
 
 def _fire_station() -> dict[str, Any]:
     b = BuildingCanvas("fire_station", "Fire Station", "workplace", ["urban", "suburban"], "global", "office")
-    # Classic red-brick firehouse + brass bell tower
-    b.two_plane_wall(122, 34, 24, 14, GROUND_Y - 34, "#B84C42", texture="brick", seed=67)
-    b.poly([(118, 34), (141, 16), (164, 34)], "#444A58")
-    b.ellipse(134, 48, 5.0, 5.0, "#D9AE52")
-    b.two_plane_wall(30, 68, 94, 0, GROUND_Y - 68, "#C25648", texture="brick", seed=69)
-    b.rect(26, 62, 102, 8, "#EFE4D6", rx=1.4)
-    b.eaves_shadow(30, 70, 94, 6)
-    # Upper crew quarters windows
-    for wx in (42, 68, 94):
-        b.cutout_window(wx, 82, 18, 24)
-    # Twin arched apparatus bay doors
-    for dx in (38, 80):
-        b.arch(dx, 118, 34, 54, "#E6E0D6")
-        b.arch(dx + 3, 121, 28, 51, "#C84238")
-        b.rect(dx + 6, 134, 22, 10, "#FFE9A2", rx=1.0)
-        b.rect(dx + 6, 134, 22, 10, "#FFF2BE", a=0.88, rx=1.0, is_lit=True)
-    b.brass_sconce(76, 116, 3.6)
+    # Classic heritage brick hose/bell tower on right side
+    b.two_plane_wall(122, 36, 28, 16, GROUND_Y - 36, "#B64A3E", texture="brick", plinth=False, seed=67)
+    b.rect(150, 36, 16, GROUND_Y - 36, "#62322D", a=0.28)
+    # Steep slate hipped belfry roof + gilded brass finial spire (clean 3D pyramid)
+    b.rect(135.2, 7.0, 1.6, 9.5, "#C89E48")
+    b.ellipse(136.0, 6.2, 2.0, 2.0, "#ECC868")
+    b.poly([(118, 36), (136, 15.5), (154, 36)], "#4A5260")
+    b.poly([(136, 15.5), (154, 36), (169, 36)], "#333946")
+    # Slate roof shingle tier accents
+    for sy, sx0, sx1 in ((24.0, 128.0, 144.0), (30.0, 123.0, 149.0)):
+        b.rect(sx0, sy, sx1 - sx0, 0.9, "#2C323E", a=0.42)
+    b.cornice_dentils(120, 34.4, 48, 4.2, "#EFE4D6", hi="#FFFBF2", shadow_col="#3B201C", step=5.6, side_split_x=150)
+    b.eaves_shadow(122, 38.6, 44, 4.2)
+    # Open arched belfry chamber with hanging brass fire bell
+    b.arch(127.5, 42.5, 17.0, 19.5, "#2C1D22")
+    b.arch(129.0, 44.0, 14.0, 16.5, grad=lin_grad(129, 44, 129, 60, "#4B302C", "#B86E42"))
+    b.arch(129.5, 44.5, 13.0, 15.5, "#F6C874", a=0.48, is_lit=True)
+    for is_l in (False, True):
+        b.rect(135.4, 43.2, 1.2, 4.6, "#2E2220", is_lit=is_l)
+        b.poly([(132.4, 54.4), (134.2, 47.6), (137.8, 47.6), (139.6, 54.4)], "#D9AE52" if not is_l else "#523624", is_lit=is_l)
+        b.ellipse(136.0, 55.2, 1.3, 1.1, "#9A742C" if not is_l else "#3A261A", is_lit=is_l)
+    # Stone sill & belt courses on tower + slender hose-drying lancet window
+    b.rect(121.0, 62.0, 30.0, 2.8, "#EFE4D6", rx=0.4)
+    b.rect(150.0, 62.0, 17.0, 2.8, "#C8BEB0")
+    b.arch(131.5, 82.0, 9.0, 26.0, "#EFE4D6")
+    b.arch(132.8, 83.4, 6.4, 23.2, "#465E70")
+    b.arch(132.8, 83.4, 6.4, 23.2, "#FFE6A0", a=0.72, is_lit=True)
+    for is_l in (False, True):
+        b.rect(132.8, 94.5, 6.4, 1.1, "#443632" if is_l else "#EFE4D6", is_lit=is_l)
+    # Shaded return tower narrow blind-arch vents
+    b.arch(154.0, 82.0, 7.6, 22.0, "#2C1D20", a=0.52)
+    b.arch(154.0, 124.0, 7.6, 22.0, "#2C1D20", a=0.52)
+    b.rect(122.0, 165.0, 44.0, 7.0, "#9E9488")
+    # Main red-brick engine house body
+    b.two_plane_wall(28, 66, 94, 0, GROUND_Y - 66, "#C45444", texture="brick", plinth=False, seed=69)
+    # Alternating cream limestone corner quoins
+    for qy in range(72, 164, 12):
+        qw = 5.6 if (qy // 12) % 2 == 0 else 3.8
+        b.rect(28.0, qy, qw, 6.2, "#EFE4D6", rx=0.4)
+        b.rect(122.0 - qw, qy, qw, 6.2, "#DFD2C2", rx=0.4)
+    # Stepped parapet pediment crest with station shield plaque
+    b.rect(58.0, 52.0, 34.0, 11.0, "#EFE4D6", rx=1.2)
+    b.rect(61.0, 54.0, 28.0, 7.2, "#8F342C", rx=0.8)
+    b.ellipse(75.0, 57.6, 4.4, 2.8, "#E2B958")
+    b.ellipse(75.0, 57.6, 2.4, 1.5, "#FFF4CE", a=0.72, is_lit=True)
+    b.cornice_dentils(24, 62.4, 100, 5.2, "#EFE4D6", hi="#FFFBF2", shadow_col="#3B201C", step=6.2)
+    b.eaves_shadow(28, 67.6, 94, 5.0)
+    # Upper crew quarters tall arched sash windows with limestone keystones & warm interiors
+    for idx, wx in enumerate((38.5, 66.0, 93.5)):
+        b.rect(wx - 1.6, 77.6, 21.2, 2.6, "#EFE4D6", rx=0.4)
+        b.rect(wx + 7.2, 76.4, 3.6, 3.4, "#FFF6E6", rx=0.4)
+        b.cutout_window(
+            wx, 80.2, 18.0, 24.4, day_tint="#5C7C92", lintel_col="#EFE4D6", sill_col="#EFE4D6",
+            interior=lambda c, x, y, w, h, l, i=idx: [
+                c.rect(x + w * 0.5 - 0.55, y, 1.1, h, "#EFE4D6", is_lit=l),
+                c.rect(x, y + h * 0.48, w, 1.1, "#EFE4D6", is_lit=l),
+                c.rect(x + 1.0, y, 2.6, h, "#7A4038", a=0.48, is_lit=l) if i != 1 else None,
+                c.rect(x + w * 0.5 - 0.3, y, 0.6, 4.6, "#2C2424", is_lit=l),
+                c.ellipse(x + w * 0.5, y + 5.2, 1.2, 1.1, "#FFF6CC" if l else "#EAD29C", a=0.92, is_lit=l),
+            ],
+        )
+    # Stone belt molding separating crew quarters & engine bay (clear of keystones)
+    b.rect(26.5, 108.8, 97.0, 2.8, "#EFE4D6", rx=0.4)
+    b.rect(28.0, 111.6, 94.0, 1.6, "#4E221D", a=0.28)
+    # Twin iconic arched apparatus bay doors with limestone voussoirs, crimson panels & lit panes
+    for dx in (35.5, 79.5):
+        b.arch(dx - 2.2, 115.6, 38.4, 56.4, "#EFE4D6")
+        # Raised limestone keystone at arch crown
+        b.rect(dx + 14.8, 114.6, 4.4, 4.8, "#FFF8EC", rx=0.4)
+        b.arch(dx + 1.4, 119.0, 31.2, 53.0, "#4E1E1A")
+        b.arch(dx + 2.6, 120.2, 28.8, 51.8, "#C23E34")
+        # Warm engine-bay multi-pane window band & crisp red muntins
+        b.rect(dx + 5.2, 134.0, 23.6, 11.4, "#7BA0B0", rx=0.8)
+        b.rect(dx + 5.2, 134.0, 23.6, 11.4, grad=lin_grad(dx + 5, 134, dx + 5, 145, "#FFF4C2", "#E89A3E"), a=0.90, rx=0.8, is_lit=True)
+        for is_l in (False, True):
+            for mx in (dx + 12.6, dx + 16.5, dx + 20.6):
+                b.rect(mx, 134.0, 1.0, 11.4, "#5E1E18" if is_l else "#8F2A22", is_lit=is_l)
+            b.rect(dx + 5.2, 139.2, 23.6, 1.0, "#5E1E18" if is_l else "#8F2A22", is_lit=is_l)
+        # Double carriage door center seam, lower recessed panels & brass hinges
+        b.rect(dx + 16.3, 120.2, 1.4, 51.8, "#6E201A")
+        for px in (dx + 5.2, dx + 19.6):
+            b.rect(px, 149.0, 9.2, 18.0, "#9E2E26", rx=0.6)
+            b.rect(px + 1.0, 150.2, 7.2, 15.6, "#B2362C", rx=0.4)
+        for hy in (148.0, 163.0):
+            b.rect(dx + 2.4, hy, 4.0, 1.3, "#D8AE52")
+            b.rect(dx + 27.6, hy, 4.0, 1.3, "#D8AE52")
+        # Subtle warm spill strictly along concrete bay apron
+        b.ellipse(dx + 17.0, 172.0, 14.5, 1.4, "#FFD888", a=0.28, is_lit=True)
+    # Granite foundation water-table segments flanking bays
+    b.rect(28.0, 165.0, 6.0, 7.0, "#9E9488")
+    b.rect(72.0, 165.0, 6.0, 7.0, "#9E9488")
+    b.rect(116.0, 165.0, 6.0, 7.0, "#9E9488")
+    # Classic crimson firehouse globe lantern sconce on central pier
+    b.glow_halo(75.0, 118.0, 12.0, "#FFBC88", "#E85642", 0.42)
+    b.rect(73.8, 120.0, 2.4, 4.2, "#2E3036")
+    b.ellipse(75.0, 118.0, 3.2, 3.6, "#D84238")
+    b.ellipse(75.0, 118.0, 2.6, 2.9, "#FF9A68", a=0.88, is_lit=True)
+    # Iconic cast-iron crimson fire hydrant anchored on left curb
+    b.rect(14.5, 160.2, 5.8, 11.8, "#C63C32", rx=1.2)
+    b.ellipse(17.4, 159.4, 3.5, 2.6, "#D84C3E")
+    b.rect(16.6, 155.8, 1.6, 1.8, "#D8B052")
+    b.rect(12.2, 163.4, 2.6, 2.2, "#D8B052", rx=0.4)
+    b.rect(20.0, 163.4, 2.6, 2.2, "#D8B052", rx=0.4)
+    b.rect(13.6, 170.0, 7.6, 2.0, "#9E2E26", rx=0.4)
     return b.to_dict()
 
 
 def _medical_pharmacy() -> dict[str, Any]:
     b = BuildingCanvas("medical_pharmacy", "Pharmacy", "workplace", ["urban", "suburban"], "global", "market_bazaar")
-    b.two_plane_wall(36, 68, 94, 30, GROUND_Y - 68, "#E6ECE4", texture="plaster", seed=71)
-    b.rect(34, 62, 128, 8, "#56886C", rx=1.5)
-    b.eaves_shadow(36, 70, 124, 6)
-    b.cutout_window(48, 82, 24, 22)
-    b.cutout_window(86, 82, 24, 22)
-    # Projecting sage apothecary cross sign
-    b.rect(128, 92, 14, 2.4, "#3A5648")
-    b.rect(142, 84, 18, 18, "#56886C", rx=3.5)
-    b.rect(149, 87, 4.0, 12.0, "#FFFFFF", rx=0.8)
-    b.rect(145, 91, 12.0, 4.0, "#FFFFFF", rx=0.8)
-    b.striped_awning(32, 134, 110, 120, "#56886C", "#FFFBF2", stripes=6)
-    b.cutout_window(44, 128, 42, 28, mullions=False, day_tint="#DFF0E8")
-    b.arch(94, 124, 24, 48, "#467058")
-    b.brass_sconce(124, 122, 3.4)
+    # Heritage Parisian/European sage-green & cream corner apothecary
+    b.two_plane_wall(34, 62, 92, 32, GROUND_Y - 62, "#EBE8DE", texture="plaster", plinth=False, seed=71)
+    b.rect(126, 62, 32, GROUND_Y - 62, "#6E766E", a=0.22)
+    # Sculpted mansard slate roof crest + small copper chimney
+    b.rect(134.0, 44.0, 10.0, 14.0, "#A89E90", rx=0.6)
+    b.rect(132.8, 42.6, 12.4, 2.2, "#7C7468", rx=0.4)
+    b.poly([(30, 62), (42, 48), (146, 48), (160, 62)], "#4A565E")
+    b.poly([(126, 62), (146, 48), (160, 62)], "#354048")
+    b.rect(40, 47.0, 107.0, 1.8, "#7D8B92", rx=0.4)
+    # Projecting emerald-and-cream dentil cornice + cast drop shadow
+    b.cornice_dentils(30, 58.6, 132, 5.2, "#467258", hi="#84AE92", shadow_col="#283A30", step=6.5, side_split_x=126)
+    b.eaves_shadow(34, 63.8, 124, 4.8)
+    # Upper floor shuttered sash windows with terracotta lavender/herb windowboxes
+    for idx, wx in enumerate((46.0, 86.0)):
+        # Forest-sage louvered wooden shutters flanking each window
+        for sx in (wx - 7.8, wx + 22.8):
+            b.rect(sx, 75.6, 7.0, 26.0, "#4E7B60", rx=0.6)
+            for ly in (78.5, 83.0, 87.5, 92.0, 96.5):
+                b.rect(sx + 1.0, ly, 5.0, 1.1, "#355844", a=0.72)
+        b.cutout_window(
+            wx, 75.6, 22.0, 26.0, day_tint="#648B9C", lintel_col="#F6F2E8", sill_col="#F6F2E8",
+            interior=lambda c, x, y, w, h, l: [
+                c.rect(x + w * 0.5 - 0.55, y, 1.1, h, "#F6F2E8", is_lit=l),
+                c.rect(x, y + h * 0.48, w, 1.1, "#F6F2E8", is_lit=l),
+                c.rect(x + w * 0.5 - 0.3, y, 0.6, 5.0, "#302A28", is_lit=l),
+                c.ellipse(x + w * 0.5, y + 5.8, 1.3, 1.2, "#FFF6CC" if l else "#EAD29C", a=0.92, is_lit=l),
+            ],
+        )
+        # Terracotta herb/lavender windowbox below sill
+        b.rect(wx - 2.0, 102.0, 26.0, 4.2, "#BC6648", rx=0.6)
+        b.foliage(wx + 5.0, 100.6, 7.2, 4.0, "#3B6244", "#62905C", "#A0C488", blossom="#9B7EC4", seed=500 + idx * 2)
+        b.foliage(wx + 16.5, 100.8, 6.8, 3.8, "#3B6244", "#62905C", "#A0C488", blossom="#A88CD0", seed=501 + idx * 2)
+    # Ornate wrought-iron projecting glowing apothecary cross sign (bracket reaches both hangers)
+    b.beam(126.0, 81.2, 155.2, 81.2, 1.8, "#2C3B34")
+    b.beam(126.0, 91.0, 138.0, 81.2, 1.4, "#2C3B34")
+    b.rect(144.0, 80.2, 1.6, 4.8, "#2C3B34")
+    b.rect(152.0, 80.2, 1.6, 4.8, "#2C3B34")
+    b.glow_halo(149.0, 94.0, 16.0, "#A8FFCC", "#42A872", 0.44)
+    b.rect(139.0, 84.0, 20.0, 20.0, "#3C6650", rx=3.2)
+    b.rect(140.4, 85.4, 17.2, 17.2, "#548C6E", rx=2.4)
+    # Glowing crisp white apothecary cross redrawn on Blue Hour
+    for is_l in (False, True):
+        b.rect(147.0, 87.6, 4.0, 12.8, "#F2FFF6" if is_l else "#FFFFFF", rx=0.7, a=0.98 if is_l else 1.0, is_lit=is_l)
+        b.rect(142.6, 92.0, 12.8, 4.0, "#F2FFF6" if is_l else "#FFFFFF", rx=0.7, a=0.98 if is_l else 1.0, is_lit=is_l)
+    # Emerald wood shopfront fascia signboard ("PHARMACIE" brass rule band)
+    b.rect(34.0, 110.2, 92.0, 9.6, "#365C48", rx=0.8)
+    b.rect(36.0, 111.8, 88.0, 6.4, "#45745A", rx=0.5)
+    for tx in range(44, 116, 10):
+        b.rect(tx, 114.0, 6.2, 2.0, "#F2D48C", rx=0.3)
+    # Scalloped sage-and-cream striped cloth awning casting soft shopfront shadow
+    b.rect(34.0, 128.0, 92.0, 5.2, "#2B3A32", a=0.34)
+    b.striped_awning(30, 129, 128, 120, "#4B7D60", "#F8F3E8", stripes=7)
+    # Recessed paneled timber shopfront plinth & stone threshold
+    b.rect(34.0, 159.0, 92.0, 13.0, "#3D6650")
+    b.rect(38.0, 161.4, 48.0, 8.2, "#305240", rx=0.6)
+    b.rect(34.0, 169.4, 124.0, 2.6, "#9C9890", rx=0.4)
+    # Backlit apothecary display window packed with amber, emerald & cobalt glass tincture jars
+    b.rect(38.0, 131.6, 48.0, 27.6, "#2E4C3E", rx=0.8)
+    b.glow_halo(62.0, 146.0, 22.0, "#FFEEC0", "#E89C42", 0.36)
+    b.rect(39.6, 133.2, 44.8, 24.4, grad=lin_grad(39.6, 133.2, 39.6, 157.6, "#A6CAD2", "#DCECE8"))
+    b.poly([(42.0, 157.6), (49.0, 133.2), (52.6, 133.2), (45.6, 157.6)], "#FFFFFF", a=0.28)
+    b.rect(39.6, 133.2, 44.8, 24.4, grad=lin_grad(39.6, 133.2, 39.6, 157.6, "#FFF4C4", "#E89C42"), a=0.88, is_lit=True)
+    # Interior apothecary wooden shelving & colorful bottle silhouettes (redrawn on Blue Hour)
+    for is_l in (False, True):
+        for sy in (142.2, 150.2):
+            b.rect(40.2, sy, 43.6, 1.3, "#543B2C", a=0.82, is_lit=is_l)
+        for bx, bh, col in (
+            (43.5, 5.2, "#B86432"), (48.0, 6.4, "#3A7456"), (52.8, 4.8, "#4A6E98"),
+            (58.5, 5.8, "#A84E3A"), (65.0, 6.2, "#3A7456"), (70.0, 4.6, "#B86432"),
+            (74.8, 5.6, "#4A6E98"), (79.2, 4.8, "#A84E3A"),
+        ):
+            b.rect(bx, 142.2 - bh, 2.8, bh, col, rx=0.5, a=0.78 if is_l else 0.88, is_lit=is_l)
+        for bx, bh, col in ((45.5, 5.4, "#3A7456"), (51.0, 4.8, "#B86432"), (56.5, 6.0, "#4A6E98"), (67.5, 5.2, "#B86432"), (73.0, 5.8, "#3A7456")):
+            b.rect(bx, 150.2 - bh, 3.0, bh, col, rx=0.5, a=0.78 if is_l else 0.88, is_lit=is_l)
+        # Hanging milk-glass apothecary pendants + crisp central window mullion
+        b.rect(61.4, 133.2, 1.2, 24.4, "#2E4C3E", is_lit=is_l)
+        b.rect(50.8, 133.2, 0.6, 2.4, "#2C2E30", is_lit=is_l)
+        b.ellipse(51.1, 135.8, 1.5, 1.0, "#FFF8D8" if is_l else "#F0E6CC", a=0.92, is_lit=is_l)
+        b.rect(72.6, 133.2, 0.6, 2.4, "#2C2E30", is_lit=is_l)
+        b.ellipse(72.9, 135.8, 1.5, 1.0, "#FFF8D8" if is_l else "#F0E6CC", a=0.92, is_lit=is_l)
+    # Arched paneled forest-sage entry door with glowing oval glass & brass knob
+    b.arch(92.0, 128.0, 26.0, 44.0, "#2B4638")
+    b.arch(94.0, 130.0, 22.0, 41.0, "#4A785C")
+    b.ellipse(105.0, 143.0, 6.2, 9.2, "#92B8BE")
+    b.ellipse(105.0, 143.0, 6.2, 9.2, "#FFF2BE", a=0.84, is_lit=True)
+    b.rect(98.0, 156.0, 14.0, 10.6, "#396048", rx=0.5)
+    b.ellipse(112.4, 154.0, 1.1, 1.1, "#E2BE66")
+    # Shaded return wall narrow medicine-room sash window
+    b.cutout_window(136.0, 126.0, 14.0, 24.0, day_tint="#50707E", lintel_col="#D8D2C6", sill_col="#D8D2C6")
+    b.brass_sconce(121.2, 132.0, 3.0)
+    # Sidewalk potted rosemary/lavender terracotta planter flanking left corner
+    b.potted_plant(22.5, GROUND_Y, pot_w=12.4, pot_h=10.6, pot_col="#BC6648", deep_col="#3B6244", mid_col="#62905C", lit_col="#A0C488", blossom="#9B7EC4", seed=505)
     return b.to_dict()
