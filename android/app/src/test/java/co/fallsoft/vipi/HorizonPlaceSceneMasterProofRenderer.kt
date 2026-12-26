@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render076Vermont() =
+        renderNamed(
+            "us/vermont",
+            "biome_076_vermont_v62_master_proof.png",
+            "076 · United States · Vermont (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:700:540:Crop A · Red Barn & Fieldstone Silo,twi:680:130:560:470:Crop B · Pasture Hay Bales & Cow,gh:1560:60:440:540:Crop C · White Village Schoolhouse,twi:1960:110:440:500:Crop D · Cider Mill & Apple Crates",
+        )
+
+    @Test
     fun render075Sunset() =
         renderNamed(
             "us/sf/sunset",

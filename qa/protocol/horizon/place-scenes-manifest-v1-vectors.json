@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "705715a4b00d7c48253ec03d8c0297b25b87e3b1fe9e103412594cbba3435b0a",
+  "manifest_sha256": "a290e99722522c972353e739a65d7c9a93d46d60b06d6defba87739879d2151b",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1126,6 +1126,21 @@
       },
       "name": "Outer Sunset",
       "total_primitives": 1811
+    },
+    {
+      "id": "us/vermont",
+      "layer_counts": {
+        "far_horizon": 198,
+        "ground_surface": 835,
+        "lit_night": 86,
+        "mid_architecture": 347,
+        "mid_landmark": 156,
+        "mid_water": 0,
+        "near_street": 77,
+        "sky_haze": 20
+      },
+      "name": "Vermont",
+      "total_primitives": 1719
     }
   ],
   "shard_count": 2,
@@ -1138,12 +1153,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 556121,
+      "gzipBytes": 571653,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 31,
-      "sha256": "60a53f6744d5a23b5c5ef28f90f49b4544d4a54608c841d0cd72174232a6bc6c"
+      "sceneCount": 32,
+      "sha256": "f8488becd06e843f923ba2ea2be92bd518f03507808f67f59c687e2c18120232"
     }
   },
-  "total_scenes": 75
+  "total_scenes": 76
 }

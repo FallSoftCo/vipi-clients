@@ -87,7 +87,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 073 | `us/sf/mission/valencia` | Valencia Street | T3 | `studio_crafted` | v6.2 master-craft (1,786 prims, shard-02): Sutro Tower, Twin Peaks, Valencia bike lane, parklet, roaster, bookshop, bike shop. |
 | 074 | `us/sf/north_beach` | North Beach | T2 | `studio_crafted` | v6.2 master-craft (1,769 prims, shard-02): Coit Tower, Telegraph Hill, Sts. Peter & Paul, bookshop, Italian caffè, trattoria, pasticceria. |
 | 075 | `us/sf/sunset` | Outer Sunset | T2 | `studio_crafted` | v6.2 master-craft (1,811 prims, shard-02): Ocean Beach, Murphy Windmill, Doelger homes, surf shack, N-Judah streetcar, corner bakery. |
-| 076 | `us/vermont` | Vermont | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 076 | `us/vermont` | Vermont | T1 | `studio_crafted` | v6.2 master-craft (1,719 prims, shard-02): Green Mountains, red barn & stone silo, hay bales & Holstein cows, schoolhouse, cider mill. |
 | 077 | `us/vermont/woodstock` | Woodstock | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 ## Wave 3 — South America
 
