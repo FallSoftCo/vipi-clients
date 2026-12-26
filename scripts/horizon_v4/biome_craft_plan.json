@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 100,
-  "studio_crafted_count": 100,
+  "crafted_count": 101,
+  "studio_crafted_count": 101,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1149,8 +1149,8 @@
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Barri Gotic Barcelona: Pont del Bisbe carved neo-Gothic skybridge spanning Carrer del Bisbe in front of Barcelona Cathedral octagonal lantern spire, twin bell towers and rose window; towering honey-limestone ashlar walls with Juliette balconies and bougainvillea, bakery and bookshop arcades, potted olive trees, flagstones, and wrought-iron alley lanterns."
     },
     {
       "order": 102,

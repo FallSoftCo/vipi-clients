@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "05159848c0f6ed962c2a935c7e9bb8b5ec9cd54f69022a53b00f18e658638589",
+  "manifest_sha256": "e35710cca872e20eec2c029b532ee7945e31151d177b98487698a5a2d6facd59",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1501,6 +1501,21 @@
       },
       "name": "Eixample",
       "total_primitives": 1763
+    },
+    {
+      "id": "es/barcelona/gothic",
+      "layer_counts": {
+        "far_horizon": 61,
+        "ground_surface": 767,
+        "lit_night": 130,
+        "mid_architecture": 537,
+        "mid_landmark": 49,
+        "mid_water": 0,
+        "near_street": 112,
+        "sky_haze": 12
+      },
+      "name": "Gothic Quarter",
+      "total_primitives": 1668
     }
   ],
   "shard_count": 3,
@@ -1520,12 +1535,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 257086,
+      "gzipBytes": 269955,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 15,
-      "sha256": "d0a17302c4e1aaf142573fce8de23fa8384f5d4d48a3840ee365faf82eac1746"
+      "sceneCount": 16,
+      "sha256": "8d8ecc350f37ce10572e55db2a5fa7577864ec12d6c00655afd694568531ae1e"
     }
   },
-  "total_scenes": 100
+  "total_scenes": 101
 }
