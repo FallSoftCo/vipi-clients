@@ -25,6 +25,7 @@ from horizon_v4.places.de_berlin_prenzlauer_berg import build_prenzlauer_berg
 from horizon_v4.places.dk_copenhagen import build_copenhagen
 from horizon_v4.places.eg_cairo import build_cairo
 from horizon_v4.places.eg_cairo_islamic_cairo import build_islamic_cairo
+from horizon_v4.places.eg_cairo_zamalek import build_zamalek
 from horizon_v4.places.es_barcelona import build_barcelona
 from horizon_v4.places.es_barcelona_eixample import build_eixample
 from horizon_v4.places.es_barcelona_gothic import build_gothic
@@ -325,4 +326,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_dubai,
     build_cairo,
     build_islamic_cairo,
+    build_zamalek,
 ]
