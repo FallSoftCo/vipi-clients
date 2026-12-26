@@ -433,12 +433,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render004Lauterbrunnen() {
         renderNamed(
             id = "ch/bernese_oberland/lauterbrunnen",
-            outName = "biome_004_lauterbrunnen_master_proof.png",
-            title = "004 · Switzerland · Bernese Oberland · Lauterbrunnen",
+            outName = "biome_004_lauterbrunnen_v62_master_proof.png",
+            title = "004 · Switzerland · Bernese Oberland · Lauterbrunnen (v6.2)",
             friendsSpec =
-                "alpaca:0.28:46:66:true,highland_cow:0.62:48:64:false,snow_leopard:0.86:44:62:false",
+                "alpaca:0.28:46:66:true,highland_cow:0.62:48:64:false,snow_leopard:0.89:44:62:false",
             cropsSpec =
-                "gh:840:30:720:540:Crop A · Staubbach Waterfall,twi:220:160:640:500:Crop B · Church & Chalet,gh:1560:220:760:520:Crop C · Chalets & Spruces,twi:780:360:760:440:Crop D · Stream & Footbridge",
+                "gh:800:20:760:540:Crop A · Staubbach & Mist Rainbow,twi:0:80:680:520:Crop B · Gondola & Church,gh:1360:190:920:540:Crop C · Chalets & Simmental Cow,twi:780:340:760:460:Crop D · Stream & Footbridge",
         )
     }
 
