@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "49e11df1cc3194f6b452d0d8ff1afb544ad118be41d084a5f8a892ae02671f07",
+  "manifest_sha256": "f5e1cf89f7e0ba06e683f77789aad8ff382488731a489178c813f967d61ce91a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1966,6 +1966,21 @@
       },
       "name": "Trastevere",
       "total_primitives": 1775
+    },
+    {
+      "id": "it/tuscany",
+      "layer_counts": {
+        "far_horizon": 109,
+        "ground_surface": 775,
+        "lit_night": 68,
+        "mid_architecture": 67,
+        "mid_landmark": 358,
+        "mid_water": 98,
+        "near_street": 343,
+        "sky_haze": 16
+      },
+      "name": "Tuscany",
+      "total_primitives": 1834
     }
   ],
   "shard_count": 3,
@@ -1985,12 +2000,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 678358,
+      "gzipBytes": 694475,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 46,
-      "sha256": "859404565d5a0d774fdff46d32244e8bf444aa979dc3c32fe8261fbc4d6787ce"
+      "sceneCount": 47,
+      "sha256": "a1bd2a72e8fb2c40ab15a4ecdb4534c5cd242d0980d3e288315598d48de9ea55"
     }
   },
-  "total_scenes": 131
+  "total_scenes": 132
 }

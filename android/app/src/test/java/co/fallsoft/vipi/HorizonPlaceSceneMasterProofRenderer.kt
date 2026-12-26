@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render132Tuscany() =
+        renderNamed(
+            "it/tuscany",
+            "biome_132_tuscany_v62_master_proof.png",
+            "132 · Italy · Tuscany (v6.2 · shard-03)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hilltop Towers & Stone Cantina,twi:660:40:1040:560:Crop B · Casale Colombaia & Chimney Smoke,gh:1060:240:720:360:Crop C · Wine Tasting Table & Barrels,twi:1720:40:680:560:Crop D · Pergola Vineyards & Olive Tree",
+        )
+
+    @Test
     fun render131Trastevere() =
         renderNamed(
             "it/rome/trastevere",

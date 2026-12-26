@@ -55,6 +55,7 @@ from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
+from horizon_v4.places.it_tuscany import build_tuscany
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -277,4 +278,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_rome,
     build_centro_storico,
     build_trastevere,
+    build_tuscany,
 ]

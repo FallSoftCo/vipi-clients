@@ -62,6 +62,7 @@
     "it/rome": "shard-03",
     "it/rome/centro_storico": "shard-03",
     "it/rome/trastevere": "shard-03",
+    "it/tuscany": "shard-03",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
     "mx/cdmx": "core",
@@ -150,11 +151,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 678358,
+      "gzipBytes": 694475,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 46,
-      "sha256": "859404565d5a0d774fdff46d32244e8bf444aa979dc3c32fe8261fbc4d6787ce"
+      "sceneCount": 47,
+      "sha256": "a1bd2a72e8fb2c40ab15a4ecdb4534c5cd242d0980d3e288315598d48de9ea55"
     }
   },
   "version": 1
