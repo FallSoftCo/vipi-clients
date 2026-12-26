@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "f7b1c1e5abc29d3bebee83b34f92acada26261affd877998932ed6a81e214c4a",
+  "manifest_sha256": "989f94f2b2073f0a752b1035ad831f485070b24602d1334a02b262ded6cbfad9",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -976,6 +976,21 @@
       },
       "name": "Seattle",
       "total_primitives": 1821
+    },
+    {
+      "id": "us/seattle/ballard",
+      "layer_counts": {
+        "far_horizon": 37,
+        "ground_surface": 870,
+        "lit_night": 113,
+        "mid_architecture": 474,
+        "mid_landmark": 71,
+        "mid_water": 189,
+        "near_street": 53,
+        "sky_haze": 18
+      },
+      "name": "Ballard",
+      "total_primitives": 1825
     }
   ],
   "shard_count": 2,
@@ -988,12 +1003,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 375175,
+      "gzipBytes": 392699,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 21,
-      "sha256": "2b6fb904e2f905367f491bb7e4542aea876a6d0bb59dcfe21203278f17c9eb47"
+      "sceneCount": 22,
+      "sha256": "395e1169c3fbf5f23ba4a78aa165b64635aa528bb4762d3ec93308a59ca6bc69"
     }
   },
-  "total_scenes": 65
+  "total_scenes": 66
 }

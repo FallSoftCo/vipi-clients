@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render066Ballard() =
+        renderNamed(
+            "us/seattle/ballard",
+            "biome_066_ballard_v62_master_proof.png",
+            "066 · United States · Washington · Seattle · Ballard (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:670:500:Crop A · Nordic Bakery & Chandlery,twi:660:80:460:480:Crop B · Ballard Locks & Spillway,gh:1040:100:640:480:Crop C · Trawler & Nordic Flags,twi:1680:110:720:510:Crop D · Brewery & Scandi Gable",
+        )
+
+    @Test
     fun render065Seattle() =
         renderNamed(
             "us/seattle",
