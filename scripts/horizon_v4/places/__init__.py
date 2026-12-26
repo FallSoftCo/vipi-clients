@@ -47,6 +47,7 @@ from horizon_v4.places.us_nyc import build_nyc
 from horizon_v4.places.us_nyc_bronx import build_bronx
 from horizon_v4.places.us_nyc_bronx_riverdale import build_riverdale
 from horizon_v4.places.us_nyc_brooklyn import build_brooklyn
+from horizon_v4.places.us_nyc_brooklyn_bushwick import build_bushwick
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
@@ -103,4 +104,5 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
 SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_riverdale,
     build_brooklyn,
+    build_bushwick,
 ]

@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render047Bushwick() {
+        renderNamed(
+            id = "us/nyc/brooklyn/bushwick",
+            outName = "biome_047_bushwick_v62_master_proof.png",
+            title = "047 · United States · NYC · Brooklyn · Bushwick (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.20:24:62:true,alpaca:0.44:24:64:true,capybara:0.84:24:60:false",
+            cropsSpec =
+                "gh:0:140:640:480:Crop A · Mural #1 & Roastery,twi:620:80:780:500:Crop B · J/M/Z Train & Festoons,gh:1160:140:660:480:Crop C · Taqueria & Bodega,twi:1760:140:640:480:Crop D · Mural #2 & Vinyl Loft",
+        )
+    }
+
+    @Test
     fun render046Brooklyn() {
         renderNamed(
             id = "us/nyc/brooklyn",

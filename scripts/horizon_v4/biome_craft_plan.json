@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 46,
-  "studio_crafted_count": 46,
+  "crafted_count": 47,
+  "studio_crafted_count": 47,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -555,8 +555,8 @@
       "tier": 3,
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Amber-coral-violet Brooklyn industrial dusk w/ soaring riveted elevated J/M/Z steel trestle & 3-car stainless-steel MTA subway train (lit windows, route bullets, headlight cone), anchored rooftop cedar water towers, two bold Bushwick Collective murals (teal/coral/ochre botanical sunburst + ultramarine wave/arcs), sage Coffee Roastery (pour-over bar, pendants & chalk A-frame), center viaduct vista w/ walkups, alley festoons, autumn plane tree & painted curb planter, teal-awning Taqueria (day/night papel picado), crimson/gold Bodega (DELI blade sign & produce crates sharp day & night), slate Print/Vinyl Loft (gooseneck lamps, LP discs & day/night fire escape), 680 granite/asphalt flecks, crosswalk & fixie bike (1,750 primitives, 0 strokes, max_layer=809, 339 LOC, 52.3 KiB shard-02 gz)."
     },
     {
       "order": 48,
