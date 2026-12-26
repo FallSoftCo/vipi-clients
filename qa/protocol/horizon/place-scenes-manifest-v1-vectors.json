@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "019242697bb1f30fe904c6f3a76dce60344cbce8716f234f7b7c5db9cb0d14c0",
+  "manifest_sha256": "35395b3c89b6bc6152697b397a03ff5c10cc7104bcc2ada6376edd395158e00e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2866,6 +2866,21 @@
       },
       "name": "Harajuku",
       "total_primitives": 1730
+    },
+    {
+      "id": "jp/tokyo/shinjuku",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 845,
+        "lit_night": 467,
+        "mid_architecture": 184,
+        "mid_landmark": 237,
+        "mid_water": 0,
+        "near_street": 8,
+        "sky_haze": 12
+      },
+      "name": "Shinjuku",
+      "total_primitives": 1753
     }
   ],
   "shard_count": 5,
@@ -2899,12 +2914,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 72857,
+      "gzipBytes": 86153,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 5,
-      "sha256": "bfbd563cc992c22d9ec86abfd54dfe6085d91a100a1347252e72b075986d71d7"
+      "sceneCount": 6,
+      "sha256": "6dea2d515bcb57f607f08360b4577d391587b3ae8550c368e0e68be8286b84cb"
     }
   },
-  "total_scenes": 191
+  "total_scenes": 192
 }
