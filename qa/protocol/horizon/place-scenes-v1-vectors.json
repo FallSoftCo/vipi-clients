@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 15175.9,
-    "canonical_json_sha256": "e73b6974c89cf139c73f6540729d4dfd583311002d6e0d150247ca3c26fd07e5",
-    "gzip_bytes": 531156,
+    "avg_bytes_per_scene_gz": 15497.9,
+    "canonical_json_sha256": "7535b320cde0ea80960ecbd5aeb74fe0ac76dfab3ccdfb3e027531e8a2d912b5",
+    "gzip_bytes": 542426,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3435655,
+    "raw_json_bytes": 3520638,
     "scene_count": 35
   },
   "scenes": [
@@ -278,16 +278,16 @@
       "id": "mx/cdmx/coyoacan",
       "layer_counts": {
         "far_horizon": 6,
-        "ground_surface": 152,
-        "lit_night": 66,
-        "mid_architecture": 229,
-        "mid_landmark": 14,
+        "ground_surface": 879,
+        "lit_night": 103,
+        "mid_architecture": 565,
+        "mid_landmark": 55,
         "mid_water": 0,
-        "near_street": 131,
-        "sky_haze": 9
+        "near_street": 142,
+        "sky_haze": 19
       },
       "name": "Coyoac\u00e1n",
-      "total_primitives": 607
+      "total_primitives": 1769
     },
     {
       "id": "mx/cdmx/roma_norte",
