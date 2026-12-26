@@ -305,12 +305,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render014Vancouver() {
         renderNamed(
             id = "ca/vancouver",
-            outName = "biome_014_vancouver_master_proof.png",
-            title = "014 · Canada · Vancouver",
+            outName = "biome_014_vancouver_v62_master_proof.png",
+            title = "014 · Canada · Vancouver (v6.2)",
             friendsSpec =
                 "capybara:0.24:18:62:true,alpaca:0.56:18:64:true,snow_leopard:0.82:18:62:false",
             cropsSpec =
-                "gh:820:30:740:500:Crop A · The Lions & Canada Place,twi:280:80:560:460:Crop B · Harbour Centre & Towers,gh:1320:200:540:360:Crop C · Floatplane & Harbour,twi:740:300:900:440:Crop D · Seawall Bike Lane & Pilings",
+                "gh:80:40:540:440:Crop A · Lions Gate & Brockton Point,gh:760:30:620:460:Crop B · The Lions & Canada Place,twi:360:70:540:440:Crop C · Harbour Centre & SeaBus,twi:1120:220:640:400:Crop D · Floatplane & Seawall",
         )
     }
 
