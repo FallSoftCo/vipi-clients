@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "23fb3dddbd102f759fde3a958840ed3a48efbba50f1e77cdfe8c0889891d5c8c",
+  "manifest_sha256": "43f9e15d548bc7e03f3d51186282a97ef2553b83b3bba42619fbd603b0cfd7cb",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1861,6 +1861,21 @@
       },
       "name": "Isle of Skye",
       "total_primitives": 1631
+    },
+    {
+      "id": "gr/cyclades",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 941,
+        "lit_night": 134,
+        "mid_architecture": 328,
+        "mid_landmark": 80,
+        "mid_water": 123,
+        "near_street": 55,
+        "sky_haze": 12
+      },
+      "name": "Cyclades",
+      "total_primitives": 1675
     }
   ],
   "shard_count": 3,
@@ -1880,12 +1895,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 595546,
+      "gzipBytes": 606721,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 39,
-      "sha256": "2ebca4587e5d312937cf3dcfdd797456aca0cdbf368444cf16b13d618526c1cb"
+      "sceneCount": 40,
+      "sha256": "f11416f06d64f9f08dce8ddf35881ee5e13c92c26e91627b4fa9539466e3c66a"
     }
   },
-  "total_scenes": 124
+  "total_scenes": 125
 }
