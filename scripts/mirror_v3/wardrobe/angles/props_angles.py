@@ -34,6 +34,7 @@ from .brachiosaurus_master import br_coffee_cup_fit
 from .ankylosaurus_master import ak_coffee_cup_fit
 from .flamingo_master import fl_coffee_cup_fit
 from .kingfisher_master import kf_coffee_cup_fit
+from .pangolin_master import pg_coffee_cup_fit
 from .parasaurolophus_master import ps_coffee_cup_fit
 from .atlantic_puffin_master import pf_coffee_cup_fit
 from .raccoon_master import rc_coffee_cup_fit
@@ -190,6 +191,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return fl_coffee_cup_fit(s, ang)
     if s.species_id == "kingfisher":
         return kf_coffee_cup_fit(s, ang)
+    if s.species_id == "pangolin":
+        return pg_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)

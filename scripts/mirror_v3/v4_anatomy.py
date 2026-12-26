@@ -471,6 +471,17 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
         add("torso", "torso", _kf_torso(s, suf.lstrip("_") or "front"), z=40)
         _master_arms = _kf_arms
         _octo_legs_fn = None
+    elif sid == "pangolin":
+        from .wardrobe.angles.pangolin_master import (
+            pg_bare_arms as _pg_arms,
+            pg_bare_legs_and_feet as _pg_legs,
+            pg_bare_torso as _pg_torso,
+        )
+
+        add("leg_l", "hips", _pg_legs(s, suf.lstrip("_") or "front"), z=34)
+        add("torso", "torso", _pg_torso(s, suf.lstrip("_") or "front"), z=40)
+        _master_arms = _pg_arms
+        _octo_legs_fn = None
     else:
         _master_arms = None
         _octo_legs_fn = None
@@ -494,7 +505,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 leg_prims.append(Prim(d=rounded_rect_d(lx - 10.5, 240, 21, 64, 8), fill=lcol))
                 if use_jeans:
                     leg_prims.append(Prim(d=rounded_rect_d(lx - 12, 299, 24, 7.5, 3), fill="#D4DCE2"))
-                    if sid not in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher"):
+                    if sid not in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher", "pangolin"):
                         leg_prims.extend(draw_shoe_front(lx, 318.0, 14.0, 13.0, shoe_col) if angle == "front" else draw_shoe_back(lx, 318.0, 13.0, 13.0, shoe_col))
                 else:
                     if sid not in ("atlantic_puffin", "flamingo", "kingfisher"):
@@ -513,21 +524,21 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 ))
                 leg_prims.append(Prim(d=ellipse_d(lx + tip_dx + 2.0, tip_y + 1.0, 12.0, 4.8), fill="#DDB0A4" if is_back else "#F0C8BC"))
         else:
-            xs_prof = (122.0, 132.0) if (sid in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher") and angle == "profile_right") else (cx - 12.0, cx + 10.0)
+            xs_prof = (122.0, 132.0) if (sid in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher", "pangolin") and angle == "profile_right") else (cx - 12.0, cx + 10.0)
             for idx, lx in enumerate(xs_prof):
                 is_back = idx == 0
                 lcol = ("#465C78" if use_jeans else shift_hex(s.fur_primary, -0.14)) if is_back else ("#5D7899" if use_jeans else s.fur_primary)
-                if sid in ("axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher"):
+                if sid in ("axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher", "pangolin"):
                     ax_lx = (124.0 if is_back else 130.0) if angle == "profile_right" else (116.0 if is_back else 138.0)
                     hw_c = 6.6 if sid in ("flamingo", "kingfisher") else (8.0 if sid == "atlantic_puffin" else (9.0 if sid == "axolotl" else (9.6 if sid in ("blue_whale", "ankylosaurus") else 9.3)))
                     leg_prims.append(Prim(d=rounded_rect_d(ax_lx - hw_c, 240, hw_c * 2.0, 62.0, 7), fill=lcol))
                     if use_jeans:
                         leg_prims.append(Prim(d=rounded_rect_d(ax_lx - hw_c - 1.0, 297.0, hw_c * 2.0 + 2.0, 7.2, 3), fill="#C8D2DC"))
                     continue
-                leg_prims.append(Prim(d=rounded_rect_d(lx - 10, 240, 20, 68 if sid in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher") else 64, 8), fill=lcol))
+                leg_prims.append(Prim(d=rounded_rect_d(lx - 10, 240, 20, 68 if sid in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher", "pangolin") else 64, 8), fill=lcol))
                 if use_jeans:
-                    leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 301 if sid in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher") else 299, 23, 7.5, 3), fill="#C8D2DC"))
-                    if sid not in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher"):
+                    leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 301 if sid in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher", "pangolin") else 299, 23, 7.5, 3), fill="#C8D2DC"))
+                    if sid not in ("triceratops", "alpaca", "t_rex", "narwhal", "stegosaurus", "sea_turtle", "highland_cow", "axolotl", "blue_whale", "brachiosaurus", "raccoon", "atlantic_puffin", "ankylosaurus", "parasaurolophus", "flamingo", "kingfisher", "pangolin"):
                         leg_prims.extend(draw_shoe_3q_right(lx + 4.0, 316.0 if is_back else 318.0, 15.5, 12.5, 0.0, shift_hex(shoe_col, -0.12) if is_back else shoe_col))
                 else:
                     if sid not in ("atlantic_puffin", "flamingo", "kingfisher"):

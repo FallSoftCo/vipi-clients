@@ -31,6 +31,7 @@ from .angles.brachiosaurus_master import br_front_trench_fit
 from .angles.ankylosaurus_master import ak_front_trench_fit
 from .angles.flamingo_master import fl_front_trench_fit
 from .angles.kingfisher_master import kf_front_trench_fit
+from .angles.pangolin_master import pg_front_trench_fit
 from .angles.parasaurolophus_master import ps_front_trench_fit
 from .angles.atlantic_puffin_master import pf_front_trench_fit
 from .angles.raccoon_master import rc_front_trench_fit
@@ -287,6 +288,8 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return fl_front_trench_fit(s)
     if s.species_id == "kingfisher":
         return kf_front_trench_fit(s)
+    if s.species_id == "pangolin":
+        return pg_front_trench_fit(s)
     cx, ny = 128.0, s.neck_y
     is_v4 = s.species_id in V4_IDS
     sh = s.shoulder_hw + 5.0
@@ -439,6 +442,8 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
         mcx, mcy = 181.5, s.shoulder_y + 42.5
     elif s.species_id == "kingfisher":
         mcx, mcy = 181.5, s.shoulder_y + 42.5
+    elif s.species_id == "pangolin":
+        mcx, mcy = 184.5, s.shoulder_y + 42.5
     else:
         mcx = hx - (4.5 if is_v4 else 0.5)
         mcy = hy - (4.0 if is_v4 else 2.0)
