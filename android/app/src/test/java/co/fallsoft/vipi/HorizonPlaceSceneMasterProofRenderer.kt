@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render164CampsBay() =
+        renderNamed(
+            "za/cape_town/camps_bay",
+            "biome_164_camps_bay_v62_master_proof.png",
+            "164 · South Africa · Cape Town · Camps Bay (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Coastal Pavilion & Palms,twi:660:0:1040:580:Crop B · Twelve Apostles & Sunset Surf,gh:840:260:720:340:Crop C · Tidal Pool Boulders & Umbrellas,twi:1720:40:680:560:Crop D · Coral Pavilion & Sand",
+        )
+
+    @Test
+    fun render163BoKaap() =
+        renderNamed(
+            "za/cape_town/bo_kaap",
+            "biome_163_bo_kaap_v62_master_proof.png",
+            "163 · South Africa · Cape Town · Bo-Kaap (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Magenta & Turquoise Terraces,twi:660:0:1040:580:Crop B · Saffron Lime & Table Mountain,gh:840:260:720:340:Crop C · Stoep Steps Doors & Cobbles,twi:1720:40:680:560:Crop D · Violet & Emerald Houses",
+        )
+
+    @Test
+    fun render162CapeTown() =
+        renderNamed(
+            "za/cape_town",
+            "biome_162_cape_town_v62_master_proof.png",
+            "162 · South Africa · Cape Town (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Harbor Warehouse & Devils Peak,twi:660:0:1040:580:Crop B · Table Mountain & Tablecloth Cloud,gh:840:240:720:360:Crop C · Clock Tower Cape Wheel & Yacht,twi:1720:40:680:560:Crop D · Lions Head & East Quay",
+        )
+
+    @Test
+    fun render161Medina() =
+        renderNamed(
+            "ma/marrakech/medina",
+            "biome_161_medina_v62_master_proof.png",
+            "161 · Morocco · Marrakech · Medina (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Berber Rugs & Spice Cones,twi:660:0:1040:580:Crop B · Cedar Pergola & Lanterns,gh:840:240:720:360:Crop C · Zellij Fountain & Poufs,twi:1720:40:680:560:Crop D · East Souk Stall & Lamps",
+        )
+
+    @Test
+    fun render160Gueliz() =
+        renderNamed(
+            "ma/marrakech/gueliz",
+            "biome_160_gueliz_v62_master_proof.png",
+            "160 · Morocco · Marrakech · Gueliz (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Art Deco Rose Facade & Citrus,twi:660:0:1040:580:Crop B · Majorelle Blue Villa & Bamboo,gh:840:260:720:340:Crop C · Water-Lily Basin & Yellow Urns,twi:1720:40:680:560:Crop D · East Cream Deco & Cacti",
+        )
+
+    @Test
+    fun render159Marrakech() =
+        renderNamed(
+            "ma/marrakech",
+            "biome_159_marrakech_v62_master_proof.png",
+            "159 · Morocco · Marrakech (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Rose Riad & Orange Trees,twi:660:0:1040:580:Crop B · Koutoubia Minaret & High Atlas,gh:840:260:720:340:Crop C · Bab Agnaou & Caleche Carriage,twi:1720:40:680:560:Crop D · East Riad & Brass Lanterns",
+        )
+
+    @Test
+    fun render158Nairobi() =
+        renderNamed(
+            "ke/nairobi_rift/nairobi",
+            "biome_158_nairobi_v62_master_proof.png",
+            "158 · Kenya · Nairobi (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Terracotta Corner & Jacaranda,twi:660:0:1040:580:Crop B · KICC Lotus Tower & Britam,gh:840:260:720:340:Crop C · Colorful Matatu Bus & Avenue,twi:1720:40:680:560:Crop D · East Cafe & Fallen Petals",
+        )
+
+    @Test
+    fun render157RiftValley() =
+        renderNamed(
+            "ke/nairobi_rift",
+            "biome_157_nairobi_rift_v62_master_proof.png",
+            "157 · Kenya · Great Rift Valley (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Umbrella Acacia & Giraffe,twi:660:0:1040:580:Crop B · Mount Longonot & Savanna Sun,gh:840:260:720:340:Crop C · Soda Lake Flamingos & Trail,twi:1720:40:680:560:Crop D · East Acacia & Escarpment",
+        )
+
+    @Test
+    fun render156WadiRum() =
+        renderNamed(
+            "jo/wadi_rum",
+            "biome_156_wadi_rum_v62_master_proof.png",
+            "156 · Jordan · Wadi Rum (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Seven Pillars Sandstone Massif,twi:660:0:1040:580:Crop B · Milky Way & Camel Caravan,gh:680:280:840:320:Crop C · Bedouin Tent Campfire & Dallah,twi:1720:40:680:560:Crop D · Um Fruth Natural Rock Arch",
+        )
+
+    @Test
+    fun render155Jerusalem() =
+        renderNamed(
+            "il/jerusalem",
+            "biome_155_jerusalem_v62_master_proof.png",
+            "155 · Jerusalem (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Stone House & Cypresses,twi:660:0:1040:580:Crop B · Dome of the Rock & Iznik Tiles,gh:840:260:720:340:Crop C · Olive Trees & Old City Gates,twi:1720:40:680:560:Crop D · East Vaulted House & Lantern",
+        )
+
+    @Test
+    fun render154Zamalek() =
+        renderNamed(
+            "eg/cairo/zamalek",
+            "biome_154_zamalek_v62_master_proof.png",
+            "154 · Egypt · Cairo · Zamalek (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Salmon Belle Epoque Villa & Palms,twi:660:0:1040:580:Crop B · Cairo Tower & Gezira Island,gh:840:260:720:340:Crop C · Houseboat & Poinciana Trees,twi:1720:40:680:560:Crop D · Cream Villa & Felucca Sail",
+        )
+
+    @Test
+    fun render153IslamicCairo() =
+        renderNamed(
+            "eg/cairo/islamic_cairo",
+            "biome_153_islamic_cairo_v62_master_proof.png",
+            "153 · Egypt · Cairo · Historic Cairo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Mashrabiya & Carpet Bazaar,twi:660:20:1040:560:Crop B · Bab Zuweila & Fanous Lanterns,gh:840:260:720:340:Crop C · Ablaq Portal & Amphorae,twi:1720:40:680:560:Crop D · East Townhouse & Qamariya",
+        )
+
+    @Test
     fun render152Cairo() =
         renderNamed(
             "eg/cairo",

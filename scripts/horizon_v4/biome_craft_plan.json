@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 152,
-  "studio_crafted_count": 152,
+  "crafted_count": 164,
+  "studio_crafted_count": 164,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1721,8 +1721,8 @@
       "tier": 2,
       "parentId": "eg/cairo",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Al-Muizz Street ablaq striped limestone architecture, carved Mamluk ribbed dome & twin Bab Zuweila minarets, protruding mashrabiya bay windows, stained-glass qamariya transoms, overhead glowing fanous lanterns, hanging Berber carpets, terracotta amphorae & worn limestone cobbles."
     },
     {
       "order": 154,
@@ -1732,8 +1732,8 @@
       "tier": 2,
       "parentId": "eg/cairo",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Soaring lotus-lattice Cairo Tower above lush Gezira Island gardens, salmon & ivory Belle Epoque villas with mansard caps & balconies, moored white dahabiya Nile houseboat, lateen felucca, flowering crimson Poinciana trees, royal palms & limestone Corniche pavers."
     },
     {
       "order": 155,
@@ -1743,8 +1743,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Golden Dome of the Rock with cobalt & turquoise Iznik tile drum, honey-gold crenellated Old City Jerusalem stone ramparts, vaulted limestone townhouses, stone belltower, ancient olive trees, sentinel cypresses & worn Jerusalem flagstones."
     },
     {
       "order": 156,
@@ -1754,8 +1754,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Striated rose-crimson Seven Pillars sandstone massif, sky-piercing Um Fruth rock arch, Milky Way stardust veil & 68 desert stars, walking dromedary camel caravan, Bedouin goat-hair tent with brass lantern & campfire dallah pot, wind-rippled red sand dunes."
     },
     {
       "order": 157,
@@ -1765,8 +1765,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Stratified Mount Longonot caldera rising past terraced Great Rift Valley escarpments, alkaline soda lake with wading pink flamingo flocks, iconic flat-topped umbrella Acacia tortilis trees, Rothschild giraffes, safari viewing rail & red laterite savanna trail."
     },
     {
       "order": 158,
@@ -1776,8 +1776,8 @@
       "tier": 2,
       "parentId": "ke/nairobi_rift",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Fluted terracotta KICC tower & lotus amphitheatre cone, Britam & CBD glass skyline, violet blooming Jacarandas with fallen petals, colorful teal/amber/crimson Kenyan matatu minibus with headlamp beam, corner cafés & basalt pavers."
     },
     {
       "order": 159,
@@ -1787,8 +1787,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Salmon-rose Koutoubia Mosque minaret with turquoise tile band & triple golden orbs, snow-dusted High Atlas Mountains & Palmeraie grove, stepped rose city ramparts & Bab Agnaou horseshoe gate, emerald caleche carriage, orange-tree planters & brass lanterns."
     },
     {
       "order": 160,
@@ -1798,8 +1798,8 @@
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Electric Majorelle Blue Art Deco studio villa with lemon-yellow shutters, bamboo grove, water-lily basin & giant painted urns, prickly pear cacti, flanking rosy/ivory 1930s Art Deco Avenue Mohammed V blocks & bitter orange trees."
     },
     {
       "order": 161,
@@ -1809,8 +1809,8 @@
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Covered Marrakech souk alley beneath slatted cedar pergola & brass lanterns, ornate zellij-tiled riad horseshoe gate & wall fountains, hanging Berber carpets, conical spice pyramids, leather poufs & sunlit dappled flagstones."
     },
     {
       "order": 162,
@@ -1820,8 +1820,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Monolithic flat-topped Table Mountain with tumbling white tablecloth cloud, Devils Peak & Lions Head, Victorian red-brick V&A Clock Tower, illuminated Cape Wheel Ferris wheel, white sailing yacht, harbour bollards & granite quay pavers."
     },
     {
       "order": 163,
@@ -1831,8 +1831,8 @@
       "tier": 2,
       "parentId": "za/cape_town",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Eight electric candy-colored Cape Malay terraced houses along Wale Street with white stepped parapets, sash windows, fanlight doors, stoep steps & flower pots beneath flat-topped Table Mountain and rounded granite cobblestones."
     },
     {
       "order": 164,
@@ -1842,8 +1842,8 @@
       "tier": 2,
       "parentId": "za/cape_town",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Jagged Twelve Apostles granite buttresses, foaming Atlantic surf & turquoise tidal rock pool, Canary Island date palms, striped vintage beach umbrellas, white modernist coastal cafe pavilions & shimmering white powder quartz sand."
     },
     {
       "order": 165,

@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "497737f39b92bfa7c37e83b9c47e982c10da6f93beca4ddd5dce11561b684323",
+  "manifest_sha256": "7ddb7d77469fb0d1538ef221b6411be49db4c38024242ccc8fd3158aa135e402",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2281,6 +2281,186 @@
       },
       "name": "Cairo",
       "total_primitives": 1728
+    },
+    {
+      "id": "eg/cairo/islamic_cairo",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 871,
+        "lit_night": 176,
+        "mid_architecture": 592,
+        "mid_landmark": 87,
+        "mid_water": 0,
+        "near_street": 24,
+        "sky_haze": 16
+      },
+      "name": "Historic Cairo",
+      "total_primitives": 1771
+    },
+    {
+      "id": "eg/cairo/zamalek",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 871,
+        "lit_night": 192,
+        "mid_architecture": 306,
+        "mid_landmark": 57,
+        "mid_water": 120,
+        "near_street": 143,
+        "sky_haze": 12
+      },
+      "name": "Zamalek",
+      "total_primitives": 1712
+    },
+    {
+      "id": "il/jerusalem",
+      "layer_counts": {
+        "far_horizon": 80,
+        "ground_surface": 911,
+        "lit_night": 122,
+        "mid_architecture": 324,
+        "mid_landmark": 325,
+        "mid_water": 0,
+        "near_street": 62,
+        "sky_haze": 16
+      },
+      "name": "Jerusalem",
+      "total_primitives": 1840
+    },
+    {
+      "id": "jo/wadi_rum",
+      "layer_counts": {
+        "far_horizon": 137,
+        "ground_surface": 877,
+        "lit_night": 245,
+        "mid_architecture": 74,
+        "mid_landmark": 272,
+        "mid_water": 0,
+        "near_street": 102,
+        "sky_haze": 12
+      },
+      "name": "Wadi Rum",
+      "total_primitives": 1719
+    },
+    {
+      "id": "ke/nairobi_rift",
+      "layer_counts": {
+        "far_horizon": 125,
+        "ground_surface": 806,
+        "lit_night": 139,
+        "mid_architecture": 0,
+        "mid_landmark": 25,
+        "mid_water": 0,
+        "near_street": 622,
+        "sky_haze": 23
+      },
+      "name": "Rift Valley",
+      "total_primitives": 1740
+    },
+    {
+      "id": "ke/nairobi_rift/nairobi",
+      "layer_counts": {
+        "far_horizon": 104,
+        "ground_surface": 931,
+        "lit_night": 249,
+        "mid_architecture": 320,
+        "mid_landmark": 89,
+        "mid_water": 0,
+        "near_street": 58,
+        "sky_haze": 12
+      },
+      "name": "Nairobi",
+      "total_primitives": 1763
+    },
+    {
+      "id": "ma/marrakech",
+      "layer_counts": {
+        "far_horizon": 83,
+        "ground_surface": 931,
+        "lit_night": 101,
+        "mid_architecture": 228,
+        "mid_landmark": 296,
+        "mid_water": 0,
+        "near_street": 73,
+        "sky_haze": 16
+      },
+      "name": "Marrakech",
+      "total_primitives": 1728
+    },
+    {
+      "id": "ma/marrakech/gueliz",
+      "layer_counts": {
+        "far_horizon": 26,
+        "ground_surface": 911,
+        "lit_night": 109,
+        "mid_architecture": 288,
+        "mid_landmark": 356,
+        "mid_water": 0,
+        "near_street": 88,
+        "sky_haze": 12
+      },
+      "name": "Gu\u00e9liz",
+      "total_primitives": 1790
+    },
+    {
+      "id": "ma/marrakech/medina",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 879,
+        "lit_night": 132,
+        "mid_architecture": 436,
+        "mid_landmark": 126,
+        "mid_water": 0,
+        "near_street": 104,
+        "sky_haze": 6
+      },
+      "name": "Medina",
+      "total_primitives": 1694
+    },
+    {
+      "id": "za/cape_town",
+      "layer_counts": {
+        "far_horizon": 85,
+        "ground_surface": 911,
+        "lit_night": 218,
+        "mid_architecture": 238,
+        "mid_landmark": 126,
+        "mid_water": 133,
+        "near_street": 96,
+        "sky_haze": 10
+      },
+      "name": "Cape Town",
+      "total_primitives": 1817
+    },
+    {
+      "id": "za/cape_town/bo_kaap",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 897,
+        "lit_night": 136,
+        "mid_architecture": 682,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 30,
+        "sky_haze": 6
+      },
+      "name": "Bo-Kaap",
+      "total_primitives": 1758
+    },
+    {
+      "id": "za/cape_town/camps_bay",
+      "layer_counts": {
+        "far_horizon": 172,
+        "ground_surface": 911,
+        "lit_night": 115,
+        "mid_architecture": 96,
+        "mid_landmark": 54,
+        "mid_water": 218,
+        "near_street": 146,
+        "sky_haze": 17
+      },
+      "name": "Camps Bay",
+      "total_primitives": 1729
     }
   ],
   "shard_count": 4,
@@ -2307,12 +2487,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 232901,
+      "gzipBytes": 393856,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 17,
-      "sha256": "af0b68fea032ac21141cad5138590c8d30c091f6ee406eacda054c8379158f5b"
+      "sceneCount": 29,
+      "sha256": "87a869c2f2401799f2a43d15cdfacf6bf3664b9c68154e6ea67b823e52ec47e4"
     }
   },
-  "total_scenes": 152
+  "total_scenes": 164
 }

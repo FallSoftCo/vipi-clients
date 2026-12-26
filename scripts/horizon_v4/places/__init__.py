@@ -24,6 +24,8 @@ from horizon_v4.places.de_berlin_mitte import build_mitte
 from horizon_v4.places.de_berlin_prenzlauer_berg import build_prenzlauer_berg
 from horizon_v4.places.dk_copenhagen import build_copenhagen
 from horizon_v4.places.eg_cairo import build_cairo
+from horizon_v4.places.eg_cairo_islamic_cairo import build_islamic_cairo
+from horizon_v4.places.eg_cairo_zamalek import build_zamalek
 from horizon_v4.places.es_barcelona import build_barcelona
 from horizon_v4.places.es_barcelona_eixample import build_eixample
 from horizon_v4.places.es_barcelona_gothic import build_gothic
@@ -53,7 +55,9 @@ from horizon_v4.places.gb_scottish_highlands_skye import build_skye
 from horizon_v4.places.gr_cyclades import build_cyclades
 from horizon_v4.places.gr_cyclades_oia import build_oia
 from horizon_v4.places.ie_dublin import build_dublin
+from horizon_v4.places.il_jerusalem import build_jerusalem
 from horizon_v4.places.is_reykjavik import build_reykjavik
+from horizon_v4.places.jo_wadi_rum import build_wadi_rum
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -87,6 +91,11 @@ from horizon_v4.places.ch_bernese_oberland_interlaken import build_interlaken
 from horizon_v4.places.ch_bernese_oberland_lauterbrunnen import build_lauterbrunnen
 from horizon_v4.places.id_bali_ubud import build_ubud
 from horizon_v4.places.jp_kyoto_higashiyama_gion import build_gion
+from horizon_v4.places.ke_nairobi_rift import build_nairobi_rift
+from horizon_v4.places.ke_nairobi_rift_nairobi import build_nairobi
+from horizon_v4.places.ma_marrakech import build_marrakech as build_marrakech_city
+from horizon_v4.places.ma_marrakech_gueliz import build_gueliz
+from horizon_v4.places.ma_marrakech_medina import build_medina
 from horizon_v4.places.ma_marrakech_medina_jemaa import build_marrakech
 from horizon_v4.places.mx_cdmx import build_cdmx
 from horizon_v4.places.mx_coyoacan import build_coyoacan
@@ -157,6 +166,9 @@ from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
 from horizon_v4.places.us_vermont_stowe import build_stowe
+from horizon_v4.places.za_cape_town import build_cape_town
+from horizon_v4.places.za_cape_town_bo_kaap import build_bo_kaap
+from horizon_v4.places.za_cape_town_camps_bay import build_camps_bay
 
 PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_williamsburg,
@@ -323,4 +335,16 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_sultanahmet,
     build_dubai,
     build_cairo,
+    build_islamic_cairo,
+    build_zamalek,
+    build_jerusalem,
+    build_wadi_rum,
+    build_nairobi_rift,
+    build_nairobi,
+    build_marrakech_city,
+    build_gueliz,
+    build_medina,
+    build_cape_town,
+    build_bo_kaap,
+    build_camps_bay,
 ]

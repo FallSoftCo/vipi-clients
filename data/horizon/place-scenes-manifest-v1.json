@@ -30,6 +30,8 @@
     "de/berlin/prenzlauer_berg": "shard-03",
     "dk/copenhagen": "shard-03",
     "eg/cairo": "shard-04",
+    "eg/cairo/islamic_cairo": "shard-04",
+    "eg/cairo/zamalek": "shard-04",
     "es/barcelona": "shard-03",
     "es/barcelona/eixample": "shard-03",
     "es/barcelona/gothic": "shard-03",
@@ -60,6 +62,7 @@
     "gr/cyclades/oia": "shard-03",
     "id/bali/ubud": "core",
     "ie/dublin": "shard-03",
+    "il/jerusalem": "shard-04",
     "is/reykjavik": "shard-03",
     "it/rome": "shard-03",
     "it/rome/centro_storico": "shard-03",
@@ -68,7 +71,13 @@
     "it/tuscany/florence": "shard-03",
     "it/tuscany/siena": "shard-03",
     "it/tuscany/val_dorcia": "shard-03",
+    "jo/wadi_rum": "shard-04",
     "jp/kyoto/higashiyama/gion": "core",
+    "ke/nairobi_rift": "shard-04",
+    "ke/nairobi_rift/nairobi": "shard-04",
+    "ma/marrakech": "shard-04",
+    "ma/marrakech/gueliz": "shard-04",
+    "ma/marrakech/medina": "shard-04",
     "ma/marrakech/medina/jemaa": "core",
     "mx/cdmx": "core",
     "mx/cdmx/coyoacan": "core",
@@ -153,7 +162,10 @@
     "us/sf/sunset": "shard-02",
     "us/vermont": "shard-02",
     "us/vermont/stowe": "core",
-    "us/vermont/woodstock": "shard-02"
+    "us/vermont/woodstock": "shard-02",
+    "za/cape_town": "shard-04",
+    "za/cape_town/bo_kaap": "shard-04",
+    "za/cape_town/camps_bay": "shard-04"
   },
   "shards": {
     "core": {
@@ -178,11 +190,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 232901,
+      "gzipBytes": 393856,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 17,
-      "sha256": "af0b68fea032ac21141cad5138590c8d30c091f6ee406eacda054c8379158f5b"
+      "sceneCount": 29,
+      "sha256": "87a869c2f2401799f2a43d15cdfacf6bf3664b9c68154e6ea67b823e52ec47e4"
     }
   },
   "version": 1
