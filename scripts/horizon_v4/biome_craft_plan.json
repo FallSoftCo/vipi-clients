@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 97,
-  "studio_crafted_count": 97,
+  "crafted_count": 98,
+  "studio_crafted_count": 98,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1116,8 +1116,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Nyhavn Copenhagen: Vor Frelsers corkscrew spire, Christiansborg and Boersen copper spires, jewel-bright 17th-century stepped/Dutch gabled townhouses, canal reflections, moored wooden tall ships with Dannebrog pennants, granite quay cobbles, bollards, cafe tables, and Danish wicker-basket bicycle."
     },
     {
       "order": 99,

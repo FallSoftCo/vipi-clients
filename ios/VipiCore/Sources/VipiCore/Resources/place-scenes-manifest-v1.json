@@ -27,6 +27,7 @@
     "de/berlin/kreuzberg": "shard-03",
     "de/berlin/mitte": "shard-03",
     "de/berlin/prenzlauer_berg": "shard-03",
+    "dk/copenhagen": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -116,11 +117,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 210299,
+      "gzipBytes": 226292,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 12,
-      "sha256": "a633bce6c1f1c746900647c765b76ef075303fc39b0e911a017afdb21fe22c82"
+      "sceneCount": 13,
+      "sha256": "70f254f3d66e4b44e94a4df47c3ae8350468956aed75f815cd2469ef2495a600"
     }
   },
   "version": 1

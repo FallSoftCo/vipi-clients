@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "0df374ee7a7da6f180a97c9496f1ac32219d294b2c2c804c6d684959afc128d6",
+  "manifest_sha256": "17f3c39c669549617fdcf9065014e7f6a88398d914fccb5842428dfc2511f3f8",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1456,6 +1456,21 @@
       },
       "name": "Prenzlauer Berg",
       "total_primitives": 1986
+    },
+    {
+      "id": "dk/copenhagen",
+      "layer_counts": {
+        "far_horizon": 34,
+        "ground_surface": 789,
+        "lit_night": 349,
+        "mid_architecture": 650,
+        "mid_landmark": 0,
+        "mid_water": 73,
+        "near_street": 127,
+        "sky_haze": 12
+      },
+      "name": "Copenhagen",
+      "total_primitives": 2034
     }
   ],
   "shard_count": 3,
@@ -1475,12 +1490,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 210299,
+      "gzipBytes": 226292,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 12,
-      "sha256": "a633bce6c1f1c746900647c765b76ef075303fc39b0e911a017afdb21fe22c82"
+      "sceneCount": 13,
+      "sha256": "70f254f3d66e4b44e94a4df47c3ae8350468956aed75f815cd2469ef2495a600"
     }
   },
-  "total_scenes": 97
+  "total_scenes": 98
 }
