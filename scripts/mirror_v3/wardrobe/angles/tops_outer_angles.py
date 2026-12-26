@@ -34,6 +34,7 @@ from .red_panda_master import rp_trench_fit
 from .sea_otter_master import otter_trench_fit
 from .shiba_inu_master import shiba_trench_fit
 from .koala_master import koala_trench_fit
+from .snow_leopard_master import snow_leopard_trench_fit
 from .tanuki_master import tanuki_trench_fit
 from .t_rex_master import trex_trench_fit
 from .triceratops_master import triceratops_trench_fit
@@ -90,6 +91,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return tanuki_trench_fit(s, ang)
     if s.species_id == "koala":
         return koala_trench_fit(s, ang)
+    if s.species_id == "snow_leopard":
+        return snow_leopard_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"
