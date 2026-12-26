@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 136,
-  "studio_crafted_count": 136,
+  "crafted_count": 137,
+  "studio_crafted_count": 137,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1545,8 +1545,8 @@
       "tier": 2,
       "parentId": "nl/amsterdam",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Grand 17th-century Grachtengordel patrician mansions with classical pediments, chandeliers & double stoeps, iconic white-timber Magere Brug twin bascule lift-beams with festoon lights, moored woonboot houseboat with rooftop tulip garden & smoke, fairy-lit canal elms & vintage bikes."
     },
     {
       "order": 138,

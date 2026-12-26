@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "412307e3dedba52c96890d8208d28ab151333b55b7875c314f3b62aa8028b2fc",
+  "manifest_sha256": "cc2be79b6338f1d960b234c22a425430564ce824ac25e0f7983236a4f27ceb48",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2041,6 +2041,21 @@
       },
       "name": "Amsterdam",
       "total_primitives": 2195
+    },
+    {
+      "id": "nl/amsterdam/canal_ring",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 755,
+        "lit_night": 397,
+        "mid_architecture": 409,
+        "mid_landmark": 391,
+        "mid_water": 126,
+        "near_street": 102,
+        "sky_haze": 15
+      },
+      "name": "Canal Ring",
+      "total_primitives": 2196
     }
   ],
   "shard_count": 4,
@@ -2067,12 +2082,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 15656,
+      "gzipBytes": 32150,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 1,
-      "sha256": "0e56e65ea9758a5555889c4c19b3d6996ad5f4ed10b9e2f513e2756d30edf539"
+      "sceneCount": 2,
+      "sha256": "d0330d5f7c95079fb23ca946192abf0103d7d6ed4e741e889fe8645a6d4d3ee9"
     }
   },
-  "total_scenes": 136
+  "total_scenes": 137
 }

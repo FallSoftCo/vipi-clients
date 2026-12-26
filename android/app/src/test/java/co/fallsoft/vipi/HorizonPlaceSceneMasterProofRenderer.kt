@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render137CanalRing() =
+        renderNamed(
+            "nl/amsterdam/canal_ring",
+            "biome_137_canal_ring_v62_master_proof.png",
+            "137 · Netherlands · Amsterdam · Canal Ring (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Patrician Mansions & Stoeps,twi:660:40:1040:560:Crop B · Magere Brug Lift-Beams & Elms,gh:720:260:720:340:Crop C · Woonboot Tulip Roof Garden,twi:1720:40:680:560:Crop D · Quay Lamps & Right Mansions",
+        )
+
+    @Test
     fun render136Amsterdam() =
         renderNamed(
             "nl/amsterdam",
