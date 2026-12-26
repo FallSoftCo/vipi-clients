@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render177Hokkaido() =
+        renderNamed(
+            "jp/hokkaido",
+            "biome_177_hokkaido_v62_master_proof.png",
+            "177 · Japan · Hokkaido (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Dairy Barn Silo & Birches,twi:660:0:1040:580:Crop B · Mount Yōtei Alpenglow & Cranes,gh:840:260:720:340:Crop C · Lake Tōya Reflection & Boat,twi:1720:40:680:560:Crop D · East Timber Lodge & Spruces",
+        )
+
+    @Test
     fun render176Colaba() =
         renderNamed(
             "in/mumbai/colaba",

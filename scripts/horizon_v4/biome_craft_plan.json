@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 176,
-  "studio_crafted_count": 176,
+  "crafted_count": 177,
+  "studio_crafted_count": 177,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1985,8 +1985,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Alpenglow-lit snow-capped Mount Yōtei mirrored on glassy Lake Tōya with pine Nakajima islet, soaring red-crowned Tancho cranes, Hokkaido timber dairy barn with silo & lodge, ivory Shirakaba birches, Ezo spruces & granite shore."
     },
     {
       "order": 178,

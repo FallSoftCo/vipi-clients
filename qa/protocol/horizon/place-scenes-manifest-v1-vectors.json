@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "a6f73bc90d74499ebe6b9f7b5ee5dd9c19323654a632a45b8901c0c5e4921377",
+  "manifest_sha256": "fb74ed0aa72fbe8f7b8d01a5fcbb87dd1698063f2c5ac2489e3d37ceffb9bc92",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2641,6 +2641,21 @@
       },
       "name": "Colaba",
       "total_primitives": 1723
+    },
+    {
+      "id": "jp/hokkaido",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 857,
+        "lit_night": 126,
+        "mid_architecture": 165,
+        "mid_landmark": 88,
+        "mid_water": 333,
+        "near_street": 122,
+        "sky_haze": 15
+      },
+      "name": "Hokkaido",
+      "total_primitives": 1708
     }
   ],
   "shard_count": 4,
@@ -2667,12 +2682,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 571876,
+      "gzipBytes": 586682,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 41,
-      "sha256": "1aeb7c11549fd75f7c73d23bffce305237b5cbcc3fb4c5996f6556da7589036f"
+      "sceneCount": 42,
+      "sha256": "9e2914ad741b78d4294322acacc3c04b8913b0b2c119baf89f5e8ba3eb591b03"
     }
   },
-  "total_scenes": 176
+  "total_scenes": 177
 }

@@ -84,6 +84,7 @@
     "it/tuscany/siena": "shard-03",
     "it/tuscany/val_dorcia": "shard-03",
     "jo/wadi_rum": "shard-04",
+    "jp/hokkaido": "shard-04",
     "jp/kyoto/higashiyama/gion": "core",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
@@ -202,11 +203,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 571876,
+      "gzipBytes": 586682,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 41,
-      "sha256": "1aeb7c11549fd75f7c73d23bffce305237b5cbcc3fb4c5996f6556da7589036f"
+      "sceneCount": 42,
+      "sha256": "9e2914ad741b78d4294322acacc3c04b8913b0b2c119baf89f5e8ba3eb591b03"
     }
   },
   "version": 1
