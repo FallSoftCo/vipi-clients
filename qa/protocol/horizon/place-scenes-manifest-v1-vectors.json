@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "bf7b54baa8f4e619cc4898f1bfaea1e10406ce1fb416c0658939d31f89004b01",
+  "manifest_sha256": "f95c85c66f725b2aaefb2f529d662d3d69792cfecb4c94585dc15a64a626b59a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2176,6 +2176,21 @@
       },
       "name": "Bel\u00e9m",
       "total_primitives": 1662
+    },
+    {
+      "id": "se/stockholm",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 771,
+        "lit_night": 210,
+        "mid_architecture": 246,
+        "mid_landmark": 379,
+        "mid_water": 124,
+        "near_street": 91,
+        "sky_haze": 12
+      },
+      "name": "Stockholm",
+      "total_primitives": 1833
     }
   ],
   "shard_count": 4,
@@ -2202,12 +2217,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 144418,
+      "gzipBytes": 157157,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 10,
-      "sha256": "3f9757d398d60a9b96f888317886ada82af3d12095edd0dfc1ed30ce809abd45"
+      "sceneCount": 11,
+      "sha256": "b91e9482efc34f044191f36b50067be31dbab721fca8346468e3d201fe12bbc0"
     }
   },
-  "total_scenes": 145
+  "total_scenes": 146
 }

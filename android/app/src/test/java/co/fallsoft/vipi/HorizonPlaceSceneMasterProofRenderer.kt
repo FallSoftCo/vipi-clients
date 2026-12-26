@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render146Stockholm() =
+        renderNamed(
+            "se/stockholm",
+            "biome_146_stockholm_v62_master_proof.png",
+            "146 · Sweden · Stockholm (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Stadshuset Three Crowns Spire,twi:660:40:1040:560:Crop B · Gamla Stan Gables & Riddarholmen,gh:840:260:720:340:Crop C · Djurgardsfarjan Ferry & Quay,twi:1720:40:680:560:Crop D · East Nordic Houses & Lamps",
+        )
+
+    @Test
     fun render145Belem() =
         renderNamed(
             "pt/lisbon/belem",
