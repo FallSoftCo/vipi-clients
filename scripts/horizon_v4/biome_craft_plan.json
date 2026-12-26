@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 54,
-  "studio_crafted_count": 54,
+  "crafted_count": 55,
+  "studio_crafted_count": 55,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -643,8 +643,8 @@
       "tier": 3,
       "parentId": "us/nyc/manhattan",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Grove & Bleecker St. West Village October dusk w/ overhead warm Edison festoon string lights, 7 staggered 19th-century Federalist rowhouses (slate mansards, glowing dormers, chimneys w/ woodsmoke, black louvered shutters, marble lintels, glossy painted stoop doors w/ fanlights & climbing autumn ivy on blank seams), French Bakery (burgundy awning, cake stands, pendants & bistro table/chairs w/ cups), sunken Jazz Cellar (descending steps, pendants & glowing brass horn blade sign), Village Bookshop (angled colored spines & pendants), copper-topped gaslamps w/ crossbars, irregular slate/granite cobblestones, 700 flecks, coral bike, mum planters & 72 fallen leaves (1,770 primitives, 0 strokes, max_layer=904, 254 LOC, 172.9 KiB shard-02 gz)."
     },
     {
       "order": 56,

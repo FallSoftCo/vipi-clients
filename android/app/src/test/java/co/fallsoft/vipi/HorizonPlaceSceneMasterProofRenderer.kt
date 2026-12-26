@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render055WestVillage() =
+        renderNamed(
+            "us/nyc/manhattan/west_village",
+            "biome_055_west_village_v62_master_proof.png",
+            "055 · United States · NYC · Manhattan · West Village (v6.2 · shard-02)",
+            "red_fox:0.19:24:62:true,shiba_inu:0.50:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Bakery & Bistro,twi:640:80:780:520:Crop B · Jazz Cellar & Ivy,gh:1700:120:700:500:Crop C · Village Bookshop & Bike,twi:620:420:1140:360:Crop D · Cobblestones & Glow",
+        )
+
+    @Test
     fun render054UpperWest() =
         renderNamed(
             "us/nyc/manhattan/upper_west",
