@@ -315,4 +315,71 @@ final class WalkieFlowHardwareTests: XCTestCase {
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(json["schema_version"] as? Int, WalkieFlowPolicy.schemaVersion)
     }
+
+    func testMorphingVideoCircleGeometryAndWalkieAvatarPulseEnforceZeroVerticalReflow() {
+        let idle = WalkieSwipeRowMath.computeMorphingVisualState(
+            phase: .idle,
+            logicalOffsetDp: 0,
+            activeMode: nil,
+            audioLevel: 0.8,
+            elapsedMs: 400,
+            reduceMotion: false,
+            displayName: "Maya Lin"
+        )
+        XCTAssertFalse(idle.showWalkieAvatarPulse)
+        XCTAssertFalse(idle.showMorphingVideoCircle)
+        XCTAssertEqual(idle.circleDiameterPt, 52, accuracy: 0.01)
+        XCTAssertEqual(idle.verticalLayoutHeightDeltaPt, 0)
+        XCTAssertEqual(idle.recipientFirstName, "Maya")
+        XCTAssertEqual(idle.recipientInitials, "ML")
+
+        let walkieLoud = WalkieSwipeRowMath.computeMorphingVisualState(
+            phase: .expressWalkiePtt,
+            logicalOffsetDp: 64,
+            activeMode: .walkiePtt,
+            audioLevel: 0.88,
+            elapsedMs: 250,
+            reduceMotion: false,
+            displayName: "Maya Lin"
+        )
+        let walkieQuiet = WalkieSwipeRowMath.computeMorphingVisualState(
+            phase: .expressWalkiePtt,
+            logicalOffsetDp: 64,
+            activeMode: .walkiePtt,
+            audioLevel: 0.12,
+            elapsedMs: 250,
+            reduceMotion: false,
+            displayName: "Maya Lin"
+        )
+        XCTAssertTrue(walkieLoud.showWalkieAvatarPulse)
+        XCTAssertGreaterThan(walkieLoud.avatarPulseScale, walkieQuiet.avatarPulseScale)
+        XCTAssertEqual(walkieLoud.verticalLayoutHeightDeltaPt, 0)
+
+        let fullVideo = WalkieSwipeRowMath.computeMorphingVisualState(
+            phase: .expressVideoCircle,
+            logicalOffsetDp: 152,
+            activeMode: .videoCircle,
+            audioLevel: 0.7,
+            elapsedMs: 4_000,
+            reduceMotion: false,
+            displayName: "Maya Lin"
+        )
+        XCTAssertTrue(fullVideo.showMorphingVideoCircle)
+        XCTAssertEqual(fullVideo.morphFraction, 1.0, accuracy: 0.001)
+        XCTAssertEqual(fullVideo.circleDiameterPt, 172, accuracy: 0.01)
+        XCTAssertEqual(fullVideo.verticalLayoutHeightDeltaPt, 0)
+
+        let shrinkCancel = WalkieSwipeRowMath.computeMorphingVisualState(
+            phase: .expressCancelZone,
+            logicalOffsetDp: 60,
+            activeMode: .videoCircle,
+            audioLevel: 0.5,
+            elapsedMs: 4_500,
+            reduceMotion: false,
+            displayName: "Maya Lin"
+        )
+        XCTAssertGreaterThan(shrinkCancel.morphFraction, 0.10)
+        XCTAssertLessThan(shrinkCancel.circleDiameterPt, 100)
+        XCTAssertEqual(shrinkCancel.verticalLayoutHeightDeltaPt, 0)
+    }
 }

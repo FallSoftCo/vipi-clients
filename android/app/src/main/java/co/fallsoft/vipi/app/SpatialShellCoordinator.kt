@@ -433,6 +433,7 @@ internal class SpatialShellCoordinator(
 
     fun routeMeDirectoryDestination(destination: MeDirectoryDestination) {
         when (destination) {
+            MeDirectoryDestination.SETUP_WIZARD -> meStore.openSetupWizard()
             MeDirectoryDestination.APP_THEMES -> meStore.openThemePicker()
             MeDirectoryDestination.MIRROR -> openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
             MeDirectoryDestination.ALONE_TIME ->

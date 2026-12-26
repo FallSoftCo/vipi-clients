@@ -562,6 +562,7 @@ private fun rememberLiveHorizonUiState(
         broadcastItems = broadcastBubbles,
         broadcastSnippetsBySender = broadcastSnippets,
         parcelSession = coordinator.parcelSession,
+        placeId = coordinator.meStore.effectiveHorizonPlaceId(),
     )
 }
 

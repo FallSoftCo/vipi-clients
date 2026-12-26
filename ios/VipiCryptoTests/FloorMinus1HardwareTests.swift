@@ -261,4 +261,138 @@ final class FloorMinus1HardwareTests: XCTestCase {
         model.dismissAtlas()
         XCTAssertFalse(model.isAtlasOpen)
     }
+
+    @MainActor
+    func testMeFirstRunWizardProgressionRhythmBuildingResolverZeroGpsAndOverrides() throws {
+        try withIsolatedSandbox { tempRootURL, isolatedDefaults in
+            let nowMs: Int64 = 1_766_700_000_000
+            let store = MeSpaceStore(
+                baseDirectory: tempRootURL,
+                defaults: isolatedDefaults,
+                knownLanguage: "en",
+                targetLanguage: "es",
+                initialContacts: sampleContacts,
+                clockMs: { nowMs }
+            )
+
+            // Default zero-GPS privacy invariants.
+            XCTAssertTrue(store.shouldPresentSetupWizard)
+            XCTAssertFalse(store.hasCompletedFirstRunWizard)
+            XCTAssertNil(store.horizonRhythm.primaryPlaceId)
+            XCTAssertFalse(store.horizonRhythm.gpsAutoUpdateOptIn)
+            XCTAssertEqual(store.wizardStep, .justYours)
+
+            // Step through all 5 beats -> dissolves wizard permanently into calm Me journal.
+            for _ in 0..<4 { store.advanceWizardStep() }
+            XCTAssertEqual(store.wizardStep, .yourFeel)
+            store.advanceWizardStep()
+            XCTAssertTrue(store.hasCompletedFirstRunWizard)
+            XCTAssertFalse(store.shouldPresentSetupWizard)
+
+            // Re-openable from Me '...' directory or subtle Horizon chip, and skippable anytime.
+            store.openSetupWizard(initialStep: .placeHorizon)
+            XCTAssertTrue(store.shouldPresentSetupWizard)
+            XCTAssertEqual(store.wizardStep, .placeHorizon)
+            store.skipFirstRunWizard()
+            XCTAssertFalse(store.shouldPresentSetupWizard)
+
+            // Configure detailed building-backed daily routine + slower weekends + quiet hours.
+            let cfg = MeHorizonRhythmConfig(
+                primaryPlaceId: "us/nyc/brooklyn/williamsburg",
+                gpsAutoUpdateOptIn: false,
+                wakeMinuteOfDay: 450,
+                morningVibe: .coffeeRun,
+                commuteMode: .trainSubway,
+                daytimeAnchor: .office,
+                daytimeStartMinute: 570,
+                daytimeEndMinute: 1050,
+                secondaryDaytimePlaceId: "us/nyc/manhattan/midtown",
+                eveningAnchors: [.gymRun, .readingWindDown],
+                slowerWeekends: true,
+                sleepStartMinute: 1350,
+                gentleFriendChimes: true
+            )
+            store.updateHorizonRhythm(cfg)
+
+            let morning = MeRoutinePlacementResolver.resolve(
+                config: cfg,
+                dayOfWeekIso1To7: 2,
+                localMinuteOfDay: 480
+            )
+            XCTAssertEqual(morning.slotKind, .morningStart)
+            XCTAssertEqual(morning.buildingId, "neighborhood_bakery")
+            XCTAssertFalse(morning.isQuietHours)
+
+            let commute = MeRoutinePlacementResolver.resolve(
+                config: cfg,
+                dayOfWeekIso1To7: 2,
+                localMinuteOfDay: 545
+            )
+            XCTAssertEqual(commute.slotKind, .commuteOut)
+            XCTAssertEqual(commute.buildingId, "big_ben_clock_spire")
+
+            let midday = MeRoutinePlacementResolver.resolve(
+                config: cfg,
+                dayOfWeekIso1To7: 2,
+                localMinuteOfDay: 780
+            )
+            XCTAssertEqual(midday.slotKind, .daytimeAnchor)
+            XCTAssertEqual(midday.buildingId, "modern_office_tower")
+            XCTAssertEqual(midday.neighborhoodId, "us/nyc/manhattan/midtown")
+
+            let satMorning = MeRoutinePlacementResolver.resolve(
+                config: cfg,
+                dayOfWeekIso1To7: 6,
+                localMinuteOfDay: 495
+            )
+            XCTAssertEqual(satMorning.slotKind, .sleepQuiet)
+            XCTAssertTrue(satMorning.isQuietHours && satMorning.dimmedLantern)
+
+            let sunMidday = MeRoutinePlacementResolver.resolve(
+                config: cfg,
+                dayOfWeekIso1To7: 7,
+                localMinuteOfDay: 780
+            )
+            XCTAssertEqual(sunMidday.buildingId, "neighborhood_bakery")
+
+            let night = MeRoutinePlacementResolver.resolve(
+                config: cfg,
+                dayOfWeekIso1To7: 3,
+                localMinuteOfDay: 1410
+            )
+            XCTAssertEqual(night.slotKind, .sleepQuiet)
+            XCTAssertTrue(night.isQuietHours && night.dimmedLantern)
+
+            // Zero-GPS visual neighborhood search & zero-LLM chat override.
+            let results = MeRoutinePlacementResolver.browsePlaces(query: "williams")
+            XCTAssertTrue(results.contains { $0.id == "us/nyc/brooklyn/williamsburg" })
+
+            _ = store.processTurn("working from a cafe in Park Slope today", nowMs: nowMs)
+            XCTAssertEqual(store.effectiveHorizonPlaceId(nowMs: nowMs), "us/nyc/brooklyn/park_slope")
+            XCTAssertNil(
+                MeRoutinePlacementResolver.parseZeroLlmChatOverride(
+                    rawText: "yesterday I was working from a cafe in Park Slope",
+                    nowMs: nowMs
+                )
+            )
+
+            let reloaded = MeSpaceStore(
+                baseDirectory: tempRootURL,
+                defaults: isolatedDefaults,
+                knownLanguage: "en",
+                targetLanguage: "es",
+                initialContacts: sampleContacts,
+                clockMs: { nowMs }
+            )
+            XCTAssertTrue(reloaded.hasCompletedFirstRunWizard)
+            XCTAssertEqual(
+                reloaded.effectiveHorizonPlaceId(nowMs: nowMs),
+                "us/nyc/brooklyn/park_slope"
+            )
+
+            MeSpaceStore.wipeAllLocalData(baseDirectory: tempRootURL, defaults: isolatedDefaults)
+            XCTAssertFalse(reloaded.hasCompletedFirstRunWizard)
+            XCTAssertNil(reloaded.horizonRhythm.primaryPlaceId)
+        }
+    }
 }

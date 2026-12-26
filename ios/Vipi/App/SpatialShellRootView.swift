@@ -469,6 +469,14 @@ private struct SpatialFloorMinus1StageView: View {
                     onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
                     onReturnToChats: { coordinator.jumpToChats() }
                 ),
+                wizardView: AnyView(
+                    MeFirstRunWizardView(
+                        store: coordinator.meStore,
+                        colors: colors,
+                        mirrorVault: coordinator.mirrorVault,
+                        onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) }
+                    )
+                ),
                 portraitBadge: AnyView(
                     MirrorAvatarCanvas(
                         identity: avatarPortrait,

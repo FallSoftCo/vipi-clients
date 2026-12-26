@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.mebot
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.NightlightRound
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,6 +99,7 @@ fun MeSpaceScreen(
     sanctuaryActive: Boolean = false,
     callbacks: MeSpaceCallbacks = MeSpaceCallbacks(),
     modifier: Modifier = Modifier,
+    wizardContent: (@Composable () -> Unit)? = null,
     portraitBadgeContent: (@Composable () -> Unit)? = null,
 ) {
     val colors =
@@ -113,42 +116,59 @@ fun MeSpaceScreen(
         )
 
     Box(modifier = modifier.fillMaxSize().background(colors.canvas).background(grainBrush)) {
-        Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-            MeSpaceEditorialTopBar(
-                colors = colors,
-                portraitBadgeContent = portraitBadgeContent,
-                onOpenYourLook = {
-                    VipiHaptics.selectionTick(view)
-                    callbacks.onStepLeadingMirror()
-                },
-                onOpenAloneTime = {
-                    VipiHaptics.selectionTick(view)
-                    callbacks.onStepTrailingAloneTime()
-                },
-                onOpenMore = {
-                    VipiHaptics.selectionTick(view)
-                    store.openDirectory()
-                },
-            )
+        if (store.shouldPresentSetupWizard && wizardContent != null) {
+            wizardContent()
+        } else {
+            Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+                MeSpaceEditorialTopBar(
+                    colors = colors,
+                    portraitBadgeContent = portraitBadgeContent,
+                    onOpenYourLook = {
+                        VipiHaptics.selectionTick(view)
+                        callbacks.onStepLeadingMirror()
+                    },
+                    onOpenAloneTime = {
+                        VipiHaptics.selectionTick(view)
+                        callbacks.onStepTrailingAloneTime()
+                    },
+                    onOpenMore = {
+                        VipiHaptics.selectionTick(view)
+                        store.openDirectory()
+                    },
+                )
 
-            MeSpaceTimeline(
-                store = store,
-                colors = colors,
-                modifier = Modifier.weight(1f),
-            )
+                MeSpaceHorizonAnchorPill(
+                    store = store,
+                    colors = colors,
+                    onTap = {
+                        VipiHaptics.selectionTick(view)
+                        val initial =
+                            if (store.horizonRhythm.primaryPlaceId == null)
+                                MeWizardStep.PLACE_HORIZON
+                            else MeWizardStep.YOUR_RHYTHM
+                        store.openSetupWizard(initialStep = initial)
+                    },
+                )
 
-            MeSpaceFloatingPillComposer(
-                store = store,
-                colors = colors,
-                onToggleMode = {
-                    VipiHaptics.selectionTick(view)
-                    val next =
-                        if (store.composerMode == MeComposerMode.CHECKLIST) MeComposerMode.NOTE
-                        else MeComposerMode.CHECKLIST
-                    store.setComposerModeValue(next)
-                },
-                onCommitted = { VipiHaptics.sendCommit(view) },
-            )
+                MeSpaceTimeline(
+                    store = store,
+                    colors = colors,
+                    modifier = Modifier.weight(1f),
+                )
+
+                MeSpaceFloatingPillComposer(
+                    store = store,
+                    colors = colors,
+                    onToggleMode = {
+                        VipiHaptics.selectionTick(view)
+                        val next =
+                            if (store.composerMode == MeComposerMode.CHECKLIST) MeComposerMode.NOTE
+                            else MeComposerMode.CHECKLIST
+                        store.setComposerModeValue(next)
+                    },
+                    onCommitted = { VipiHaptics.sendCommit(view) },
+                )
+            }
         }
     }
 
@@ -196,6 +216,7 @@ fun MeSpaceScreen(
                     VipiHaptics.selectionTick(view)
                     store.dismissDirectory()
                     when (dest) {
+                        MeDirectoryDestination.SETUP_WIZARD -> store.openSetupWizard()
                         MeDirectoryDestination.APP_THEMES -> store.openThemePicker()
                         MeDirectoryDestination.MIRROR -> callbacks.onStepLeadingMirror()
                         MeDirectoryDestination.ALONE_TIME -> callbacks.onStepTrailingAloneTime()
@@ -320,6 +341,64 @@ private fun MeTopCircleIconButton(
                 .clickable(onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
+    }
+}
+
+@Composable
+private fun MeSpaceHorizonAnchorPill(
+    store: MeSpaceStore,
+    colors: MeThemeResolvedColors,
+    onTap: () -> Unit,
+) {
+    val anchorLabel =
+        when (store.horizonRhythm.daytimeAnchor) {
+            MeDaytimeAnchor.WORK_FROM_HOME -> stringResource(R.string.me_wizard_day_wfh)
+            MeDaytimeAnchor.OFFICE -> stringResource(R.string.me_wizard_day_office)
+            MeDaytimeAnchor.SCHOOL_CAMPUS -> stringResource(R.string.me_wizard_day_school)
+            MeDaytimeAnchor.STUDIO_WORKSHOP -> stringResource(R.string.me_wizard_day_studio)
+            MeDaytimeAnchor.CAFE -> stringResource(R.string.me_wizard_day_cafe)
+            MeDaytimeAnchor.CLINIC_SHIFT -> stringResource(R.string.me_wizard_day_clinic)
+            MeDaytimeAnchor.OUTDOORS -> stringResource(R.string.me_wizard_day_outdoors)
+        }
+    val chipText =
+        if (store.horizonRhythm.primaryPlaceId == null && store.activeDailyOverride == null) {
+            stringResource(R.string.me_wizard_step3_title)
+        } else {
+            stringResource(
+                R.string.me_horizon_chip_format,
+                store.effectiveHorizonPlaceDisplayName(),
+                anchorLabel,
+            )
+        }
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp)) {
+        Surface(
+            color = colors.surface.copy(alpha = 0.88f),
+            shape = RoundedCornerShape(999.dp),
+            border = BorderStroke(1.dp, colors.separator.copy(alpha = 0.8f)),
+            modifier =
+                Modifier.defaultMinSize(minHeight = 36.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onTap),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Place,
+                    contentDescription = null,
+                    tint = colors.accentSwatch,
+                    modifier = Modifier.size(15.dp),
+                )
+                Text(
+                    text = chipText,
+                    color = colors.secondaryInk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
     }
 }
 
@@ -484,6 +563,8 @@ private fun MeSpaceEditorialTimelineRow(
                                     stringResource(theme.titleRes),
                                 )
                             }
+                            "horizon_rhythm_override" ->
+                                stringResource(R.string.me_receipt_horizon_override, entry.text)
                             MeBotIntent.UNDO_LAST.wire -> stringResource(R.string.me_receipt_undone)
                             else -> stringResource(R.string.me_receipt_action_applied, entry.text)
                         }

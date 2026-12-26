@@ -59,7 +59,8 @@ enum SpatialShellProjection {
             peers: peers,
             broadcastItems: bubbles,
             broadcastSnippetsBySender: snippets,
-            parcelSession: coordinator.parcelSession
+            parcelSession: coordinator.parcelSession,
+            placeId: coordinator.meStore.effectiveHorizonPlaceId()
         )
     }
 

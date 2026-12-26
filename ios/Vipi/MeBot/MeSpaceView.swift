@@ -20,6 +20,7 @@ struct MeSpaceView: View {
     let store: MeSpaceStore
     var sanctuaryActive = false
     var callbacks = MeSpaceCallbacks()
+    var wizardView: AnyView?
     var portraitBadge: AnyView?
 
     @State private var draftText = ""
@@ -29,11 +30,36 @@ struct MeSpaceView: View {
         store.activeTheme.resolveColors(sanctuaryDesaturated: sanctuaryActive)
     }
 
+    private var horizonChipText: String {
+        if store.horizonRhythm.primaryPlaceId == nil && store.activeDailyOverride == nil {
+            return String(localized: "Place your Horizon")
+        }
+        let placeName = store.effectiveHorizonPlaceDisplayName()
+        let anchorLabel: String
+        switch store.horizonRhythm.daytimeAnchor {
+        case .workFromHome: anchorLabel = String(localized: "Work from Home")
+        case .office: anchorLabel = String(localized: "Office")
+        case .schoolCampus: anchorLabel = String(localized: "School / Campus")
+        case .studioWorkshop: anchorLabel = String(localized: "Studio / Workshop")
+        case .cafe: anchorLabel = String(localized: "Cafe")
+        case .clinicShift: anchorLabel = String(localized: "Clinic / Shift")
+        case .outdoors: anchorLabel = String(localized: "Outdoors")
+        }
+        return String(format: String(localized: "%1$@ · %2$@"), placeName, anchorLabel)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            editorialTopBar
-            timelineSection
-            floatingPillComposer
+        Group {
+            if store.shouldPresentSetupWizard, let wizardView {
+                wizardView
+            } else {
+                VStack(spacing: 0) {
+                    editorialTopBar
+                    horizonAnchorPill
+                    timelineSection
+                    floatingPillComposer
+                }
+            }
         }
         .background(colors.canvas.ignoresSafeArea())
         .sheet(
@@ -70,6 +96,8 @@ struct MeSpaceView: View {
                     VipiHaptics.selectionChanged()
                     store.dismissDirectory()
                     switch destination {
+                    case .setupWizard:
+                        store.openSetupWizard()
                     case .appThemes:
                         store.openThemePicker()
                     case .mirror:
@@ -131,6 +159,36 @@ struct MeSpaceView: View {
         .padding(.trailing, 18)
         .padding(.top, 12)
         .padding(.bottom, 10)
+    }
+
+    private var horizonAnchorPill: some View {
+        HStack {
+            Button {
+                VipiHaptics.selectionChanged()
+                let initial: MeWizardStep =
+                    store.horizonRhythm.primaryPlaceId == nil ? .placeHorizon : .yourRhythm
+                store.openSetupWizard(initialStep: initial)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(colors.accentSwatch)
+                    Text(verbatim: horizonChipText)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(colors.secondaryInk)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .frame(minHeight: 36)
+                .background(colors.surface.opacity(0.88), in: Capsule())
+                .overlay(Capsule().stroke(colors.separator.opacity(0.8), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("me-horizon-anchor-chip")
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 2)
     }
 
     private func topCircleButton(
@@ -402,6 +460,8 @@ private struct MeSpaceEditorialEntryRow: View {
         if entry.intentWire == "app_theme_switch" {
             let theme = MeSpaceAppTheme.fromWire(entry.text)
             label = String(format: String(localized: "✓ Theme set to %1$@"), theme.localizedTitle)
+        } else if entry.intentWire == "horizon_rhythm_override" {
+            label = String(format: String(localized: "✓ Horizon updated · %1$@"), entry.text)
         } else if entry.intentWire == MeBotIntent.undoLast.rawValue {
             label = String(localized: "↩ Undid last change")
         } else {
@@ -563,6 +623,8 @@ private struct MeSpaceDirectorySheet: View {
 
     private func label(for destination: MeDirectoryDestination) -> String {
         switch destination {
+        case .setupWizard:
+            return String(localized: "Setup & Horizon Rhythm")
         case .appThemes:
             return String(localized: "App Themes")
         case .mirror:
