@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render049Greenpoint() {
+        renderNamed(
+            id = "us/nyc/brooklyn/greenpoint",
+            outName = "biome_049_greenpoint_v62_master_proof.png",
+            title = "049 · United States · NYC · Brooklyn · Greenpoint (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.17:24:62:true,corgi:0.44:24:60:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:260:70:760:480:Crop A · Midtown & East River Ferry,twi:1180:0:460:520:Crop B · St. Anthony's Spire,gh:1500:130:620:480:Crop C · Polish Bakery & Flowers,twi:1840:130:560:480:Crop D · Flower Buckets & Vinyl",
+        )
+    }
+
+    @Test
     fun render048Dumbo() {
         renderNamed(
             id = "us/nyc/brooklyn/dumbo",

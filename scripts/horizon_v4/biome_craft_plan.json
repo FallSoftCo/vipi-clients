@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 48,
-  "studio_crafted_count": 48,
+  "crafted_count": 49,
+  "studio_crafted_count": 49,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -577,8 +577,8 @@
       "tier": 3,
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Rose-amber-lavender sunset across East River w/ Empire State, terraced Chrysler sunburst crown, One Vanderbilt glass spire, NYC Ferry w/ wake & reflections, Transmitter Park weathered cedar wood-plank pier w/ pilings, bollards & raised granite bulkhead coping transition, St. Anthony of Padua Gothic red-brick tower w/ verdigris needle spire, randomized brick flecks, radial rose-window tracery & pointed timber portal, mint Polish Bakery w/ pastries & pendants, terracotta Flower Shop w/ pendants & sharp wooden flower buckets day/night, cream Vinyl Corner w/ peeking LP discs, 580 grain/granite flecks, mint bike & plane tree clear of windows (1,744 primitives, 0 strokes, max_layer=704, 298 LOC, 84.7 KiB shard-02 gz)."
     },
     {
       "order": 50,

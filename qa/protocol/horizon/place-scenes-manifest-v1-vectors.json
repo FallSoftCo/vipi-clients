@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "c9201671a93339ecf7d374fb0a90f0b1d5e24a6bea947de9bd6398ddb8f5a528",
+  "manifest_sha256": "ea7b86bc3702b8e6804e15de903c20291c3399044246f47ed648fd43d93fbe0e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -721,6 +721,21 @@
       },
       "name": "DUMBO",
       "total_primitives": 1816
+    },
+    {
+      "id": "us/nyc/brooklyn/greenpoint",
+      "layer_counts": {
+        "far_horizon": 35,
+        "ground_surface": 704,
+        "lit_night": 425,
+        "mid_architecture": 271,
+        "mid_landmark": 198,
+        "mid_water": 61,
+        "near_street": 32,
+        "sky_haze": 18
+      },
+      "name": "Greenpoint",
+      "total_primitives": 1744
     }
   ],
   "shard_count": 2,
@@ -733,12 +748,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 69387,
+      "gzipBytes": 84676,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 4,
-      "sha256": "8ea7f66b3bcc2f390f290f26302bbcfd1949bfedebe397f7698dff52f903b687"
+      "sceneCount": 5,
+      "sha256": "ee126dd0a74d506d3ccca595a796f5245ee332ee924141750a8d829f4e6b64b6"
     }
   },
-  "total_scenes": 48
+  "total_scenes": 49
 }

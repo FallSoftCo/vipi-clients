@@ -46,6 +46,7 @@
     "us/nyc/brooklyn": "shard-02",
     "us/nyc/brooklyn/bushwick": "shard-02",
     "us/nyc/brooklyn/dumbo": "shard-02",
+    "us/nyc/brooklyn/greenpoint": "shard-02",
     "us/nyc/brooklyn/park_slope": "core",
     "us/nyc/brooklyn/williamsburg": "core",
     "us/nyc/manhattan/midtown": "core",
@@ -60,11 +61,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 69387,
+      "gzipBytes": 84676,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 4,
-      "sha256": "8ea7f66b3bcc2f390f290f26302bbcfd1949bfedebe397f7698dff52f903b687"
+      "sceneCount": 5,
+      "sha256": "ee126dd0a74d506d3ccca595a796f5245ee332ee924141750a8d829f4e6b64b6"
     }
   },
   "version": 1
