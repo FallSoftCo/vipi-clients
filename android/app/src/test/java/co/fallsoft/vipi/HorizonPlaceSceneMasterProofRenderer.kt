@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render097PrenzlauerBerg() =
+        renderNamed(
+            "de/berlin/prenzlauer_berg",
+            "biome_097_prenzlauer_berg_v62_master_proof.png",
+            "097 · Germany · Berlin · Prenzlauer Berg (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pastel Altbau & Eisdiele,twi:780:20:820:570:Crop B · Wasserturm & Park Mound,gh:1380:60:460:520:Crop C · Kollwitzkiez Rowhouses,twi:1780:50:620:550:Crop D · Mint Bookshop & Weinbar",
+        )
+
+    @Test
     fun render096Mitte() =
         renderNamed(
             "de/berlin/mitte",

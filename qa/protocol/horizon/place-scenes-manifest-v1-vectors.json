@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "fec645cc6aa7ce4774ec7f451cd8a0e21f8165dc49a6907b5a5a87026b290c78",
+  "manifest_sha256": "0df374ee7a7da6f180a97c9496f1ac32219d294b2c2c804c6d684959afc128d6",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1441,6 +1441,21 @@
       },
       "name": "Mitte",
       "total_primitives": 1756
+    },
+    {
+      "id": "de/berlin/prenzlauer_berg",
+      "layer_counts": {
+        "far_horizon": 88,
+        "ground_surface": 789,
+        "lit_night": 139,
+        "mid_architecture": 414,
+        "mid_landmark": 165,
+        "mid_water": 297,
+        "near_street": 82,
+        "sky_haze": 12
+      },
+      "name": "Prenzlauer Berg",
+      "total_primitives": 1986
     }
   ],
   "shard_count": 3,
@@ -1460,12 +1475,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 193660,
+      "gzipBytes": 210299,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 11,
-      "sha256": "0125e091c1341cd9f84aa939ab6e11670e346b79057a7ff7e13606d1661d0731"
+      "sceneCount": 12,
+      "sha256": "a633bce6c1f1c746900647c765b76ef075303fc39b0e911a017afdb21fe22c82"
     }
   },
-  "total_scenes": 96
+  "total_scenes": 97
 }
