@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "ab00d92a6a84f9ce914ad136ce14150b72ff51ffc51c24b2abba02f862e26559",
+  "manifest_sha256": "e6ab81d591f1bc9411f1d424dbfcbebd12400d38126bafccbe4facc2e93c223b",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1621,6 +1621,21 @@
       },
       "name": "Abbesses",
       "total_primitives": 1679
+    },
+    {
+      "id": "fr/paris/saint_germain",
+      "layer_counts": {
+        "far_horizon": 84,
+        "ground_surface": 769,
+        "lit_night": 139,
+        "mid_architecture": 465,
+        "mid_landmark": 146,
+        "mid_water": 2,
+        "near_street": 92,
+        "sky_haze": 12
+      },
+      "name": "Saint-Germain",
+      "total_primitives": 1709
     }
   ],
   "shard_count": 3,
@@ -1640,12 +1655,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 372623,
+      "gzipBytes": 386965,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 23,
-      "sha256": "d68dc016b608dcaaeb44e585146a1cd5a8ea5530d6c4f338f7eeb54b8678b247"
+      "sceneCount": 24,
+      "sha256": "7c4289730f52c86951c25af50d6e5eaeeda44499ab02bb1b02ad47e9530d8ee2"
     }
   },
-  "total_scenes": 108
+  "total_scenes": 109
 }

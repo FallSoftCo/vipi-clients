@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render109SaintGermain() =
+        renderNamed(
+            "fr/paris/saint_germain",
+            "biome_109_saint_germain_v62_master_proof.png",
+            "109 · France · Paris · Saint-Germain (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Emerald Literary Café,twi:820:0:760:580:Crop B · Romanesque Abbey & Spire,gh:1380:60:460:520:Crop C · Boulevard Row & Bistros,twi:1780:40:620:560:Crop D · Burgundy Bookshop Café",
+        )
+
+    @Test
     fun render108Abbesses() =
         renderNamed(
             "fr/paris/montmartre/abbesses",
