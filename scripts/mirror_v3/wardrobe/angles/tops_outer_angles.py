@@ -18,6 +18,7 @@ from .common import (
     torso_bounds,
     torso_shell_d,
 )
+from .red_fox_master import red_fox_trench_fit
 
 
 def _hem_long(s: SpeciesSpec, extra: float = 26.0) -> float:
@@ -30,6 +31,8 @@ def _hem_mid(s: SpeciesSpec) -> float:
 
 
 def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
+    if s.species_id == "red_fox":
+        return red_fox_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"

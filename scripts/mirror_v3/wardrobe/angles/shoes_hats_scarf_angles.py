@@ -125,20 +125,21 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         ])
     if ang == "prof":
         # Sleek side-slouch beret cradling the skull cleanly (zero forehead gap!)
-        hw_p = hw * 1.08
-        by_p = by + 2.5
+        hw_p = hw * (1.06 if s.species_id == "red_fox" else 1.08)
+        by_p = by + (3.8 if s.species_id == "red_fox" else 2.5)
         return SpeciesFit(z_offset=4, paths=[
             Prim(d=f"{move(hx - hw_p - 10, by_p - 4)} {cubic(hx - hw_p - 14, by_p - 26, hx - 2, by_p - 36, hx + hw_p * 0.62, by_p - 25)} {cubic(hx + hw_p * 1.08, by_p - 15, hx + hw_p + 5, by_p - 1, hx + hw_p - 1, by_p + 3.5)} {quad(hx - 2, by_p + 1, hx - hw_p - 10, by_p - 4)} Z", grad=lin_grad(hx - hw_p - 10, by_p - 34, hx + hw_p, by_p + 3, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
             Prim(d=f"{move(hx - hw_p - 3, by_p - 9)} {quad(hx - 2, by_p - 26, hx + hw_p * 0.30, by_p - 21)} {quad(hx - 4, by_p - 18, hx - hw_p - 3, by_p - 9)} Z", fill=CREAM_HI, opacity=0.22),
             Prim(d=rounded_rect_d(hx - hw_p + 3, by_p - 1.5, hw_p * 1.88, 6.2, 3.0), fill="accent_primary:-0.28"),
             Prim(d=rounded_rect_d(hx - 11, by_p - 37, 4.6, 8.2, 2.0), fill="accent_primary:-0.32"),
         ])
-    # 3/4 right tilted forward-right editorial beret
+    # 3/4 right tilted forward-right editorial beret (hug forehead flush on red_fox!)
+    brim_drop = 2.0 if s.species_id == "red_fox" else 0.0
     return SpeciesFit(z_offset=4, paths=[
-        Prim(d=f"{move(hx - hw - 2, by + 2.5)} {quad(hx + 2, by - 4.0, hx + hw + 2, by + 4.0)} {quad(hx + 2, by + 1.0, hx - hw - 2, by + 2.5)} Z", fill="#2E1C28", opacity=0.18),
-        Prim(d=f"{move(hx - hw - 12, by - 2)} {cubic(hx - hw - 16, by - 28, hx + 4, by - 38, hx + hw + 8, by - 20)} {cubic(hx + hw + 14, by - 10, hx + hw + 6, by + 2, hx + hw - 2, by + 3)} {quad(hx - 4, by + 0, hx - hw - 12, by - 2)} Z", grad=lin_grad(hx - hw - 10, by - 36, hx + hw + 10, by + 3, "accent_primary:+0.32", "accent_primary", "accent_primary:-0.26")),
+        Prim(d=f"{move(hx - hw - 2, by + 2.5)} {quad(hx + 2, by - 4.0, hx + hw + 2, by + 4.0 + brim_drop)} {quad(hx + 2, by + 1.0, hx - hw - 2, by + 2.5)} Z", fill="#2E1C28", opacity=0.18),
+        Prim(d=f"{move(hx - hw - 12, by - 2)} {cubic(hx - hw - 16, by - 28, hx + 4, by - 38, hx + hw + 8, by - 20 + brim_drop * 0.5)} {cubic(hx + hw + 13, by - 10, hx + hw + 4, by + 2 + brim_drop, hx + hw - 2, by + 3 + brim_drop)} {quad(hx - 4, by + 0.5, hx - hw - 12, by - 2)} Z", grad=lin_grad(hx - hw - 10, by - 36, hx + hw + 10, by + 3, "accent_primary:+0.32", "accent_primary", "accent_primary:-0.26")),
         Prim(d=f"{move(hx - hw - 4, by - 11)} {quad(hx - 2, by - 28, hx + hw * 0.40, by - 22)} {quad(hx - 4, by - 19, hx - hw - 4, by - 11)} Z", fill=CREAM_HI, opacity=0.22),
-        Prim(d=f"{move(hx - hw + 1, by - 2)} {quad(hx + 2, by - 5, hx + hw, by + 1)} {line(hx + hw - 1, by + 5)} {quad(hx + 2, by - 1, hx - hw + 2, by + 3)} Z", fill="accent_primary:-0.28"),
+        Prim(d=f"{move(hx - hw + 1, by - 2)} {quad(hx + 2, by - 5, hx + hw - 1, by + 1 + brim_drop)} {line(hx + hw - 2, by + 5 + brim_drop)} {quad(hx + 2, by - 1, hx - hw + 2, by + 3)} Z", fill="accent_primary:-0.28"),
         Prim(d=rounded_rect_d(hx - 10, by - 40, 4.6, 8.8, 2.0), fill="accent_primary:-0.32"),
     ])
 

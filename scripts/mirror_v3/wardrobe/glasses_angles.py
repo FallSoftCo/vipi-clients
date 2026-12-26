@@ -127,6 +127,15 @@ def _temple_arm(sid: str, attach_x: float, ey: float, head_rx: float, is_cat: bo
             f"{move(attach_x + 0.6, y_top + 0.6)} {quad(tx - 1.4, ey + 5.2, tx + 2.2, ey + 13.5)} "
             f"{line(tx + 3.8, ey + 12.8)} {quad(tx + 0.6, ey + 5.4, attach_x + 0.6, y_bot + 0.6)} Z"
         )
+    if sid == "red_fox":
+        # Sculpted tapered warm tortoise-shell gouache temple bar (zero razor-thin black wireline!)
+        tx = max(92.0, attach_x - min(27.0, head_rx * 0.58))
+        return (
+            f"{move(attach_x + 1.0, ey - 2.3)} "
+            f"{quad((attach_x + tx) * 0.5, ey - 3.4, tx, ey - 3.8)} "
+            f"{quad(tx - 1.4, ey - 2.8, tx, ey - 1.6)} "
+            f"{quad((attach_x + tx) * 0.5, ey - 0.8, attach_x + 1.0, ey + 0.8)} Z"
+        )
     tx = max(94.0, attach_x - min(25.0, head_rx * 0.56))
     return f"{move(attach_x + 0.6, y_top)} {line(tx, ey - 3.2)} {line(tx, ey - 1.5)} {line(attach_x + 0.6, y_bot)} Z"
 
@@ -206,7 +215,7 @@ def build_round_3q_prims(s: SpeciesSpec, near_ex: float, far_ex: float, ey: floa
         Prim(d=ellipse_d(far_ex, ey, rx_fi + 0.2, ry_fi + 0.2), fill="#F4F8FB", opacity=0.18),
         Prim(d=_glint_oval(near_ex, ey, r_ni, r_ni), fill=CREAM_HI, opacity=0.44),
         Prim(d=_glint_oval(far_ex, ey, rx_fi, ry_fi), fill=CREAM_HI, opacity=0.38),
-        Prim(d=_temple_arm(sid, near_ex - r_near, ey, s.head_rx_cheek), fill=lo),
+        Prim(d=_temple_arm(sid, near_ex - r_near, ey, s.head_rx_cheek), fill="#7A4E36" if sid == "red_fox" else lo),
         Prim(d=bridge_d, grad=lin_grad(bx0, min(b_arch, ey - 2), bx1, ey + 2, hi, lo)),
         Prim(d=ring_n, fill_rule="evenodd", grad=lin_grad(near_ex - r_near, ey - r_near, near_ex + r_near, ey + r_near, hi, mid, lo)),
         Prim(d=ring_f, fill_rule="evenodd", grad=lin_grad(far_ex - rx_far, ey - ry_far, far_ex + rx_far, ey + ry_far, hi, mid, lo)),
@@ -226,7 +235,7 @@ def build_round_profile_prims(s: SpeciesSpec, px: float, py: float) -> list[Prim
     return [
         Prim(d=ellipse_d(px, py, rx_i + 0.15, ry_i + 0.15), fill="#F4F8FB", opacity=0.18),
         Prim(d=_glint_oval(px, py, rx_i, ry_i), fill=CREAM_HI, opacity=0.40),
-        Prim(d=_temple_arm(sid, px - rx, py, s.head_rx_cheek), fill=lo),
+        Prim(d=_temple_arm(sid, px - rx, py, s.head_rx_cheek), fill="#7A4E36" if sid == "red_fox" else lo),
         Prim(d=_profile_nose_hook(px, py, rx), fill=hi),
         Prim(d=ring, fill_rule="evenodd", grad=lin_grad(px - rx, py - ry, px + rx, py + ry, hi, mid, lo)),
     ]
