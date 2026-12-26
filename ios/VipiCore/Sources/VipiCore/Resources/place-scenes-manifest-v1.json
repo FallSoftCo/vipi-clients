@@ -32,6 +32,7 @@
     "es/barcelona/eixample": "shard-03",
     "es/barcelona/gothic": "shard-03",
     "es/barcelona/gracia": "shard-03",
+    "fr/paris": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -121,11 +122,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 284940,
+      "gzipBytes": 299471,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 17,
-      "sha256": "592265f751056f477fac521c667c8c63da5a18551286bc1d7fd8ee5a52536f8f"
+      "sceneCount": 18,
+      "sha256": "282f0c19677c1ca3cf685ae215b81dc0d8675ce6a3c529762e4176ed71550cd1"
     }
   },
   "version": 1

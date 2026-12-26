@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "540b74df8d5e68fdc377b52ebe27a905c88f5de2b37fa11a3b4a4cd95411dfbe",
+  "manifest_sha256": "b1d5d74516a331015c94db9a97080b818bf96d3f9c2abd3cd893da110468532c",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1531,6 +1531,21 @@
       },
       "name": "Gr\u00e0cia",
       "total_primitives": 1733
+    },
+    {
+      "id": "fr/paris",
+      "layer_counts": {
+        "far_horizon": 32,
+        "ground_surface": 769,
+        "lit_night": 237,
+        "mid_architecture": 469,
+        "mid_landmark": 19,
+        "mid_water": 109,
+        "near_street": 84,
+        "sky_haze": 12
+      },
+      "name": "Paris",
+      "total_primitives": 1731
     }
   ],
   "shard_count": 3,
@@ -1550,12 +1565,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 284940,
+      "gzipBytes": 299471,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 17,
-      "sha256": "592265f751056f477fac521c667c8c63da5a18551286bc1d7fd8ee5a52536f8f"
+      "sceneCount": 18,
+      "sha256": "282f0c19677c1ca3cf685ae215b81dc0d8675ce6a3c529762e4176ed71550cd1"
     }
   },
-  "total_scenes": 102
+  "total_scenes": 103
 }
