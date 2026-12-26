@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 127,
-  "studio_crafted_count": 127,
+  "crafted_count": 128,
+  "studio_crafted_count": 128,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1446,8 +1446,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Undulating emerald-mint-violet Aurora Borealis dancing across starry Arctic sky above snow-dusted Mount Esja & Faxafloi Bay, soaring stepped basalt-column spire of Hallgrimskirkja, corrugated-iron Nordic fjord-blue/mustard/crimson/teal houses & iconic rainbow-painted Skolavordustigur street."
     },
     {
       "order": 129,

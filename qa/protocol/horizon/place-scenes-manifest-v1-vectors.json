@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "4e1bb087507ed48e0ef0f5175f623c8ad64d3f9dba88314183be668e9eae8c71",
+  "manifest_sha256": "d620d1d75a9edcebcf441c06c6f85f8de1715a7e51b28bd82393448ac4fb5c4a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1906,6 +1906,21 @@
       },
       "name": "Dublin",
       "total_primitives": 1728
+    },
+    {
+      "id": "is/reykjavik",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 963,
+        "lit_night": 216,
+        "mid_architecture": 168,
+        "mid_landmark": 139,
+        "mid_water": 119,
+        "near_street": 70,
+        "sky_haze": 6
+      },
+      "name": "Reykjav\u00edk",
+      "total_primitives": 1685
     }
   ],
   "shard_count": 3,
@@ -1925,12 +1940,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 630075,
+      "gzipBytes": 641720,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 42,
-      "sha256": "b496c771b3f2912f9ec48d54e55d1d51de452f7dfddac65d2b29e9b0b8ca5d8b"
+      "sceneCount": 43,
+      "sha256": "4fee7fbefce3d5d6f45b1a0a77ee1edfab2a5fb19c7124ae286576e29ff91a8f"
     }
   },
-  "total_scenes": 127
+  "total_scenes": 128
 }

@@ -58,6 +58,7 @@
     "gr/cyclades/oia": "shard-03",
     "id/bali/ubud": "core",
     "ie/dublin": "shard-03",
+    "is/reykjavik": "shard-03",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
     "mx/cdmx": "core",
@@ -146,11 +147,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 630075,
+      "gzipBytes": 641720,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 42,
-      "sha256": "b496c771b3f2912f9ec48d54e55d1d51de452f7dfddac65d2b29e9b0b8ca5d8b"
+      "sceneCount": 43,
+      "sha256": "4fee7fbefce3d5d6f45b1a0a77ee1edfab2a5fb19c7124ae286576e29ff91a8f"
     }
   },
   "version": 1

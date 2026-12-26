@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render128Reykjavik() =
+        renderNamed(
+            "is/reykjavik",
+            "biome_128_reykjavik_v62_master_proof.png",
+            "128 · Iceland · Reykjavík (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Corrugated Blue & Mustard Houses,twi:660:0:1040:580:Crop B · Hallgrímskirkja & Aurora Borealis,gh:840:300:720:300:Crop C · Rainbow Street & Portal,twi:1760:40:640:560:Crop D · Crimson & Teal Nordic Houses",
+        )
+
+    @Test
     fun render127Dublin() =
         renderNamed(
             "ie/dublin",
