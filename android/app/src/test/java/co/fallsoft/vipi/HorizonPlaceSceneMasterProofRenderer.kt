@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render091Grindelwald() =
+        renderNamed(
+            "ch/bernese_oberland/grindelwald",
+            "biome_091_grindelwald_v62_master_proof.png",
+            "091 · Switzerland · Bernese Oberland · Grindelwald (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ski Chalet & Wooden Skis,twi:660:30:860:560:Crop B · Eiger Nordwand & Gondola,gh:1340:90:480:510:Crop C · Alpine Chapel & Meadows,twi:1780:60:620:540:Crop D · Bäckerei & Bretzels",
+        )
+
+    @Test
     fun render090BerneseOberland() =
         renderNamed(
             "ch/bernese_oberland",

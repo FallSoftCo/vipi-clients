@@ -22,6 +22,7 @@ from horizon_v4.places.ca_vancouver import build_vancouver
 from horizon_v4.places.ca_vancouver_gastown import build_gastown
 from horizon_v4.places.ca_vancouver_kitsilano import build_kitsilano
 from horizon_v4.places.ch_bernese_oberland import build_bernese_oberland
+from horizon_v4.places.ch_bernese_oberland_grindelwald import build_grindelwald
 from horizon_v4.places.ch_bernese_oberland_lauterbrunnen import build_lauterbrunnen
 from horizon_v4.places.id_bali_ubud import build_ubud
 from horizon_v4.places.jp_kyoto_higashiyama_gion import build_gion
@@ -195,4 +196,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_ollantaytambo,
     build_vienna,
     build_bernese_oberland,
+    build_grindelwald,
 ]

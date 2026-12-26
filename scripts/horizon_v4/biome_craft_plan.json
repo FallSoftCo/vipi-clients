@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 90,
-  "studio_crafted_count": 90,
+  "crafted_count": 91,
+  "studio_crafted_count": 91,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1039,8 +1039,8 @@
       "tier": 2,
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,816 prims, shard-03): Eiger Nordwand limestone face over emerald meadows, Grindelwald First gondola cableway, white-steepled alpine chapel, weathered larch ski chalet with wooden skis, B\u00e4ckerei & tea room, spruces & hiking bench."
     },
     {
       "order": 92,

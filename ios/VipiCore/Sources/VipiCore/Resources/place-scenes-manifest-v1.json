@@ -17,6 +17,7 @@
     "ca/vancouver/gastown": "core",
     "ca/vancouver/kitsilano": "core",
     "ch/bernese_oberland": "shard-03",
+    "ch/bernese_oberland/grindelwald": "shard-03",
     "ch/bernese_oberland/lauterbrunnen": "core",
     "cl/patagonia": "shard-02",
     "co/medellin": "shard-02",
@@ -109,11 +110,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 86394,
+      "gzipBytes": 99925,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 5,
-      "sha256": "9f295b70144fcf8222916984d1b038c17be73767718bde4543e05df3e98326af"
+      "sceneCount": 6,
+      "sha256": "5f03926900ebefca28f4f19ed82dc296df8fc0b5049eba5e14560a5f302334a4"
     }
   },
   "version": 1
