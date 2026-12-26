@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 142,
-  "studio_crafted_count": 142,
+  "crafted_count": 143,
+  "studio_crafted_count": 143,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1611,8 +1611,8 @@
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Steep Bica canyon framing Tagus estuary glow, vintage yellow Elevador da Bica funicular with brass headlamp & glowing cabin, pastel azulejo townhouses draped in São João bunting & bougainvillea, fado tavern bistro tables & undulating Calçada Portuguesa."
     },
     {
       "order": 144,
