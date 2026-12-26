@@ -163,7 +163,8 @@
     "us/vermont": "shard-02",
     "us/vermont/stowe": "core",
     "us/vermont/woodstock": "shard-02",
-    "za/cape_town": "shard-04"
+    "za/cape_town": "shard-04",
+    "za/cape_town/bo_kaap": "shard-04"
   },
   "shards": {
     "core": {
@@ -188,11 +189,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 369071,
+      "gzipBytes": 380247,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 27,
-      "sha256": "0afb4c3f62c36b47c6894cc188fc6551dbd41ed520a2704ade1ba93bbb255f65"
+      "sceneCount": 28,
+      "sha256": "d889a4af7da23e10922cadd3248a3e1da495dba99da4f12f5343e81c50d0a663"
     }
   },
   "version": 1

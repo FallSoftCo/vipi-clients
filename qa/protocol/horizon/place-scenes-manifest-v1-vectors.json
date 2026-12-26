@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "86a3123424a46151a09f03b24e37cb7d609e952b7ac92c36c684edc6de7e953a",
+  "manifest_sha256": "e7f15c06bf8344a44ad2279116a8f6faf5c4a2e7b9d437133fba2cb202288756",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2431,6 +2431,21 @@
       },
       "name": "Cape Town",
       "total_primitives": 1817
+    },
+    {
+      "id": "za/cape_town/bo_kaap",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 897,
+        "lit_night": 136,
+        "mid_architecture": 682,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 30,
+        "sky_haze": 6
+      },
+      "name": "Bo-Kaap",
+      "total_primitives": 1758
     }
   ],
   "shard_count": 4,
@@ -2457,12 +2472,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 369071,
+      "gzipBytes": 380247,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 27,
-      "sha256": "0afb4c3f62c36b47c6894cc188fc6551dbd41ed520a2704ade1ba93bbb255f65"
+      "sceneCount": 28,
+      "sha256": "d889a4af7da23e10922cadd3248a3e1da495dba99da4f12f5343e81c50d0a663"
     }
   },
-  "total_scenes": 162
+  "total_scenes": 163
 }
