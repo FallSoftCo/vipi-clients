@@ -206,11 +206,13 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     rx = cx + s.leg_dx - 1.0
     l_col = "#4E6684" if use_jeans else _tint(s.fur_primary, -0.12)
     r_col = "#647E9E" if use_jeans else "fur_primary"
-    l_prims.append(Prim(d=rounded_rect_d(lx - 10, s.leg_top_y, 20, 304 - s.leg_top_y, 8), fill=l_col))
+    l_prims.append(Prim(d=rounded_rect_d(lx - 10, s.leg_top_y, 20, (308 if sid == "red_fox" else 304) - s.leg_top_y, 8), fill=l_col))
     if use_jeans:
-        l_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 298, 23, 7.5, 3), fill="#BAC4CE"))
-        back_sole_y = 317.5 if sid == "red_fox" else 314.5
-        l_prims.extend(draw_shoe_3q_right(lx + 3.0, back_sole_y, s.foot_rx + 1.5, 12.5, 0.0, _tint(shoe_col, -0.12), scale=0.95))
+        cuff_y_b = 301 if sid == "red_fox" else 298
+        l_prims.append(Prim(d=rounded_rect_d(lx - 11.5, cuff_y_b, 23, 7.5, 3), fill="#BAC4CE"))
+        back_sole_y = 318.0 if sid == "red_fox" else 314.5
+        back_sc = 1.0 if sid == "red_fox" else 0.95
+        l_prims.extend(draw_shoe_3q_right(lx + 3.0, back_sole_y, s.foot_rx + 1.5, 12.5, 0.0, _tint(shoe_col, -0.12), scale=back_sc))
         # Pelvis bridge shifted slightly right!
         hw = s.hip_hw - 3.5
         l_prims.append(Prim(d=rounded_rect_d(cx - hw + 2, s.waist_y + 3, hw * 2, max(20.0, s.crotch_y - s.waist_y + 4), 8), fill="#526C8B"))
@@ -595,9 +597,9 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         ], z=38)
     else:
         add("bottoms", "hips", [
-            Prim(d=rounded_rect_d(114, 236, 20, 68, 8), fill="#4A6280"),
-            Prim(d=rounded_rect_d(113, 298, 22, 7.5, 3), fill="#BAC4CE"),
-            *draw_shoe_3q_right(127, 317.5 if sid == "red_fox" else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=0.96),
+            Prim(d=rounded_rect_d(114, 236, 20, (72 if sid == "red_fox" else 68), 8), fill="#4A6280"),
+            Prim(d=rounded_rect_d(113, 301 if sid == "red_fox" else 298, 22, 7.5, 3), fill="#BAC4CE"),
+            *draw_shoe_3q_right(127, 318.0 if sid == "red_fox" else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid == "red_fox" else 0.96),
             Prim(d=rounded_rect_d(119, 236, 22, 72, 9), fill="#5F799A"),
             Prim(d=rounded_rect_d(118, 301, 24, 7.5, 3), fill="#D4DCE2"),
             *draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0),

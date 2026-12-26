@@ -149,6 +149,24 @@ def render_sheet() -> None:
         sub_fit = sub.resize((cw - 36, ch - 44), Image.Resampling.LANCZOS)
         img.alpha_composite(sub_fit, (x + 18, y3c + 10))
 
+    # Automated rendered-pixel ground-plane assertion (excluding shadow_ground)!
+    for label, ov, ang in [
+        ("BARE_3Q", {**BARE_ANATOMY, "shadow_ground": None}, "three_quarter_right"),
+        ("BOOTS_3Q", {**CLOTHED, "shadow_ground": None}, "three_quarter_right"),
+        ("BARE_FRONT", {**BARE_ANATOMY, "shadow_ground": None}, "front"),
+        ("BOOTS_BACK", {**CLOTHED, "shadow_ground": None}, "back"),
+    ]:
+        probe = render_character(
+            catalog, "red_fox", width=256, height=340, clip_id=None, time_ms=0,
+            framing="full_body", include_bg=False, slot_overrides=ov, view_angle=ang,
+        )
+        px = probe.load()
+        split_x = 130
+        l_bot = max((y for y in range(295, 338) for x in range(90, split_x) if px[x, y][3] > 180), default=-1)
+        r_bot = max((y for y in range(295, 338) for x in range(split_x, 180) if px[x, y][3] > 180), default=-1)
+        print(f"GROUND_CHECK {label}: left_max_y={l_bot} right_max_y={r_bot} diff={abs(r_bot - l_bot)}")
+        assert abs(r_bot - l_bot) == 0, f"{label}: feet not flat! left={l_bot} right={r_bot}"
+
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(OUT_PATH, optimize=True)
     print(f"Wrote {OUT_PATH} ({img.width}x{img.height})")

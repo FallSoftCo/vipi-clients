@@ -266,9 +266,9 @@ def validate_red_fox_ground_plane(catalog: dict[str, Any]) -> None:
         part = by_id[pid]
         prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
         far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
-        assert abs(near_y - far_y) <= 2.0, f"{pid}: stair-step soles far={far_y} near={near_y}"
-        assert near_y >= far_y, f"{pid}: near sole {near_y} higher than far sole {far_y}"
-        assert 316.0 <= near_y <= 319.0, f"{pid}: near sole {near_y} off ground plane"
+        assert abs(near_y - far_y) <= 0.1, f"{pid}: uneven soles far={far_y} near={near_y}"
+        assert near_y == far_y or abs(near_y - far_y) <= 0.1, f"{pid}: near sole {near_y} != far sole {far_y}"
+        assert 317.5 <= near_y <= 319.0, f"{pid}: near sole {near_y} off ground plane"
 
 
 def write_pack() -> tuple[Path, int, int, str]:
