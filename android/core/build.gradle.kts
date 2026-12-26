@@ -32,6 +32,7 @@ tasks.named<Copy>("processResources") {
             "place-scenes-manifest-v1.json",
             "place-scenes-shard-02.json.gz",
             "place-scenes-shard-03.json.gz",
+            "place-scenes-shard-04.json.gz",
         )
         into("horizon")
     }

@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render140Bergen() =
+        renderNamed(
+            "no/western_fjords/bergen",
+            "biome_140_bergen_v62_master_proof.png",
+            "140 · Norway · Western Fjords · Bergen (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · End Wharf & Bryggen Gables,twi:660:40:1040:560:Crop B · Hanseatic Bryggen & Mt Floyen,gh:840:260:720:340:Crop C · Fishing Trawler & Fish Crates,twi:1720:40:680:560:Crop D · Floibanen Track & East Wharf",
+        )
+
+    @Test
+    fun render139WesternFjords() =
+        renderNamed(
+            "no/western_fjords",
+            "biome_139_western_fjords_v62_master_proof.png",
+            "139 · Norway · Western Fjords (v6.2 · shard-04)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.82:24:60:false",
+            "gh:0:40:640:560:Crop A · Crimson Rorbu & Buoy Pier,twi:660:40:1040:560:Crop B · Seven Sisters Falls & Aurora,gh:840:260:720:340:Crop C · Fjord Ferry & Hjell Rack,twi:1720:40:680:560:Crop D · Skagefla Cliff Farmstead & Shed",
+        )
+
+    @Test
+    fun render138Jordaan() =
+        renderNamed(
+            "nl/amsterdam/jordaan",
+            "biome_138_jordaan_v62_master_proof.png",
+            "138 · Netherlands · Amsterdam · Jordaan (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bruin Cafe & Festoon Lane,twi:660:40:1040:560:Crop B · Westerkerk Imperial Crown Spire,gh:840:280:660:320:Crop C · Tulip Bakfiets & Canal Edge,twi:1720:40:680:560:Crop D · Jordaan Bookshop & Gable Roofs",
+        )
+
+    @Test
+    fun render137CanalRing() =
+        renderNamed(
+            "nl/amsterdam/canal_ring",
+            "biome_137_canal_ring_v62_master_proof.png",
+            "137 · Netherlands · Amsterdam · Canal Ring (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Patrician Mansions & Stoeps,twi:660:40:1040:560:Crop B · Magere Brug Lift-Beams & Elms,gh:720:260:720:340:Crop C · Woonboot Tulip Roof Garden,twi:1720:40:680:560:Crop D · Quay Lamps & Right Mansions",
+        )
+
+    @Test
+    fun render136Amsterdam() =
+        renderNamed(
+            "nl/amsterdam",
+            "biome_136_amsterdam_v62_master_proof.png",
+            "136 · Netherlands · Amsterdam (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Neck & Step Gable Houses,twi:660:40:1040:560:Crop B · Canal Row Reflections & Windmill,gh:840:260:720:340:Crop C · Brick Bridge Tulips & Bike,twi:1720:40:680:560:Crop D · Bell & Neck Merchant Houses",
+        )
+
+    @Test
+    fun render135ValDorcia() =
+        renderNamed(
+            "it/tuscany/val_dorcia",
+            "biome_135_val_dorcia_v62_master_proof.png",
+            "135 · Italy · Tuscany · Val d'Orcia (v6.2 · shard-03 seal)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:680:560:Crop A · Stone Gatehouse & Vineyard Knoll,twi:700:40:1000:560:Crop B · Cappella di Vitaleta & Strada Bianca,gh:1060:240:720:360:Crop C · Trail Post & Lanterns,twi:1680:40:720:560:Crop D · Pienza Ridge Sheep & Wishing Well",
+        )
+
+    @Test
+    fun render134Siena() =
+        renderNamed(
+            "it/tuscany/siena",
+            "biome_134_siena_v62_master_proof.png",
+            "134 · Italy · Tuscany · Siena (v6.2 · shard-03)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ochre Palazzo & Contrada Banner,twi:660:40:1040:560:Crop B · Torre del Mangia & Palazzo Pubblico,gh:980:280:620:320:Crop C · Fonte Gaia & Shell Paving,twi:1720:40:680:560:Crop D · Duomo Dome Echo & Pennants",
+        )
+
+    @Test
+    fun render133Florence() =
+        renderNamed(
+            "it/tuscany/florence",
+            "biome_133_florence_v62_master_proof.png",
+            "133 · Italy · Tuscany · Florence (v6.2 · shard-03)",
+            "red_fox:0.15:24:62:true,alpaca:0.48:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ochre Palazzo & Cafe Bistro,twi:660:40:1040:560:Crop B · Brunelleschi Duomo & Giotto,gh:840:260:720:340:Crop C · Ponte Vecchio Goldsmith Bays,twi:1720:40:680:560:Crop D · Lungarno Lamps & Rust Palazzo",
+        )
+
+    @Test
+    fun render132Tuscany() =
+        renderNamed(
+            "it/tuscany",
+            "biome_132_tuscany_v62_master_proof.png",
+            "132 · Italy · Tuscany (v6.2 · shard-03)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hilltop Towers & Stone Cantina,twi:660:40:1040:560:Crop B · Casale Colombaia & Chimney Smoke,gh:1060:240:720:360:Crop C · Wine Tasting Table & Barrels,twi:1720:40:680:560:Crop D · Pergola Vineyards & Olive Tree",
+        )
+
+    @Test
+    fun render131Trastevere() =
+        renderNamed(
+            "it/rome/trastevere",
+            "biome_131_trastevere_v62_master_proof.png",
+            "131 · Italy · Rome · Trastevere (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ivy Terracotta Palazzo,twi:660:40:1040:560:Crop B · Santa Maria Belltower & Mosaic,gh:840:260:720:340:Crop C · Fountain & Trattoria Lights,twi:1760:40:640:560:Crop D · Ochre Palazzo & Laundry",
+        )
+
+    @Test
+    fun render130CentroStorico() =
+        renderNamed(
+            "it/rome/centro_storico",
+            "biome_130_centro_storico_v62_master_proof.png",
+            "130 · Italy · Rome · Centro Storico (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Blush Palazzo & Café,twi:660:40:1040:560:Crop B · Trevi Fountain & Pantheon Dome,gh:840:260:720:340:Crop C · Aquamarine Cascade & Basin,twi:1760:40:640:560:Crop D · Ochre Palazzo & Sampietrini",
+        )
+
+    @Test
+    fun render129Rome() =
+        renderNamed(
+            "it/rome",
+            "biome_129_rome_v62_master_proof.png",
+            "129 · Italy · Rome (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Sienna Palazzo & Vespa,twi:660:40:1040:560:Crop B · Colosseum & Stone Pines,gh:840:200:720:380:Crop C · Travertine Arcades & Sampietrini,twi:1760:40:640:560:Crop D · Ochre Palazzo & Gelateria",
+        )
+
+    @Test
     fun render128Reykjavik() =
         renderNamed(
             "is/reykjavik",

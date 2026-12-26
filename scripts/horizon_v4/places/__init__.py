@@ -52,6 +52,18 @@ from horizon_v4.places.gr_cyclades import build_cyclades
 from horizon_v4.places.gr_cyclades_oia import build_oia
 from horizon_v4.places.ie_dublin import build_dublin
 from horizon_v4.places.is_reykjavik import build_reykjavik
+from horizon_v4.places.it_rome import build_rome
+from horizon_v4.places.it_rome_centro_storico import build_centro_storico
+from horizon_v4.places.it_rome_trastevere import build_trastevere
+from horizon_v4.places.it_tuscany import build_tuscany
+from horizon_v4.places.it_tuscany_florence import build_florence
+from horizon_v4.places.it_tuscany_siena import build_siena
+from horizon_v4.places.it_tuscany_val_dorcia import build_val_dorcia
+from horizon_v4.places.nl_amsterdam import build_amsterdam
+from horizon_v4.places.nl_amsterdam_canal_ring import build_canal_ring
+from horizon_v4.places.nl_amsterdam_jordaan import build_jordaan
+from horizon_v4.places.no_western_fjords import build_western_fjords
+from horizon_v4.places.no_western_fjords_bergen import build_bergen
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -271,4 +283,20 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_oia,
     build_dublin,
     build_reykjavik,
+    build_rome,
+    build_centro_storico,
+    build_trastevere,
+    build_tuscany,
+    build_florence,
+    build_siena,
+    build_val_dorcia,
+]
+
+# Shard 04 opens cleanly once shard-03 sealed at 50 scenes (737,765 B / 819,200 B, 90.1%).
+SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
+    build_amsterdam,
+    build_canal_ring,
+    build_jordaan,
+    build_western_fjords,
+    build_bergen,
 ]

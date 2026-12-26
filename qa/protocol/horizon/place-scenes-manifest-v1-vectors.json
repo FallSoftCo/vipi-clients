@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "d620d1d75a9edcebcf441c06c6f85f8de1715a7e51b28bd82393448ac4fb5c4a",
+  "manifest_sha256": "0fd14d0ed0407452f0e1c6b1b0c23cee2109abd8d3589174e5ba3e7595af1ebc",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1921,9 +1921,189 @@
       },
       "name": "Reykjav\u00edk",
       "total_primitives": 1685
+    },
+    {
+      "id": "it/rome",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 889,
+        "lit_night": 146,
+        "mid_architecture": 458,
+        "mid_landmark": 197,
+        "mid_water": 2,
+        "near_street": 23,
+        "sky_haze": 12
+      },
+      "name": "Rome",
+      "total_primitives": 1744
+    },
+    {
+      "id": "it/rome/centro_storico",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 889,
+        "lit_night": 103,
+        "mid_architecture": 442,
+        "mid_landmark": 172,
+        "mid_water": 0,
+        "near_street": 59,
+        "sky_haze": 12
+      },
+      "name": "Centro Storico",
+      "total_primitives": 1679
+    },
+    {
+      "id": "it/rome/trastevere",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 889,
+        "lit_night": 131,
+        "mid_architecture": 494,
+        "mid_landmark": 131,
+        "mid_water": 0,
+        "near_street": 118,
+        "sky_haze": 12
+      },
+      "name": "Trastevere",
+      "total_primitives": 1775
+    },
+    {
+      "id": "it/tuscany",
+      "layer_counts": {
+        "far_horizon": 109,
+        "ground_surface": 775,
+        "lit_night": 68,
+        "mid_architecture": 67,
+        "mid_landmark": 358,
+        "mid_water": 98,
+        "near_street": 343,
+        "sky_haze": 16
+      },
+      "name": "Tuscany",
+      "total_primitives": 1834
+    },
+    {
+      "id": "it/tuscany/florence",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 739,
+        "lit_night": 213,
+        "mid_architecture": 446,
+        "mid_landmark": 164,
+        "mid_water": 85,
+        "near_street": 203,
+        "sky_haze": 12
+      },
+      "name": "Florence",
+      "total_primitives": 1879
+    },
+    {
+      "id": "it/tuscany/siena",
+      "layer_counts": {
+        "far_horizon": 23,
+        "ground_surface": 802,
+        "lit_night": 165,
+        "mid_architecture": 454,
+        "mid_landmark": 321,
+        "mid_water": 0,
+        "near_street": 75,
+        "sky_haze": 12
+      },
+      "name": "Siena",
+      "total_primitives": 1852
+    },
+    {
+      "id": "it/tuscany/val_dorcia",
+      "layer_counts": {
+        "far_horizon": 72,
+        "ground_surface": 755,
+        "lit_night": 51,
+        "mid_architecture": 70,
+        "mid_landmark": 73,
+        "mid_water": 214,
+        "near_street": 467,
+        "sky_haze": 12
+      },
+      "name": "Val d'Orcia",
+      "total_primitives": 1714
+    },
+    {
+      "id": "nl/amsterdam",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 753,
+        "lit_night": 292,
+        "mid_architecture": 312,
+        "mid_landmark": 504,
+        "mid_water": 111,
+        "near_street": 200,
+        "sky_haze": 12
+      },
+      "name": "Amsterdam",
+      "total_primitives": 2195
+    },
+    {
+      "id": "nl/amsterdam/canal_ring",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 755,
+        "lit_night": 397,
+        "mid_architecture": 409,
+        "mid_landmark": 391,
+        "mid_water": 126,
+        "near_street": 102,
+        "sky_haze": 15
+      },
+      "name": "Canal Ring",
+      "total_primitives": 2196
+    },
+    {
+      "id": "nl/amsterdam/jordaan",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 755,
+        "lit_night": 220,
+        "mid_architecture": 320,
+        "mid_landmark": 377,
+        "mid_water": 43,
+        "near_street": 119,
+        "sky_haze": 12
+      },
+      "name": "Jordaan",
+      "total_primitives": 1846
+    },
+    {
+      "id": "no/western_fjords",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 909,
+        "lit_night": 113,
+        "mid_architecture": 90,
+        "mid_landmark": 193,
+        "mid_water": 135,
+        "near_street": 226,
+        "sky_haze": 11
+      },
+      "name": "Western Fjords",
+      "total_primitives": 1683
+    },
+    {
+      "id": "no/western_fjords/bergen",
+      "layer_counts": {
+        "far_horizon": 42,
+        "ground_surface": 729,
+        "lit_night": 260,
+        "mid_architecture": 120,
+        "mid_landmark": 380,
+        "mid_water": 119,
+        "near_street": 74,
+        "sky_haze": 12
+      },
+      "name": "Bergen",
+      "total_primitives": 1736
     }
   ],
-  "shard_count": 3,
+  "shard_count": 4,
   "shards": {
     "core": {
       "gzipBytes": 928179,
@@ -1940,12 +2120,19 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 641720,
+      "gzipBytes": 737765,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 43,
-      "sha256": "4fee7fbefce3d5d6f45b1a0a77ee1edfab2a5fb19c7124ae286576e29ff91a8f"
+      "sceneCount": 50,
+      "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
+    },
+    "shard-04": {
+      "gzipBytes": 74246,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-04.json.gz",
+      "sceneCount": 5,
+      "sha256": "e4713e2b21ebd4e0fee6828def4625c223bad5e9c2b10dff9a3ae96aa9b3cac5"
     }
   },
-  "total_scenes": 128
+  "total_scenes": 140
 }

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 128,
-  "studio_crafted_count": 128,
+  "crafted_count": 140,
+  "studio_crafted_count": 140,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1457,8 +1457,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Golden travertine Colosseum with stepped broken outer rim & 3 stacked arcade tiers, Roman umbrella stone pines, sienna & ochre palazzi with louvered green shutters & gelateria, vintage red Vespa, olive planters & dark basalt sampietrini cobbles."
     },
     {
       "order": 130,
@@ -1468,8 +1468,8 @@
       "tier": 2,
       "parentId": "it/rome",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Baroque travertine Trevi Fountain palazzo with triumphal arch, Oceanus alcove, cascading waterfalls & luminous aquamarine basin, Pantheon dome silhouette, blush & ochre palazzi with louvered sage shutters & dark basalt sampietrini piazza."
     },
     {
       "order": 131,
@@ -1479,8 +1479,8 @@
       "tier": 2,
       "parentId": "it/rome",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Santa Maria in Trastevere golden mosaic frieze & Romanesque brick campanile, central octagonal fountain, ivy-draped terracotta & ochre townhouses, fluttering laundry line, overhead trattoria festoon bulbs, checkered bistro tables & sampietrini cobbles."
     },
     {
       "order": 132,
@@ -1490,8 +1490,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Golden rolling Tuscan hills, distant hilltop medieval tower village, combed vineyard rows, hay bales, sentinel cypresses, honey-stone casale with colombaia tower, chimney smoke, grapevine pergola, stone cantina, dry-stone wall with amphorae & poppies, oak wine barrels & evening tasting table."
     },
     {
       "order": 133,
@@ -1501,8 +1501,8 @@
       "tier": 2,
       "parentId": "it/tuscany",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Brunelleschi's terracotta-tiled Duomo with marble ribs, blind arcade & gilded lantern, Giotto's striped Campanile, Palazzo Vecchio tower, overhanging Ponte Vecchio goldsmith bays on timber corbels, shimmering Arno reflections, Lungarno globe lamps & pietra-serena pavers."
     },
     {
       "order": 134,
@@ -1512,8 +1512,8 @@
       "tier": 2,
       "parentId": "it/tuscany",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Palazzo Pubblico with Ghibelline merlons & Balzana crests, soaring Torre del Mangia with white clock face, flaring travertine crown & bell, striped Siena Duomo dome echo, carved Fonte Gaia basin, contrada banners & catenary pennants, aperitivo tables & radiating shell-brick Piazza del Campo."
     },
     {
       "order": 135,
@@ -1523,8 +1523,8 @@
       "tier": 2,
       "parentId": "it/tuscany",
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03 seal): Iconic sweeping S-curve white strada bianca flanked by sentinel cypress avenue climbing to Cappella di Vitaleta on the crest, Crete Senesi golden furrows, hay bales, grazing sheep, distant Pienza hilltop village, stone winery gatehouse, wishing well, Via Francigena signpost & wildflowers."
     },
     {
       "order": 136,
@@ -1534,8 +1534,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Multicolored narrow Dutch gabled canal houses (step/bell/neck/spout gables with hoisting hooks & white-mullioned windows), mirrored canal reflections, distant windmill silhouette, moored saloon boat, arched red-brick bridge with globe lamps & tulip boxes, commuter bicycles with tulip baskets & clinker-brick quay."
     },
     {
       "order": 137,
@@ -1545,8 +1545,8 @@
       "tier": 2,
       "parentId": "nl/amsterdam",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Grand 17th-century Grachtengordel patrician mansions with classical pediments, chandeliers & double stoeps, iconic white-timber Magere Brug twin bascule lift-beams with festoon lights, moored woonboot houseboat with rooftop tulip garden & smoke, fairy-lit canal elms & vintage bikes."
     },
     {
       "order": 138,
@@ -1556,8 +1556,8 @@
       "tier": 2,
       "parentId": "nl/amsterdam",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Westerkerk Renaissance spire crowned by azure-and-gold Imperial Crown with clock dial, cozy brick Jordaan gabled lane, bruin café & bookshop awnings, overhead festoon bulbs, fairy-lit courtyard trees, tulip-loaded wooden bakfiets cargo bike & Dutch klinkers."
     },
     {
       "order": 139,
@@ -1567,8 +1567,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Towering V-shaped granite fjord walls plunging into mirror emerald water with subtle aurora ribbon, Seven Sisters cascading waterfall & mist, Skageflå cliff farmstead, crimson rorbu boathouses on stilts, Norwegian fjord ferry, stockfish drying rack, drooping spruces & driftwood quay."
     },
     {
       "order": 140,
@@ -1578,8 +1578,8 @@
       "tier": 2,
       "parentId": "no/western_fjords",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Iconic Hanseatic Bryggen timber wharf gables in Nordic ochre, rust, crimson, ivory & teal with vertical wood siding & hoists, lush Mount Fløyen hillside with cottages & Fløibanen funicular glint, Vågen harbour wooden fishing trawler, harbor lamps, lobster crates & driftwood quay."
     },
     {
       "order": 141,
