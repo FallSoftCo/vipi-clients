@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11288.1,
-    "canonical_json_sha256": "d3fb24573aa22b3fb8e3833ceef4298b8c160840236ca49530a1a11431b52157",
-    "gzip_bytes": 395085,
+    "avg_bytes_per_scene_gz": 11441.1,
+    "canonical_json_sha256": "4010740e5f597b6ecc03207c6c241cbe20ac01291f8307860023a9cfc181a606",
+    "gzip_bytes": 400440,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2439339,
+    "raw_json_bytes": 2477287,
     "scene_count": 35
   },
   "scenes": [
@@ -97,17 +97,17 @@
     {
       "id": "jp/kyoto/higashiyama/gion",
       "layer_counts": {
-        "far_horizon": 7,
-        "ground_surface": 148,
-        "lit_night": 319,
-        "mid_architecture": 427,
-        "mid_landmark": 119,
+        "far_horizon": 20,
+        "ground_surface": 242,
+        "lit_night": 365,
+        "mid_architecture": 622,
+        "mid_landmark": 135,
         "mid_water": 1,
-        "near_street": 263,
-        "sky_haze": 14
+        "near_street": 388,
+        "sky_haze": 18
       },
       "name": "Gion",
-      "total_primitives": 1298
+      "total_primitives": 1791
     },
     {
       "id": "au/sydney/manly/beachfront",
