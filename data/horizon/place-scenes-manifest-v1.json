@@ -109,6 +109,7 @@
     "kr/seoul": "shard-05",
     "kr/seoul/euljiro": "shard-05",
     "kr/seoul/gangnam": "shard-05",
+    "kr/seoul/jongno": "shard-05",
     "ma/marrakech": "shard-04",
     "ma/marrakech/gueliz": "shard-04",
     "ma/marrakech/medina": "shard-04",
@@ -231,11 +232,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 172058,
+      "gzipBytes": 187253,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 12,
-      "sha256": "4cb6b9644f33a210498f2de931b2d74225b5047a57787270d8ca5dd1ea28fcd4"
+      "sceneCount": 13,
+      "sha256": "08cb079be35e54791cd1f22bcd9de0f3e196def550021ab36f13b7583ff87efb"
     }
   },
   "version": 1

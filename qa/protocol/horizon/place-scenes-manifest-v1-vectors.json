@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "6064cc6c7d73210dcace957ee84df5c39f874f934e3bb346a870945b25a7bc80",
+  "manifest_sha256": "642fd85579e07288213a335fecad06a0d1a513683b5e09b61615ab95a9c10537",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2971,6 +2971,21 @@
       },
       "name": "Gangnam",
       "total_primitives": 1676
+    },
+    {
+      "id": "kr/seoul/jongno",
+      "layer_counts": {
+        "far_horizon": 345,
+        "ground_surface": 954,
+        "lit_night": 112,
+        "mid_architecture": 180,
+        "mid_landmark": 120,
+        "mid_water": 0,
+        "near_street": 34,
+        "sky_haze": 12
+      },
+      "name": "Jongno",
+      "total_primitives": 1757
     }
   ],
   "shard_count": 5,
@@ -3004,12 +3019,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 172058,
+      "gzipBytes": 187253,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 12,
-      "sha256": "4cb6b9644f33a210498f2de931b2d74225b5047a57787270d8ca5dd1ea28fcd4"
+      "sceneCount": 13,
+      "sha256": "08cb079be35e54791cd1f22bcd9de0f3e196def550021ab36f13b7583ff87efb"
     }
   },
-  "total_scenes": 198
+  "total_scenes": 199
 }
