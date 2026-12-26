@@ -136,6 +136,18 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "val fit = candidate.speciesFits[angleFitKey] ?: candidate.speciesFits[speciesId]",
         "val fit = candidate.speciesFits[speciesId]",
     ),
+    (
+        "M22_ignore_wardrobe_angle_variant",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
+        "var candidate = angleVariant ?: catalog.parts[requestedPartId]",
+        "var candidate = catalog.parts[requestedPartId]",
+    ),
+    (
+        "M23_ignore_back_rig_suppression",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/mirror/MirrorLayerGraph.kt",
+        "if (resolvedAngle == MirrorViewAngle.BACK && slot in BACK_SUPPRESSED_RIG_SLOTS) {",
+        "if (false && resolvedAngle == MirrorViewAngle.BACK && slot in BACK_SUPPRESSED_RIG_SLOTS) {",
+    ),
 ]
 
 

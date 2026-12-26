@@ -160,7 +160,7 @@ public enum MirrorV3CatalogCodec: Sendable {
                 if produced > 0 { out.append(contentsOf: buffer[0..<produced]) }
                 if status == Z_STREAM_END { return out }
                 if status != Z_OK && status != Z_BUF_ERROR { return nil }
-            } while out.count < 12_582_912
+            } while out.count < 16_777_216
             return nil
         }
     }

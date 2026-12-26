@@ -38,6 +38,7 @@ from scripts.mirror_v3.turnaround_angles import (
 )
 from scripts.mirror_v3.v4_anatomy import build_v4_species_parts
 from scripts.mirror_v3.v4_wardrobe import build_v4_biome_wardrobe
+from scripts.mirror_v3.wardrobe.angles import build_all_angle_wardrobe_parts
 from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
 
 
@@ -184,6 +185,7 @@ def build_catalog_dict() -> dict[str, Any]:
         + build_expression_parts()
         + build_all_wardrobe_parts()
         + build_v4_biome_wardrobe()
+        + build_all_angle_wardrobe_parts()
         + build_all_pose_parts()
     ):
         all_parts[shared_part.part_id] = shared_part.to_obj()

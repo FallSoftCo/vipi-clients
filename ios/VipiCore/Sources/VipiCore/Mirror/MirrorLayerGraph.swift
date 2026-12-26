@@ -69,7 +69,8 @@ public enum MirrorLayerGraph: Sendable {
     let mergedSlots = mergeSlotSelections(
       baseSlots: angleSel.baseSlots,
       identity: identity,
-      rigOverrides: rig.slotPartOverrides
+      rigOverrides: rig.slotPartOverrides,
+      resolvedAngle: angleSel.resolvedAngle
     )
     let selection = resolvePartsForSlots(
       mergedSlots: mergedSlots,
@@ -195,10 +196,16 @@ public enum MirrorLayerGraph: Sendable {
     return (MirrorPolicy.viewboxSize, MirrorPolicy.viewboxSize)
   }
 
+  private static let backSuppressedRigSlots: Set<String> = [
+    "eyes", "eyebrows", "mouth", "nose_muzzle", "glasses",
+  ]
+  private static let angledFacialSlots: Set<String> = ["eyes", "eyebrows", "mouth"]
+
   private static func mergeSlotSelections(
     baseSlots: [String: String],
     identity: MirrorIdentityDescriptor,
-    rigOverrides: [String: String]
+    rigOverrides: [String: String],
+    resolvedAngle: MirrorViewAngle = .front
   ) -> [String: String] {
     var merged = baseSlots
     for (slot, partId) in identity.parts {
@@ -209,6 +216,15 @@ public enum MirrorLayerGraph: Sendable {
       }
     }
     for (slot, partId) in rigOverrides {
+      if resolvedAngle == .back && backSuppressedRigSlots.contains(slot) {
+        continue
+      }
+      if resolvedAngle != .front && angledFacialSlots.contains(slot),
+        let baseId = baseSlots[slot],
+        baseId.hasSuffix("_3q") || baseId.hasSuffix("_prof")
+      {
+        continue
+      }
       if partId == MirrorPolicy.removedPartSentinel {
         merged.removeValue(forKey: slot)
       } else {
@@ -237,6 +253,27 @@ public enum MirrorLayerGraph: Sendable {
     let hardError: String?
   }
 
+  private static func resolveAngleVariantPart(
+    catalog: MirrorCatalog,
+    slot: String,
+    requestedId: String,
+    resolvedAngle: MirrorViewAngle
+  ) -> MirrorPartDefinition? {
+    let suffix: String
+    switch resolvedAngle {
+    case .threeQuarterRight:
+      suffix = "__3q"
+    case .profileRight:
+      suffix = "__prof"
+    case .back:
+      suffix = "__back"
+    default:
+      suffix = ""
+    }
+    guard !suffix.isEmpty, !requestedId.hasSuffix(suffix) else { return nil }
+    return catalog.parts[requestedId + suffix].flatMap { $0.slot == slot ? $0 : nil }
+  }
+
   private static func resolvePartsForSlots(
     mergedSlots: [String: String],
     fallbacks: [String: String],
@@ -256,7 +293,9 @@ public enum MirrorLayerGraph: Sendable {
         degraded.append(slot)
         continue
       }
-      var candidate = catalog.parts[requestedId]
+      let angleVariant = resolveAngleVariantPart(
+        catalog: catalog, slot: slot, requestedId: requestedId, resolvedAngle: resolvedAngle)
+      var candidate = angleVariant ?? catalog.parts[requestedId]
       if candidate == nil {
         if let fbId = fallbacks[slot], let fbPart = catalog.parts[fbId], fbPart.slot == slot {
           candidate = fbPart

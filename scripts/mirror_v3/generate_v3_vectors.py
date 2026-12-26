@@ -154,7 +154,7 @@ def main() -> None:
             "full_body_viewbox": catalog["fullBodyViewBox"],
             "canonical_json_sha256": sha,
             "gzip_bytes": gz_len,
-            "max_gzip_bytes": 1310720,
+            "max_gzip_bytes": 2097152,
         },
         "family_counts": {
             fam: sum(1 for sp in catalog["species"].values() if sp.get("family") == fam)

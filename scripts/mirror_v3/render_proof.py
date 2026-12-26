@@ -322,7 +322,8 @@ def render_character(
     resolved_angle = eff_angle if (angle_map is not None or eff_angle == "front") else "front"
 
     world_bones, rig_overrides = eval_rig(catalog, species, clip_id, time_ms)
-    slots = dict(angle_map if angle_map is not None else species["defaultParts"])
+    base_slots = angle_map if angle_map is not None else species["defaultParts"]
+    slots = dict(base_slots)
     if slot_overrides:
         for k, v in slot_overrides.items():
             if v is None:
@@ -330,6 +331,12 @@ def render_character(
             else:
                 slots[k] = v
     for k, v in rig_overrides.items():
+        if resolved_angle == "back" and k in ("eyes", "eyebrows", "mouth", "nose_muzzle", "glasses"):
+            continue
+        if resolved_angle != "front" and k in ("eyes", "eyebrows", "mouth"):
+            base_id = base_slots.get(k) or ""
+            if base_id.endswith("_3q") or base_id.endswith("_prof"):
+                continue
         if v == "none":
             slots.pop(k, None)
         else:
@@ -375,9 +382,20 @@ def render_character(
             slots.pop("bg_shape", None)
 
     # Sort layers by effectiveZ then slot name then partId
+    angle_part_suffix = {
+        "three_quarter_right": "__3q",
+        "profile_right": "__prof",
+        "back": "__back",
+    }.get(resolved_angle, "")
     layer_items = []
     for slot, pid in slots.items():
-        part = parts_by_id.get(pid)
+        part = None
+        if angle_part_suffix and not pid.endswith(angle_part_suffix):
+            cand = parts_by_id.get(f"{pid}{angle_part_suffix}")
+            if cand and cand.get("slot") == slot:
+                part = cand
+        if part is None:
+            part = parts_by_id.get(pid)
         if not part:
             continue
         s_fits = part.get("speciesFits", {})

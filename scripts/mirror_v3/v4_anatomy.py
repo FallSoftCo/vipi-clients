@@ -146,6 +146,29 @@ def _species_signature_tail_or_shell(s: SpeciesSpec, angle: str) -> list[Prim]:
             Prim(d=f"{move(cx - 62, hy - 12)} {cubic(cx - 74, hy - 32, cx - 84, hy - 26, cx - 72, hy - 10)} {cubic(cx - 84, hy + 4, cx - 70, hy + 10, cx - 58, hy - 6)} Z", grad=lin_grad(cx - 84, hy - 28, cx - 58, hy + 8, shift_hex(s.fur_primary, 0.10), shift_hex(s.fur_primary, -0.18))),
         ]
     if sid == "octopus":
+        if angle in ("three_quarter_right", "profile_right"):
+            # Turned asymmetric octopus tentacles: trailing rear left + curled forward right!
+            shift = 6.0 if angle == "profile_right" else 2.0
+            rear_cups = " ".join(
+                ellipse_d(px, py, 2.4, 2.1)
+                for px, py in ((cx - 38 - shift, 266), (cx - 46 - shift, 278), (cx - 42 - shift, 290))
+            )
+            front_cups = " ".join(
+                ellipse_d(px, py, 2.2, 2.0)
+                for px, py in ((cx + 32 + shift * 0.5, 272), (cx + 35 + shift * 0.5, 283))
+            )
+            return [
+                Prim(
+                    d=f"{move(cx - 12, 240)} {cubic(cx - 50 - shift, 248, cx - 64 - shift, 282, cx - 44 - shift, 300)} {cubic(cx - 32 - shift, 306, cx - 24 - shift, 294, cx - 32 - shift, 284)} {cubic(cx - 36 - shift, 274, cx - 26, 258, cx - 10, 248)} Z",
+                    grad=lin_grad(cx - 60, 242, cx - 10, 302, shift_hex(s.fur_primary, 0.08), shift_hex(s.fur_primary, -0.08), shift_hex(s.fur_primary, -0.24)),
+                ),
+                Prim(d=rear_cups, fill="#DFABA0", opacity=0.88),
+                Prim(
+                    d=f"{move(cx + 12, 242)} {cubic(cx + 36 + shift * 0.5, 248, cx + 48 + shift * 0.5, 276, cx + 36 + shift * 0.5, 294)} {cubic(cx + 28 + shift * 0.5, 300, cx + 22 + shift * 0.5, 290, cx + 26 + shift * 0.5, 282)} {cubic(cx + 30 + shift * 0.5, 274, cx + 22, 260, cx + 10, 250)} Z",
+                    grad=lin_grad(cx + 10, 244, cx + 48, 298, shift_hex(s.fur_primary, 0.16), s.fur_primary, shift_hex(s.fur_primary, -0.16)),
+                ),
+                Prim(d=front_cups, fill="#F5DCD4", opacity=0.90),
+            ]
         # Curled S-wave octopus tentacles with pale cream suction cups lining inner curl!
         cups = " ".join(ellipse_d(px, py, 2.5, 2.2) for px, py in (
             (cx - 44, 266), (cx - 47, 278), (cx - 42, 289),
@@ -282,15 +305,28 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 else:
                     leg_prims.append(Prim(d=ellipse_d(lx, 311.2, 13.5, 6.8), fill=s.paw_color or "#D97E44"))
     else:
-        for idx, lx in enumerate((cx - 12.0, cx + 10.0)):
-            is_back = idx == 0
-            lcol = ("#465C78" if use_jeans else shift_hex(s.fur_primary, -0.14)) if is_back else ("#5D7899" if use_jeans else s.fur_primary)
-            leg_prims.append(Prim(d=rounded_rect_d(lx - 10, 240, 20, 64, 8), fill=lcol))
-            if use_jeans:
-                leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 299, 23, 7.5, 3), fill="#C8D2DC"))
-                leg_prims.extend(draw_shoe_3q_right(lx + 4.0, 316.0 if is_back else 318.0, 15.5, 12.5, 0.0, shift_hex(shoe_col, -0.12) if is_back else shoe_col))
-            else:
-                leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 310.0 if is_back else 311.2, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
+        if sid == "octopus":
+            # Forward-pointing curved octopus tentacle legs!
+            for idx, lx in enumerate((cx - 12.0, cx + 8.0)):
+                is_back = idx == 0
+                tc = shift_hex(s.fur_primary, -0.16) if is_back else s.fur_primary
+                tip_dx = 10.0 if is_back else 13.0
+                tip_y = 310.0 if is_back else 312.0
+                leg_prims.append(Prim(
+                    d=f"{move(lx - 9, 240)} {cubic(lx - 11, 268, lx - 6, 298, lx + tip_dx - 9, tip_y)} {quad(lx + tip_dx + 6, tip_y + 4, lx + tip_dx + 12, tip_y - 2)} {cubic(lx + 11, 292, lx + 12, 268, lx + 9, 240)} Z",
+                    fill=tc,
+                ))
+                leg_prims.append(Prim(d=ellipse_d(lx + tip_dx + 2.0, tip_y + 1.0, 12.0, 4.8), fill="#DDB0A4" if is_back else "#F0C8BC"))
+        else:
+            for idx, lx in enumerate((cx - 12.0, cx + 10.0)):
+                is_back = idx == 0
+                lcol = ("#465C78" if use_jeans else shift_hex(s.fur_primary, -0.14)) if is_back else ("#5D7899" if use_jeans else s.fur_primary)
+                leg_prims.append(Prim(d=rounded_rect_d(lx - 10, 240, 20, 64, 8), fill=lcol))
+                if use_jeans:
+                    leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 299, 23, 7.5, 3), fill="#C8D2DC"))
+                    leg_prims.extend(draw_shoe_3q_right(lx + 4.0, 316.0 if is_back else 318.0, 15.5, 12.5, 0.0, shift_hex(shoe_col, -0.12) if is_back else shoe_col))
+                else:
+                    leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 310.0 if is_back else 311.2, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
     add("bottoms", "hips", leg_prims, z=38)
 
     # Torso & natural S-curve coat/knitwear silhouette!
@@ -298,7 +334,14 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
     sh = s.shoulder_hw * (0.90 if angle != "front" else 1.0)
     hh = s.hip_hw
     hem_y = s.crotch_y + 10.0
-    if angle in ("three_quarter_right", "profile_right"):
+    if angle == "profile_right":
+        torso_d = (
+            f"{move(cx - 14, ny)} "
+            f"{cubic(cx - 26, s.shoulder_y + 12, cx - 29, 210, cx - 24, hem_y)} "
+            f"{quad(cx + 4, hem_y + 6, cx + 28, hem_y)} "
+            f"{cubic(cx + 31, 218, cx + 34, s.shoulder_y + 20, cx + 14, ny)} Z"
+        )
+    elif angle == "three_quarter_right":
         torso_d = (
             f"{move(cx - 18, ny)} "
             f"{cubic(cx - sh - 2, s.shoulder_y + 2, cx - hh + 4, 206, cx - hh - 3, hem_y)} "
@@ -354,11 +397,40 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 Prim(d=rounded_rect_d(wx - 9.5, wy - 5.0, 19.0, 6.2, 3.0), fill=lo),
                 Prim(d=ellipse_d(wx, wy + 5.5, 8.6, 8.0), fill=s.eff_paw),
             ], z=54)
+    elif angle == "three_quarter_right":
+        sy_a = s.shoulder_y + 5.0
+        if s.is_bird:
+            add("arm_r", "arm_r", [
+                Prim(d=f"{move(cx + 16, sy_a + 6)} {cubic(cx + 30, sy_a + 24, cx + 26, sy_a + 44, cx + 14, sy_a + 42)} Z", fill=shift_hex(s.fur_primary, -0.18)),
+            ], z=42)
+            add("arm_l", "arm_l", [
+                Prim(d=f"{move(cx - 22, sy_a + 4)} {cubic(cx - 34, sy_a + 28, cx - 14, sy_a + 52, cx + 6, sy_a + 32)} {cubic(cx + 10, sy_a + 18, cx - 6, sy_a, cx - 22, sy_a + 4)} Z", grad=lin_grad(cx - 28, sy_a, cx + 8, sy_a + 50, shift_hex(s.fur_primary, 0.14), s.fur_primary, shift_hex(s.fur_primary, -0.18))),
+            ], z=54)
+        else:
+            # Far recessed arm peeking forward-right behind torso (`z=42`)
+            add("arm_r", "arm_r", [
+                Prim(d=f"{move(cx + sh - 6, sy_a)} {cubic(cx + sh + 6, sy_a + 16, cx + sh + 8, sy_a + 34, cx + sh + 4, sy_a + 48)} {line(cx + sh - 8, sy_a + 48)} {cubic(cx + sh - 8, sy_a + 30, cx + sh - 12, sy_a + 16, cx + sh - 14, sy_a)} Z", fill=shift_hex(mid, -0.16)),
+                Prim(d=ellipse_d(cx + sh - 1, sy_a + 52, 7.6, 7.2), fill=shift_hex(s.eff_paw, -0.14)),
+            ], z=42)
+            # Near draped curved arm on turned left shoulder
+            nx_s = cx - sh * 0.56
+            add("arm_l", "arm_l", [
+                Prim(d=f"{move(nx_s - 7, sy_a - 2)} {cubic(nx_s - 14, sy_a + 16, nx_s - 10, sy_a + 34, nx_s + 2, sy_a + 50)} {line(nx_s + 17, sy_a + 49)} {cubic(nx_s + 10, sy_a + 30, nx_s + 11, sy_a + 14, nx_s + 7, sy_a - 2)} Z", grad=lin_grad(nx_s - 12, sy_a, nx_s + 16, sy_a + 50, hi, mid, lo)),
+                Prim(d=rounded_rect_d(nx_s + 0.5, sy_a + 45, 18.0, 5.8, 2.8), fill=lo),
+                Prim(d=ellipse_d(nx_s + 10.0, sy_a + 55, 8.6, 8.0), fill=s.eff_paw),
+            ], z=54)
     else:
-        add("arm_l", "arm_l", [
-            Prim(d=f"{move(cx - 18, s.shoulder_y + 5)} {cubic(cx - 28, s.shoulder_y + 24, cx - 18, s.shoulder_y + 40, cx - 4, s.shoulder_y + 54)} {line(cx + 12, s.shoulder_y + 52)} {cubic(cx + 4, s.shoulder_y + 34, cx + 2, s.shoulder_y + 18, cx - 4, s.shoulder_y + 5)} Z", grad=lin_grad(cx - 24, s.shoulder_y, cx + 12, s.shoulder_y + 54, hi, mid, lo)),
-            Prim(d=ellipse_d(cx + 4, s.shoulder_y + 56, 8.8, 8.2), fill=s.eff_paw),
-        ], z=54)
+        sy_a = s.shoulder_y + 5.0
+        if s.is_bird:
+            add("arm_l", "arm_l", [
+                Prim(d=f"{move(cx - 12, sy_a + 6)} {cubic(cx - 24, sy_a + 32, cx - 6, sy_a + 56, cx + 14, sy_a + 34)} {cubic(cx + 16, sy_a + 18, cx + 4, sy_a + 2, cx - 12, sy_a + 6)} Z", fill=shift_hex(s.fur_primary, -0.10)),
+            ], z=54)
+        else:
+            add("arm_l", "arm_l", [
+                Prim(d=f"{move(cx - 12, sy_a - 1)} {cubic(cx - 22, sy_a + 16, cx - 18, sy_a + 34, cx - 4, sy_a + 50)} {line(cx + 12, sy_a + 48)} {cubic(cx + 2, sy_a + 30, cx + 3, sy_a + 14, cx + 4, sy_a - 1)} Z", grad=lin_grad(cx - 20, sy_a, cx + 12, sy_a + 50, hi, mid, lo)),
+                Prim(d=rounded_rect_d(cx - 5.5, sy_a + 44, 18.5, 5.8, 2.8), fill=lo),
+                Prim(d=ellipse_d(cx + 4.5, sy_a + 54, 8.6, 8.0), fill=s.eff_paw),
+            ], z=54)
 
     # Bespoke Mirror v4.2 zoological head, snout, beak, brow, crest & ear sculptures!
     hl = build_v4_head_layers(s, angle)
