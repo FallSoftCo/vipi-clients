@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 204,
-  "studio_crafted_count": 204,
+  "crafted_count": 205,
+  "studio_crafted_count": 205,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2293,8 +2293,8 @@
       "tier": 2,
       "parentId": "sg/singapore",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Joo Chiat Road five jewel-pastel Peranakan shophouses w/ scalloped cornice pediments, glazed majolica tiles, louvered shutters, pintu pagar half-doors, five-foot way checkered tiles, red silk lanterns, frangipani trees, bougainvillea & marble kopi-tiam tables."
     },
     {
       "order": 206,
