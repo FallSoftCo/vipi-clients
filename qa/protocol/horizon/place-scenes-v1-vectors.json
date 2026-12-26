@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 19787.7,
-    "canonical_json_sha256": "486c4595b4c32e0b475aa88e0cf5430f72243776d967f0483e3eee5edfe929be",
-    "gzip_bytes": 692570,
+    "avg_bytes_per_scene_gz": 19978.4,
+    "canonical_json_sha256": "a86fba084298b6452240df936fbc4ae2dbad22733dae25d6a8c7a971701298aa",
+    "gzip_bytes": 699245,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 4640115,
+    "raw_json_bytes": 4712906,
     "scene_count": 35
   },
   "scenes": [
@@ -457,17 +457,17 @@
     {
       "id": "us/chicago/wicker_park",
       "layer_counts": {
-        "far_horizon": 8,
-        "ground_surface": 99,
-        "lit_night": 122,
-        "mid_architecture": 305,
-        "mid_landmark": 0,
+        "far_horizon": 17,
+        "ground_surface": 823,
+        "lit_night": 206,
+        "mid_architecture": 518,
+        "mid_landmark": 26,
         "mid_water": 0,
-        "near_street": 59,
-        "sky_haze": 9
+        "near_street": 56,
+        "sky_haze": 13
       },
       "name": "Wicker Park",
-      "total_primitives": 602
+      "total_primitives": 1659
     },
     {
       "id": "us/denver",
