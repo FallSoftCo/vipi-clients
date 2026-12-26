@@ -89,11 +89,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render031Denver() {
         renderNamed(
             id = "us/denver",
-            outName = "biome_031_denver_master_proof.png",
-            title = "031 · United States · Denver",
-            friendsSpec = "red_fox:0.19:18:62:true,alpaca:0.49:18:64:true,corgi:0.76:18:60:false",
+            outName = "biome_031_denver_v62_master_proof.png",
+            title = "031 · United States · Denver (v6.2)",
+            friendsSpec = "red_fox:0.22:20:62:true,alpaca:0.49:20:64:true,corgi:0.73:20:60:false",
             cropsSpec =
-                "gh:460:80:660:480:Crop A · Union Station & Neon Sign,twi:1500:40:720:500:Crop B · Cash Register & Capitol Dome,gh:60:40:540:440:Crop C · Front Range & PTFE Canopy,twi:600:420:640:340:Crop D · Wynkoop Fountain & Glow",
+                "gh:460:60:720:500:Crop A · Union Station & Neon,twi:1440:30:680:500:Crop B · Cash Register & Capitol,gh:0:200:540:440:Crop C · Brewery & RTD Train,twi:1840:200:540:440:Crop D · Roastery Festoons & Bike",
         )
     }
 
