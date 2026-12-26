@@ -96,7 +96,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 078 | `ar/buenos_aires` | Buenos Aires | T1 | `studio_crafted` | v6.2 master-craft (1,729 prims, shard-02): Obelisco, Belle Époque mansard, Teatro Colón arcades, Jacarandas, black-and-yellow taxi. |
 | 079 | `ar/buenos_aires/palermo` | Palermo | T2 | `studio_crafted` | v6.2 master-craft (1,784 prims, shard-02): El Rosedal pergola & swan lagoon, Soho mural, design boutique, parrilla café, vinyl shop. |
 | 080 | `ar/buenos_aires/san_telmo` | San Telmo | T2 | `studio_crafted` | v6.2 master-craft (1,654 prims, shard-02): Mercado de San Telmo, colonial mansion, antiques, tango café, cobalt bookshop. |
-| 081 | `br/rio` | Rio de Janeiro | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 081 | `br/rio` | Rio de Janeiro | T1 | `studio_crafted` | v6.2 master-craft (1,835 prims, shard-02): Sugarloaf & cable car, Corcovado & Cristo, Selarón steps, yellow Bondinho, wave calçadão. |
 | 082 | `br/rio/ipanema` | Ipanema | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 083 | `br/rio/santa_teresa` | Santa Teresa | T2 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 084 | `cl/patagonia` | Patagonia | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |

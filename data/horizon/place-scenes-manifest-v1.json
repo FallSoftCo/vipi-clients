@@ -6,6 +6,7 @@
     "ar/buenos_aires/palermo": "shard-02",
     "ar/buenos_aires/san_telmo": "shard-02",
     "au/sydney/manly/beachfront": "core",
+    "br/rio": "shard-02",
     "ca/montreal": "core",
     "ca/montreal/mile_end": "core",
     "ca/montreal/old_port": "core",
@@ -92,11 +93,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 639327,
+      "gzipBytes": 658931,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 36,
-      "sha256": "ecdf83aa03c37d43e3255cb302bdf0e49362bf071a5a29519175193f9aabc1c4"
+      "sceneCount": 37,
+      "sha256": "c01b06921271b025a988e6df8b0a5102042ac371a8a33197655f851525a3d2b2"
     }
   },
   "version": 1

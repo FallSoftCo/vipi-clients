@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 80,
-  "studio_crafted_count": 80,
+  "crafted_count": 81,
+  "studio_crafted_count": 81,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -929,8 +929,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,835 prims, shard-02): Sugarloaf Mountain & aerial cable car, Corcovado & Cristo Redentor, Guanabara Bay, Escadaria Selar\u00f3n ceramic steps, yellow Bondinho tram, Copacabana wave cal\u00e7ad\u00e3o."
     },
     {
       "order": 82,
