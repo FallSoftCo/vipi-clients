@@ -31,6 +31,7 @@ from .snow_leopard_master import snow_leopard_coffee_cup_fit
 from .axolotl_master import axolotl_coffee_cup_fit
 from .blue_whale_master import bw_coffee_cup_fit
 from .brachiosaurus_master import br_coffee_cup_fit
+from .atlantic_puffin_master import pf_coffee_cup_fit
 from .raccoon_master import rc_coffee_cup_fit
 from .highland_cow_master import hcow_coffee_cup_fit
 from .sea_turtle_master import turtle_coffee_cup_fit
@@ -175,6 +176,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return br_coffee_cup_fit(s, ang)
     if s.species_id == "raccoon":
         return rc_coffee_cup_fit(s, ang)
+    if s.species_id == "atlantic_puffin":
+        return pf_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)
