@@ -11,6 +11,7 @@ from .barn_owl_master import barn_owl_beret_fit
 from .capybara_master import capybara_beret_fit
 from .cottontail_rabbit_master import rabbit_beret_fit
 from .corgi_master import corgi_beret_fit
+from .emperor_penguin_master import penguin_beret_fit
 from .grizzly_bear_master import bear_beret_fit
 from .octopus_master import octopus_beret_fit
 from .red_fox_master import red_fox_beret_fit
@@ -152,6 +153,8 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return rp_beret_fit(s, ang)
     if s.species_id == "shiba_inu":
         return shiba_beret_fit(s, ang)
+    if s.species_id == "emperor_penguin":
+        return penguin_beret_fit(s, ang)
     hx, by, hw = head_frame(s, ang)
     if ang == "back":
         return SpeciesFit(z_offset=4, paths=[
