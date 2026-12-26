@@ -68,9 +68,7 @@ struct WalkieRowSwipePanGesture: UIGestureRecognizerRepresentable {
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? Pan, let hostView = pan.view, !pan.startedInExcludedRegion
-            else {
-                return false
-            }
+            else { return false }
             if pan.isInSystemBackEdge(
                 rtl: rtl,
                 allowGuard: allowSystemEdgeGuard,
@@ -98,9 +96,7 @@ struct WalkieRowSwipePanGesture: UIGestureRecognizerRepresentable {
                     allowGuard: allowSystemEdgeGuard,
                     settledOffset: settledLogicalOffsetDp
                 )
-            else {
-                return false
-            }
+            else { return false }
             if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer { return true }
             let cls = NSStringFromClass(type(of: otherGestureRecognizer))
             if cls.contains("ScreenEdge") || cls.contains("Navigation") || cls.contains("ContentPop") {
@@ -151,8 +147,13 @@ struct WalkieRowSwipePanGesture: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Floor `0` SwiftUI Chat List Row with leading-swipe Walkie PTT -> `<= 15s` Circular Video Circle
-/// and trailing-swipe Triage (`Pin`, `Unread`, `Mute`, `Archive`).
+/// Floor `0` SwiftUI Chat List Row with **ZERO vertical list reflow**:
+/// - Short leading pull (`48–132pt`, Walkie PTT): Smooth inline waveform + timer behind slid row
+///   plus a warm live audio-level pulse ring around the row's circular avatar.
+/// - Deep leading pull (`>= 132pt`, Video Circle `<= 15s`): Floating `172pt` morphing-circle camera
+///   viewfinder expanding directly from the row's circular avatar position (`0pt` vertical height
+///   delta!), ringed by a `15s` radial progress arc and `→ Recipient` mini-avatar badge.
+/// - Trailing swipe: Non-destructive Triage (`Pin`, `Unread`, `Mute`, `Archive`).
 public struct WalkieSwipeChatRowView<RowContent: View>: View {
     public let state: WalkieSwipeRowUiState
     public let actions: WalkieSwipeRowActions
@@ -196,67 +197,73 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         let visualX = CGFloat(state.selectionMode ? 0 : controller.currentVisualTranslationDp(isRtl: isRtl))
         let countdown = controller.activeCountdownFor(state.threadId)
         let activeCapture = controller.activeCaptureFor(state.threadId)
+        let morphVisual = WalkieSwipeRowMath.computeMorphingVisualState(
+            phase: controller.gestureState.phase,
+            logicalOffsetDp: logicalDp,
+            activeMode: activeCapture?.mode,
+            audioLevel: state.liveAudioLevel,
+            elapsedMs: countdown?.elapsedMs ?? 0,
+            reduceMotion: reduceMotion,
+            displayName: state.displayName
+        )
 
-        VStack(spacing: 0) {
-            if controller.gestureState.phase == .expressVideoCircle, let countdown {
-                WalkieVideoCircleViewfinderCard(
-                    displayName: state.displayName,
+        ZStack {
+            if logicalDp > 0 {
+                WalkieExpressLeadingBackdropView(
+                    phase: controller.gestureState.phase,
                     countdown: countdown,
+                    audioLevel: state.liveAudioLevel,
                     captionsEnabled: state.captionsEnabled,
-                    transcriptPreview: activeCapture?.liveTranscriptPreview ?? ""
+                    transcriptPreview: activeCapture?.liveTranscriptPreview ?? "",
+                    reduceMotion: reduceMotion
                 )
-                Divider()
-            }
-
-            ZStack {
-                if logicalDp > 0 {
-                    WalkieExpressLeadingBackdropView(
-                        phase: controller.gestureState.phase,
-                        countdown: countdown,
-                        audioLevel: state.liveAudioLevel,
-                        captionsEnabled: state.captionsEnabled,
-                        transcriptPreview: activeCapture?.liveTranscriptPreview ?? "",
-                        reduceMotion: reduceMotion
-                    )
-                } else if logicalDp < 0 {
-                    WalkieTriageTrailingTrayView(
-                        config: swipeConfig,
-                        onSelect: { kind in
-                            withVipiAnimation(
-                                VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
-                            ) {
-                                controller.closeSettledTray()
-                            }
-                            openRowId = nil
-                            actions.onTriageAction(kind)
+            } else if logicalDp < 0 {
+                WalkieTriageTrailingTrayView(
+                    config: swipeConfig,
+                    onSelect: { kind in
+                        withVipiAnimation(
+                            VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            controller.closeSettledTray()
                         }
-                    )
-                }
-
-                foregroundRowButton(logicalDp: logicalDp)
-                    .background(VipiDesign.surface.opacity(logicalDp != 0 ? 0.98 : 0.001))
-                    .offset(x: visualX)
-                    .animation(
-                        controller.isDragging
-                            ? nil
-                            : (reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy),
-                        value: visualX
-                    )
-            }
-            .clipped()
-            .gesture(
-                WalkieRowSwipePanGesture(
-                    enabled: !state.selectionMode,
-                    rtl: isRtl,
-                    allowSystemEdgeGuard: state.allowSystemEdgeGuard,
-                    settledLogicalOffsetDp: controller.settledLogicalOffsetDp,
-                    onBegan: handlePanBegan,
-                    onChanged: handlePanChanged,
-                    onEnded: handlePanEnded,
-                    onCancelled: handlePanCancelled
+                        openRowId = nil
+                        actions.onTriageAction(kind)
+                    }
                 )
-            )
+            }
+
+            foregroundRowButton(logicalDp: logicalDp, morphVisual: morphVisual)
+                .background(VipiDesign.surface.opacity(logicalDp != 0 ? 0.98 : 0.001))
+                .offset(x: visualX)
+                .animation(
+                    controller.isDragging
+                        ? nil
+                        : (reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy),
+                    value: visualX
+                )
         }
+        .clipped()
+        .overlay(alignment: .leading) {
+            if morphVisual.showMorphingVideoCircle, let countdown {
+                WalkieMorphingVideoCircleOverlayView(
+                    visualState: morphVisual,
+                    countdown: countdown
+                )
+            }
+        }
+        .zIndex(morphVisual.showMorphingVideoCircle ? 20 : 0)
+        .gesture(
+            WalkieRowSwipePanGesture(
+                enabled: !state.selectionMode,
+                rtl: isRtl,
+                allowSystemEdgeGuard: state.allowSystemEdgeGuard,
+                settledLogicalOffsetDp: controller.settledLogicalOffsetDp,
+                onBegan: handlePanBegan,
+                onChanged: handlePanChanged,
+                onEnded: handlePanEnded,
+                onCancelled: handlePanCancelled
+            )
+        )
         .accessibilityIdentifier("walkie-swipe-row-\(state.threadId)")
         .modifier(
             WalkieRowAccessibilityModifier(
@@ -289,7 +296,10 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         }
     }
 
-    private func foregroundRowButton(logicalDp: Int) -> some View {
+    private func foregroundRowButton(
+        logicalDp: Int,
+        morphVisual: WalkieMorphingCircleVisualState
+    ) -> some View {
         Button {
             let sinceEnd = ProcessInfo.processInfo.systemUptime - lastPanEndUptime
             guard !controller.isDragging && sinceEnd >= 0.14 else { return }
@@ -305,6 +315,11 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         } label: {
             rowContent()
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) {
+                    if morphVisual.showWalkieAvatarPulse {
+                        WalkieAvatarAudioPulseHaloView(visualState: morphVisual)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -468,210 +483,5 @@ private struct WalkieInlineWaveformCanvas: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// Crisp `1:1` Circular Video Circle (`<= 15s`) viewfinder card with concentric progress ring.
-public struct WalkieVideoCircleViewfinderCard: View {
-    public let displayName: String
-    public let countdown: ExpressCaptureCountdown
-    public let captionsEnabled: Bool
-    public let transcriptPreview: String
-    public var cropSpec: VideoCircleCropSpec = VideoCircleCropSpec()
-
-    public init(
-        displayName: String,
-        countdown: ExpressCaptureCountdown,
-        captionsEnabled: Bool,
-        transcriptPreview: String,
-        cropSpec: VideoCircleCropSpec = VideoCircleCropSpec()
-    ) {
-        self.displayName = displayName
-        self.countdown = countdown
-        self.captionsEnabled = captionsEnabled
-        self.transcriptPreview = transcriptPreview
-        self.cropSpec = cropSpec
-    }
-
-    public var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [VipiDesign.outgoingBubble.opacity(0.78), VipiDesign.spokenFill],
-                            center: .center,
-                            startRadius: 6,
-                            endRadius: 60
-                        )
-                    )
-                    .frame(width: 118, height: 118)
-                    .overlay {
-                        Image(systemName: "video")
-                            .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(VipiDesign.spokenInk)
-                    }
-
-                Circle()
-                    .stroke(VipiDesign.separator, lineWidth: 3)
-                    .frame(width: 128, height: 128)
-
-                Circle()
-                    .trim(from: 0, to: countdown.progressFraction)
-                    .stroke(
-                        VipiDesign.highlight,
-                        style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: 128, height: 128)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: displayName)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.ink)
-                    .lineLimit(1)
-
-                Text(verbatim: countdown.formattedElapsed)
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .lineLimit(1)
-
-                if captionsEnabled && !transcriptPreview.isEmpty {
-                    Text(verbatim: transcriptPreview)
-                        .font(.footnote)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .lineLimit(2)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            Text("Instant Video Circle viewfinder, \(Int64(countdown.remainingSecondsCeil)) seconds remaining")
-        )
-        .accessibilityIdentifier("video-circle-viewfinder")
-    }
-}
-
-private struct WalkieTriageTrailingTrayView: View {
-    let config: ChatRowSwipeConfig
-    let onSelect: (TriageActionKind) -> Void
-
-    var body: some View {
-        let items = ChatRowSwipeEngine.triageActionsForRow(isGuest: config.isGuest)
-        let totalWidth = CGFloat(
-            config.isGuest
-                ? WalkieFlowPolicy.triageGuestTrayWidthDp
-                : WalkieFlowPolicy.triageTrayWidthDp
-        )
-        let tileWidth = totalWidth / CGFloat(max(1, items.count))
-
-        HStack(spacing: 0) {
-            Spacer(minLength: 0)
-            ForEach(items, id: \.rawValue) { kind in
-                triageButton(kind: kind, width: tileWidth)
-            }
-        }
-    }
-
-    private func triageButton(kind: TriageActionKind, width: CGFloat) -> some View {
-        let spec = visuals(for: kind)
-        return Button {
-            onSelect(kind)
-        } label: {
-            VStack(spacing: 4) {
-                Image(systemName: spec.icon)
-                    .font(.subheadline.weight(.semibold))
-                Text(spec.title)
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .foregroundStyle(spec.fg)
-            .frame(width: width)
-            .frame(maxHeight: .infinity)
-            .background(spec.bg)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func visuals(
-        for kind: TriageActionKind
-    ) -> (title: LocalizedStringKey, icon: String, bg: Color, fg: Color) {
-        switch kind {
-        case .pin:
-            return (
-                config.isPinned ? "Unpin" : "Pin",
-                config.isPinned ? "pin.slash.fill" : "pin.fill",
-                VipiDesign.highlight,
-                VipiDesign.onHighlight
-            )
-        case .unread:
-            return (
-                config.isUnread ? "Read" : "Unread",
-                config.isUnread ? "envelope.open.fill" : "envelope.badge.fill",
-                VipiDesign.practiceFill,
-                VipiDesign.practiceInk
-            )
-        case .mute:
-            return (
-                config.isMuted ? "Unmute" : "Mute",
-                config.isMuted ? "bell.fill" : "bell.slash.fill",
-                VipiDesign.subdued,
-                VipiDesign.ink
-            )
-        case .archive:
-            return (
-                config.isArchived ? "Unarchive" : "Archive",
-                config.isArchived ? "tray.and.arrow.up.fill" : "archivebox.fill",
-                VipiDesign.focus,
-                VipiDesign.onHighlight
-            )
-        }
-    }
-}
-
-private struct WalkieRowAccessibilityModifier: ViewModifier {
-    let enabled: Bool
-    let config: ChatRowSwipeConfig
-    let actions: WalkieSwipeRowActions
-
-    func body(content: Content) -> some View {
-        if !enabled {
-            content
-        } else if config.isTrusted && !config.isGuest {
-            triageModified(content)
-                .accessibilityAction(named: Text("Walkie-talkie")) {
-                    actions.onQuickWalkieAction()
-                }
-                .accessibilityAction(named: Text("Video circle")) {
-                    actions.onQuickVideoCircleAction()
-                }
-        } else {
-            triageModified(content)
-        }
-    }
-
-    @ViewBuilder
-    private func triageModified(_ content: Content) -> some View {
-        let unreadKey: LocalizedStringKey = config.isUnread ? "Mark read" : "Mark unread"
-        let muteKey: LocalizedStringKey = config.isMuted ? "Unmute" : "Mute"
-        if config.isGuest {
-            content
-                .accessibilityAction(named: Text(unreadKey)) { actions.onTriageAction(.unread) }
-                .accessibilityAction(named: Text(muteKey)) { actions.onTriageAction(.mute) }
-        } else {
-            let pinKey: LocalizedStringKey = config.isPinned ? "Unpin" : "Pin"
-            let archiveKey: LocalizedStringKey = config.isArchived ? "Unarchive" : "Archive"
-            content
-                .accessibilityAction(named: Text(pinKey)) { actions.onTriageAction(.pin) }
-                .accessibilityAction(named: Text(unreadKey)) { actions.onTriageAction(.unread) }
-                .accessibilityAction(named: Text(muteKey)) { actions.onTriageAction(.mute) }
-                .accessibilityAction(named: Text(archiveKey)) { actions.onTriageAction(.archive) }
-        }
     }
 }

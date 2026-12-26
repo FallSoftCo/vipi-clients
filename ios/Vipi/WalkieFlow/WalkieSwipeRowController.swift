@@ -125,9 +125,106 @@ public struct WalkieSwipeRowActions {
     }
 }
 
+/// Deterministic morphing-circle & avatar audio-pulse geometry for Floor `0` inline Walkie PTT
+/// (`48..132pt`) and zero-reflow floating Circular Video Circle (`>= 132pt`, `172pt` diameter).
+public struct WalkieMorphingCircleVisualState: Equatable, Sendable {
+    public let showWalkieAvatarPulse: Bool
+    public let avatarPulseScale: CGFloat
+    public let avatarPulseAlpha: CGFloat
+    public let showMorphingVideoCircle: Bool
+    public let morphFraction: CGFloat
+    public let circleDiameterPt: CGFloat
+    public let anchorCenterXPt: CGFloat
+    public let verticalLayoutHeightDeltaPt: Int
+    public let recipientFirstName: String
+    public let recipientInitials: String
+}
+
 /// Pure timer & 12-bar waveform math shared by SwiftUI rendering and hardware tests.
 public enum WalkieSwipeRowMath: Sendable {
     public static let waveformBarCount = 12
+    public static let avatarRestingDiameterPt: CGFloat = 52
+    public static let avatarRestingCenterXPt: CGFloat = 42
+    public static let videoCircleDiameterPt: CGFloat = 172
+    public static let videoCircleExpandedCenterXPt: CGFloat = 112
+    public static let morphPreEscalationStartDp = 92
+
+    public static func computeMorphingVisualState(
+        phase: ChatRowSwipePhase,
+        logicalOffsetDp: Int,
+        activeMode: ExpressCaptureMode?,
+        audioLevel: CGFloat,
+        elapsedMs: Int64,
+        reduceMotion: Bool,
+        displayName: String
+    ) -> WalkieMorphingCircleVisualState {
+        let clampedAudio = min(1.0, max(0.0, audioLevel))
+        let showPulse = phase == .expressWalkiePtt && logicalOffsetDp >= WalkieFlowPolicy.walkieDetentDp
+        let pulseWave: CGFloat =
+            reduceMotion
+            ? 0.5
+            : CGFloat(sin(Double(max(0, elapsedMs)) / 130.0) * 0.5 + 0.5)
+        let pulseScale: CGFloat =
+            !showPulse
+            ? 1.0
+            : (reduceMotion ? (1.0 + 0.16 * clampedAudio) : (1.0 + clampedAudio * (0.12 + 0.20 * pulseWave)))
+        let pulseAlpha: CGFloat =
+            showPulse ? min(0.68, max(0.18, 0.20 + 0.44 * clampedAudio)) : 0.0
+
+        let videoDetent = WalkieFlowPolicy.videoCircleDetentDp
+        let videoCancel = WalkieFlowPolicy.videoCircleCancelHysteresisDp
+        let morph: CGFloat
+        switch phase {
+        case .expressVideoCircle:
+            if logicalOffsetDp >= videoDetent {
+                morph = 1.0
+            } else {
+                let span = CGFloat(max(1, videoDetent - videoCancel))
+                let t = min(1.0, max(0.0, CGFloat(logicalOffsetDp - videoCancel) / span))
+                morph = 0.62 + 0.38 * t
+            }
+        case .expressWalkiePtt:
+            if logicalOffsetDp <= morphPreEscalationStartDp {
+                morph = 0.0
+            } else {
+                let span = CGFloat(max(1, videoDetent - morphPreEscalationStartDp))
+                let t = min(1.0, max(0.0, CGFloat(logicalOffsetDp - morphPreEscalationStartDp) / span))
+                morph = 0.38 * t
+            }
+        case .expressCancelZone:
+            if activeMode == .videoCircle {
+                let t = min(1.0, max(0.0, CGFloat(max(0, logicalOffsetDp)) / CGFloat(videoCancel)))
+                morph = 0.34 * t
+            } else {
+                morph = 0.0
+            }
+        default:
+            morph = 0.0
+        }
+
+        let showCircle = phase == .expressVideoCircle || morph >= 0.08
+        let diameter = avatarRestingDiameterPt + (videoCircleDiameterPt - avatarRestingDiameterPt) * morph
+        let centerX = avatarRestingCenterXPt + (videoCircleExpandedCenterXPt - avatarRestingCenterXPt) * morph
+
+        let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanName = trimmed.isEmpty ? "Friend" : trimmed
+        let parts = cleanName.split(whereSeparator: \.isWhitespace).map(String.init)
+        let firstName = parts.first ?? cleanName
+        let initials = parts.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
+
+        return WalkieMorphingCircleVisualState(
+            showWalkieAvatarPulse: showPulse,
+            avatarPulseScale: pulseScale,
+            avatarPulseAlpha: pulseAlpha,
+            showMorphingVideoCircle: showCircle,
+            morphFraction: morph,
+            circleDiameterPt: diameter,
+            anchorCenterXPt: centerX,
+            verticalLayoutHeightDeltaPt: 0,
+            recipientFirstName: firstName,
+            recipientInitials: initials.isEmpty ? "?" : initials
+        )
+    }
 
     public static func computeCountdown(
         mode: ExpressCaptureMode,

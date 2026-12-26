@@ -11,10 +11,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,20 +20,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.MarkChatRead
-import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,16 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -67,17 +51,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.media.SwipeExclusionRegistry
@@ -90,20 +72,23 @@ import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.walkieflow.ChatRowReleaseKind
 import co.fallsoft.vipi.walkieflow.ChatRowReleaseOutcome
 import co.fallsoft.vipi.walkieflow.ChatRowSwipeConfig
-import co.fallsoft.vipi.walkieflow.ChatRowSwipeEngine
 import co.fallsoft.vipi.walkieflow.ChatRowSwipePhase
 import co.fallsoft.vipi.walkieflow.SwipeDirectionLock
 import co.fallsoft.vipi.walkieflow.TriageActionKind
-import co.fallsoft.vipi.walkieflow.VideoCircleCropSpec
 import co.fallsoft.vipi.walkieflow.WalkieFlowPolicy
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
- * Floor `0` Chat List row wrapper providing split horizontal swipe physics:
- * - Leading swipe (`→` LTR, `←` RTL): Inline Walkie-Talkie PTT audio bar (`>= 48dp`) escalating on
- *   deep pull (`>= 132dp`) into an instant `<= 15s` `1:1` Circular Video Circle viewfinder, with
- *   hysteresis slide-back cancel (`< 32dp` / `< 88dp`) and strict 20dp system back-edge protection.
+ * Floor `0` Chat List row wrapper providing split horizontal swipe physics with **ZERO vertical
+ * list reflow**:
+ * - Short leading pull (`48–132dp`, Walkie PTT): Smooth inline waveform + timer behind the slid row
+ *   plus a warm live audio-level pulse ring around the row's circular avatar.
+ * - Deep leading pull (`>= 132dp`, Video Circle `<= 15s`): Floating `172dp` morphing-circle camera
+ *   viewfinder expanding directly from the row's circular avatar position (`0dp` vertical row
+ *   height change!), ringed by a crisp `15s` radial progress arc and `→ Recipient` mini-avatar
+ *   badge at the bottom edge of the ring.
  * - Trailing swipe (`←` LTR, `→` RTL): Non-destructive Triage tray (`Pin`, `Unread`, `Mute`,
  *   `Archive`).
  */
@@ -153,10 +138,11 @@ fun WalkieSwipeChatRow(
         }
     }
 
-    val targetLogicalOffsetPx = with(density) { controller.currentLogicalOffsetDp().dp.toPx() }
+    val currentLogicalDp = if (state.selectionMode) 0 else controller.currentLogicalOffsetDp()
+    val targetLogicalOffsetPx = with(density) { currentLogicalDp.dp.toPx() }
     val animatedLogicalPx by
         animateFloatAsState(
-            targetValue = if (state.selectionMode) 0f else targetLogicalOffsetPx,
+            targetValue = targetLogicalOffsetPx,
             animationSpec =
                 when {
                     controller.isDragging -> snap()
@@ -168,23 +154,22 @@ fun WalkieSwipeChatRow(
         )
 
     val countdown = controller.activeCountdownFor(state.threadId)
+    val morphVisual =
+        WalkieSwipeRowMath.computeMorphingVisualState(
+            phase = controller.gestureState.phase,
+            logicalOffsetDp = currentLogicalDp,
+            activeMode = activeCapture?.mode,
+            audioLevel = state.liveAudioLevel,
+            elapsedMs = countdown?.elapsedMs ?: 0L,
+            reduceMotion = reduceMotion,
+            displayName = state.displayName,
+        )
     val customA11yActions = rememberWalkieRowAccessibilityActions(swipeConfig, actions)
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        if (
-            controller.gestureState.phase == ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE &&
-                countdown != null
-        ) {
-            VideoCircleViewfinderBanner(
-                displayName = state.displayName,
-                countdown = countdown,
-                transcriptPreview = activeCapture?.liveTranscriptPreview.orEmpty(),
-                captionsEnabled = state.captionsEnabled,
-                palette = palette,
-                cameraPreviewContent = cameraPreviewContent,
-            )
-        }
-
+    Box(
+        modifier =
+            modifier.fillMaxWidth().zIndex(if (morphVisual.showMorphingVideoCircle) 20f else 0f)
+    ) {
         Box(
             modifier =
                 Modifier.fillMaxWidth()
@@ -236,7 +221,7 @@ fun WalkieSwipeChatRow(
                             translationX = if (isRtl) -animatedLogicalPx else animatedLogicalPx
                         }
                         .background(
-                            if (kotlin.math.abs(animatedLogicalPx) > 0.5f) palette.surface
+                            if (abs(animatedLogicalPx) > 0.5f) palette.surface
                             else Color.Transparent
                         )
                         .clickable(enabled = !controller.isDragging) {
@@ -250,7 +235,23 @@ fun WalkieSwipeChatRow(
                         }
             ) {
                 rowContent()
+                if (morphVisual.showWalkieAvatarPulse) {
+                    WalkieAvatarAudioPulseHalo(
+                        visualState = morphVisual,
+                        palette = palette,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
+                }
             }
+        }
+
+        if (morphVisual.showMorphingVideoCircle && countdown != null) {
+            WalkieMorphingVideoCircleOverlay(
+                visualState = morphVisual,
+                countdown = countdown,
+                palette = palette,
+                cameraPreviewContent = cameraPreviewContent,
+            )
         }
     }
 }
@@ -528,265 +529,6 @@ private fun WalkieInlineWaveformStrip(
     }
 }
 
-/**
- * Crisp `1:1` Circular Video Circle (`<= 15s`) viewfinder ring rendered above the active row during
- * deep leading pull (`>= 132dp`).
- */
-@Composable
-internal fun VideoCircleViewfinderBanner(
-    displayName: String,
-    countdown: ExpressCaptureCountdown,
-    transcriptPreview: String,
-    captionsEnabled: Boolean,
-    palette: VipiPalette,
-    modifier: Modifier = Modifier,
-    cropSpec: VideoCircleCropSpec = VideoCircleCropSpec(),
-    cameraPreviewContent: (@Composable () -> Unit)? = null,
-) {
-    val ringDiameter = 128.dp
-    val viewfinderA11y =
-        stringResource(
-            R.string.floor0_video_circle_viewfinder_a11y,
-            countdown.remainingSecondsCeil,
-        )
-
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp)
-                .testTag("video-circle-viewfinder")
-                .semantics { contentDescription = viewfinderA11y },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(ringDiameter),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.size(ringDiameter - 10.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        palette.outgoing.copy(alpha = 0.78f),
-                                        palette.spokenFill,
-                                    )
-                            )
-                        ),
-            ) {
-                if (cameraPreviewContent != null) {
-                    cameraPreviewContent()
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Videocam,
-                        contentDescription = null,
-                        tint = palette.spokenInk,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-            }
-
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokePx = 3.dp.toPx()
-                val inset = strokePx * 0.5f
-                val arcSize = Size(size.width - strokePx, size.height - strokePx)
-                drawArc(
-                    color = palette.separator,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                )
-                drawArc(
-                    color = palette.action,
-                    startAngle = -90f,
-                    sweepAngle = 360f * countdown.progressFraction,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = displayName,
-                color = palette.ink,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = countdown.formattedElapsed,
-                color = palette.action,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (captionsEnabled && transcriptPreview.isNotBlank()) {
-                Text(
-                    text = transcriptPreview,
-                    color = palette.secondary,
-                    fontSize = 13.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TriageTrailingTray(
-    threadId: String,
-    swipeConfig: ChatRowSwipeConfig,
-    palette: VipiPalette,
-    onSelectAction: (TriageActionKind) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val actions =
-        remember(swipeConfig.isGuest) {
-            ChatRowSwipeEngine.triageActionsForRow(swipeConfig.isGuest)
-        }
-    val totalTrayDp =
-        if (swipeConfig.isGuest) WalkieFlowPolicy.TRIAGE_GUEST_TRAY_WIDTH_DP
-        else WalkieFlowPolicy.TRIAGE_TRAY_WIDTH_DP
-    val tileWidthDp = (totalTrayDp.toFloat() / actions.size.coerceAtLeast(1)).dp
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        actions.forEach { kind ->
-            val (label, icon, bg, fg) = resolveTriageTileVisuals(kind, swipeConfig, palette)
-            TriageTileButton(
-                label = label,
-                icon = icon,
-                container = bg,
-                content = fg,
-                width = tileWidthDp,
-                tag = "walkie-triage-${kind.wire}-$threadId",
-                onClick = { onSelectAction(kind) },
-            )
-        }
-    }
-}
-
-private data class TriageTileVisual(
-    val label: String,
-    val icon: ImageVector,
-    val container: Color,
-    val content: Color,
-)
-
-@Composable
-private fun resolveTriageTileVisuals(
-    kind: TriageActionKind,
-    config: ChatRowSwipeConfig,
-    palette: VipiPalette,
-): TriageTileVisual =
-    when (kind) {
-        TriageActionKind.PIN ->
-            TriageTileVisual(
-                label =
-                    stringResource(
-                        if (config.isPinned) R.string.inbox_action_unpin
-                        else R.string.inbox_action_pin
-                    ),
-                icon = Icons.Outlined.PushPin,
-                container = palette.action,
-                content = palette.onAction,
-            )
-        TriageActionKind.UNREAD ->
-            TriageTileVisual(
-                label =
-                    stringResource(
-                        if (config.isUnread) R.string.inbox_action_read_short
-                        else R.string.inbox_action_unread_short
-                    ),
-                icon =
-                    if (config.isUnread) Icons.Outlined.MarkChatRead
-                    else Icons.Outlined.MarkChatUnread,
-                container = palette.practiceFill,
-                content = palette.practiceInk,
-            )
-        TriageActionKind.MUTE ->
-            TriageTileVisual(
-                label =
-                    stringResource(
-                        if (config.isMuted) R.string.call_action_unmute
-                        else R.string.call_action_mute
-                    ),
-                icon =
-                    if (config.isMuted) Icons.Outlined.NotificationsActive
-                    else Icons.Outlined.NotificationsOff,
-                container = palette.subdued,
-                content = palette.ink,
-            )
-        TriageActionKind.ARCHIVE ->
-            TriageTileVisual(
-                label =
-                    stringResource(
-                        if (config.isArchived) R.string.inbox_action_unarchive
-                        else R.string.inbox_action_archive
-                    ),
-                icon = if (config.isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                container = palette.focus,
-                content = palette.onAction,
-            )
-    }
-
-@Composable
-private fun TriageTileButton(
-    label: String,
-    icon: ImageVector,
-    container: Color,
-    content: Color,
-    width: Dp,
-    tag: String,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier =
-            Modifier.width(width)
-                .fillMaxHeight()
-                .background(container)
-                .testTag(tag)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 2.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            fontSize = 10.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
 @Composable
 private fun rememberWalkieRowAccessibilityActions(
     config: ChatRowSwipeConfig,
@@ -814,46 +556,58 @@ private fun rememberWalkieRowAccessibilityActions(
         )
 
     return remember(
-        config,
+        config.isTrusted,
+        config.isGuest,
         walkieLabel,
         videoLabel,
         pinLabel,
         unreadLabel,
         muteLabel,
         archiveLabel,
+        actions,
     ) {
-        ChatRowSwipeEngine.accessibilityActions(config).map { desc ->
-            when (desc.id) {
-                "walkie_talkie" ->
+        buildList {
+            if (config.isTrusted && !config.isGuest) {
+                add(
                     CustomAccessibilityAction(walkieLabel) {
                         actions.onQuickWalkieAction()
                         true
                     }
-                "video_circle" ->
+                )
+                add(
                     CustomAccessibilityAction(videoLabel) {
                         actions.onQuickVideoCircleAction()
                         true
                     }
-                "pin" ->
+                )
+            }
+            if (!config.isGuest) {
+                add(
                     CustomAccessibilityAction(pinLabel) {
                         actions.onTriageAction(TriageActionKind.PIN)
                         true
                     }
-                "mute" ->
-                    CustomAccessibilityAction(muteLabel) {
-                        actions.onTriageAction(TriageActionKind.MUTE)
-                        true
-                    }
-                "archive" ->
+                )
+            }
+            add(
+                CustomAccessibilityAction(unreadLabel) {
+                    actions.onTriageAction(TriageActionKind.UNREAD)
+                    true
+                }
+            )
+            add(
+                CustomAccessibilityAction(muteLabel) {
+                    actions.onTriageAction(TriageActionKind.MUTE)
+                    true
+                }
+            )
+            if (!config.isGuest) {
+                add(
                     CustomAccessibilityAction(archiveLabel) {
                         actions.onTriageAction(TriageActionKind.ARCHIVE)
                         true
                     }
-                else ->
-                    CustomAccessibilityAction(unreadLabel) {
-                        actions.onTriageAction(TriageActionKind.UNREAD)
-                        true
-                    }
+                )
             }
         }
     }

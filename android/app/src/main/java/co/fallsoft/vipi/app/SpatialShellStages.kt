@@ -49,6 +49,7 @@ import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CustomSoundSettingsSection
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
 import co.fallsoft.vipi.mebot.MeBotContact
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
@@ -380,6 +381,17 @@ internal fun SpatialFloorMinus1Stage(
                             onReturnToChats = { coordinator.jumpToChats() },
                         ),
                     modifier = Modifier.fillMaxSize(),
+                    wizardContent = {
+                        MeFirstRunWizardSurface(
+                            store = coordinator.meStore,
+                            colors = colors,
+                            mirrorVault = coordinator.mirrorVault,
+                            onOpenYourLook = {
+                                coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    },
                     portraitBadgeContent = {
                         MirrorAvatarCanvas(
                             identity = portraitIdentity,

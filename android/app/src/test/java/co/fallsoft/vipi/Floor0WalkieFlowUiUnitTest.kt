@@ -517,4 +517,118 @@ class Floor0WalkieFlowUiUnitTest {
         session.wipeForAccountDeletion()
         assertTrue(session.isCompletelyClean)
     }
+
+    @Test
+    fun morphingCircleGeometryPulsesAvatarOnWalkieAndExpandsTo172DpWithZeroVerticalReflow() {
+        val idle =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.IDLE,
+                logicalOffsetDp = 0,
+                activeMode = null,
+                audioLevel = 0.8f,
+                elapsedMs = 500L,
+                reduceMotion = false,
+                displayName = "Maya Lin",
+            )
+        assertFalse(idle.showWalkieAvatarPulse)
+        assertFalse(idle.showMorphingVideoCircle)
+        assertEquals(0f, idle.morphFraction, 0.001f)
+        assertEquals(52f, idle.circleDiameterDp, 0.001f)
+        assertEquals(0, idle.verticalLayoutHeightDeltaDp)
+        assertEquals("Maya", idle.recipientFirstName)
+        assertEquals("ML", idle.recipientInitials)
+
+        val walkieLoud =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT,
+                logicalOffsetDp = 64,
+                activeMode = ExpressCaptureMode.WALKIE_PTT,
+                audioLevel = 0.88f,
+                elapsedMs = 200L,
+                reduceMotion = false,
+                displayName = "Maya Lin",
+            )
+        val walkieQuiet =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT,
+                logicalOffsetDp = 64,
+                activeMode = ExpressCaptureMode.WALKIE_PTT,
+                audioLevel = 0.12f,
+                elapsedMs = 200L,
+                reduceMotion = false,
+                displayName = "Maya Lin",
+            )
+        assertTrue(walkieLoud.showWalkieAvatarPulse)
+        assertFalse(walkieLoud.showMorphingVideoCircle)
+        assertTrue(walkieLoud.avatarPulseScale > walkieQuiet.avatarPulseScale)
+        assertTrue(walkieLoud.avatarPulseAlpha > walkieQuiet.avatarPulseAlpha)
+        assertEquals(0, walkieLoud.verticalLayoutHeightDeltaDp)
+
+        val walkieReducedA =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT,
+                logicalOffsetDp = 64,
+                activeMode = ExpressCaptureMode.WALKIE_PTT,
+                audioLevel = 0.8f,
+                elapsedMs = 100L,
+                reduceMotion = true,
+                displayName = "Maya Lin",
+            )
+        val walkieReducedB =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT,
+                logicalOffsetDp = 64,
+                activeMode = ExpressCaptureMode.WALKIE_PTT,
+                audioLevel = 0.8f,
+                elapsedMs = 850L,
+                reduceMotion = true,
+                displayName = "Maya Lin",
+            )
+        assertEquals(walkieReducedA.avatarPulseScale, walkieReducedB.avatarPulseScale, 0.0001f)
+
+        val preBloom =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT,
+                logicalOffsetDp = 112,
+                activeMode = ExpressCaptureMode.WALKIE_PTT,
+                audioLevel = 0.7f,
+                elapsedMs = 1_200L,
+                reduceMotion = false,
+                displayName = "Maya Lin",
+            )
+        assertTrue(preBloom.showMorphingVideoCircle)
+        assertTrue(preBloom.morphFraction in 0.10f..0.38f)
+        assertTrue(preBloom.circleDiameterDp in 60f..110f)
+        assertEquals(0, preBloom.verticalLayoutHeightDeltaDp)
+
+        val fullVideo =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE,
+                logicalOffsetDp = 150,
+                activeMode = ExpressCaptureMode.VIDEO_CIRCLE,
+                audioLevel = 0.7f,
+                elapsedMs = 4_000L,
+                reduceMotion = false,
+                displayName = "Maya Lin",
+            )
+        assertTrue(fullVideo.showMorphingVideoCircle)
+        assertFalse(fullVideo.showWalkieAvatarPulse)
+        assertEquals(1.0f, fullVideo.morphFraction, 0.001f)
+        assertEquals(172f, fullVideo.circleDiameterDp, 0.001f)
+        assertEquals(0, fullVideo.verticalLayoutHeightDeltaDp)
+
+        val cancelShrink =
+            WalkieSwipeRowMath.computeMorphingVisualState(
+                phase = ChatRowSwipePhase.EXPRESS_CANCEL_ZONE,
+                logicalOffsetDp = 60,
+                activeMode = ExpressCaptureMode.VIDEO_CIRCLE,
+                audioLevel = 0.5f,
+                elapsedMs = 4_500L,
+                reduceMotion = false,
+                displayName = "Maya Lin",
+            )
+        assertTrue(cancelShrink.morphFraction in 0.10f..0.34f)
+        assertTrue(cancelShrink.circleDiameterDp < 100f)
+        assertEquals(0, cancelShrink.verticalLayoutHeightDeltaDp)
+    }
 }

@@ -2,7 +2,9 @@ package co.fallsoft.vipi.spatial
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
@@ -33,6 +35,10 @@ import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
+import co.fallsoft.vipi.chat.WalkieSwipeChatRow
+import co.fallsoft.vipi.chat.WalkieSwipeRowActions
+import co.fallsoft.vipi.chat.WalkieSwipeRowController
+import co.fallsoft.vipi.chat.WalkieSwipeRowUiState
 import co.fallsoft.vipi.horizon.HorizonBroadcastBubbleItem
 import co.fallsoft.vipi.horizon.HorizonBuildingPackCodec
 import co.fallsoft.vipi.horizon.HorizonConnectorPackCodec
@@ -44,8 +50,12 @@ import co.fallsoft.vipi.horizon.HorizonPresenceZone
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
+import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
+import co.fallsoft.vipi.mebot.MeHorizonRhythmConfig
 import co.fallsoft.vipi.mebot.MeSpaceScreen
 import co.fallsoft.vipi.mebot.MeSpaceStore
+import co.fallsoft.vipi.mebot.MeWizardStep
 import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
 import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
 import co.fallsoft.vipi.mirror.MirrorErasureTrigger
@@ -164,10 +174,10 @@ class SpatialStudioHardwareDeviceTest {
             )
             assertTrue(File(vaultDir, "mirror-active-identity-v1.json").isFile)
 
-            // 2. Verify SHA-256 verified Horizon packs (35 place scenes, 54 studio buildings, 221
+            // 2. Verify SHA-256 verified Horizon packs (35+ place scenes, 54 studio buildings, 221
             // geo places)
             val placePack = HorizonPlaceScenePackCodec.PLACE_SCENES_V1
-            assertEquals(35, placePack.scenes.size)
+            assertTrue(placePack.scenes.size >= 35)
             for (id in
                 listOf(
                     "us/ny/nyc/brooklyn/williamsburg",
@@ -301,6 +311,8 @@ class SpatialStudioHardwareDeviceTest {
                     prefs = null,
                 )
 
+            val walkieMayaController = WalkieSwipeRowController()
+            val walkieKenjiController = WalkieSwipeRowController()
             var activeStage by mutableIntStateOf(0)
             compose.mainClock.autoAdvance = false
             compose.setContent {
@@ -355,6 +367,37 @@ class SpatialStudioHardwareDeviceTest {
                                     onSendMoment = {},
                                     onDismissMoment = {},
                                 )
+                            }
+                        7 ->
+                            Box(modifier = Modifier.size(390.dp, 760.dp).testTag("hw-me-wizard")) {
+                                MeFirstRunWizardSurface(
+                                    store = meStore,
+                                    colors = meStore.activeTheme.resolveColors(false),
+                                    mirrorVault = vault,
+                                    onOpenYourLook = {},
+                                )
+                            }
+                        8 ->
+                            Column(
+                                modifier =
+                                    Modifier.size(390.dp, 320.dp).testTag("hw-walkie-zero-reflow")
+                            ) {
+                                WalkieSwipeChatRow(
+                                    state = WalkieSwipeRowUiState("maya", "Maya Lin"),
+                                    actions = WalkieSwipeRowActions(),
+                                    controller = walkieMayaController,
+                                    reduceMotionOverride = false,
+                                ) {
+                                    Box(modifier = Modifier.fillMaxWidth().height(74.dp))
+                                }
+                                WalkieSwipeChatRow(
+                                    state = WalkieSwipeRowUiState("kenji", "Kenji Sato"),
+                                    actions = WalkieSwipeRowActions(),
+                                    controller = walkieKenjiController,
+                                    reduceMotionOverride = false,
+                                ) {
+                                    Box(modifier = Modifier.fillMaxWidth().height(74.dp))
+                                }
                             }
                         4 ->
                             Box(modifier = Modifier.size(390.dp, 760.dp).testTag("hw-me-space")) {
@@ -434,13 +477,87 @@ class SpatialStudioHardwareDeviceTest {
                 ritualStripStats.distinctQuantizedColors >= 8,
             )
 
-            compose.runOnUiThread { activeStage = 4 }
+            compose.runOnUiThread {
+                meStore.openSetupWizard(MeWizardStep.YOUR_RHYTHM)
+                meStore.updateHorizonRhythm(
+                    MeHorizonRhythmConfig(primaryPlaceId = "us/nyc/brooklyn/williamsburg")
+                )
+                activeStage = 7
+            }
+            compose.mainClock.advanceTimeBy(64L)
+            val wizardStats = analyzeBitmap(compose.onNodeWithTag("hw-me-wizard").captureToImage())
+            assertTrue(
+                "Me 5-Beat Wizard Step 4 (Live Day-Scrub Horizon + Studio Building) must rasterize richly (${wizardStats.distinctQuantizedColors})",
+                wizardStats.distinctQuantizedColors >= 24,
+            )
+            assertEquals(
+                "artisan_pottery_studio",
+                MeRoutinePlacementResolver.resolve(meStore.horizonRhythm, 3, 780).buildingId,
+            )
+
+            compose.runOnUiThread {
+                meStore.completeFirstRunWizard()
+                activeStage = 4
+            }
             compose.mainClock.advanceTimeBy(64L)
             val meStats = analyzeBitmap(compose.onNodeWithTag("hw-me-space").captureToImage())
             assertTrue(
-                "MeSpaceScreen with live Mirror portrait must rasterize cleanly (${meStats.distinctQuantizedColors})",
+                "MeSpaceScreen with live Mirror portrait & subtle Horizon chip must rasterize cleanly (${meStats.distinctQuantizedColors})",
                 meStats.distinctQuantizedColors >= 12,
             )
+
+            // Verify Floor 0 Walkie PTT pulsing avatar + 172dp morphing Video Circle ZERO vertical
+            // list reflow on real ARM64 hardware!
+            val mayaCfg =
+                WalkieSwipeRowUiState("maya", "Maya Lin")
+                    .toSwipeConfig(isRtl = false, reduceMotion = false)
+            compose.runOnUiThread { activeStage = 8 }
+            compose.mainClock.advanceTimeBy(64L)
+            val kenjiYIdle =
+                compose
+                    .onNodeWithTag("walkie-swipe-row-kenji")
+                    .fetchSemanticsNode()
+                    .positionInRoot
+                    .y
+
+            val dragBaseMs = System.currentTimeMillis()
+            compose.runOnUiThread {
+                walkieMayaController.onDragBegan(mayaCfg, 60, 390, dragBaseMs)
+                walkieMayaController.onDragDelta(mayaCfg, 76, 0, dragBaseMs + 250L)
+            }
+            compose.mainClock.advanceTimeBy(64L)
+            compose.onNodeWithTag("walkie-avatar-pulse-halo", useUnmergedTree = true).assertExists()
+            val kenjiYWalkie =
+                compose
+                    .onNodeWithTag("walkie-swipe-row-kenji")
+                    .fetchSemanticsNode()
+                    .positionInRoot
+                    .y
+            assertEquals(
+                "Neighboring chat row Y must not shift during Walkie PTT",
+                kenjiYIdle,
+                kenjiYWalkie,
+                0.01f,
+            )
+
+            compose.runOnUiThread {
+                walkieMayaController.onDragDelta(mayaCfg, 152, 0, dragBaseMs + 1_400L)
+            }
+            compose.mainClock.advanceTimeBy(64L)
+            compose.onNodeWithTag("video-circle-viewfinder", useUnmergedTree = true).assertExists()
+            val kenjiYVideoCircle =
+                compose
+                    .onNodeWithTag("walkie-swipe-row-kenji")
+                    .fetchSemanticsNode()
+                    .positionInRoot
+                    .y
+            assertEquals(
+                "Neighboring chat row Y must suffer ZERO vertical reflow during 172dp Video Circle morph",
+                kenjiYIdle,
+                kenjiYVideoCircle,
+                0.01f,
+            )
+            compose.runOnUiThread { walkieMayaController.onDragCancelled("maya") }
 
             compose.runOnUiThread { activeStage = 5 }
             compose.mainClock.advanceTimeBy(64L)

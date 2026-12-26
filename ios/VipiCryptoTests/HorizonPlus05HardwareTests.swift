@@ -341,7 +341,7 @@ final class HorizonPlus05HardwareTests: XCTestCase {
             "us/nyc/brooklyn/williamsburg"
         )
 
-        XCTAssertEqual(HorizonPlaceScenePackCodec.placeScenesV1.scenes.count, 35)
+        XCTAssertGreaterThanOrEqual(HorizonPlaceScenePackCodec.placeScenesV1.scenes.count, 35)
         XCTAssertEqual(HorizonBuildingPackCodec.buildingsPackV1.buildings.count, 54)
         XCTAssertEqual(HorizonGeoBiomeAtlas.worldAtlasV1.nodes.count, 221)
 

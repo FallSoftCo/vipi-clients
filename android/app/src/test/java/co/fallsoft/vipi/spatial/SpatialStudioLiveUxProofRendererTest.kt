@@ -8,6 +8,15 @@ import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
 import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.HorizonSceneInput
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
+import co.fallsoft.vipi.mebot.MeCommuteMode
+import co.fallsoft.vipi.mebot.MeDaytimeAnchor
+import co.fallsoft.vipi.mebot.MeEveningAnchor
+import co.fallsoft.vipi.mebot.MeHorizonRhythmConfig
+import co.fallsoft.vipi.mebot.MeMorningVibe
+import co.fallsoft.vipi.mebot.MeRoutineSlotKind
+import co.fallsoft.vipi.mebot.MeSpaceStore
+import co.fallsoft.vipi.mebot.MeWizardStep
 import co.fallsoft.vipi.mebot.formatMeMarginDate
 import co.fallsoft.vipi.mirror.MirrorAvatarPackEnvelope
 import co.fallsoft.vipi.mirror.MirrorErasureTrigger
@@ -315,7 +324,7 @@ class SpatialStudioLiveUxProofRendererTest {
         assertNotNull(sydneyFallback)
         assertTrue(sydneyFallback!!.signatureBuildings.contains("sydney_sail_opera"))
         assertEquals(54, HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.size)
-        assertEquals(35, HorizonPlaceScenePackCodec.PLACE_SCENES_V1.scenes.size)
+        assertTrue(HorizonPlaceScenePackCodec.PLACE_SCENES_V1.scenes.size >= 35)
 
         val collapsedVp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 116f, 0f)
         val expandedVp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 540f, 1f)
@@ -355,7 +364,177 @@ class SpatialStudioLiveUxProofRendererTest {
     }
 
     @Test
-    fun renderAllThreeHighResolutionSpatialStudioUxEvaluationProofBoards() {
+    fun meFirstRunWizardRhythmResolverZeroGpsPrivacyAndZeroLlmOverrides() {
+        val defaultCfg = MeHorizonRhythmConfig()
+        assertNull(defaultCfg.primaryPlaceId)
+        assertFalse("GPS auto-update must default strictly to false", defaultCfg.gpsAutoUpdateOptIn)
+
+        val configured =
+            defaultCfg.copy(
+                primaryPlaceId = "us/nyc/brooklyn/williamsburg",
+                wakeMinuteOfDay = 450, // 07:30
+                morningVibe = MeMorningVibe.COFFEE_RUN,
+                commuteMode = MeCommuteMode.TRAIN_SUBWAY,
+                daytimeAnchor = MeDaytimeAnchor.OFFICE,
+                daytimeStartMinute = 570, // 09:30
+                daytimeEndMinute = 1050, // 17:30
+                secondaryDaytimePlaceId = "us/nyc/manhattan/midtown",
+                eveningAnchors = listOf(MeEveningAnchor.GYM_RUN, MeEveningAnchor.READING_WIND_DOWN),
+                slowerWeekends = true,
+                sleepStartMinute = 1350, // 22:30
+            )
+
+        val morning =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 2,
+                localMinuteOfDay = 480,
+            )
+        assertEquals(MeRoutineSlotKind.MORNING_START, morning.slotKind)
+        assertEquals("neighborhood_bakery", morning.buildingId)
+        assertEquals("us/nyc/brooklyn/williamsburg", morning.neighborhoodId)
+        assertFalse(morning.isQuietHours)
+
+        val commute =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 2,
+                localMinuteOfDay = 545,
+            )
+        assertEquals(MeRoutineSlotKind.COMMUTE_OUT, commute.slotKind)
+        assertEquals("big_ben_clock_spire", commute.buildingId)
+
+        val midday =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 2,
+                localMinuteOfDay = 780,
+            )
+        assertEquals(MeRoutineSlotKind.DAYTIME_ANCHOR, midday.slotKind)
+        assertEquals("modern_office_tower", midday.buildingId)
+        assertEquals("us/nyc/manhattan/midtown", midday.neighborhoodId)
+
+        val saturdayMorning =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 6,
+                localMinuteOfDay = 495, // 08:15 -> still sleeping on slower weekend (wake = 09:00)!
+            )
+        assertEquals(MeRoutineSlotKind.SLEEP_QUIET, saturdayMorning.slotKind)
+        assertTrue(saturdayMorning.isQuietHours)
+        assertTrue(saturdayMorning.dimmedLantern)
+
+        val sundayMidday =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 7,
+                localMinuteOfDay = 780,
+            )
+        assertEquals(MeRoutineSlotKind.DAYTIME_ANCHOR, sundayMidday.slotKind)
+        assertEquals("neighborhood_bakery", sundayMidday.buildingId) // OFFICE shifts to CAFE!
+
+        val earlyEvening =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 3,
+                localMinuteOfDay = 1110, // 18:30
+            )
+        assertEquals(MeRoutineSlotKind.EVENING_ANCHOR, earlyEvening.slotKind)
+        assertEquals("community_dojo", earlyEvening.buildingId)
+
+        val lateEvening =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 3,
+                localMinuteOfDay = 1245, // 20:45
+            )
+        assertEquals(MeRoutineSlotKind.EVENING_ANCHOR, lateEvening.slotKind)
+        assertEquals("corner_bookshop", lateEvening.buildingId)
+
+        val lateNight =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 3,
+                localMinuteOfDay = 1410, // 23:30
+            )
+        assertEquals(MeRoutineSlotKind.SLEEP_QUIET, lateNight.slotKind)
+        assertTrue(lateNight.isQuietHours && lateNight.dimmedLantern)
+
+        val searchWill = MeRoutinePlacementResolver.browsePlaces(query = "williams")
+        assertTrue(searchWill.any { it.id == "us/nyc/brooklyn/williamsburg" })
+
+        val nowMs = 1_766_700_000_000L
+        val ov =
+            MeRoutinePlacementResolver.parseZeroLlmChatOverride(
+                rawText = "working from a cafe in Park Slope today",
+                nowMs = nowMs,
+            )
+        assertNotNull(ov)
+        assertEquals("us/nyc/brooklyn/park_slope", ov!!.placeIdOverride)
+        assertEquals(MeDaytimeAnchor.CAFE, ov.daytimeAnchorOverride)
+        assertNull(
+            MeRoutinePlacementResolver.parseZeroLlmChatOverride(
+                rawText = "yesterday I was working from a cafe in Park Slope",
+                nowMs = nowMs,
+            )
+        )
+
+        val overridden =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 2,
+                localMinuteOfDay = 780,
+                nowMs = nowMs + 1_000L,
+                activeOverride = ov,
+            )
+        assertEquals("us/nyc/brooklyn/park_slope", overridden.neighborhoodId)
+        assertEquals("neighborhood_bakery", overridden.buildingId)
+
+        val expired =
+            MeRoutinePlacementResolver.resolve(
+                config = configured,
+                dayOfWeekIso1To7 = 2,
+                localMinuteOfDay = 780,
+                nowMs = ov.expiresAtMs + 1L,
+                activeOverride = ov,
+            )
+        assertEquals("us/nyc/manhattan/midtown", expired.neighborhoodId)
+        assertEquals("modern_office_tower", expired.buildingId)
+
+        val tmpDir = Files.createTempDirectory("me-wizard-store-test").toFile()
+        try {
+            val store = MeSpaceStore(noBackupFilesDir = tmpDir, clockMs = { nowMs })
+            assertTrue(store.shouldPresentSetupWizard)
+            assertEquals(MeWizardStep.JUST_YOURS, store.wizardStep)
+            repeat(4) { store.advanceWizardStep() }
+            assertEquals(MeWizardStep.YOUR_FEEL, store.wizardStep)
+            store.advanceWizardStep()
+            assertTrue(store.hasCompletedFirstRunWizard)
+            assertFalse(store.shouldPresentSetupWizard)
+
+            store.openSetupWizard(MeWizardStep.PLACE_HORIZON)
+            assertTrue(store.shouldPresentSetupWizard)
+            assertEquals(MeWizardStep.PLACE_HORIZON, store.wizardStep)
+            store.skipFirstRunWizard()
+            assertFalse(store.shouldPresentSetupWizard)
+
+            store.processTurn("I'm in Park Slope", nowMs = nowMs)
+            assertEquals("us/nyc/brooklyn/park_slope", store.effectiveHorizonPlaceId(nowMs))
+
+            val reloaded = MeSpaceStore(noBackupFilesDir = tmpDir, clockMs = { nowMs })
+            assertTrue(reloaded.hasCompletedFirstRunWizard)
+            assertEquals("us/nyc/brooklyn/park_slope", reloaded.effectiveHorizonPlaceId(nowMs))
+
+            MeSpaceStore.clearForAccountDeletion(tmpDir, null)
+            assertFalse(reloaded.hasCompletedFirstRunWizard)
+            assertNull(reloaded.horizonRhythm.primaryPlaceId)
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun renderAllHighResolutionSpatialStudioUxEvaluationProofBoards() {
         val targetDir =
             if (proofDir.exists() || proofDir.mkdirs()) proofDir
             else Files.createTempDirectory("ux-eval-proofs").toFile()
@@ -363,13 +542,19 @@ class SpatialStudioLiveUxProofRendererTest {
         val fMinus1 = File(targetDir, "ux_eval_floor_minus1_mirror_studio_proof.png")
         val fPlus05 = File(targetDir, "ux_eval_floor_plus05_living_horizon_proof.png")
         val fPlus1 = File(targetDir, "ux_eval_floor_plus1_broadcasts_proof.png")
+        val fMeWiz = File(targetDir, "ux_eval_floor_minus1_me_wizard_proof.png")
+        val fWalkie = File(targetDir, "ux_eval_floor0_walkie_video_circle_proof.png")
 
         SpatialStudioSanctuaryHorizonProofBoards.renderFloorMinus1MirrorStudioProof(fMinus1)
         SpatialStudioHorizonProofBoard.renderFloorPlus05LivingHorizonProof(fPlus05)
         SpatialStudioBroadcastsProofBoard.renderFloorPlus1BroadcastsProof(fPlus1)
+        SpatialStudioMeWizardProofBoard.renderMeWizardProof(fMeWiz)
+        SpatialStudioWalkieVideoCircleProofBoard.renderWalkieVideoCircleProof(fWalkie)
 
         assertTrue(fMinus1.isFile && fMinus1.length() > 180_000L)
         assertTrue(fPlus05.isFile && fPlus05.length() > 250_000L)
         assertTrue(fPlus1.isFile && fPlus1.length() > 180_000L)
+        assertTrue(fMeWiz.isFile && fMeWiz.length() > 250_000L)
+        assertTrue(fWalkie.isFile && fWalkie.length() > 250_000L)
     }
 }

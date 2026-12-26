@@ -454,6 +454,7 @@ final class SpatialShellCoordinator {
 
     func routeMeDirectoryDestination(_ destination: MeDirectoryDestination) {
         switch destination {
+        case .setupWizard: meStore.openSetupWizard()
         case .appThemes: meStore.openThemePicker()
         case .mirror: openMinus1SideRoom(.leadingMirror)
         case .aloneTime: openMinus1SideRoom(.trailingAloneTime)

@@ -94,9 +94,123 @@ data class WalkieSwipeRowActions(
     val onTriageAction: (TriageActionKind) -> Unit = {},
 )
 
+/**
+ * Deterministic morphing-circle & avatar audio-pulse geometry for Floor `0` inline Walkie PTT
+ * (`48..132dp`) and zero-reflow floating Circular Video Circle (`>= 132dp`, `172dp` diameter).
+ */
+data class WalkieMorphingCircleVisualState(
+    val showWalkieAvatarPulse: Boolean,
+    val avatarPulseScale: Float,
+    val avatarPulseAlpha: Float,
+    val showMorphingVideoCircle: Boolean,
+    val morphFraction: Float,
+    val circleDiameterDp: Float,
+    val anchorCenterXDp: Float,
+    val verticalLayoutHeightDeltaDp: Int,
+    val recipientFirstName: String,
+    val recipientInitials: String,
+)
+
 /** Pure timer & waveform geometry helpers shared by Compose rendering and JVM unit tests. */
 object WalkieSwipeRowMath {
     const val WAVEFORM_BAR_COUNT = 12
+    const val AVATAR_RESTING_DIAMETER_DP = 52f
+    const val AVATAR_RESTING_CENTER_X_DP = 42f
+    const val VIDEO_CIRCLE_DIAMETER_DP = 172f
+    const val VIDEO_CIRCLE_EXPANDED_CENTER_X_DP = 112f
+    const val MORPH_PRE_ESCALATION_START_DP = 92
+
+    fun computeMorphingVisualState(
+        phase: ChatRowSwipePhase,
+        logicalOffsetDp: Int,
+        activeMode: ExpressCaptureMode?,
+        audioLevel: Float,
+        elapsedMs: Long,
+        reduceMotion: Boolean,
+        displayName: String,
+    ): WalkieMorphingCircleVisualState {
+        val clampedAudio = audioLevel.coerceIn(0f, 1f)
+        val showPulse =
+            phase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT &&
+                logicalOffsetDp >= co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.WALKIE_DETENT_DP
+        val pulseWave =
+            if (reduceMotion) 0.5f
+            else (sin(elapsedMs.coerceAtLeast(0L).toDouble() / 130.0) * 0.5 + 0.5).toFloat()
+        val pulseScale =
+            if (!showPulse) 1f
+            else if (reduceMotion) 1f + 0.16f * clampedAudio
+            else 1f + clampedAudio * (0.12f + 0.20f * pulseWave)
+        val pulseAlpha =
+            if (showPulse) (0.20f + 0.44f * clampedAudio).coerceIn(0.18f, 0.68f) else 0f
+
+        val videoDetent = co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_DETENT_DP
+        val videoCancel =
+            co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+        val morph =
+            when (phase) {
+                ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE -> {
+                    if (logicalOffsetDp >= videoDetent) 1f
+                    else {
+                        val span = (videoDetent - videoCancel).coerceAtLeast(1).toFloat()
+                        val t = ((logicalOffsetDp - videoCancel).toFloat() / span).coerceIn(0f, 1f)
+                        0.62f + 0.38f * t
+                    }
+                }
+                ChatRowSwipePhase.EXPRESS_WALKIE_PTT -> {
+                    if (logicalOffsetDp <= MORPH_PRE_ESCALATION_START_DP) 0f
+                    else {
+                        val span =
+                            (videoDetent - MORPH_PRE_ESCALATION_START_DP).coerceAtLeast(1).toFloat()
+                        val t =
+                            ((logicalOffsetDp - MORPH_PRE_ESCALATION_START_DP).toFloat() / span)
+                                .coerceIn(0f, 1f)
+                        0.38f * t
+                    }
+                }
+                ChatRowSwipePhase.EXPRESS_CANCEL_ZONE -> {
+                    if (activeMode == ExpressCaptureMode.VIDEO_CIRCLE) {
+                        val t =
+                            (logicalOffsetDp.coerceAtLeast(0).toFloat() / videoCancel.toFloat())
+                                .coerceIn(0f, 1f)
+                        0.34f * t
+                    } else {
+                        0f
+                    }
+                }
+                else -> 0f
+            }
+
+        val showCircle = phase == ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE || morph >= 0.08f
+        val diameter =
+            AVATAR_RESTING_DIAMETER_DP +
+                (VIDEO_CIRCLE_DIAMETER_DP - AVATAR_RESTING_DIAMETER_DP) * morph
+        val centerX =
+            AVATAR_RESTING_CENTER_X_DP +
+                (VIDEO_CIRCLE_EXPANDED_CENTER_X_DP - AVATAR_RESTING_CENTER_X_DP) * morph
+
+        val cleanName = displayName.trim().ifEmpty { "Friend" }
+        val parts = cleanName.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val firstName = parts.firstOrNull() ?: cleanName
+        val initials =
+            parts
+                .take(2)
+                .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+                .joinToString("")
+                .ifEmpty { "?" }
+
+        return WalkieMorphingCircleVisualState(
+            showWalkieAvatarPulse = showPulse,
+            avatarPulseScale = pulseScale,
+            avatarPulseAlpha = pulseAlpha,
+            showMorphingVideoCircle = showCircle,
+            morphFraction = morph,
+            circleDiameterDp = diameter,
+            anchorCenterXDp = centerX,
+            verticalLayoutHeightDeltaDp = 0,
+            recipientFirstName = firstName,
+            recipientInitials = initials,
+        )
+    }
 
     fun computeCountdown(
         mode: ExpressCaptureMode,

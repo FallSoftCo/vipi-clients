@@ -125,6 +125,7 @@ internal fun MeSpaceDirectorySheetContent(
 ) {
     val entries =
         listOf(
+            MeDirectoryDestination.SETUP_WIZARD to R.string.me_wizard_directory_item,
             MeDirectoryDestination.APP_THEMES to R.string.me_space_themes_title,
             MeDirectoryDestination.MIRROR to R.string.mirror_studio_title,
             MeDirectoryDestination.ALONE_TIME to R.string.me_space_step_alone_time,
