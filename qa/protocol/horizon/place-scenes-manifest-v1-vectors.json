@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9dcb1b62b7191e2eb9f2646d86805ba897f8c6fd8bed4e630c053b1e0a0d3c2d",
+  "manifest_sha256": "93cfef3f1104c644f6022a8b97bf518bb39cea3304bbb7df6234ca3873f5a170",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1741,6 +1741,21 @@
       },
       "name": "Greenwich",
       "total_primitives": 1762
+    },
+    {
+      "id": "gb/london/hackney",
+      "layer_counts": {
+        "far_horizon": 52,
+        "ground_surface": 821,
+        "lit_night": 199,
+        "mid_architecture": 363,
+        "mid_landmark": 118,
+        "mid_water": 57,
+        "near_street": 152,
+        "sky_haze": 12
+      },
+      "name": "Hackney",
+      "total_primitives": 1774
     }
   ],
   "shard_count": 3,
@@ -1760,12 +1775,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 490932,
+      "gzipBytes": 506376,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 31,
-      "sha256": "f25bbf5cad9c22d30ecc5268c1f64bdf9a753d5dc537ca9a882e2881a884557d"
+      "sceneCount": 32,
+      "sha256": "a1363cfac53e31b0db10e7b6ded4be3becc60f77f086e23c3aca16e9e4982c53"
     }
   },
-  "total_scenes": 116
+  "total_scenes": 117
 }
