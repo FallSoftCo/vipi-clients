@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 16225.6,
-    "canonical_json_sha256": "583d4a5d4279da02397af81661839c445a8453adccedc17238413938f7756fe5",
-    "gzip_bytes": 567896,
+    "avg_bytes_per_scene_gz": 16520.2,
+    "canonical_json_sha256": "47e2994de31e61baf5929b7ce6f2b4b6cea90baea9e3fe2e002edad32ccc43a9",
+    "gzip_bytes": 578206,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3722500,
+    "raw_json_bytes": 3802342,
     "scene_count": 35
   },
   "scenes": [
@@ -322,17 +322,17 @@
     {
       "id": "mx/oaxaca/jalatlaco",
       "layer_counts": {
-        "far_horizon": 1,
-        "ground_surface": 496,
-        "lit_night": 41,
-        "mid_architecture": 172,
-        "mid_landmark": 28,
+        "far_horizon": 17,
+        "ground_surface": 820,
+        "lit_night": 101,
+        "mid_architecture": 638,
+        "mid_landmark": 174,
         "mid_water": 0,
-        "near_street": 36,
-        "sky_haze": 6
+        "near_street": 42,
+        "sky_haze": 20
       },
       "name": "Jalatlaco",
-      "total_primitives": 780
+      "total_primitives": 1812
     },
     {
       "id": "us/austin",

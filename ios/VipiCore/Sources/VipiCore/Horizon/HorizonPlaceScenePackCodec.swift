@@ -48,7 +48,7 @@ public struct HorizonPlaceScenePack: Equatable, Sendable {
 
 public enum HorizonPlaceScenePackCodec: Sendable {
     public static let maxPackGzipBytes: Int = 1_048_576
-    public static let packV1Sha256: String = "583d4a5d4279da02397af81661839c445a8453adccedc17238413938f7756fe5"
+    public static let packV1Sha256: String = "47e2994de31e61baf5929b7ce6f2b4b6cea90baea9e3fe2e002edad32ccc43a9"
 
     public static let placeScenesV1: HorizonPlaceScenePack = {
         guard
