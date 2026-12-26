@@ -8,6 +8,8 @@ struct DisplayedPracticeAudio {
     let spans: [(text: String, language: String)]
     let incremental: Bool
     var wordID: Int? = nil
+    var phraseWordIDs: Set<Int>? = nil
+    var phraseSpokenText: String? = nil
 }
 
 /// Shared by visible and subsequently loaded rows, never by private message storage.

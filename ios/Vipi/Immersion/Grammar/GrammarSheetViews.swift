@@ -54,11 +54,44 @@ struct GrammarSheetView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             statusAndPhraseBanners(analysis)
                             if let concept = activeConcept {
-                                conceptCard(concept)
+                                GrammarConceptInspectorCard(
+                                    concept: concept,
+                                    crossLangRows: crossLangRows,
+                                    onPopConcept: { conceptStack.removeLast() },
+                                    onPushConcept: { cid in Task { await pushConcept(cid) } }
+                                )
                             } else if let token = inspectedLemmaToken {
-                                entryInspector(token, isSiblingPreview: true)
+                                GrammarTokenEntryInspectorCard(
+                                    token: token,
+                                    isSiblingPreview: true,
+                                    isRTL: isRTL,
+                                    canSpeak: speech != nil,
+                                    onBackFromSibling: { inspectedLemmaToken = nil },
+                                    onSpeakToken: { raw in
+                                        speech?.cycleTap(
+                                            message: "\(messageID)-\(raw)",
+                                            spans: [(raw, canonicalLang)]
+                                        )
+                                    },
+                                    onOpenSibling: { lemma in Task { await openSibling(lemma) } },
+                                    onPushConcept: { cid in Task { await pushConcept(cid) } }
+                                )
                             } else if let idx = selectedTokenIndex, analysis.tokens.indices.contains(idx) {
-                                entryInspector(analysis.tokens[idx], isSiblingPreview: false)
+                                GrammarTokenEntryInspectorCard(
+                                    token: analysis.tokens[idx],
+                                    isSiblingPreview: false,
+                                    isRTL: isRTL,
+                                    canSpeak: speech != nil,
+                                    onBackFromSibling: {},
+                                    onSpeakToken: { raw in
+                                        speech?.cycleTap(
+                                            message: "\(messageID)-\(raw)",
+                                            spans: [(raw, canonicalLang)]
+                                        )
+                                    },
+                                    onOpenSibling: { lemma in Task { await openSibling(lemma) } },
+                                    onPushConcept: { cid in Task { await pushConcept(cid) } }
+                                )
                             } else if let bracket = activeBracket {
                                 bracketExplanationCard(bracket)
                             }
@@ -299,14 +332,37 @@ struct GrammarSheetView: View {
             .background(VipiPalette.color(.practiceFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         ForEach(message.phrases) { phrase in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: String(localized: "Expression · %@"), phrase.displayForm))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.action))
-                Text(phrase.meaning)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.ink))
-                linkedProse(phrase.explanation, baseFont: .caption, baseColor: VipiPalette.color(.secondary))
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(format: String(localized: "Expression · %@"), phrase.displayForm))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiPalette.color(.action))
+                    Text(phrase.meaning)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiPalette.color(.ink))
+                    GrammarLinkedProseView(
+                        text: phrase.explanation,
+                        baseFont: .caption,
+                        baseColor: VipiPalette.color(.secondary),
+                        onOpenConcept: { cid in Task { await pushConcept(cid) } }
+                    )
+                }
+                Spacer(minLength: 4)
+                if let speech, !phrase.displayForm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        speech.cycleTap(
+                            message: "\(messageID)-phrase-\(phrase.phraseId)",
+                            spans: [(phrase.displayForm, canonicalLang)]
+                        )
+                    } label: {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .foregroundStyle(VipiPalette.color(.action))
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(format: String(localized: "Play %@"), phrase.displayForm))
+                    .accessibilityIdentifier("grammar-phrase-speak-\(phrase.phraseId)")
+                }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -315,224 +371,42 @@ struct GrammarSheetView: View {
     }
 
     private func bracketExplanationCard(_ bracket: ClauseBracket) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(bracket.label)
-                .font(.headline)
-                .foregroundStyle(VipiPalette.color(.ink))
-            Text(bracket.surface)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(VipiPalette.color(.practiceInk))
-            linkedProse(bracket.explanation, baseFont: .subheadline, baseColor: VipiPalette.color(.secondary))
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(bracket.label)
+                    .font(.headline)
+                    .foregroundStyle(VipiPalette.color(.ink))
+                Text(bracket.surface)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiPalette.color(.practiceInk))
+                GrammarLinkedProseView(
+                    text: bracket.explanation,
+                    baseFont: .subheadline,
+                    baseColor: VipiPalette.color(.secondary),
+                    onOpenConcept: { cid in Task { await pushConcept(cid) } }
+                )
+            }
+            Spacer(minLength: 4)
+            if let speech, !bracket.surface.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button {
+                    speech.cycleTap(
+                        message: "\(messageID)-clause-\(bracket.id)",
+                        spans: [(bracket.surface, canonicalLang)]
+                    )
+                } label: {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .foregroundStyle(VipiPalette.color(.action))
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(format: String(localized: "Play %@"), bracket.surface))
+                .accessibilityIdentifier("grammar-clause-speak-\(bracket.id)")
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             VipiPalette.color(.practiceFill).opacity(0.65), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    @ViewBuilder private func entryInspector(_ token: UniversalToken, isSiblingPreview: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if isSiblingPreview {
-                Button {
-                    inspectedLemmaToken = nil
-                } label: {
-                    Label("Back to word", systemImage: "chevron.backward")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiPalette.color(.action))
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-            }
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(token.raw)
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(VipiPalette.color(.ink))
-                    if let reading = token.primary?.reading, !reading.isEmpty {
-                        Text(reading)
-                            .font(.subheadline)
-                            .foregroundStyle(VipiPalette.color(.secondary))
-                    }
-                }
-                Spacer()
-                if let speech {
-                    Button {
-                        speech.cycleTap(message: "\(messageID)-\(token.raw)", spans: [(token.raw, canonicalLang)])
-                    } label: {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .foregroundStyle(VipiPalette.color(.action))
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(format: String(localized: "Play %@"), token.raw))
-                }
-            }
-            if let entry = token.primary {
-                entryDetails(entry)
-            } else {
-                Text("No offline dictionary entry found for this token.")
-                    .font(.subheadline)
-                    .foregroundStyle(VipiPalette.color(.secondary))
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VipiPalette.color(.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    @ViewBuilder private func entryDetails(_ entry: UniversalEntry) -> some View {
-        Text(entry.shortGloss)
-            .font(.headline)
-            .foregroundStyle(VipiPalette.color(.action))
-        Text(
-            String(format: String(localized: "Lemma: %@ · %@"), entry.lemma, entry.pos)
-                + (entry.subpos.isEmpty ? "" : " · \(entry.subpos)")
-        )
-        .font(.caption)
-        .foregroundStyle(VipiPalette.color(.secondary))
-        if !entry.morphemes.isEmpty {
-            GrammarFlowLayout(spacing: 6, lineSpacing: 6, isRTL: isRTL) {
-                ForEach(Array(entry.morphemes.enumerated()), id: \.offset) { _, piece in
-                    VStack(spacing: 2) {
-                        Text(piece.form).font(.subheadline.weight(.semibold)).foregroundStyle(VipiPalette.color(.ink))
-                        Text(piece.gloss).font(.caption2).foregroundStyle(VipiPalette.color(.secondary))
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(VipiPalette.color(.subdued), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
-        }
-        if !entry.senses.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(entry.senses.enumerated()), id: \.offset) { idx, sense in
-                    Text("\(idx + 1). \(sense)")
-                        .font(.subheadline)
-                        .foregroundStyle(VipiPalette.color(.ink))
-                }
-            }
-        }
-        if !entry.rootSiblings.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(format: String(localized: "Root family (%@)"), entry.root))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.secondary))
-                GrammarFlowLayout(spacing: 6, lineSpacing: 6, isRTL: isRTL) {
-                    ForEach(entry.rootSiblings, id: \.lemma) { sib in
-                        Button {
-                            Task { await openSibling(sib.lemma) }
-                        } label: {
-                            Text("\(sib.lemma) · \(sib.gloss)")
-                                .font(.caption)
-                                .foregroundStyle(VipiPalette.color(.ink))
-                                .padding(.horizontal, 10)
-                                .frame(minHeight: 44)
-                                .background(VipiPalette.color(.subdued), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
-            }
-        }
-        if !entry.chars.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Characters")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.secondary))
-                ForEach(entry.chars, id: \.ch) { info in
-                    HStack(spacing: 10) {
-                        Text(info.ch).font(.title3.weight(.bold)).foregroundStyle(VipiPalette.color(.ink))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(info.reading).font(.caption.weight(.semibold)).foregroundStyle(
-                                VipiPalette.color(.action))
-                            Text(info.meaning).font(.caption).foregroundStyle(VipiPalette.color(.secondary))
-                        }
-                    }
-                }
-            }
-        }
-        ForEach(entry.cards) { card in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(card.title).font(.subheadline.weight(.semibold)).foregroundStyle(VipiPalette.color(.ink))
-                linkedProse(card.explanation)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(VipiPalette.color(.canvas), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
-        if !entry.conceptIds.isEmpty {
-            GrammarFlowLayout(spacing: 6, lineSpacing: 6) {
-                ForEach(entry.conceptIds, id: \.self) { cid in
-                    Button {
-                        Task { await pushConcept(cid) }
-                    } label: {
-                        Text(
-                            cid.split(separator: ":").last.map(String.init)?.replacingOccurrences(of: "_", with: " ")
-                                ?? cid
-                        )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiPalette.color(.action))
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(VipiPalette.color(.subdued), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private func conceptCard(_ concept: ConceptNode) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Button {
-                    conceptStack.removeLast()
-                } label: {
-                    Label("Back", systemImage: "chevron.backward")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiPalette.color(.action))
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                Spacer()
-            }
-            Text(concept.localTerm.isEmpty ? concept.title : "\(concept.title) (\(concept.localTerm))")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(VipiPalette.color(.ink))
-            linkedProse(concept.plainDef)
-            if !concept.example.isEmpty {
-                linkedProse(concept.example, baseFont: .subheadline, baseColor: VipiPalette.color(.practiceInk))
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        VipiPalette.color(.practiceFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-            if !crossLangRows.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Across languages")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiPalette.color(.secondary))
-                    ForEach(crossLangRows, id: \.lang) { row in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(row.lang.uppercased()) · \(row.form)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(VipiPalette.color(.ink))
-                            Text("\(row.gloss) — \(row.note)")
-                                .font(.caption)
-                                .foregroundStyle(VipiPalette.color(.secondary))
-                        }
-                        .padding(8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            VipiPalette.color(.canvas), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    }
-                }
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VipiPalette.color(.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     static func buildStyledAttributedProse(
@@ -579,32 +453,6 @@ struct GrammarSheetView: View {
             }
         }
         return result
-    }
-
-    private func linkedProse(
-        _ text: String,
-        baseFont: Font = .subheadline,
-        baseColor: Color = VipiPalette.color(.ink)
-    ) -> some View {
-        let attributed = Self.buildStyledAttributedProse(
-            text,
-            baseFont: baseFont,
-            baseColor: baseColor,
-            linkColor: VipiPalette.color(.action)
-        )
-        return Text(attributed)
-            .tint(VipiPalette.color(.action))
-            .fixedSize(horizontal: false, vertical: true)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    if let cid = GrammarConceptURL.parseConceptID(from: url) {
-                        Task { await pushConcept(cid) }
-                        return .handled
-                    }
-                    return .discarded
-                }
-            )
     }
 
     private var breadcrumbBar: some View {

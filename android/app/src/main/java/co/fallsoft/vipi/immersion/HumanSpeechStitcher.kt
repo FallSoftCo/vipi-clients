@@ -1,35 +1,30 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.pronunciation.PhraseStitchSegment
 import co.fallsoft.vipi.pronunciation.PronunciationCapabilities
 import co.fallsoft.vipi.pronunciation.PronunciationCycleDecision
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackCyclePolicy
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.PronunciationWordSpan
+import co.fallsoft.vipi.pronunciation.StudioPhraseResolver
 import co.fallsoft.vipi.speech.PcmWave
 import co.fallsoft.vipi.speech.SpeechMark
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /*
- * HumanSpeechStitcher — Anchor-speaker DSP word stitching & whole-phrase human audio engine.
+ * HumanSpeechStitcher — Anchor-speaker DSP word stitching & whole-phrase / sub-phrase audio engine.
  *
  * - Prefers a consistent anchor speaker across all words of an utterance (and switches cleanly to
- *   an alternate accent on `HUMAN_SLOW` when available).
- * - Segments unspaced scripts (`ja`, `zh`, `th`) via `PronunciationWordTokenizer` (ICU
- *   `BreakIterator`) and supports exact-first compound/elision fallback (`l'eau`, `d'accord`,
- *   `rendez-vous`) without ever dropping any spoken word or silently truncating.
+ *   an alternate accent/voice on `HUMAN_SLOW` / `STUDIO_VOICE_SLOW` when available).
+ * - Resolves whole-utterance `2..6` word `studio-phrases-v1` clips AND offline punctuation-bounded
+ *   greedy `6 -> 2` word conversational sub-phrases inside longer utterances without leaking
+ *   N-gram queries over the network.
  * - Bridges missing rare words using Vipi's local Piper/TTS neural PCM normalized to match the
- *   -16 LUFS human recordings; if ANY word cannot be rendered or the utterance exceeds
- *   [maxUtteranceSamples], aborts cleanly (`null`) so playback falls back to full Neural TTS.
- * - Stitches 24 kHz mono PCM clips into a continuous -62 dBFS low-pass filtered room-tone bed with
- *   18 ms raised-cosine Hann crossfades (eliminating harsh dead-air gating).
- * - Honors exact punctuation pauses from `PronunciationTextNormalizer` (65/180 ms standard,
- *   140/240 ms clause, 260/380 ms sentence) and emits sample-exact `TimedWord` offsets for ±0 ms
- *   karaoke highlighting.
+ *   -16 LUFS recordings; if ANY word cannot be rendered or exceeds [maxUtteranceSamples], aborts
+ *   cleanly (`null`) so playback falls back to full Neural TTS.
  */
 internal class HumanSpeechStitcher(
     private val store: PronunciationStoreInstance,
@@ -37,11 +32,6 @@ internal class HumanSpeechStitcher(
     private val wordRangeSplitter: ((String, String) -> List<IntRange>)? = null,
     private val maxUtteranceSamples: Int = MAX_UTTERANCE_SAMPLES,
 ) {
-    /**
-     * Resolves phrase and per-word human recordings from [store] once and builds deterministic
-     * [PronunciationCapabilities] for
-     * [co.fallsoft.vipi.pronunciation.PronunciationPlaybackCyclePolicy].
-     */
     suspend fun planUtterance(
         text: String,
         language: String,
@@ -67,7 +57,9 @@ internal class HumanSpeechStitcher(
         val phraseTerm = store.lookupTerm(baseLang, text, allowNetwork = allowNetwork)
         val spanResolutions = spans.map { span ->
             val exact = store.lookupTerm(baseLang, span.token, allowNetwork = allowNetwork)
-            if (exact != null && hasPlausibleClip(exact.clips, span.token)) {
+            if (
+                exact != null && HumanSpeechClipSelector.hasPlausibleClip(exact.clips, span.token)
+            ) {
                 ResolvedSpanAudio.Exact(exact)
             } else {
                 val parts = PronunciationTextNormalizer.splitCompoundFallback(span.token, baseLang)
@@ -77,7 +69,8 @@ internal class HumanSpeechStitcher(
                     }
                     if (
                         resolvedParts.all { (part, term) ->
-                            term != null && hasPlausibleClip(term.clips, part)
+                            term != null &&
+                                HumanSpeechClipSelector.hasPlausibleClip(term.clips, part)
                         }
                     ) {
                         ResolvedSpanAudio.CompoundParts(resolvedParts.mapNotNull { it.second })
@@ -85,12 +78,43 @@ internal class HumanSpeechStitcher(
                 } else ResolvedSpanAudio.Missing
             }
         }
-        val wordTerms = spanResolutions.map { resolution ->
-            (resolution as? ResolvedSpanAudio.Exact)?.term
-        }
+        val wordTerms = spanResolutions.map { (it as? ResolvedSpanAudio.Exact)?.term }
+
+        val localStudioSubPhraseTerms = HashMap<String, ResolvedPronunciationTerm>()
+        val studioSubPhraseSegments =
+            if (spans.size > PronunciationTextNormalizer.MIN_STUDIO_PHRASE_WORDS) {
+                StudioPhraseResolver.planGreedySubPhraseSpans(spans) { canonicalPhraseKey ->
+                    if (canonicalPhraseKey in localStudioSubPhraseTerms) {
+                        true
+                    } else {
+                        val hit = store.lookupOffline(baseLang, canonicalPhraseKey)
+                        val studioClips = hit?.clips?.filter { it.isStudioVoice }.orEmpty()
+                        val valid =
+                            hit != null &&
+                                HumanSpeechClipSelector.hasPlausibleClip(
+                                    studioClips,
+                                    canonicalPhraseKey,
+                                )
+                        if (valid && hit != null) {
+                            localStudioSubPhraseTerms[canonicalPhraseKey] = hit
+                        }
+                        valid
+                    }
+                }
+            } else {
+                emptyList()
+            }
 
         val (caps, primaryAnchorKey, alternateAnchorKey) =
-            buildCapabilities(text, phraseTerm, spans, spanResolutions, hasNeuralTts)
+            HumanSpeechClipSelector.buildCapabilities(
+                text = text,
+                phraseTerm = phraseTerm,
+                spans = spans,
+                spanResolutions = spanResolutions,
+                studioSubPhraseSegments = studioSubPhraseSegments,
+                studioSubPhraseTerms = localStudioSubPhraseTerms,
+                hasNeuralTts = hasNeuralTts,
+            )
 
         return UtterancePronunciationPlan(
             text = text,
@@ -102,125 +126,11 @@ internal class HumanSpeechStitcher(
             capabilities = caps,
             primaryAnchorSpeakerKey = primaryAnchorKey,
             alternateAnchorSpeakerKey = alternateAnchorKey,
+            studioSubPhraseSegments = studioSubPhraseSegments,
+            studioSubPhraseTerms = localStudioSubPhraseTerms,
         )
     }
 
-    private fun buildCapabilities(
-        text: String,
-        phraseTerm: ResolvedPronunciationTerm?,
-        spans: List<PronunciationWordSpan>,
-        spanResolutions: List<ResolvedSpanAudio>,
-        hasNeuralTts: Boolean,
-    ): Triple<PronunciationCapabilities, String?, String?> {
-        val totalWords = spans.size
-        val humanPhraseClips = phraseTerm?.clips?.filter { !it.isStudioVoice }.orEmpty()
-        val studioPhraseClips = phraseTerm?.clips?.filter { it.isStudioVoice }.orEmpty()
-        val primaryPhraseClip = selectBestClip(humanPhraseClips, null, null, null, text)
-        val altPhraseClip = primaryPhraseClip?.let { primary ->
-            selectAlternateAccentClip(humanPhraseClips, primary.clip.accentCode, text)
-        }
-        val primaryStudioPhraseClip = selectBestClip(studioPhraseClips, null, null, null, text)
-        val altStudioPhraseClip = primaryStudioPhraseClip?.let { primary ->
-            selectAlternateStudioClip(studioPhraseClips, primary, text)
-        }
-
-        val scoringTerms = spanResolutions.flatMap { resolution ->
-            when (resolution) {
-                is ResolvedSpanAudio.Exact -> listOf(resolution.term)
-                is ResolvedSpanAudio.CompoundParts -> resolution.terms
-                ResolvedSpanAudio.Missing -> emptyList()
-            }
-        }
-        val speakerScores = scoreSpeakersAcrossWords(scoringTerms, studioOnly = false)
-        val primaryAnchor = speakerScores.firstOrNull()
-        val alternateAnchor = primaryAnchor?.let { primary ->
-            speakerScores.firstOrNull { candidate ->
-                candidate.accentCode.isNotBlank() &&
-                    !candidate.accentCode.equals(primary.accentCode, ignoreCase = true)
-            }
-        }
-        val studioScores = scoreSpeakersAcrossWords(scoringTerms, studioOnly = true)
-        val primaryStudioAnchor = studioScores.firstOrNull()
-        val alternateStudioAnchor = primaryStudioAnchor?.let { primary ->
-            studioScores.firstOrNull { candidate ->
-                candidate.accentCode.isNotBlank() &&
-                    !candidate.accentCode.equals(primary.accentCode, ignoreCase = true)
-            }
-                ?: studioScores.firstOrNull { candidate ->
-                    candidate.speakerName != primary.speakerName
-                }
-        }
-
-        val matchedHumanCount = countMatchingSpans(spans, spanResolutions, studioOnly = false)
-        val matchedStudioCount = countMatchingSpans(spans, spanResolutions, studioOnly = true)
-        val matchedMixedCount = spanResolutions.count { it !is ResolvedSpanAudio.Missing }
-        val caps =
-            PronunciationCapabilities(
-                hasHumanPhrase = primaryPhraseClip != null,
-                humanPhraseAccent = primaryPhraseClip?.clip?.accentCode?.ifBlank { null },
-                humanPhraseSpeaker = primaryPhraseClip?.speaker?.name?.ifBlank { null },
-                alternatePhraseAccent = altPhraseClip?.clip?.accentCode?.ifBlank { null },
-                alternatePhraseSpeaker = altPhraseClip?.speaker?.name?.ifBlank { null },
-                totalWordCount = totalWords,
-                matchedHumanWordCount = matchedHumanCount,
-                anchorWordAccent = primaryAnchor?.accentCode?.ifBlank { null },
-                anchorWordSpeaker = primaryAnchor?.speakerName?.ifBlank { null },
-                alternateWordAccent = alternateAnchor?.accentCode?.ifBlank { null },
-                alternateWordSpeaker = alternateAnchor?.speakerName?.ifBlank { null },
-                hasNeuralTts = hasNeuralTts,
-                hasStudioPhrase = primaryStudioPhraseClip != null,
-                studioPhraseAccent = primaryStudioPhraseClip?.clip?.accentCode?.ifBlank { null },
-                studioPhraseSpeaker = primaryStudioPhraseClip?.speaker?.name?.ifBlank { null },
-                alternateStudioPhraseAccent =
-                    altStudioPhraseClip?.clip?.accentCode?.ifBlank { null },
-                alternateStudioPhraseSpeaker = altStudioPhraseClip?.speaker?.name?.ifBlank { null },
-                matchedStudioWordCount = matchedStudioCount,
-                matchedMixedWordCount = matchedMixedCount,
-                studioWordAccent = primaryStudioAnchor?.accentCode?.ifBlank { null },
-                studioWordSpeaker = primaryStudioAnchor?.speakerName?.ifBlank { null },
-                alternateStudioWordAccent = alternateStudioAnchor?.accentCode?.ifBlank { null },
-                alternateStudioWordSpeaker = alternateStudioAnchor?.speakerName?.ifBlank { null },
-            )
-        return Triple(caps, primaryAnchor?.key, alternateAnchor?.key)
-    }
-
-    private fun countMatchingSpans(
-        spans: List<PronunciationWordSpan>,
-        spanResolutions: List<ResolvedSpanAudio>,
-        studioOnly: Boolean,
-    ): Int =
-        spanResolutions.indices.count { idx ->
-            when (val res = spanResolutions[idx]) {
-                is ResolvedSpanAudio.Exact -> {
-                    val token = spans.getOrNull(idx)?.token ?: res.term.term.canonicalKey
-                    res.term.clips.any {
-                        it.isStudioVoice == studioOnly &&
-                            isClipSpeechDurationPlausible(
-                                token,
-                                it.clip.vadStartMs,
-                                it.clip.vadEndMs,
-                            )
-                    }
-                }
-                is ResolvedSpanAudio.CompoundParts ->
-                    res.terms.all { t ->
-                        t.clips.any {
-                            it.isStudioVoice == studioOnly &&
-                                isClipSpeechDurationPlausible(
-                                    t.term.canonicalKey,
-                                    it.clip.vadStartMs,
-                                    it.clip.vadEndMs,
-                                )
-                        }
-                    }
-                ResolvedSpanAudio.Missing -> false
-            }
-        }
-
-    /**
-     * Synthesizes a complete 24 kHz mono [StitchedHumanSpeech] for a human-mode
-     * [PronunciationCycleDecision], bridging any unmatched rare tokens via [neuralWordFallback].
-     */
     suspend fun synthesize(
         plan: UtterancePronunciationPlan,
         decision: PronunciationCycleDecision,
@@ -232,8 +142,24 @@ internal class HumanSpeechStitcher(
         val slow =
             decision.mode == PronunciationPlaybackMode.HUMAN_SLOW ||
                 decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
-        if (decision.usesWholePhraseClip && plan.phraseTerm != null) {
-            return synthesizeWholePhrase(plan, decision)
+        val preferStudio =
+            decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ||
+                decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
+        val canUseStudioPiecePhrase =
+            preferStudio &&
+                plan.spans.size >= PronunciationTextNormalizer.MIN_STUDIO_PHRASE_WORDS &&
+                plan.phraseTerm?.clips?.any {
+                    it.isStudioVoice &&
+                        isClipSpeechDurationPlausible(
+                            plan.text,
+                            it.clip.vadStartMs,
+                            it.clip.vadEndMs,
+                        )
+                } == true
+        if ((decision.usesWholePhraseClip && plan.phraseTerm != null) || canUseStudioPiecePhrase) {
+            synthesizeWholePhrase(plan, decision)?.let {
+                return it
+            }
         }
         return synthesizeStitchedWords(plan, decision, slow, neuralWordFallback)
     }
@@ -253,11 +179,18 @@ internal class HumanSpeechStitcher(
             } else {
                 term.clips.filter { !it.isStudioVoice }.ifEmpty { term.clips }
             }
-        val primary = selectBestClip(pool, null, null, null, plan.text) ?: return null
+        val primary =
+            HumanSpeechClipSelector.selectBestClip(pool, null, null, null, plan.text) ?: return null
         val chosen =
             if (decision.preferAlternateAccent) {
-                (if (preferStudio) selectAlternateStudioClip(pool, primary, plan.text)
-                else selectAlternateAccentClip(pool, primary.clip.accentCode, plan.text)) ?: primary
+                (if (preferStudio)
+                    HumanSpeechClipSelector.selectAlternateStudioClip(pool, primary, plan.text)
+                else
+                    HumanSpeechClipSelector.selectAlternateAccentClip(
+                        pool,
+                        primary.clip.accentCode,
+                        plan.text,
+                    )) ?: primary
             } else {
                 primary
             }
@@ -285,7 +218,11 @@ internal class HumanSpeechStitcher(
         val tailFrames = msToSamples(TAIL_PAD_MS)
         val totalFrames = leadFrames + trimmed.pcm.size + tailFrames
         if (totalFrames > maxUtteranceSamples) return null
-        val output = generateFilteredRoomTone(totalFrames, seed = seedFor(plan.text, decision.mode))
+        val output =
+            generateFilteredRoomTone(
+                totalFrames,
+                seed = HumanSpeechClipSelector.seedFor(plan.text, decision.mode),
+            )
         blendClipWithHannCrossfade(
             destination = output,
             offset = leadFrames,
@@ -294,50 +231,14 @@ internal class HumanSpeechStitcher(
             fadeOutSamples = trimmed.fadeOutSamples,
         )
 
-        val vadStartFrames =
-            (msToSamples(chosen.clip.vadStartMs) - trimmed.startSample).coerceIn(
-                0,
-                maxOf(0, trimmed.pcm.size - 1),
-            )
-        val vadEndFrames =
-            if (chosen.clip.vadEndMs > chosen.clip.vadStartMs) {
-                (msToSamples(chosen.clip.vadEndMs) - trimmed.startSample).coerceIn(
-                    vadStartFrames + 1,
-                    trimmed.pcm.size,
-                )
-            } else {
-                trimmed.pcm.size
-            }
-        val activeFrames = (vadEndFrames - vadStartFrames).coerceAtLeast(1)
-        val weights = plan.spans.map { maxOf(1, it.token.length) + 1 }
-        val totalWeight = weights.sum().toDouble()
-        var cumulative = 0.0
-        val chosenIsStudio = chosen.isStudioVoice
         val timedWords =
-            plan.spans.mapIndexed { idx, span ->
-                val startFrame =
-                    leadFrames +
-                        vadStartFrames +
-                        ((cumulative / totalWeight) * activeFrames).roundToInt()
-                cumulative += weights[idx]
-                val endFrame =
-                    (leadFrames +
-                            vadStartFrames +
-                            ((cumulative / totalWeight) * activeFrames).roundToInt())
-                        .coerceIn(startFrame + 1, leadFrames + vadEndFrames)
-                TimedWord(
-                    token = span.token,
-                    canonicalKey = span.canonicalKey,
-                    startUtf16 = span.startUtf16,
-                    endUtf16 = span.endUtf16,
-                    startFrame = startFrame,
-                    endFrame = endFrame,
-                    isHuman = !chosenIsStudio,
-                    speakerName = chosen.speaker.name,
-                    accentCode = chosen.clip.accentCode.ifBlank { null },
-                )
-            }
-
+            HumanSpeechClipSelector.buildProportionalTimedWords(
+                spans = plan.spans,
+                baseFrameOffset = leadFrames,
+                trimmed = trimmed,
+                chosen = chosen,
+            )
+        val chosenIsStudio = chosen.isStudioVoice
         val marks = timedWords.map { SpeechMark(it.startUtf16, it.endUtf16, it.startFrame) }
         val wave = PcmWave(SAMPLE_RATE, 1, OggOpusDecoder.pcm16ShortsToBytes(output), marks)
         return StitchedHumanSpeech(
@@ -359,7 +260,64 @@ internal class HumanSpeechStitcher(
         val speakerName: String?,
         val accentCode: String?,
         val isStudioVoice: Boolean,
+        val trimmed: HumanSpeechDsp.VadTrimResult? = null,
+        val chosenClip: ResolvedPronunciationClip? = null,
     )
+
+    private suspend fun decodeStudioSubPhrase(
+        term: ResolvedPronunciationTerm,
+        expectedPhraseKey: String,
+        preferAlternate: Boolean,
+    ): DecodedWordAudio? {
+        val studioPool = term.clips.filter { it.isStudioVoice }
+        val primary =
+            HumanSpeechClipSelector.selectBestClip(
+                studioPool,
+                null,
+                null,
+                null,
+                expectedPhraseKey,
+                preferStudio = true,
+            ) ?: return null
+        val chosen =
+            if (preferAlternate) {
+                HumanSpeechClipSelector.selectAlternateStudioClip(
+                    studioPool,
+                    primary,
+                    expectedPhraseKey,
+                ) ?: primary
+            } else {
+                primary
+            }
+        val decoded =
+            try {
+                decoder.decodeToPcm24kCancellable(chosen.audioBytes)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        if (decoded == null || decoded.isEmpty()) return null
+        val trimmed =
+            trimClipByVadWithPadding(
+                decoded,
+                chosen.clip.vadStartMs,
+                chosen.clip.vadEndMs,
+                WHOLE_PHRASE_PRE_PAD_MS,
+                WHOLE_PHRASE_POST_PAD_MS,
+            )
+        if (trimmed.pcm.isEmpty()) return null
+        return DecodedWordAudio(
+            pcm = trimmed.pcm,
+            fadeInSamples = trimmed.fadeInSamples,
+            fadeOutSamples = trimmed.fadeOutSamples,
+            speakerName = chosen.speaker.name.ifBlank { null },
+            accentCode = chosen.clip.accentCode.ifBlank { null },
+            isStudioVoice = true,
+            trimmed = trimmed,
+            chosenClip = chosen,
+        )
+    }
 
     private suspend fun decodeSpan(
         res: ResolvedSpanAudio,
@@ -383,7 +341,7 @@ internal class HumanSpeechStitcher(
                     accent,
                     f0,
                     slow,
-                    seedFor("$text#$idx", mode),
+                    HumanSpeechClipSelector.seedFor("$text#$idx", mode),
                     preferStudio,
                 )
             ResolvedSpanAudio.Missing -> null
@@ -398,8 +356,14 @@ internal class HumanSpeechStitcher(
         preferStudio: Boolean = false,
     ): DecodedWordAudio? {
         val chosenClip =
-            selectBestClip(term.clips, anchorSpeaker, anchorAccent, anchorF0, token, preferStudio)
-                ?: return null
+            HumanSpeechClipSelector.selectBestClip(
+                term.clips,
+                anchorSpeaker,
+                anchorAccent,
+                anchorF0,
+                token,
+                preferStudio,
+            ) ?: return null
         val decoded =
             try {
                 decoder.decodeToPcm24kCancellable(chosenClip.audioBytes)
@@ -479,62 +443,106 @@ internal class HumanSpeechStitcher(
         )
     }
 
-    private data class StitchedAnchor(
-        val preferStudio: Boolean,
-        val speaker: String?,
-        val accent: String?,
-        val f0: Int?,
+    private class PreparedStitchChunk(
+        val spans: List<PronunciationWordSpan>,
+        val pcm: ShortArray,
+        val fadeInSamples: Int,
+        val fadeOutSamples: Int,
+        val isHuman: Boolean,
+        val speakerName: String?,
+        val accentCode: String?,
+        val pauseAfterMs: Int,
+        val phraseTrimmed: HumanSpeechDsp.VadTrimResult? = null,
+        val phraseChosen: ResolvedPronunciationClip? = null,
     )
 
-    private fun resolveStitchedAnchor(
+    private fun renderPreparedStitchChunks(
+        planText: String,
+        mode: PronunciationPlaybackMode,
+        totalSpans: Int,
+        accumulatedFrames: Int,
+        leadFrames: Int,
+        prepared: List<PreparedStitchChunk>,
+    ): Pair<PcmWave, List<TimedWord>> {
+        val output =
+            generateFilteredRoomTone(
+                accumulatedFrames,
+                seed = HumanSpeechClipSelector.seedFor(planText, mode),
+            )
+        val timedWords = ArrayList<TimedWord>(totalSpans)
+        var cursor = leadFrames
+        for (idx in prepared.indices) {
+            val chunk = prepared[idx]
+            val startFrame = cursor
+            blendClipWithHannCrossfade(
+                output,
+                cursor,
+                chunk.pcm,
+                chunk.fadeInSamples,
+                chunk.fadeOutSamples,
+            )
+            val endFrame = cursor + chunk.pcm.size
+            if (chunk.spans.size > 1 && chunk.phraseTrimmed != null && chunk.phraseChosen != null) {
+                timedWords.addAll(
+                    HumanSpeechClipSelector.buildProportionalTimedWords(
+                        spans = chunk.spans,
+                        baseFrameOffset = startFrame,
+                        trimmed = chunk.phraseTrimmed,
+                        chosen = chunk.phraseChosen,
+                    )
+                )
+            } else {
+                val span = chunk.spans.first()
+                timedWords.add(
+                    TimedWord(
+                        token = span.token,
+                        canonicalKey = span.canonicalKey,
+                        startUtf16 = span.startUtf16,
+                        endUtf16 = span.endUtf16,
+                        startFrame = startFrame,
+                        endFrame = endFrame,
+                        isHuman = chunk.isHuman,
+                        speakerName = chunk.speakerName,
+                        accentCode = chunk.accentCode,
+                    )
+                )
+            }
+            cursor = endFrame
+            if (idx < prepared.lastIndex) {
+                cursor += msToSamples(chunk.pauseAfterMs)
+            }
+        }
+        HumanSpeechClipSelector.applySmoothTailFadeOut(output, msToSamples(TAIL_FADE_OUT_MS))
+        val marks = timedWords.map { SpeechMark(it.startUtf16, it.endUtf16, it.startFrame) }
+        return PcmWave(SAMPLE_RATE, 1, OggOpusDecoder.pcm16ShortsToBytes(output), marks) to
+            timedWords
+    }
+
+    private suspend fun buildStudioPhraseStitchChunk(
         plan: UtterancePronunciationPlan,
-        decision: PronunciationCycleDecision,
-    ): StitchedAnchor {
-        val preferStudio =
-            decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ||
-                decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
-        val desiredHumanKey =
-            if (decision.preferAlternateAccent && plan.alternateAnchorSpeakerKey != null) {
-                plan.alternateAnchorSpeakerKey
-            } else {
-                plan.primaryAnchorSpeakerKey
-            }
-        val humanParts = desiredHumanKey?.split('|')
-        val speaker =
-            if (preferStudio) {
-                decision.speakerLabel
-                    ?: plan.capabilities.studioWordSpeaker
-                    ?: humanParts?.getOrNull(0)
-            } else {
-                humanParts?.getOrNull(0)
-            }
-        val accent =
-            if (preferStudio) {
-                decision.accentLabel
-                    ?: plan.capabilities.studioWordAccent
-                    ?: humanParts?.getOrNull(1)
-            } else {
-                humanParts?.getOrNull(1)
-            }
-        val anchorF0 =
-            plan.spanResolutions
-                .asSequence()
-                .flatMap { res ->
-                    when (res) {
-                        is ResolvedSpanAudio.Exact -> sequenceOf(res.term)
-                        is ResolvedSpanAudio.CompoundParts -> res.terms.asSequence()
-                        ResolvedSpanAudio.Missing -> emptySequence()
-                    }
-                }
-                .flatMap { it.clips.asSequence() }
-                .firstOrNull {
-                    it.speaker.name == speaker &&
-                        it.clip.accentCode.equals(accent, ignoreCase = true)
-                }
-                ?.clip
-                ?.f0MedianHz
-                ?.takeIf { it > 0 }
-        return StitchedAnchor(preferStudio, speaker, accent, anchorF0)
+        seg: PhraseStitchSegment.Phrase,
+        preferAlternate: Boolean,
+        slow: Boolean,
+    ): PreparedStitchChunk? {
+        val term = plan.studioSubPhraseTerms[seg.canonicalKey] ?: return null
+        val decoded = decodeStudioSubPhrase(term, seg.canonicalKey, preferAlternate) ?: return null
+        val lastIdx = seg.endSpanIndexExclusive - 1
+        val lastSpan = plan.spans[lastIdx]
+        val pauseMs =
+            if (lastIdx == plan.spans.lastIndex) 0
+            else if (slow) lastSpan.pauseSlowMs else lastSpan.pauseNormalMs
+        return PreparedStitchChunk(
+            spans = plan.spans.subList(seg.startSpanIndex, seg.endSpanIndexExclusive),
+            pcm = decoded.pcm,
+            fadeInSamples = decoded.fadeInSamples,
+            fadeOutSamples = decoded.fadeOutSamples,
+            isHuman = false,
+            speakerName = decoded.speakerName,
+            accentCode = decoded.accentCode,
+            pauseAfterMs = pauseMs,
+            phraseTrimmed = decoded.trimmed,
+            phraseChosen = decoded.chosenClip,
+        )
     }
 
     private suspend fun synthesizeStitchedWords(
@@ -544,33 +552,20 @@ internal class HumanSpeechStitcher(
         neuralWordFallback: suspend (wordText: String, language: String) -> ShortArray?,
     ): StitchedHumanSpeech? {
         val (preferStudio, anchorSpeaker, anchorAccent, anchorF0) =
-            resolveStitchedAnchor(plan, decision)
-
-        data class PreparedWord(
-            val span: PronunciationWordSpan,
-            val pcm: ShortArray,
-            val fadeInSamples: Int,
-            val fadeOutSamples: Int,
-            val isHuman: Boolean,
-            val speakerName: String?,
-            val accentCode: String?,
-            val pauseAfterMs: Int,
-        )
-
+            HumanSpeechClipSelector.resolveStitchedAnchor(plan, decision)
         val leadFrames = msToSamples(LEAD_PAD_MS)
         val tailFrames = msToSamples(TAIL_PAD_MS)
-        val prepared = ArrayList<PreparedWord>(plan.spans.size)
+        val prepared = ArrayList<PreparedStitchChunk>(plan.spans.size)
         var humanCount = 0
         var studioCount = 0
         var neuralCount = 0
         var accumulatedFrames = leadFrames + tailFrames
 
-        for (i in plan.spans.indices) {
+        suspend fun appendSingleWordAt(i: Int): Boolean {
             currentCoroutineContext().ensureActive()
-            if (accumulatedFrames >= maxUtteranceSamples) return null
+            if (accumulatedFrames >= maxUtteranceSamples) return false
             val span = plan.spans[i]
             val resolution = plan.spanResolutions.getOrNull(i) ?: ResolvedSpanAudio.Missing
-
             val decodedHuman =
                 decodeSpan(
                     resolution,
@@ -584,46 +579,41 @@ internal class HumanSpeechStitcher(
                     decision.mode,
                     preferStudio,
                 )
-
             val wordPcm: ShortArray
-            val fadeInSamples: Int
-            val fadeOutSamples: Int
+            val fadeIn: Int
+            val fadeOut: Int
             val isHuman: Boolean
             val isStudio: Boolean
             val spkName: String?
             val accCode: String?
             if (decodedHuman != null) {
                 wordPcm = decodedHuman.pcm
-                fadeInSamples = decodedHuman.fadeInSamples
-                fadeOutSamples = decodedHuman.fadeOutSamples
+                fadeIn = decodedHuman.fadeInSamples
+                fadeOut = decodedHuman.fadeOutSamples
                 isHuman = !decodedHuman.isStudioVoice
                 isStudio = decodedHuman.isStudioVoice
                 spkName = decodedHuman.speakerName
                 accCode = decodedHuman.accentCode
             } else {
                 val fallback = neuralWordFallback(span.token, plan.language)
-                // NEVER silently omit any word or stitch a runaway bridged word: abort cleanly so
-                // SpeechPlayback falls back smoothly to full-sentence Neural TTS.
                 val conditioned =
-                    conditionBoundedNeuralBridgeWord(span.token, fallback) ?: return null
+                    conditionBoundedNeuralBridgeWord(span.token, fallback) ?: return false
                 wordPcm = conditioned
                 val neuralFade = boundedFadeSamples(msToSamples(NEURAL_BRIDGE_PAD_MS))
-                fadeInSamples = neuralFade
-                fadeOutSamples = neuralFade
+                fadeIn = neuralFade
+                fadeOut = neuralFade
                 isHuman = false
                 isStudio = false
                 spkName = null
                 accCode = null
             }
-
             val pauseMs =
                 if (i == plan.spans.lastIndex) 0
                 else if (slow) span.pauseSlowMs else span.pauseNormalMs
-            val priorPauseFrames =
+            val priorPause =
                 if (prepared.isNotEmpty()) msToSamples(prepared.last().pauseAfterMs) else 0
-            val projected = accumulatedFrames + priorPauseFrames + wordPcm.size
-            // NEVER silently truncate mid-sentence: abort cleanly so full Neural TTS speaks it.
-            if (projected > maxUtteranceSamples) return null
+            val projected = accumulatedFrames + priorPause + wordPcm.size
+            if (projected > maxUtteranceSamples) return false
             accumulatedFrames = projected
             when {
                 isStudio -> studioCount++
@@ -631,70 +621,78 @@ internal class HumanSpeechStitcher(
                 else -> neuralCount++
             }
             prepared.add(
-                PreparedWord(
-                    span = span,
+                PreparedStitchChunk(
+                    spans = listOf(span),
                     pcm = wordPcm,
-                    fadeInSamples = fadeInSamples,
-                    fadeOutSamples = fadeOutSamples,
+                    fadeInSamples = fadeIn,
+                    fadeOutSamples = fadeOut,
                     isHuman = isHuman,
                     speakerName = spkName,
                     accentCode = accCode,
                     pauseAfterMs = pauseMs,
                 )
             )
+            return true
         }
 
+        suspend fun tryAppendStudioPhrase(seg: PhraseStitchSegment.Phrase): Boolean {
+            val chunk =
+                buildStudioPhraseStitchChunk(plan, seg, decision.preferAlternateAccent, slow)
+                    ?: return false
+            val priorPause =
+                if (prepared.isNotEmpty()) msToSamples(prepared.last().pauseAfterMs) else 0
+            val projected = accumulatedFrames + priorPause + chunk.pcm.size
+            if (projected > maxUtteranceSamples) return false
+            accumulatedFrames = projected
+            studioCount += seg.wordCount
+            prepared.add(chunk)
+            return true
+        }
+
+        val activeSegments =
+            if (preferStudio && plan.studioSubPhraseSegments.isNotEmpty()) {
+                plan.studioSubPhraseSegments
+            } else {
+                plan.spans.indices.map { PhraseStitchSegment.SingleWord(it) }
+            }
+
+        for (seg in activeSegments) {
+            if (seg is PhraseStitchSegment.Phrase && tryAppendStudioPhrase(seg)) continue
+            val range =
+                when (seg) {
+                    is PhraseStitchSegment.Phrase ->
+                        seg.startSpanIndex until seg.endSpanIndexExclusive
+                    is PhraseStitchSegment.SingleWord -> seg.spanIndex..seg.spanIndex
+                }
+            for (i in range) {
+                if (!appendSingleWordAt(i)) return null
+            }
+        }
+
+        val emittedSpansCount = prepared.sumOf { it.spans.size }
         val recordedCount = humanCount + studioCount
-        if (prepared.size != plan.spans.size || recordedCount == 0) return null
+        if (emittedSpansCount != plan.spans.size || recordedCount == 0) return null
         val achievedCoverage =
             PronunciationPlaybackCyclePolicy.meetsMixedWordCoverageThreshold(
                 PronunciationCapabilities(
                     totalWordCount = plan.spans.size,
                     matchedHumanWordCount = humanCount,
+                    matchedStudioWordCount = studioCount,
                     matchedMixedWordCount = recordedCount,
                     hasNeuralTts = plan.capabilities.hasNeuralTts,
                 )
             )
         if (!achievedCoverage) return null
 
-        val totalFrames = accumulatedFrames
-        val output = generateFilteredRoomTone(totalFrames, seed = seedFor(plan.text, decision.mode))
-        val timedWords = ArrayList<TimedWord>(prepared.size)
-        var cursor = leadFrames
-
-        for (idx in prepared.indices) {
-            val word = prepared[idx]
-            val startFrame = cursor
-            blendClipWithHannCrossfade(
-                output,
-                cursor,
-                word.pcm,
-                word.fadeInSamples,
-                word.fadeOutSamples,
+        val (wave, timedWords) =
+            renderPreparedStitchChunks(
+                planText = plan.text,
+                mode = decision.mode,
+                totalSpans = plan.spans.size,
+                accumulatedFrames = accumulatedFrames,
+                leadFrames = leadFrames,
+                prepared = prepared,
             )
-            val endFrame = cursor + word.pcm.size
-            timedWords.add(
-                TimedWord(
-                    token = word.span.token,
-                    canonicalKey = word.span.canonicalKey,
-                    startUtf16 = word.span.startUtf16,
-                    endUtf16 = word.span.endUtf16,
-                    startFrame = startFrame,
-                    endFrame = endFrame,
-                    isHuman = word.isHuman,
-                    speakerName = word.speakerName,
-                    accentCode = word.accentCode,
-                )
-            )
-            cursor = endFrame
-            if (idx < prepared.lastIndex) {
-                cursor += msToSamples(word.pauseAfterMs)
-            }
-        }
-        applySmoothTailFadeOut(output, msToSamples(TAIL_FADE_OUT_MS))
-
-        val marks = timedWords.map { SpeechMark(it.startUtf16, it.endUtf16, it.startFrame) }
-        val wave = PcmWave(SAMPLE_RATE, 1, OggOpusDecoder.pcm16ShortsToBytes(output), marks)
         return StitchedHumanSpeech(
             wave = wave,
             timedWords = timedWords,
@@ -710,149 +708,9 @@ internal class HumanSpeechStitcher(
         )
     }
 
-    private data class SpeakerScore(
-        val key: String,
-        val speakerName: String,
-        val accentCode: String,
-        val coverageCount: Int,
-        val anchorCount: Int,
-        val studioCount: Int,
-    )
-
-    private fun scoreSpeakersAcrossWords(
-        wordTerms: List<ResolvedPronunciationTerm?>,
-        studioOnly: Boolean = false,
-    ): List<SpeakerScore> {
-        val counts = HashMap<String, Int>()
-        val anchors = HashMap<String, Int>()
-        val studios = HashMap<String, Int>()
-        val names = HashMap<String, String>()
-        val accents = HashMap<String, String>()
-
-        for (term in wordTerms) {
-            if (term == null) continue
-            val seenInWord = HashSet<String>()
-            for (clip in term.clips) {
-                if (studioOnly && !clip.isStudioVoice) continue
-                if (!studioOnly && clip.isStudioVoice) continue
-                val key = "${clip.speaker.name}|${clip.clip.accentCode}"
-                names[key] = clip.speaker.name
-                accents[key] = clip.clip.accentCode
-                if (seenInWord.add(key)) {
-                    counts[key] = (counts[key] ?: 0) + 1
-                }
-                if (clip.clip.isAnchor) {
-                    anchors[key] = (anchors[key] ?: 0) + 1
-                }
-                if (clip.clip.isStudio) {
-                    studios[key] = (studios[key] ?: 0) + 1
-                }
-            }
-        }
-        return counts.keys
-            .map { key ->
-                SpeakerScore(
-                    key = key,
-                    speakerName = names[key].orEmpty(),
-                    accentCode = accents[key].orEmpty(),
-                    coverageCount = counts[key] ?: 0,
-                    anchorCount = anchors[key] ?: 0,
-                    studioCount = studios[key] ?: 0,
-                )
-            }
-            .sortedWith(
-                compareByDescending<SpeakerScore> { it.coverageCount }
-                    .thenByDescending { it.anchorCount }
-                    .thenByDescending { it.studioCount }
-                    .thenBy { it.key }
-            )
-    }
-
-    private fun hasPlausibleClip(clips: List<ResolvedPronunciationClip>, token: String): Boolean =
-        clips.any {
-            isClipSpeechDurationPlausible(token, it.clip.vadStartMs, it.clip.vadEndMs)
-        }
-
-    private fun selectBestClip(
-        clips: List<ResolvedPronunciationClip>,
-        anchorSpeaker: String?,
-        anchorAccent: String?,
-        anchorF0: Int?,
-        expectedText: String? = null,
-        preferStudio: Boolean = false,
-    ): ResolvedPronunciationClip? {
-        val eligible =
-            if (expectedText == null) clips
-            else
-                clips.filter {
-                    isClipSpeechDurationPlausible(
-                        expectedText,
-                        it.clip.vadStartMs,
-                        it.clip.vadEndMs,
-                    )
-                }
-        if (eligible.isEmpty()) return null
-        return eligible.minWithOrNull(
-            compareByDescending<ResolvedPronunciationClip> {
-                    if (preferStudio) it.isStudioVoice else !it.isStudioVoice
-                }
-                .thenByDescending {
-                    anchorSpeaker != null &&
-                        it.speaker.name == anchorSpeaker &&
-                        (anchorAccent == null ||
-                            it.clip.accentCode.equals(anchorAccent, ignoreCase = true))
-                }
-                .thenByDescending {
-                    anchorAccent != null &&
-                        it.clip.accentCode.equals(anchorAccent, ignoreCase = true)
-                }
-                .thenByDescending { it.clip.isAnchor }
-                .thenByDescending { it.clip.isStudio }
-                .thenBy { clip ->
-                    if (anchorF0 != null && clip.clip.f0MedianHz > 0) {
-                        abs(clip.clip.f0MedianHz - anchorF0)
-                    } else {
-                        0
-                    }
-                }
-                .thenBy { it.clip.index }
-        )
-    }
-
-    private fun selectAlternateAccentClip(
-        clips: List<ResolvedPronunciationClip>,
-        primaryAccent: String,
-        expectedText: String? = null,
-    ): ResolvedPronunciationClip? {
-        val alternates = clips.filter {
-            it.clip.accentCode.isNotBlank() &&
-                !it.clip.accentCode.equals(primaryAccent, ignoreCase = true)
-        }
-        return selectBestClip(alternates, null, null, null, expectedText)
-    }
-
-    private fun selectAlternateStudioClip(
-        clips: List<ResolvedPronunciationClip>,
-        primary: ResolvedPronunciationClip,
-        expectedText: String? = null,
-    ): ResolvedPronunciationClip? {
-        val diffAccent = clips.filter {
-            it.isStudioVoice &&
-                it.clip.accentCode.isNotBlank() &&
-                !it.clip.accentCode.equals(primary.clip.accentCode, ignoreCase = true)
-        }
-        selectBestClip(diffAccent, null, null, null, expectedText, preferStudio = true)?.let {
-            return it
-        }
-        val diffSpeaker = clips.filter {
-            it.isStudioVoice && it.speaker.name != primary.speaker.name
-        }
-        return selectBestClip(diffSpeaker, null, null, null, expectedText, preferStudio = true)
-    }
-
     companion object {
         const val SAMPLE_RATE = HumanSpeechDsp.SAMPLE_RATE
-        const val MAX_UTTERANCE_SAMPLES = SAMPLE_RATE * 120 // 2,880,000 samples (120 s @ 24 kHz)
+        const val MAX_UTTERANCE_SAMPLES = SAMPLE_RATE * 120
         const val CROSSFADE_MS = HumanSpeechDsp.CROSSFADE_MS
         const val CROSSFADE_SAMPLES = HumanSpeechDsp.CROSSFADE_SAMPLES
         const val ROOM_TONE_DBFS = HumanSpeechDsp.ROOM_TONE_DBFS
@@ -860,7 +718,6 @@ internal class HumanSpeechStitcher(
         const val TAIL_PAD_MS = 160
         const val TAIL_FADE_OUT_MS = 20
         const val MIN_NEURAL_BRIDGE_WORD_MS = 45
-        private const val MIN_NEURAL_BRIDGE_PEAK_ABS = 200
         const val COMPOUND_GAP_NORMAL_MS = 20
         const val COMPOUND_GAP_SLOW_MS = 50
 
@@ -914,67 +771,22 @@ internal class HumanSpeechStitcher(
         internal fun conditionNeuralBridgeWord(pcm: ShortArray): ShortArray =
             HumanSpeechDsp.conditionNeuralBridgeWord(pcm)
 
-        internal fun maxNeuralBridgeWordSamples(token: String): Int {
-            val codePoints = token.codePointCount(0, token.length)
-            return msToSamples(maxOf(2_200, codePoints * 350))
-        }
+        internal fun maxNeuralBridgeWordSamples(token: String): Int =
+            HumanSpeechClipSelector.maxNeuralBridgeWordSamples(token)
 
         internal fun conditionBoundedNeuralBridgeWord(
             token: String,
             fallback: ShortArray?,
-        ): ShortArray? {
-            if (fallback == null || fallback.isEmpty()) return null
-            val conditioned = conditionNeuralBridgeWord(fallback)
-            val minSamples = msToSamples(MIN_NEURAL_BRIDGE_WORD_MS)
-            if (
-                conditioned.size < minSamples ||
-                    conditioned.size > maxNeuralBridgeWordSamples(token)
-            ) {
-                return null
-            }
-            var peakAbs = 0
-            for (sample in conditioned) {
-                val magnitude = abs(sample.toInt())
-                if (magnitude > peakAbs) peakAbs = magnitude
-            }
-            if (peakAbs < MIN_NEURAL_BRIDGE_PEAK_ABS) return null
-            return conditioned
-        }
+        ): ShortArray? = HumanSpeechClipSelector.conditionBoundedNeuralBridgeWord(token, fallback)
 
         internal fun isClipSpeechDurationPlausible(
             token: String,
             vadStartMs: Int,
             vadEndMs: Int,
-        ): Boolean {
-            if (vadEndMs <= vadStartMs) return true
-            var letters = 0
-            var i = 0
-            while (i < token.length) {
-                val cp = token.codePointAt(i)
-                i += Character.charCount(cp)
-                if (cp != 0x0640 && Character.isLetter(cp)) letters++
-            }
-            val minMs = if (letters >= 4) minOf(220, letters * 35) else if (letters > 0) 60 else 0
-            return (vadEndMs - vadStartMs) >= minMs
-        }
+        ): Boolean =
+            HumanSpeechClipSelector.isClipSpeechDurationPlausible(token, vadStartMs, vadEndMs)
 
-        internal fun applySmoothTailFadeOut(pcm: ShortArray, fadeSamples: Int) {
-            val count = minOf(fadeSamples, pcm.size)
-            if (count <= 1) return
-            val start = pcm.size - count
-            for (i in 0 until count) {
-                val gain =
-                    0.5 * (1.0 + kotlin.math.cos(Math.PI * i.toDouble() / (count - 1).toDouble()))
-                pcm[start + i] = (pcm[start + i] * gain).roundToInt().toShort()
-            }
-        }
-
-        private fun seedFor(text: String, mode: PronunciationPlaybackMode): Long {
-            var h = 0x56495049524F4F4DL xor mode.ordinal.toLong()
-            for (ch in text) {
-                h = h * 6364136223846793005L + ch.code.toLong()
-            }
-            return if (h == 0L) 1L else h
-        }
+        internal fun applySmoothTailFadeOut(pcm: ShortArray, fadeSamples: Int) =
+            HumanSpeechClipSelector.applySmoothTailFadeOut(pcm, fadeSamples)
     }
 }

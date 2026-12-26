@@ -15,6 +15,7 @@ import VipiCore
     private(set) var revealedDraftText: String?
     private(set) var pairReady = false
     private(set) var text: String = ""
+    private(set) var selectedConversationalPhrase: ResolvedConversationalPhrase?
 
     @ObservationIgnored private var selectionRange: NSRange?
     @ObservationIgnored private var hasMarkedText = false
@@ -69,14 +70,20 @@ import VipiCore
     }
 
     var canSpeak: Bool {
-        guard lensVisible, let preview, preview.hasSpeakableAudio, let speech else { return false }
-        return speech.state != .preparing && speech.state != .unavailable
+        guard let speech, speech.state != .preparing && speech.state != .unavailable else {
+            return false
+        }
+        if lensVisible, let preview, preview.hasSpeakableAudio {
+            return true
+        }
+        return !lensVisible && selectedConversationalPhrase != nil
     }
 
     var isSpeaking: Bool {
-        guard let speech else { return false }
-        return speech.activeMessage == composerSpeechID
-            && (speech.state == .rendering || speech.state == .playing)
+        guard let speech, let active = speech.activeMessage else { return false }
+        let prefix = "composer-lens:\(speechScopeID)"
+        let matchesScope = active == composerSpeechID || active.hasPrefix("\(prefix):sel:")
+        return matchesScope && (speech.state == .rendering || speech.state == .playing)
     }
 
     func bind(
@@ -142,21 +149,44 @@ import VipiCore
             }
             preview = nil
             preparedForSend = nil
+            selectedConversationalPhrase = nil
             stopComposerSpeechIfActive()
             cancelScheduledWork(resetPhase: true)
         }
+        refreshSelectedPhrase(in: text)
         evaluateEligibility()
     }
 
     func handleSelectionChange(_ range: NSRange, in currentText: String) {
         selectionRange = range
         if currentText != text {
+            selectedConversationalPhrase = nil
             // UIKit calls textViewDidChangeSelection slightly before textViewDidChange.
             cancelScheduledWork(resetPhase: true)
             stopComposerSpeechIfActive()
             return
         }
+        refreshSelectedPhrase(in: currentText)
         evaluateEligibility()
+    }
+
+    private func refreshSelectedPhrase(in value: String) {
+        guard enabled, let range = selectionRange, range.length > 0 else {
+            selectedConversationalPhrase = nil
+            return
+        }
+        let targetLang = immersion?.pair.target ?? "en"
+        selectedConversationalPhrase = StudioPhraseResolver.resolveSelectedPhrase(
+            in: value,
+            selectionStartUTF16: range.location,
+            selectionEndUTF16: range.location + range.length,
+            language: targetLang,
+            wordCounter: { slice, lang in
+                PronunciationTokenizer.tokenize(slice, language: lang).reduce(0) {
+                    $0 + ($1.canonicalKey.isEmpty ? 0 : 1)
+                }
+            }
+        )
     }
 
     func handleMarkedTextChange(_ marked: Bool) {
@@ -172,7 +202,18 @@ import VipiCore
     }
 
     func toggleSpeech() {
-        guard canSpeak, let preview, let speech else { return }
+        guard canSpeak, let speech else { return }
+        if !lensVisible, let selected = selectedConversationalPhrase {
+            let targetLang = immersion?.pair.target ?? selected.language
+            let spans = [(selected.surfaceText, targetLang)]
+            let selID = Self.contentScopedSpeechID(
+                prefix: "composer-lens:\(speechScopeID):sel",
+                spans: spans
+            )
+            speech.cycleTap(message: selID, spans: spans, pauseBetweenSpans: false)
+            return
+        }
+        guard let preview else { return }
         let spans = preview.spokenSpans.map { ($0.text, $0.language) }
         speech.cycleTap(
             message: composerSpeechID,
@@ -410,7 +451,7 @@ struct LiveComposerLensInput: View {
     }
 
     private var showLens: Bool { controller.lensVisible }
-    private var showSpeaker: Bool { showLens && controller.canSpeak }
+    private var showSpeaker: Bool { controller.canSpeak }
 
     private var editorHint: String? {
         guard showLens, let preview = controller.preview else { return nil }
@@ -589,62 +630,6 @@ struct LiveComposerLensInput: View {
                 .lineLimit(maxLines)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    static func shallowAttributedText(
-        original: String,
-        words: [WordReplacement],
-        dominantLanguage: String,
-        practiceLanguage: String,
-        showReadingGuide: Bool = false,
-        typeSize: DynamicTypeSize = .large
-    ) -> AttributedString {
-        let source = original as NSString
-        func renderedWord(_ word: WordReplacement) -> String {
-            if showReadingGuide, let guide = word.reading, !guide.isEmpty { return guide }
-            return word.target
-        }
-        let needsIsolation =
-            ImmersionBidi.isRTL(language: dominantLanguage)
-            || ImmersionBidi.isRTL(language: practiceLanguage)
-            || words.contains { ImmersionBidi.hasStrongRTLScript(renderedWord($0)) }
-        var output = AttributedString()
-        var cursor = 0
-        for word in words {
-            if word.start > cursor {
-                let prefix = source.substring(with: NSRange(location: cursor, length: word.start - cursor))
-                var part = AttributedString(prefix)
-                part.font = .body
-                part.foregroundColor = VipiDesign.ink
-                output.append(part)
-            }
-            if needsIsolation {
-                var open = AttributedString(ImmersionBidi.fsi)
-                open.font = .body
-                open.foregroundColor = VipiDesign.ink
-                output.append(open)
-            }
-            let rendered = renderedWord(word)
-            var targetPart = AttributedString(rendered)
-            targetPart.font = ArabicTypography.dynamicFont(
-                textStyle: .body, weight: .semibold, typeSize: typeSize, for: rendered, language: practiceLanguage)
-            targetPart.foregroundColor = VipiDesign.practiceInk
-            output.append(targetPart)
-            if needsIsolation {
-                var close = AttributedString(ImmersionBidi.pdi)
-                close.font = .body
-                close.foregroundColor = VipiDesign.ink
-                output.append(close)
-            }
-            cursor = word.start + word.length
-        }
-        if cursor < source.length {
-            var tail = AttributedString(source.substring(from: cursor))
-            tail.font = .body
-            tail.foregroundColor = VipiDesign.ink
-            output.append(tail)
-        }
-        return output
     }
 
     private var speakerButton: some View {

@@ -43,6 +43,7 @@ extension SpeechPlayback {
 
     func hasHumanPackForAnySpan(_ spans: [(text: String, language: String)]) -> Bool {
         spans.contains { pronunciationStore.hasAnyCorePackInstalled(for: $0.language) }
+            || pronunciationStore.hasPendingStage2Candidates(for: spans)
             || {
                 let caps = pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: false)
                 return caps.hasHumanPhrase
@@ -161,9 +162,13 @@ extension SpeechPlayback {
         }
         await pronunciationStore.prefetchStage2Buckets(for: spans)
         guard !Task.isCancelled else { return initialDecision }
-        let upgraded = PronunciationPlaybackCyclePolicy.availableDecisions(
-            for: pronunciationStore.cachedCapabilities(for: spans, hasNeuralTts: hasAvailableTTSVoice(for: spans)))
+        let upgradedCaps = pronunciationStore.cachedCapabilities(
+            for: spans, hasNeuralTts: hasAvailableTTSVoice(for: spans))
+        let upgraded = PronunciationPlaybackCyclePolicy.availableDecisions(for: upgradedCaps)
         if let first = upgraded.first, first.mode.isRecorded {
+            if initialDecision == nil, let targetID = activeMessage {
+                _ = nextCycleDecision(targetID: targetID, capabilities: upgradedCaps, nowMs: currentClockMs())
+            }
             return first
         }
         return initialDecision ?? upgraded.first

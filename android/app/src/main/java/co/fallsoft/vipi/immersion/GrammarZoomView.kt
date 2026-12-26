@@ -307,6 +307,9 @@ internal fun GrammarOverlayHost(
                                     },
                                     onExpandFull = { zoomLevel = 2 },
                                     onSpeak = { onSpeak(target.text, activeLang) },
+                                    onSpeakPhrase = { phraseText ->
+                                        onSpeak(phraseText, activeLang)
+                                    },
                                 )
                         }
                     }
@@ -504,6 +507,7 @@ private fun GrammarInlineGlossCard(
     onSelectTok: (Int) -> Unit,
     onExpandFull: () -> Unit,
     onSpeak: () -> Unit,
+    onSpeakPhrase: (String) -> Unit = {},
 ) {
     val dir = if (data.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     val wordIndices = data.tokens.mapIndexedNotNull { i, t -> if (t.kind == "word") i else null }
@@ -545,6 +549,44 @@ private fun GrammarInlineGlossCard(
                 onExpandFull,
                 tag = "grammar-expand-2x-$messageId",
             )
+        }
+        if (data.phrases.isNotEmpty()) {
+            data.phrases.take(3).forEachIndexed { pIdx, phrase ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.practiceFill.copy(alpha = 0.42f))
+                            .padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp)
+                            .testTag("grammar-inline-phrase-$messageId-$pIdx"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = phrase.displayForm,
+                            color = palette.practiceInk,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = phrase.meaning,
+                            color = palette.secondary,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    GrammarIconAction(
+                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                        description = "$speakDesc: ${phrase.displayForm}",
+                        tint = palette.action,
+                        onClick = { onSpeakPhrase(phrase.displayForm) },
+                        tag = "grammar-phrase-speak-$messageId-$pIdx",
+                    )
+                }
+            }
         }
         CompositionLocalProvider(LocalLayoutDirection provides dir) {
             FlowRow(

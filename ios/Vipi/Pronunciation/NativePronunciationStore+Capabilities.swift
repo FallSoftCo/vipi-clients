@@ -97,7 +97,38 @@ extension NativePronunciationStore {
         for span in nonEmpty {
             let tokens = PronunciationTokenizer.tokenize(span.text, language: span.language)
             totalWords += tokens.count
-            for token in tokens {
+            if nonEmpty.count > 1,
+                tokens.count >= PronunciationTextNormalizer.minStudioPhraseWords,
+                StudioPhrasesStore.isEligiblePhrase(span.text, language: span.language),
+                let phraseMatch = cachedLookupTerm(rawText: span.text, language: span.language),
+                Self.preferredPrimaryClip(in: phraseMatch, token: span.text, studioOnly: true) != nil
+            {
+                matchedStudioWords += tokens.count
+                matchedMixedWords += tokens.count
+                wordMatches.append((token: span.text, match: phraseMatch))
+                continue
+            }
+
+            var subPhraseCovered = Set<Int>()
+            if tokens.count > PronunciationTextNormalizer.minStudioPhraseWords {
+                let segments = StudioPhraseResolver.planGreedySubPhraseSpans(tokens) { key in
+                    guard let match = cachedLookupTerm(rawText: key, language: span.language) else {
+                        return false
+                    }
+                    return Self.preferredPrimaryClip(in: match, token: key, studioOnly: true) != nil
+                }
+                for segment in segments {
+                    if case .phrase(let start, let end, let key) = segment,
+                        let match = cachedLookupTerm(rawText: key, language: span.language)
+                    {
+                        for idx in start..<end { subPhraseCovered.insert(idx) }
+                        wordMatches.append((token: key, match: match))
+                    }
+                }
+            }
+
+            for (tokenIdx, token) in tokens.enumerated() {
+                let coveredByStudioSubPhrase = subPhraseCovered.contains(tokenIdx)
                 if let match = cachedLookupTerm(rawText: token.token, language: span.language) {
                     let plausible = match.allClips.filter {
                         HumanSpeechStitcher.isClipSpeechDurationPlausible(
@@ -106,43 +137,53 @@ extension NativePronunciationStore {
                     if !plausible.isEmpty {
                         matchedMixedWords += 1
                         if plausible.contains(where: { !$0.isStudioVoice }) { matchedHumanWords += 1 }
-                        if plausible.contains(where: { $0.isStudioVoice }) { matchedStudioWords += 1 }
+                        if plausible.contains(where: { $0.isStudioVoice }) || coveredByStudioSubPhrase {
+                            matchedStudioWords += 1
+                        }
                         wordMatches.append((token: token.token, match: match))
                         continue
                     }
                 }
-                let parts = PronunciationTextNormalizer.splitCompoundFallback(token.token, language: span.language)
-                guard !parts.isEmpty else { continue }
-                var partMatches: [(token: String, match: PronunciationTermMatch)] = []
-                var allHumanParts = true
-                var allStudioParts = true
-                partMatches.reserveCapacity(parts.count)
-                for part in parts {
-                    guard let partMatch = cachedLookupTerm(rawText: part, language: span.language) else {
-                        partMatches.removeAll()
-                        break
-                    }
-                    let plausible = partMatch.allClips.filter {
-                        HumanSpeechStitcher.isClipSpeechDurationPlausible(
-                            token: part, vadStartMs: Int($0.clip.vadStartMs), vadEndMs: Int($0.clip.vadEndMs))
-                    }
-                    guard !plausible.isEmpty else {
-                        partMatches.removeAll()
-                        break
-                    }
-                    if !plausible.contains(where: { !$0.isStudioVoice }) { allHumanParts = false }
-                    if !plausible.contains(where: { $0.isStudioVoice }) { allStudioParts = false }
-                    partMatches.append((token: part, match: partMatch))
-                }
-                if partMatches.count == parts.count {
+                if let compound = resolveCompoundPartMatches(token: token.token, language: span.language) {
                     matchedMixedWords += 1
-                    if allHumanParts { matchedHumanWords += 1 }
-                    if allStudioParts { matchedStudioWords += 1 }
-                    wordMatches.append(contentsOf: partMatches)
+                    if compound.allHuman { matchedHumanWords += 1 }
+                    if compound.allStudio || coveredByStudioSubPhrase { matchedStudioWords += 1 }
+                    wordMatches.append(contentsOf: compound.matches)
+                    continue
+                }
+                if coveredByStudioSubPhrase {
+                    matchedStudioWords += 1
+                    matchedMixedWords += 1
                 }
             }
         }
         return (totalWords, matchedHumanWords, matchedStudioWords, matchedMixedWords, wordMatches)
+    }
+
+    private func resolveCompoundPartMatches(
+        token: String,
+        language: String
+    ) -> (allHuman: Bool, allStudio: Bool, matches: [(token: String, match: PronunciationTermMatch)])? {
+        let parts = PronunciationTextNormalizer.splitCompoundFallback(token, language: language)
+        guard !parts.isEmpty else { return nil }
+        var partMatches: [(token: String, match: PronunciationTermMatch)] = []
+        var allHumanParts = true
+        var allStudioParts = true
+        partMatches.reserveCapacity(parts.count)
+        for part in parts {
+            guard let partMatch = cachedLookupTerm(rawText: part, language: language) else {
+                return nil
+            }
+            let plausible = partMatch.allClips.filter {
+                HumanSpeechStitcher.isClipSpeechDurationPlausible(
+                    token: part, vadStartMs: Int($0.clip.vadStartMs), vadEndMs: Int($0.clip.vadEndMs))
+            }
+            guard !plausible.isEmpty else { return nil }
+            if !plausible.contains(where: { !$0.isStudioVoice }) { allHumanParts = false }
+            if !plausible.contains(where: { $0.isStudioVoice }) { allStudioParts = false }
+            partMatches.append((token: part, match: partMatch))
+        }
+        return (allHumanParts, allStudioParts, partMatches)
     }
 
     nonisolated static func preferredPrimaryClip(

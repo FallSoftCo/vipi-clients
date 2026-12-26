@@ -50,6 +50,7 @@ extension NativePronunciationStore {
         activeCoreDownloads.removeAll()
         automaticCoreDownloads.removeAll()
         clearTransientCache()
+        resolvedCompanionStudio()?.resetForAccountDeletion()
         bloomFilters.removeAll()
         bucketCounts.removeAll()
         bucketUrlTemplates.removeAll()
