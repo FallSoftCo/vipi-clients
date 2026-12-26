@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render048Dumbo() {
+        renderNamed(
+            id = "us/nyc/brooklyn/dumbo",
+            outName = "biome_048_dumbo_v62_master_proof.png",
+            title = "048 · United States · NYC · Brooklyn · DUMBO (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.18:24:62:true,shiba_inu:0.50:24:64:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:820:20:760:520:Crop A · Bridge Arch & Empire State,twi:0:120:640:500:Crop B · Empire Stores & Roastery,gh:1640:0:720:460:Crop C · Clocktower Loft & Gallery,twi:720:420:960:380:Crop D · Belgian Blocks & Rails",
+        )
+    }
+
+    @Test
     fun render047Bushwick() {
         renderNamed(
             id = "us/nyc/brooklyn/bushwick",

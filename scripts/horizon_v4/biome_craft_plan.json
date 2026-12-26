@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 47,
-  "studio_crafted_count": 47,
+  "crafted_count": 48,
+  "studio_crafted_count": 48,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -566,8 +566,8 @@
       "tier": 3,
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Iconic Washington St. DUMBO dusk w/ blue-steel Manhattan Bridge arch & twin lattice towers framing Empire State Building spire dead-center over shimmering East River, terracotta-red Empire Stores brick loft (170 flecks, multi-pane arched factory windows, day/night fire escape, double-door loading portal, slate-awning coffee roastery w/ espresso machine, cups, bistro table/chairs & chalk A-frame), ochre Clocktower Loft (backlit clock dial day/night, 160 flecks, arched steel grids, day/night fire escape, sage bookshop/gallery w/ spines & gooseneck lamps), hand-laid Belgian-block granite cobblestones w/ converging iron streetcar rails, 520 granite flecks, puddle reflections, bollards, spoked bike & right plane tree clear of windows (1,816 primitives, 0 strokes, max_layer=691, 340 LOC, 69.4 KiB shard-02 gz)."
     },
     {
       "order": 49,
