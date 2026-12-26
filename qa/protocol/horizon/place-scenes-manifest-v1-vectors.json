@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "8f2b2f6392693c5e2213626014e76dcafa971d0b1b53c4208497f4fd57c8b43a",
+  "manifest_sha256": "3ab36ac2efa7151b20d7e33b8c523b48c2e59d7c9c2934144d0c61a27e71089e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1216,6 +1216,21 @@
       },
       "name": "Rio de Janeiro",
       "total_primitives": 1835
+    },
+    {
+      "id": "br/rio/ipanema",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 771,
+        "lit_night": 159,
+        "mid_architecture": 345,
+        "mid_landmark": 164,
+        "mid_water": 583,
+        "near_street": 65,
+        "sky_haze": 20
+      },
+      "name": "Ipanema",
+      "total_primitives": 2109
     }
   ],
   "shard_count": 2,
@@ -1228,12 +1243,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 658931,
+      "gzipBytes": 679280,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 37,
-      "sha256": "c01b06921271b025a988e6df8b0a5102042ac371a8a33197655f851525a3d2b2"
+      "sceneCount": 38,
+      "sha256": "fd604847950133cafc260d368ab996d6d4080c17a7baabc3a506f40102b66d2a"
     }
   },
-  "total_scenes": 81
+  "total_scenes": 82
 }

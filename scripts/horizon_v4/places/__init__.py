@@ -10,6 +10,7 @@ from horizon_v4.places.ar_buenos_aires_palermo import build_palermo
 from horizon_v4.places.ar_buenos_aires_san_telmo import build_san_telmo
 from horizon_v4.places.au_sydney_manly_beachfront import build_manly
 from horizon_v4.places.br_rio import build_rio
+from horizon_v4.places.br_rio_ipanema import build_ipanema
 from horizon_v4.places.ca_montreal import build_montreal
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
@@ -173,4 +174,5 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_palermo,
     build_san_telmo,
     build_rio,
+    build_ipanema,
 ]

@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render082Ipanema() =
+        renderNamed(
+            "br/rio/ipanema",
+            "biome_082_ipanema_v62_master_proof.png",
+            "082 · Brazil · Rio de Janeiro · Ipanema (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:80:640:520:Crop A · Modernista Terrace & Café,twi:680:50:680:540:Crop B · Morro Dois Irmãos & Surf,gh:1320:110:560:490:Crop C · Posto 9 Tower & Umbrellas,twi:1840:90:560:520:Crop D · Seaside Quiosque & Palms",
+        )
+
+    @Test
     fun render081Rio() =
         renderNamed(
             "br/rio",

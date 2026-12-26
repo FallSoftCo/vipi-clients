@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 81,
-  "studio_crafted_count": 81,
+  "crafted_count": 82,
+  "studio_crafted_count": 82,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -940,8 +940,8 @@
       "tier": 2,
       "parentId": "br/rio",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (2,109 prims, shard-02): Morro Dois Irm\u00e3os twin peaks & Vidigal hillside, turquoise surf & golden sand, Posto 9 lifeguard tower, striped beach umbrellas, modernista brise-soleil terrace, thatched quiosque coconut bar, wave cal\u00e7ad\u00e3o."
     },
     {
       "order": 83,
