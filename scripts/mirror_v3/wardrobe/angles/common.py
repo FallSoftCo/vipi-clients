@@ -58,6 +58,12 @@ def head_frame(s: SpeciesSpec, ang: str) -> tuple[float, float, float]:
 def leg_pair_xs(s: SpeciesSpec, ang: str) -> tuple[float, float, float, float]:
     """Return (back_leg_cx, back_sole_y, front_leg_cx, front_sole_y) matching base body anchors."""
     cx = 128.0
+    if s.species_id == "triceratops":
+        if ang == "3q":
+            return 116.0, 318.0, 138.0, 318.0
+        if ang == "prof":
+            return 123.0, 318.0, 129.0, 318.0
+        return cx - 17.0, 318.0, cx + 17.0, 318.0
     if s.species_id in V4_IDS:
         if ang in ("3q", "prof"):
             return cx - 8.0, 316.0, cx + 14.0, 318.0

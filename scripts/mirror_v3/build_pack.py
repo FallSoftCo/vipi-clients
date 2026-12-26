@@ -297,11 +297,83 @@ def validate_master_species_invariants(catalog: dict[str, Any], species_id: str)
     assert b_br > max(b_el, b_er, b_hd), f"{species_id} BACK z invalid: beret={b_br} <= ears=({b_el},{b_er}) head={b_hd}"
 
 
+def validate_triceratops_invariants(catalog: dict[str, Any]) -> None:
+    """Assert flat GROUND_Y=318 soles & 3D-coherent frill < head < beret < brow-horn z-order for #08 Triceratops."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    sid = "triceratops"
+    checks = [
+        ("hiking_boots", sid, 9),
+        ("hiking_boots__3q", sid, 5),
+        ("hiking_boots__prof", sid, 5),
+        ("hiking_boots__back", sid, 6),
+        ("leg_l_triceratops", None, 3),
+        ("leg_l_triceratops_3q", None, 4),
+        ("leg_l_triceratops_prof", None, 4),
+        ("leg_l_triceratops_back", None, 2),
+    ]
+    for pid, fit_key, split in checks:
+        part = by_id[pid]
+        prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 0.1, f"{sid} {pid}: uneven soles far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{sid} {pid}: near sole {near_y} off ground plane"
+
+    def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
+        p = by_id[part_id]
+        base = p.get("baseZIndex", CANONICAL_SLOT_Z[slot])
+        z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
+        return int(base) + int(z_off)
+
+    for sfx, label in (("", "FRONT"), ("_3q", "3/4"), ("_prof", "PROFILE")):
+        psfx = "" if not sfx else f"_{sfx}"
+        z_frill = eff_z(f"ears_back_{sid}{sfx}", "ears_back")
+        z_head = eff_z(f"head_{sid}{sfx}", "head")
+        z_beret = eff_z(f"beret_guava{psfx}", "headwear", sid)
+        z_horns = eff_z(f"markings_{sid}{sfx}", "markings")
+        assert z_frill < z_head < z_beret < z_horns, (
+            f"{sid} {label} z invalid: frill={z_frill} head={z_head} beret={z_beret} horns={z_horns}"
+        )
+    z_bk_frill = eff_z(f"ears_back_{sid}_back", "ears_back")
+    z_bk_head = eff_z(f"head_{sid}_back", "head")
+    z_bk_ridge = eff_z(f"markings_{sid}_back", "markings")
+    z_bk_beret = eff_z("beret_guava__back", "headwear", sid)
+    assert z_bk_beret > max(z_bk_frill, z_bk_head, z_bk_ridge), (
+        f"{sid} BACK z invalid: beret={z_bk_beret} frill={z_bk_frill} head={z_bk_head} ridge={z_bk_ridge}"
+    )
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
     for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter"):
         validate_master_species_invariants(catalog, master_sid)
+    validate_triceratops_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))

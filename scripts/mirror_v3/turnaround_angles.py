@@ -227,7 +227,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         l_prims.append(Prim(d=rounded_rect_d(lx - 11.5, cuff_y_b, 23, 7.5, 3), fill="#BAC4CE"))
         back_sole_y = 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 314.5
         back_sc = 1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 0.95
-        if sid != "sea_otter":
+        if sid not in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter"):
             l_prims.extend(draw_shoe_3q_right(lx + 3.0, back_sole_y, s.foot_rx + 1.5, 12.5, 0.0, _tint(shoe_col, -0.12), scale=back_sc))
         # Pelvis bridge shifted slightly right!
         hw = s.hip_hw - 3.5
@@ -239,7 +239,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     l_prims.append(Prim(d=rounded_rect_d(rx - 10.5, s.leg_top_y, 21, 308 - s.leg_top_y, 8), fill=r_col))
     if use_jeans:
         l_prims.append(Prim(d=rounded_rect_d(rx - 12, 301, 24, 7.5, 3), fill="#D4DCE2"))
-        if sid != "sea_otter":
+        if sid not in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter"):
             l_prims.extend(draw_shoe_3q_right(rx + 4.0, 318.0, s.foot_rx + 1.8, 13.0, 0.0, shoe_col, scale=1.0))
     else:
         l_prims.append(Prim(d=ellipse_d(rx + 4.5, 313.5, s.foot_rx, s.foot_ry), fill=shoe_col))
@@ -644,10 +644,10 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         add("bottoms", "hips", [
             Prim(d=rounded_rect_d(114, 236, 20, (72 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 68), 8), fill="#4A6280"),
             Prim(d=rounded_rect_d(113, 301 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 298, 22, 7.5, 3), fill="#BAC4CE"),
-            *([] if sid == "sea_otter" else draw_shoe_3q_right(127, 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 0.96)),
+            *([] if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else draw_shoe_3q_right(127, 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else 0.96)),
             Prim(d=rounded_rect_d(119, 236, 22, 72, 9), fill="#5F799A"),
             Prim(d=rounded_rect_d(118, 301, 24, 7.5, 3), fill="#D4DCE2"),
-            *([] if sid == "sea_otter" else draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0)),
+            *([] if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter") else draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0)),
         ], z=38)
 
     # Side-profile torso & coat with natural anatomical S-curve posture (projecting chest, lumbar sway, flared hem)!
