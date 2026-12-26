@@ -71,6 +71,7 @@ from horizon_v4.places.in_mumbai_colaba import build_colaba
 from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.jo_wadi_rum import build_wadi_rum
 from horizon_v4.places.jp_hokkaido import build_hokkaido
+from horizon_v4.places.jp_hokkaido_furano import build_furano
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -373,4 +374,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_bandra,
     build_colaba,
     build_hokkaido,
+    build_furano,
 ]

@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render178Furano() =
+        renderNamed(
+            "jp/hokkaido/furano",
+            "biome_178_furano_v62_master_proof.png",
+            "178 · Japan · Hokkaido · Furano (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Cedar Farm Barn & Birches,twi:660:0:1040:580:Crop B · Daisetsuzan & Lavender Hills,gh:840:260:720:340:Crop C · Rainbow Furrows & Planters,twi:1720:40:680:560:Crop D · Lavender Soft-Serve Kiosk",
+        )
+
+    @Test
     fun render177Hokkaido() =
         renderNamed(
             "jp/hokkaido",

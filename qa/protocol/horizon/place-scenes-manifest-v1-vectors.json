@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "fb74ed0aa72fbe8f7b8d01a5fcbb87dd1698063f2c5ac2489e3d37ceffb9bc92",
+  "manifest_sha256": "db6d46b769f0f5c4a4b9d2b7be622019265337b96f217fce44192c7bd2c564d3",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2656,6 +2656,21 @@
       },
       "name": "Hokkaido",
       "total_primitives": 1708
+    },
+    {
+      "id": "jp/hokkaido/furano",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 734,
+        "lit_night": 120,
+        "mid_architecture": 97,
+        "mid_landmark": 787,
+        "mid_water": 0,
+        "near_street": 111,
+        "sky_haze": 17
+      },
+      "name": "Furano",
+      "total_primitives": 1872
     }
   ],
   "shard_count": 4,
@@ -2682,12 +2697,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 586682,
+      "gzipBytes": 601805,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 42,
-      "sha256": "9e2914ad741b78d4294322acacc3c04b8913b0b2c119baf89f5e8ba3eb591b03"
+      "sceneCount": 43,
+      "sha256": "b558668ec26a3556f5c67effb9f6fc0d2872fa0ec5569f96bae4c402fd8e5a65"
     }
   },
-  "total_scenes": 177
+  "total_scenes": 178
 }
