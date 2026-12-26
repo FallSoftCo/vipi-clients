@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "498d196e2f0c006ef09d417ad61d246b687fd291ae7754509cfc472b3176934d",
+  "manifest_sha256": "bc30d5b63e3ab4dbd5d749a745853b5c80cf78159e0ed2b3203885aff0594ec9",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2206,6 +2206,21 @@
       },
       "name": "Istanbul",
       "total_primitives": 1776
+    },
+    {
+      "id": "tr/istanbul/beyoglu",
+      "layer_counts": {
+        "far_horizon": 16,
+        "ground_surface": 913,
+        "lit_night": 153,
+        "mid_architecture": 522,
+        "mid_landmark": 75,
+        "mid_water": 0,
+        "near_street": 53,
+        "sky_haze": 12
+      },
+      "name": "Beyo\u011flu",
+      "total_primitives": 1744
     }
   ],
   "shard_count": 4,
@@ -2232,12 +2247,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 169927,
+      "gzipBytes": 182073,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 12,
-      "sha256": "26868769a26566a67380e6b2286da811c346c1ceb417800e3f89438c32fc0238"
+      "sceneCount": 13,
+      "sha256": "19227f5e6db083a925c7659e1bbd56cfbd99f1fc53270c71474ea49c3205e4b4"
     }
   },
-  "total_scenes": 147
+  "total_scenes": 148
 }
