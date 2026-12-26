@@ -195,8 +195,8 @@ final class MirrorV3FullBodyTests: XCTestCase {
         XCTAssertTrue(bearFit.valid)
         XCTAssertEqual(bearFit.appliedSpeciesFitSlots["headwear"], "grizzly_bear")
 
-        // Per-species zOffset override must shift compiled effectiveZ
-        // (beanie_knit: +4 -> 154, bucket_hat: +3 -> 153 vs base 150).
+        // Per-species zOffset override must shift compiled effectiveZ with true 3D ear occlusion
+        // (red_fox beanie_knit: -88 -> 62 behind ears_front on FRONT, 150 on BACK; bucket_hat: +3 -> 153).
         let foxBeanie = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,
@@ -206,7 +206,18 @@ final class MirrorV3FullBodyTests: XCTestCase {
             catalog: cat,
             framing: .fullBody
         )
-        XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 154)
+        XCTAssertEqual(foxBeanie.layers.first { $0.slot == "headwear" }?.effectiveZ, 62)
+        let foxBeanieBack = MirrorLayerGraph.compileScene(
+            identity: MirrorIdentityDescriptor(
+                revision: 1,
+                speciesId: "red_fox",
+                parts: ["headwear": "beanie_knit"]
+            ),
+            catalog: cat,
+            framing: .fullBody,
+            viewAngle: .back
+        )
+        XCTAssertEqual(foxBeanieBack.layers.first { $0.slot == "headwear" }?.effectiveZ, 150)
         let foxBucket = MirrorLayerGraph.compileScene(
             identity: MirrorIdentityDescriptor(
                 revision: 1,

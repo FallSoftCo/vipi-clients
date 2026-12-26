@@ -6,6 +6,7 @@ from ..geometry import cubic, ellipse_d, line, move, quad, rounded_rect_d
 from ..schema import CREAM_HI, PartDef, Prim, SpeciesFit, lin_grad, rad_grad
 from ..species_registry import SpeciesSpec
 from .glasses_angles import expand_glasses_angle_fits
+from .angles.beanie_knit import build_beanie_from_beret
 from .angles.alpaca_master import alpaca_beret_fit
 from .angles.barn_owl_master import barn_owl_beret_fit
 from .angles.capybara_master import capybara_beret_fit
@@ -110,85 +111,8 @@ def fit_glasses_round(s: SpeciesSpec) -> SpeciesFit:
 
 
 def fit_beanie_knit(s: SpeciesSpec) -> SpeciesFit:
-    """#30 Knit Cuffed Beanie — chunky ribbed cuff, sculpted dome & tufted pom-pom (0 strokes, 36 fits!)."""
-    cx = 128.0
-    is_frog = s.species_id == "tree_frog"
-    tall_ears = s.ear_style in ("fox_tall", "cat_pointed", "rabbit_tall", "corgi_wide", "fennec_giant", "shiba_tri")
-    hw = 21.0 if is_frog else s.head_rx_top * (0.86 if tall_ears else (0.88 if s.species_id == "barn_owl" else 0.94))
-    cuff_y = s.head_top_y + (3.0 if is_frog else (13.0 if s.species_id == "barn_owl" else 17.5))
-    crown_y = s.head_top_y - (21.0 if is_frog else 24.0)
-
-    # Soft cast shadow curving onto forehead beneath ribbed cuff
-    sh_d = (
-        f"{move(cx - hw + 1.5, cuff_y + 4.5)} {quad(cx, cuff_y - 2.0, cx + hw - 1.5, cuff_y + 4.5)} "
-        f"{quad(cx, cuff_y + 1.2, cx - hw + 1.5, cuff_y + 4.5)} Z"
-    )
-    # Sculpted knit dome with top-left soft gouache highlight plane
-    dome_d = (
-        f"{move(cx - hw, cuff_y - 2.0)} "
-        f"{cubic(cx - hw + 1.5, crown_y + 2.0, cx - hw * 0.45, crown_y - 2.0, cx, crown_y - 2.0)} "
-        f"{cubic(cx + hw * 0.45, crown_y - 2.0, cx + hw - 1.5, crown_y + 2.0, cx + hw, cuff_y - 2.0)} Z"
-    )
-    dome_hi = (
-        f"{move(cx - hw * 0.72, cuff_y - 12.0)} "
-        f"{cubic(cx - hw * 0.62, crown_y + 6.0, cx - hw * 0.25, crown_y + 2.0, cx - 2.0, crown_y + 2.5)} "
-        f"{cubic(cx - hw * 0.20, crown_y + 7.5, cx - hw * 0.46, crown_y + 12.0, cx - hw * 0.56, cuff_y - 12.0)} Z"
-    )
-    # Subtle dome knit seam channels fanning down from pom-pom
-    dome_ribs = " ".join(
-        f"{move(cx + hw * f0 * 0.90, cuff_y - 10.0)} "
-        f"{quad(cx + hw * f0 * 0.45, crown_y + 8.0, cx + hw * f0 * 0.08, crown_y + 1.0)} "
-        f"{quad(cx + hw * f0 * 0.48 + 1.6, crown_y + 8.0, cx + hw * f0 * 0.90 + 2.2, cuff_y - 10.0)} Z"
-        for f0 in (-0.52, -0.18, 0.22, 0.56)
-    )
-    # Plush folded ribbed cuff hugging skull curvature
-    cw = hw + 3.6
-    ch_top = cuff_y - 10.5
-    cuff_d = (
-        f"{move(cx - cw, cuff_y + 4.8)} {quad(cx, cuff_y - 4.0, cx + cw, cuff_y + 4.8)} "
-        f"{cubic(cx + cw + 2.0, cuff_y - 2.5, cx + cw - 0.5, ch_top + 1.0, cx + hw, ch_top)} "
-        f"{quad(cx, ch_top - 6.8, cx - hw, ch_top)} "
-        f"{cubic(cx - cw + 0.5, ch_top + 1.0, cx - cw - 2.0, cuff_y - 2.5, cx - cw, cuff_y + 4.8)} Z"
-    )
-    # Vertical knit rib relief channels (alternating trough shadows + highlight ridges — 0 strokes!)
-    fracs = (-0.72, -0.48, -0.24, 0.0, 0.24, 0.48, 0.72) if not is_frog else (-0.60, -0.20, 0.20, 0.60)
-    troughs_d = " ".join(
-        rounded_rect_d(cx + hw * fr - 1.1, ch_top + 0.2 - 3.6 * (1.0 - fr * fr), 2.2, 11.4, 1.0)
-        for fr in fracs
-    )
-    ridges_d = " ".join(
-        rounded_rect_d(cx + hw * fr + 1.1, ch_top + 0.8 - 3.6 * (1.0 - fr * fr), 1.4, 10.0, 0.7)
-        for fr in fracs[:-1]
-    )
-    # Subtle curved fold-shadow hugging exact cuff upper rim (0 corner overhang!)
-    fold_sh = (
-        f"{move(cx - hw + 0.5, ch_top + 1.0)} {quad(cx, ch_top - 8.2, cx + hw - 0.5, ch_top + 1.0)} "
-        f"{quad(cx, ch_top - 4.0, cx - hw + 0.5, ch_top + 1.0)} Z"
-    )
-    # Cozy tufted pom-pom sitting flush on crown apex
-    pr = 6.6 if is_frog else 8.8
-    py = crown_y - (4.0 if is_frog else 5.8)
-    pom_d = (
-        f"{ellipse_d(cx, py, pr, pr * 0.88)} "
-        f"{ellipse_d(cx - pr * 0.45, py - 0.8, pr * 0.46, pr * 0.44)} "
-        f"{ellipse_d(cx + pr * 0.45, py - 0.6, pr * 0.45, pr * 0.43)} "
-        f"{ellipse_d(cx, py - pr * 0.42, pr * 0.46, pr * 0.42)}"
-    )
-    return SpeciesFit(
-        z_offset=4,
-        paths=[
-            Prim(d=sh_d, fill="#2E1C28", opacity=0.18),
-            Prim(d=dome_d, grad=lin_grad(cx - hw, crown_y, cx + hw, cuff_y, "accent_primary:+0.28", "accent_primary", "accent_primary:-0.20")),
-            Prim(d=dome_ribs, fill="accent_primary:-0.24", opacity=0.30),
-            Prim(d=dome_hi, fill=CREAM_HI, opacity=0.24),
-            Prim(d=fold_sh, fill="#2E1C28", opacity=0.20),
-            Prim(d=cuff_d, grad=lin_grad(cx - cw, ch_top - 5.0, cx + cw, cuff_y + 5.0, "accent_secondary:+0.24", "accent_secondary", "accent_secondary:-0.18")),
-            Prim(d=troughs_d, fill="accent_secondary:-0.28", opacity=0.38),
-            Prim(d=ridges_d, fill=CREAM_HI, opacity=0.22),
-            Prim(d=pom_d, grad=rad_grad(cx - 2.5, py - 2.8, pr * 1.15, (0.0, "accent_secondary:+0.34", 1.0), (1.0, "accent_secondary:-0.18", 1.0))),
-            Prim(d=ellipse_d(cx - pr * 0.28, py - pr * 0.30, pr * 0.26, pr * 0.22), fill=CREAM_HI, opacity=0.36),
-        ],
-    )
+    """#30 Knit Cuffed Beanie — 3D-coherent ribbed cuff beanie inheriting exact beret z-order & crown frame."""
+    return build_beanie_from_beret(s, "front", fit_beret_guava(s))
 
 
 def fit_beret_guava(s: SpeciesSpec) -> SpeciesFit:
