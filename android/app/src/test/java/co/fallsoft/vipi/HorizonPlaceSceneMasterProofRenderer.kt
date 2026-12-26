@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render184Nakagyo() =
+        renderNamed(
+            "jp/kyoto/nakagyo",
+            "biome_184_nakagyo_v62_master_proof.png",
+            "184 · Japan · Kyoto · Nakagyo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pontocho Yuka Deck & Lanterns,twi:660:0:1040:580:Crop B · Sanjō Bridge & Higashiyama,gh:840:260:720:340:Crop C · Kamo River Stepping Turtles,twi:1720:40:680:560:Crop D · East Yuka House & Willow",
+        )
+
+    @Test
     fun render183Higashiyama() =
         renderNamed(
             "jp/kyoto/higashiyama",

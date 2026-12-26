@@ -77,6 +77,7 @@ from horizon_v4.places.jp_hokkaido_sapporo import build_sapporo
 from horizon_v4.places.jp_kyoto import build_kyoto
 from horizon_v4.places.jp_kyoto_arashiyama import build_arashiyama
 from horizon_v4.places.jp_kyoto_higashiyama import build_higashiyama
+from horizon_v4.places.jp_kyoto_nakagyo import build_nakagyo
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -385,4 +386,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_kyoto,
     build_arashiyama,
     build_higashiyama,
+    build_nakagyo,
 ]

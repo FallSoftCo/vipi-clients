@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "d962183b74ea7eead135864914bf67b41bdae94d8c41c9e0412b4d2d95d7b49f",
+  "manifest_sha256": "5987b3beceef0265507766fb28db9a122a4b6a240660b5631487058228f3e1db",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2746,6 +2746,21 @@
       },
       "name": "Higashiyama",
       "total_primitives": 1702
+    },
+    {
+      "id": "jp/kyoto/nakagyo",
+      "layer_counts": {
+        "far_horizon": 43,
+        "ground_surface": 818,
+        "lit_night": 186,
+        "mid_architecture": 246,
+        "mid_landmark": 46,
+        "mid_water": 356,
+        "near_street": 40,
+        "sky_haze": 15
+      },
+      "name": "Nakagyo",
+      "total_primitives": 1750
     }
   ],
   "shard_count": 4,
@@ -2772,12 +2787,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 680168,
+      "gzipBytes": 695249,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 48,
-      "sha256": "cd18eb8e67be4b49e8dfc7bcf6d33549d08f026362e657bd715da018ea7affd3"
+      "sceneCount": 49,
+      "sha256": "37005a5133bcce1205e5164eb61527ce896b24a5ce8ea5aec096dbf1a59efeea"
     }
   },
-  "total_scenes": 183
+  "total_scenes": 184
 }
