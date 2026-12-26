@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "d620d1d75a9edcebcf441c06c6f85f8de1715a7e51b28bd82393448ac4fb5c4a",
+  "manifest_sha256": "22545224c417976a6b5d9281cd770cd3a7f79132089c1df3a098ffb2362da30f",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1921,6 +1921,21 @@
       },
       "name": "Reykjav\u00edk",
       "total_primitives": 1685
+    },
+    {
+      "id": "it/rome",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 889,
+        "lit_night": 146,
+        "mid_architecture": 458,
+        "mid_landmark": 197,
+        "mid_water": 2,
+        "near_street": 23,
+        "sky_haze": 12
+      },
+      "name": "Rome",
+      "total_primitives": 1744
     }
   ],
   "shard_count": 3,
@@ -1940,12 +1955,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 641720,
+      "gzipBytes": 654598,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 43,
-      "sha256": "4fee7fbefce3d5d6f45b1a0a77ee1edfab2a5fb19c7124ae286576e29ff91a8f"
+      "sceneCount": 44,
+      "sha256": "a6394a3e6f170677e7ac80d946b51ecad47363ca6d5158c0875e79e171b75b14"
     }
   },
-  "total_scenes": 128
+  "total_scenes": 129
 }
