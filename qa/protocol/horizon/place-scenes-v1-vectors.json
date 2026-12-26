@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11004.7,
-    "canonical_json_sha256": "bb75717fb833e7177a749fa4635232b92c4b2bb8e4f1571d2ee79e40c11da7bd",
-    "gzip_bytes": 330142,
+    "avg_bytes_per_scene_gz": 10325.1,
+    "canonical_json_sha256": "3de7c3a7f2783a847c9467a7bf6e0c712ef6d54a33fa527c38f3b781004cb08f",
+    "gzip_bytes": 361377,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2076975,
-    "scene_count": 30
+    "raw_json_bytes": 2247454,
+    "scene_count": 35
   },
   "scenes": [
     {
@@ -468,6 +468,81 @@
       },
       "name": "Wicker Park",
       "total_primitives": 602
+    },
+    {
+      "id": "us/denver",
+      "layer_counts": {
+        "far_horizon": 38,
+        "ground_surface": 61,
+        "lit_night": 118,
+        "mid_architecture": 46,
+        "mid_landmark": 220,
+        "mid_water": 0,
+        "near_street": 54,
+        "sky_haze": 9
+      },
+      "name": "Denver",
+      "total_primitives": 546
+    },
+    {
+      "id": "us/denver/boulder",
+      "layer_counts": {
+        "far_horizon": 12,
+        "ground_surface": 98,
+        "lit_night": 64,
+        "mid_architecture": 253,
+        "mid_landmark": 40,
+        "mid_water": 0,
+        "near_street": 64,
+        "sky_haze": 6
+      },
+      "name": "Boulder",
+      "total_primitives": 537
+    },
+    {
+      "id": "us/honolulu",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 77,
+        "lit_night": 45,
+        "mid_architecture": 0,
+        "mid_landmark": 85,
+        "mid_water": 20,
+        "near_street": 54,
+        "sky_haze": 10
+      },
+      "name": "Honolulu",
+      "total_primitives": 298
+    },
+    {
+      "id": "us/la",
+      "layer_counts": {
+        "far_horizon": 21,
+        "ground_surface": 41,
+        "lit_night": 49,
+        "mid_architecture": 86,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 47,
+        "sky_haze": 7
+      },
+      "name": "Los Angeles",
+      "total_primitives": 251
+    },
+    {
+      "id": "us/la/downtown",
+      "layer_counts": {
+        "far_horizon": 17,
+        "ground_surface": 29,
+        "lit_night": 125,
+        "mid_architecture": 133,
+        "mid_landmark": 35,
+        "mid_water": 0,
+        "near_street": 27,
+        "sky_haze": 6
+      },
+      "name": "Downtown LA",
+      "total_primitives": 372
     }
   ]
 }

@@ -36,6 +36,68 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render035Dtla() {
+        renderNamed(
+            id = "us/la/downtown",
+            outName = "biome_035_dtla_master_proof.png",
+            title = "035 · United States · Los Angeles · Downtown LA",
+            friendsSpec =
+                "red_fox:0.16:18:62:true,corgi:0.46:18:60:true,tuxedo_cat:0.80:18:60:false",
+            cropsSpec =
+                "gh:40:140:700:460:Crop A · Disney Concert Hall Sails,twi:960:30:620:420:Crop B · U.S. Bank & Wilshire Grand,gh:820:240:620:380:Crop C · Angels Flight Funicular,twi:1620:140:760:480:Crop D · Grand Central Market Neon",
+        )
+    }
+
+    @Test
+    fun render034La() {
+        renderNamed(
+            id = "us/la",
+            outName = "biome_034_la_master_proof.png",
+            title = "034 · United States · Los Angeles",
+            friendsSpec =
+                "red_fox:0.18:16:62:true,corgi:0.42:16:60:true,tuxedo_cat:0.84:16:60:false",
+            cropsSpec =
+                "gh:1040:80:740:380:Crop A · Griffith Observatory,twi:60:110:860:480:Crop B · Googie Diner & Starburst Sign,gh:1140:420:520:320:Crop C · Turquoise Convertible,twi:1840:320:540:420:Crop D · Sunset Stucco & Bougainvillea",
+        )
+    }
+
+    @Test
+    fun render033Honolulu() {
+        renderNamed(
+            id = "us/honolulu",
+            outName = "biome_033_honolulu_master_proof.png",
+            title = "033 · United States · Honolulu",
+            friendsSpec = "capybara:0.18:22:60:true,corgi:0.46:22:60:true,red_fox:0.74:22:62:false",
+            cropsSpec =
+                "gh:1260:110:960:440:Crop A · Diamond Head & Lighthouse,twi:20:140:640:440:Crop B · Royal Hawaiian Pink Palace,gh:980:280:520:320:Crop C · Catamaran & Waikiki Surf,twi:1680:360:600:360:Crop D · Surfboards & Tiki Torches",
+        )
+    }
+
+    @Test
+    fun render032Boulder() {
+        renderNamed(
+            id = "us/denver/boulder",
+            outName = "biome_032_boulder_master_proof.png",
+            title = "032 · United States · Denver · Boulder",
+            friendsSpec = "red_fox:0.18:18:62:true,corgi:0.42:18:60:true,alpaca:0.80:18:64:false",
+            cropsSpec =
+                "gh:780:40:760:460:Crop A · Tilted Flatirons Slabs,twi:20:200:640:440:Crop B · Brick Roastery & Pendants,gh:1660:240:680:440:Crop C · Bookstore Spines & Awning,twi:820:420:760:340:Crop D · Bench Bike & Pavers",
+        )
+    }
+
+    @Test
+    fun render031Denver() {
+        renderNamed(
+            id = "us/denver",
+            outName = "biome_031_denver_master_proof.png",
+            title = "031 · United States · Denver",
+            friendsSpec = "red_fox:0.19:18:62:true,alpaca:0.49:18:64:true,corgi:0.76:18:60:false",
+            cropsSpec =
+                "gh:460:80:660:480:Crop A · Union Station & Neon Sign,twi:1500:40:720:500:Crop B · Cash Register & Capitol Dome,gh:60:40:540:440:Crop C · Front Range & PTFE Canopy,twi:600:420:640:340:Crop D · Wynkoop Fountain & Glow",
+        )
+    }
+
+    @Test
     fun render030WickerPark() {
         renderNamed(
             id = "us/chicago/wicker_park",

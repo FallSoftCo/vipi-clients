@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 30,
-  "studio_crafted_count": 30,
+  "crafted_count": 35,
+  "studio_crafted_count": 35,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -379,8 +379,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Rocky Mountain Front Range snow couloirs, Cash Register Building curved crown, 24k gold Colorado State Capitol dome, Denver Union Station w/ Palladian arches, colonnade awning, UNION crimson neon sign & PTFE wing canopy, misty Wynkoop fountain jets, golden cottonwoods & LoDo corner."
     },
     {
       "order": 32,
@@ -390,8 +390,8 @@
       "tier": 2,
       "parentId": "us/denver",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Three monumental curved tilted red-sandstone Flatirons nestled in Chautauqua ponderosa foothills, Pearl Street Mall w/ Edison festoons, red-brick roastery & buff-sandstone bookstore, golden aspens, wildflower boulder planter, bench, red bike & terracotta pavers."
     },
     {
       "order": 33,
@@ -401,8 +401,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Diamond Head volcanic crater rim w/ unobstructed Lighthouse & beam, coral-pink Royal Hawaiian w/ barrel-tile eaves, quoins & pendant-lit colonnade, Waikiki turquoise surf w/ outrigger catamaran & surfer, curving coconut palms, upright surfboards, tiki torches & plumeria promenade."
     },
     {
       "order": 34,
@@ -412,8 +412,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Hollywood Hills crowned by grounded Griffith Observatory w/ 3 verdigris domes, soaring Mexican fan palms, cantilevered Googie Diner w/ red stools & starburst neon sign, terracotta Sunset Blvd shop w/ leafy bougainvillea & whitewall turquoise convertible."
     },
     {
       "order": 35,
@@ -423,8 +423,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "DTLA skyline w/ U.S. Bank Tower glowing crown & Wilshire Grand, billowing stainless Walt Disney Concert Hall, orange Angels Flight funicular on ribbed Bunker Hill slope, Grand Central Market brick arcade w/ MARKET neon marquee & Mexican fan palms."
     },
     {
       "order": 36,
