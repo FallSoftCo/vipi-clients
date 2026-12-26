@@ -119,19 +119,93 @@ def _artisan_woodshop() -> dict[str, Any]:
 
 def _tech_research_lab() -> dict[str, Any]:
     b = BuildingCanvas("tech_research_lab", "Research Lab", "workplace", ["urban", "suburban"], "global", "office")
-    # Cantilevered modernist concrete-and-glass skylight pavilion
-    b.poly([(22, 68), (156, 52), (174, 70), (22, 74)], grad=lin_grad(22, 52, 174, 74, "#E2E6EA", "#AEB6C0"))
-    b.two_plane_wall(36, 72, 108, 28, GROUND_Y - 72, "#DCE0E2", texture="plaster", seed=75)
-    b.eaves_shadow(36, 72, 136, 8)
-    # Wide glowing research atrium glass wall
-    b.rect(46, 92, 64, 52, "#426674", rx=3.0)
-    b.rect(48, 94, 60, 48, grad=lin_grad(48, 94, 48, 142, "#CFE8EE", "#82BAC4"), rx=2.0)
-    b.rect(48, 94, 60, 48, grad=lin_grad(48, 94, 48, 142, "#FFF4C8", "#F0A448"), a=0.82, rx=2.0, is_lit=True)
-    for mx in (68, 88):
-        b.rect(mx, 92, 2.0, 52, "#384E5A")
-    b.rect(118, 118, 20, 54, "#5E8690", rx=2.0)
-    b.foliage(26, 158, 13, 12, "#3D624C", "#629066", "#9EC490")
-    b.foliage(164, 158, 13, 12, "#3D624C", "#629066", "#9EC490")
+    # Rooftop angled skylight monitor seated cleanly BEHIND sloped concrete roof edge
+    b.poly([(52, 62.0), (62, 46.0), (112, 42.0), (112, 56.0)], "#384A54")
+    b.poly([(55, 61.2), (63.5, 48.5), (108, 45.0), (108, 55.2)], "#7DA4B4")
+    b.poly([(55, 61.2), (63.5, 48.5), (108, 45.0), (108, 55.2)], grad=lin_grad(55, 45, 55, 61, "#FFF4C4", "#EA9B42"), a=0.76, is_lit=True)
+    for is_l in (False, True):
+        for mx, by in ((73, 59.0), (90, 56.8)):
+            b.rect(mx, 46.5, 1.4, by - 46.5, "#34444E", is_lit=is_l)
+    # Main architectural concrete pavilion & shaded return wing
+    b.two_plane_wall(38, 72, 102, 28, GROUND_Y - 72, "#E4E2DC", texture="plaster", plinth=False, seed=75)
+    b.rect(140, 72, 28, GROUND_Y - 72, "#7C8690", a=0.34)
+    # Subtle architectural concrete panel seam joints
+    for sy in (98, 124, 150):
+        b.rect(38, sy, 102, 0.9, "#B6B2A8", a=0.45)
+    for sx in (64, 114):
+        b.rect(sx, 74, 0.9, 96, "#B6B2A8", a=0.38)
+    # Warm honey-cedar soffit underside beneath soaring cantilevered roof wing
+    b.poly([(20, 70), (174, 68), (168, 76), (34, 77)], "#9E6A42")
+    for lx in range(36, 156, 10):
+        b.rect(lx, 71.2, 1.6, 5.4, "#6A4228", a=0.52)
+    # Recessed warm soffit downlights along cantilever overhang
+    for dlx in (32, 62, 92, 124):
+        b.ellipse(dlx, 73.2, 1.4, 0.7, "#FFEFA8", a=0.88, is_lit=True)
+    # Soaring modernist tilted architectural concrete roof canopy
+    b.poly([(16, 66), (160, 48), (178, 66), (16, 72)], grad=lin_grad(16, 48, 178, 72, "#EFF2F4", "#BCC4CC"))
+    b.poly([(16, 68), (178, 66), (178, 70), (16, 73)], "#7C8690")
+    b.eaves_shadow(38, 76.0, 130, 5.0)
+    # Slender dark-bronze V-column anchored on footing pad supporting left cantilever
+    b.rect(24.2, 168.4, 7.6, 3.6, "#7C848A", rx=0.4)
+    b.beam(28.0, 169.0, 24.0, 72.2, 2.2, "#323E48")
+    b.beam(28.0, 169.0, 34.0, 72.2, 2.0, "#3D4B56")
+    # Wide recessed floor-to-ceiling low-iron glass research atrium
+    b.rect(42, 86, 70, 72, "#2D3C46", rx=1.4)
+    b.glow_halo(77, 122, 30.0, "#FFEBB2", "#E89C44", 0.34)
+    b.rect(44.2, 88.2, 65.6, 67.6, grad=lin_grad(44, 88, 44, 156, "#86B0BE", "#CAE4E6"))
+    b.poly([(48, 155.8), (62, 88.2), (68, 88.2), (54, 155.8)], "#F0F8FA", a=0.28)
+    b.rect(44.2, 88.2, 65.6, 67.6, grad=lin_grad(44, 88, 44, 156, "#FFF4C4", "#EA9B42"), a=0.86, is_lit=True)
+    # Interior lab storytelling: linear pendant bars, lab bench, glassware, shelf & potted ficus
+    for is_l in (False, True):
+        # Suspended architectural linear light fixtures
+        for fx in (55, 87):
+            b.rect(fx - 7.5, 96.2, 15.0, 1.4, "#FFF8D4" if is_l else "#E4E8EA", a=0.95, is_lit=is_l)
+            b.rect(fx - 5.0, 88.2, 0.5, 8.0, "#2E3A42", is_lit=is_l)
+            b.rect(fx + 4.5, 88.2, 0.5, 8.0, "#2E3A42", is_lit=is_l)
+        # Tall bookshelf / whiteboard wall panel on left bay
+        b.rect(47.2, 114.0, 13.0, 41.8, "#4A423C", a=0.42, is_lit=is_l)
+        # Long lab bench across center bay with beaker & microscope silhouettes
+        b.rect(65.0, 140.0, 32.0, 15.8, "#48403A", a=0.58, is_lit=is_l)
+        b.rect(69.5, 132.5, 3.2, 7.5, "#3E6E78", a=0.66, is_lit=is_l)
+        b.rect(74.8, 134.8, 2.4, 5.2, "#9A5E36", a=0.66, is_lit=is_l)
+        b.beam(86.0, 140.0, 88.5, 131.0, 1.5, "#2F3A42", a=0.72, is_lit=is_l)
+        b.rect(84.2, 138.4, 5.0, 1.6, "#2F3A42", a=0.72, is_lit=is_l)
+        # Potted lab ficus plant silhouette on right
+        b.rect(100.8, 148.0, 5.4, 7.8, "#8A543E", a=0.65, is_lit=is_l)
+        b.ellipse(103.5, 141.0, 4.4, 5.8, "#3B6244", a=0.68, is_lit=is_l)
+        # Razor-sharp dark-anodized atrium steel mullions & mid transom
+        for mx in (65.6, 87.2):
+            b.rect(mx, 88.2, 1.6, 67.6, "#2D3C46", is_lit=is_l)
+        b.rect(44.2, 118.0, 65.6, 1.3, "#2D3C46", is_lit=is_l)
+    # Recessed teal-glass stairwell & double-entry core pavilion
+    b.rect(118.0, 96.0, 20.0, 73.4, "#2F4852", rx=1.0)
+    b.rect(119.6, 97.6, 16.8, 70.2, "#5D8A96")
+    b.rect(119.6, 97.6, 16.8, 70.2, grad=lin_grad(120, 98, 120, 168, "#FFEEC0", "#D9923E"), a=0.68, is_lit=True)
+    for is_l in (False, True):
+        # Horizontal floor landing bar & sleek door pull handle
+        b.rect(119.6, 122.0, 16.8, 1.6, "#2F4852", is_lit=is_l)
+        b.rect(119.6, 144.0, 16.8, 1.6, "#2F4852", is_lit=is_l)
+        b.rect(127.4, 145.6, 1.2, 22.2, "#2F4852", is_lit=is_l)
+        b.rect(124.8, 154.0, 0.9, 5.2, "#DFB868", rx=0.3, is_lit=is_l)
+    # Shaded return wing horizontal ribbon lab window + lower cedar louver screen
+    b.rect(146.0, 96.0, 17.0, 20.0, "#2E3C46", rx=0.6)
+    b.rect(147.2, 97.2, 14.6, 17.6, "#5C7E90")
+    b.rect(147.2, 97.2, 14.6, 17.6, "#F4CA7C", a=0.58, is_lit=True)
+    for is_l in (False, True):
+        b.rect(154.0, 97.2, 1.0, 17.6, "#2E3C46", is_lit=is_l)
+    b.rect(146.0, 134.0, 17.0, 18.0, "#3E3834", rx=0.6)
+    for ly in (136.6, 140.2, 143.8, 147.4):
+        b.rect(147.4, ly, 14.2, 1.6, "#8C6242", a=0.84)
+    # Concrete plaza base plinth & subtle shallow reflecting pool strip
+    b.rect(38.0, 169.4, 130.0, 2.6, "#A6A298", rx=0.4)
+    b.rect(42.0, 165.4, 70.0, 4.0, "#86949C", rx=0.4)
+    b.rect(44.0, 166.4, 66.0, 2.0, "#7AA8BA", a=0.72)
+    b.rect(44.0, 166.4, 66.0, 2.0, "#FFD888", a=0.22, is_lit=True)
+    # Anchored plaza birch/olive planters flanking pavilion
+    for tx, seed in ((15.0, 521), (180.0, 522)):
+        b.rect(tx - 6.2, 164.4, 12.4, 7.6, "#B4AFA6", rx=0.6)
+        b.rect(tx - 1.2, 147.0, 2.4, 18.0, "#DDD6CA")
+        b.foliage(tx, 142.0, 10.6, 9.8, "#3C624A", "#639064", "#A4C68E", seed=seed)
     return b.to_dict()
 
 
