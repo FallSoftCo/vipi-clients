@@ -99,6 +99,7 @@
     "jp/tokyo/setagaya/shimokitazawa": "shard-05",
     "jp/tokyo/shibuya": "shard-05",
     "jp/tokyo/shibuya/daikanyama": "shard-05",
+    "jp/tokyo/shibuya/harajuku": "shard-05",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
     "ma/marrakech": "shard-04",
@@ -223,11 +224,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 57473,
+      "gzipBytes": 72857,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 4,
-      "sha256": "afe871c2c66914da5c88dc0cb74b2cb4087fdffb47d3b2978763657d9933d820"
+      "sceneCount": 5,
+      "sha256": "bfbd563cc992c22d9ec86abfd54dfe6085d91a100a1347252e72b075986d71d7"
     }
   },
   "version": 1

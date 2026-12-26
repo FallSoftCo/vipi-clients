@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "3b648439727db7e4a70da4f33420356556f55ed0547bdfe65f72de70f25dbbb9",
+  "manifest_sha256": "019242697bb1f30fe904c6f3a76dce60344cbce8716f234f7b7c5db9cb0d14c0",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2851,6 +2851,21 @@
       },
       "name": "Daikanyama",
       "total_primitives": 1723
+    },
+    {
+      "id": "jp/tokyo/shibuya/harajuku",
+      "layer_counts": {
+        "far_horizon": 200,
+        "ground_surface": 864,
+        "lit_night": 166,
+        "mid_architecture": 416,
+        "mid_landmark": 35,
+        "mid_water": 0,
+        "near_street": 37,
+        "sky_haze": 12
+      },
+      "name": "Harajuku",
+      "total_primitives": 1730
     }
   ],
   "shard_count": 5,
@@ -2884,12 +2899,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 57473,
+      "gzipBytes": 72857,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 4,
-      "sha256": "afe871c2c66914da5c88dc0cb74b2cb4087fdffb47d3b2978763657d9933d820"
+      "sceneCount": 5,
+      "sha256": "bfbd563cc992c22d9ec86abfd54dfe6085d91a100a1347252e72b075986d71d7"
     }
   },
-  "total_scenes": 190
+  "total_scenes": 191
 }

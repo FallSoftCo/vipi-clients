@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render191Harajuku() =
+        renderNamed(
+            "jp/tokyo/shibuya/harajuku",
+            "biome_191_harajuku_v62_master_proof.png",
+            "191 · Japan · Tokyo · Harajuku (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Crepe Kiosk & Lilac Fashion,twi:740:20:920:580:Crop B · Takeshita Arch & Meiji Torii,gh:540:200:500:400:Crop C · Festoons & Pastel Terrazzo,twi:1760:40:640:560:Crop D · Stationery & Mint Sneaker Shop",
+        )
+
+    @Test
     fun render190Daikanyama() =
         renderNamed(
             "jp/tokyo/shibuya/daikanyama",
