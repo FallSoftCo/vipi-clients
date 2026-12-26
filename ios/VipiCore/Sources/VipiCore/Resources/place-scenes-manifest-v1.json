@@ -22,6 +22,7 @@
     "ch/bernese_oberland/lauterbrunnen": "core",
     "cl/patagonia": "shard-02",
     "co/medellin": "shard-02",
+    "cz/prague": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -111,11 +112,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 119127,
+      "gzipBytes": 137882,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 7,
-      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
+      "sceneCount": 8,
+      "sha256": "96f0da2003153f24504307be426f992aa5d896beed599c1d026c08d9c720ef56"
     }
   },
   "version": 1

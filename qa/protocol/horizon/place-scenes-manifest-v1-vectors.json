@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "6f9aa85a137595d531d9c2b65eb6840f968bc556676229ad5dab2f2013c110b7",
+  "manifest_sha256": "91cccc1255ae125822e4133573b8e41771dabf7bfc53d93ac5cfef93cc4adc28",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1381,6 +1381,21 @@
       },
       "name": "Interlaken",
       "total_primitives": 1888
+    },
+    {
+      "id": "cz/prague",
+      "layer_counts": {
+        "far_horizon": 31,
+        "ground_surface": 831,
+        "lit_night": 108,
+        "mid_architecture": 327,
+        "mid_landmark": 100,
+        "mid_water": 317,
+        "near_street": 60,
+        "sky_haze": 13
+      },
+      "name": "Prague",
+      "total_primitives": 1787
     }
   ],
   "shard_count": 3,
@@ -1400,12 +1415,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 119127,
+      "gzipBytes": 137882,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 7,
-      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
+      "sceneCount": 8,
+      "sha256": "96f0da2003153f24504307be426f992aa5d896beed599c1d026c08d9c720ef56"
     }
   },
-  "total_scenes": 92
+  "total_scenes": 93
 }

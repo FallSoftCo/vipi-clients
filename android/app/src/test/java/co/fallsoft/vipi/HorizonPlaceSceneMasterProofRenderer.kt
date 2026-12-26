@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render093Prague() =
+        renderNamed(
+            "cz/prague",
+            "biome_093_prague_v62_master_proof.png",
+            "093 · Czechia · Prague (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Malá Strana & Marionettes,twi:680:20:840:570:Crop B · Prague Castle & Charles Bridge,gh:1380:40:460:540:Crop C · Bridge Tower & Vltava,twi:1780:50:620:550:Crop D · Orloj Clock & Trdelník",
+        )
+
+    @Test
     fun render092Interlaken() =
         renderNamed(
             "ch/bernese_oberland/interlaken",
