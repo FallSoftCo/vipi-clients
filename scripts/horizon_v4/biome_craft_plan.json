@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 36,
-  "studio_crafted_count": 36,
+  "crafted_count": 37,
+  "studio_crafted_count": 37,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -445,8 +445,8 @@
       "tier": 2,
       "parentId": "us/la",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,726 primitives, 0 strokes, max_layer=677, 351 LOC): apricot-lavender SoCal sunset behind cantilevered Mid-Century cliffside bungalows & twinkling hills over shimmering Silver Lake Reservoir, iconic Micheltorena painted rainbow-heart stairway w/ wrought-iron rails, masonry retaining walls, bougainvillea, blue agave & Italian cypress spires, Sunset Junction Indie Roastery (concrete breeze-block screen, sage board-and-batten, espresso machine, hanging pothos & cup blade sign), dusty-terracotta Vinyl Shop & Botanical Florist (voussoirs, balusters, flower boxes, LP sleeves & flower buckets), twin blooming purple jacarandas w/ 210 fallen lavender petals, Edison patio festoon, terracotta café patio, bistro candle, easel, agave planters, bench & spoked commuter bike w/ wicker basket."
     },
     {
       "order": 38,

@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21878.8,
-    "canonical_json_sha256": "2c46750c0e0966c05c46a9a84140897d124f49998730dc0f3318c3c3bd7c7fa6",
-    "gzip_bytes": 787638,
+    "avg_bytes_per_scene_gz": 21742.3,
+    "canonical_json_sha256": "4f5207609dd7e4e0edc20bf7456be471b200378f31b4c490344fad0dd2fcaf77",
+    "gzip_bytes": 804466,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5386220,
-    "scene_count": 36
+    "raw_json_bytes": 5513885,
+    "scene_count": 37
   },
   "scenes": [
     {
@@ -558,6 +558,21 @@
       },
       "name": "Santa Monica",
       "total_primitives": 1749
+    },
+    {
+      "id": "us/la/silver_lake",
+      "layer_counts": {
+        "far_horizon": 50,
+        "ground_surface": 677,
+        "lit_night": 145,
+        "mid_architecture": 540,
+        "mid_landmark": 218,
+        "mid_water": 20,
+        "near_street": 65,
+        "sky_haze": 11
+      },
+      "name": "Silver Lake",
+      "total_primitives": 1726
     }
   ]
 }

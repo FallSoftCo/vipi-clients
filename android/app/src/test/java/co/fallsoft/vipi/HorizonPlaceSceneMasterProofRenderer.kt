@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render037SilverLake() {
+        renderNamed(
+            id = "us/la/silver_lake",
+            outName = "biome_037_silver_lake_v62_master_proof.png",
+            title = "037 · United States · Los Angeles · Silver Lake (v6.2)",
+            friendsSpec =
+                "red_fox:0.10:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            cropsSpec =
+                "gh:780:160:820:480:Crop A · Painted Stairs & Reservoir,twi:20:180:660:460:Crop B · Breeze Block & Roastery,gh:1680:200:680:460:Crop C · Vinyl Shop & Florist,twi:580:360:1120:380:Crop D · Purple Jacarandas & Petals",
+        )
+    }
+
+    @Test
     fun render036SantaMonica() {
         renderNamed(
             id = "us/la/santa_monica",
