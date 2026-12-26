@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "379e2545fed8f85fc61b2786f70f410f894d42bd26af726d136b2f16ee8e7de2",
+  "manifest_sha256": "0fd14d0ed0407452f0e1c6b1b0c23cee2109abd8d3589174e5ba3e7595af1ebc",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2086,6 +2086,21 @@
       },
       "name": "Western Fjords",
       "total_primitives": 1683
+    },
+    {
+      "id": "no/western_fjords/bergen",
+      "layer_counts": {
+        "far_horizon": 42,
+        "ground_surface": 729,
+        "lit_night": 260,
+        "mid_architecture": 120,
+        "mid_landmark": 380,
+        "mid_water": 119,
+        "near_street": 74,
+        "sky_haze": 12
+      },
+      "name": "Bergen",
+      "total_primitives": 1736
     }
   ],
   "shard_count": 4,
@@ -2112,12 +2127,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 61839,
+      "gzipBytes": 74246,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 4,
-      "sha256": "d03e09cfce6e484d9da0ae115eed60f5d8c5035ae682e6324220bb40cf69f377"
+      "sceneCount": 5,
+      "sha256": "e4713e2b21ebd4e0fee6828def4625c223bad5e9c2b10dff9a3ae96aa9b3cac5"
     }
   },
-  "total_scenes": 139
+  "total_scenes": 140
 }
