@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render077Woodstock() =
+        renderNamed(
+            "us/vermont/woodstock",
+            "biome_077_woodstock_v62_master_proof.png",
+            "077 · United States · Vermont · Woodstock (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:520:540:Crop A · Woodstock Brick Inn,twi:500:130:260:470:Crop B · Village Green Gazebo,gh:840:80:740:520:Crop C · Middle Covered Bridge & River,twi:1660:110:740:500:Crop D · General Store & Bookshop",
+        )
+
+    @Test
     fun render076Vermont() =
         renderNamed(
             "us/vermont",

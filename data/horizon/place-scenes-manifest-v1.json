@@ -77,7 +77,8 @@
     "us/sf/north_beach": "shard-02",
     "us/sf/sunset": "shard-02",
     "us/vermont": "shard-02",
-    "us/vermont/stowe": "core"
+    "us/vermont/stowe": "core",
+    "us/vermont/woodstock": "shard-02"
   },
   "shards": {
     "core": {
@@ -88,11 +89,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 571653,
+      "gzipBytes": 590905,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 32,
-      "sha256": "f8488becd06e843f923ba2ea2be92bd518f03507808f67f59c687e2c18120232"
+      "sceneCount": 33,
+      "sha256": "a70cee9ed4ae984f28a742b25d1ba4cc2fd28c54bf8502847c46a288dca597a8"
     }
   },
   "version": 1

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 76,
-  "studio_crafted_count": 76,
+  "crafted_count": 77,
+  "studio_crafted_count": 77,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -885,8 +885,8 @@
       "tier": 2,
       "parentId": "us/vermont",
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,811 prims, shard-02): Weathered timber Middle Covered Bridge over Ottauquechee River, brick Federalist Woodstock Inn, white Village Green gazebo, maple creamery general store, sage-blue bookshop."
     },
     {
       "order": 78,
