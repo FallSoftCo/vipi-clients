@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "2aa006a6453c0f1cb35a9986b026f332426b00802122ac937efda613fce70823",
+  "manifest_sha256": "23fb3dddbd102f759fde3a958840ed3a48efbba50f1e77cdfe8c0889891d5c8c",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1846,6 +1846,21 @@
       },
       "name": "Scottish Highlands",
       "total_primitives": 1706
+    },
+    {
+      "id": "gb/scottish_highlands/skye",
+      "layer_counts": {
+        "far_horizon": 64,
+        "ground_surface": 819,
+        "lit_night": 151,
+        "mid_architecture": 336,
+        "mid_landmark": 49,
+        "mid_water": 117,
+        "near_street": 83,
+        "sky_haze": 12
+      },
+      "name": "Isle of Skye",
+      "total_primitives": 1631
     }
   ],
   "shard_count": 3,
@@ -1865,12 +1880,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 584033,
+      "gzipBytes": 595546,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 38,
-      "sha256": "a25a10cd44f85861dbb629c27665c04b4586e41b72b6eb42127c1cd9c0c5468e"
+      "sceneCount": 39,
+      "sha256": "2ebca4587e5d312937cf3dcfdd797456aca0cdbf368444cf16b13d618526c1cb"
     }
   },
-  "total_scenes": 123
+  "total_scenes": 124
 }

@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render124Skye() =
+        renderNamed(
+            "gb/scottish_highlands/skye",
+            "biome_124_skye_v62_master_proof.png",
+            "124 · United Kingdom · Scottish Highlands · Isle of Skye (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:720:540:Crop A · Portree Blue & Rose Cottages,twi:740:60:740:540:Crop B · White Sage & Slate Row,gh:1380:0:560:520:Crop C · Old Man of Storr Needle,twi:1680:160:720:440:Crop D · Fishing Trawler & Lighthouse",
+        )
+
+    @Test
     fun render123ScottishHighlands() =
         renderNamed(
             "gb/scottish_highlands",
