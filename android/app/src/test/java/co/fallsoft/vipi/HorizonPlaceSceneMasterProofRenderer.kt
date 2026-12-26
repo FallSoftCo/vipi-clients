@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render090BerneseOberland() =
+        renderNamed(
+            "ch/bernese_oberland",
+            "biome_090_bernese_oberland_v62_master_proof.png",
+            "090 · Switzerland · Bernese Oberland (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Swiss Gasthof & Geraniums,twi:660:30:860:560:Crop B · Eiger Mönch & Jungfrau,gh:1220:100:540:490:Crop C · Alpine Viaduct & Red Train,twi:1780:60:620:540:Crop D · Käserei Cheese Shop",
+        )
+
+    @Test
     fun render089Vienna() =
         renderNamed(
             "at/vienna",
