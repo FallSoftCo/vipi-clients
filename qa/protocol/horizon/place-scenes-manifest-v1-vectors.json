@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "6f9aa85a137595d531d9c2b65eb6840f968bc556676229ad5dab2f2013c110b7",
+  "manifest_sha256": "3fdd93efc426cb775c8267148357e30f900875bdd69a1643fb04f4f89da73d0a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1381,6 +1381,186 @@
       },
       "name": "Interlaken",
       "total_primitives": 1888
+    },
+    {
+      "id": "cz/prague",
+      "layer_counts": {
+        "far_horizon": 31,
+        "ground_surface": 831,
+        "lit_night": 108,
+        "mid_architecture": 327,
+        "mid_landmark": 100,
+        "mid_water": 317,
+        "near_street": 60,
+        "sky_haze": 13
+      },
+      "name": "Prague",
+      "total_primitives": 1787
+    },
+    {
+      "id": "de/berlin",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 789,
+        "lit_night": 131,
+        "mid_architecture": 359,
+        "mid_landmark": 127,
+        "mid_water": 305,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Berlin",
+      "total_primitives": 1789
+    },
+    {
+      "id": "de/berlin/kreuzberg",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 789,
+        "lit_night": 136,
+        "mid_architecture": 341,
+        "mid_landmark": 176,
+        "mid_water": 315,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Kreuzberg",
+      "total_primitives": 1831
+    },
+    {
+      "id": "de/berlin/mitte",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 789,
+        "lit_night": 106,
+        "mid_architecture": 315,
+        "mid_landmark": 131,
+        "mid_water": 325,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Mitte",
+      "total_primitives": 1756
+    },
+    {
+      "id": "de/berlin/prenzlauer_berg",
+      "layer_counts": {
+        "far_horizon": 88,
+        "ground_surface": 789,
+        "lit_night": 139,
+        "mid_architecture": 414,
+        "mid_landmark": 165,
+        "mid_water": 297,
+        "near_street": 82,
+        "sky_haze": 12
+      },
+      "name": "Prenzlauer Berg",
+      "total_primitives": 1986
+    },
+    {
+      "id": "dk/copenhagen",
+      "layer_counts": {
+        "far_horizon": 34,
+        "ground_surface": 789,
+        "lit_night": 349,
+        "mid_architecture": 650,
+        "mid_landmark": 0,
+        "mid_water": 73,
+        "near_street": 127,
+        "sky_haze": 12
+      },
+      "name": "Copenhagen",
+      "total_primitives": 2034
+    },
+    {
+      "id": "es/barcelona",
+      "layer_counts": {
+        "far_horizon": 70,
+        "ground_surface": 767,
+        "lit_night": 172,
+        "mid_architecture": 323,
+        "mid_landmark": 330,
+        "mid_water": 134,
+        "near_street": 67,
+        "sky_haze": 12
+      },
+      "name": "Barcelona",
+      "total_primitives": 1875
+    },
+    {
+      "id": "es/barcelona/eixample",
+      "layer_counts": {
+        "far_horizon": 112,
+        "ground_surface": 769,
+        "lit_night": 175,
+        "mid_architecture": 629,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 66,
+        "sky_haze": 12
+      },
+      "name": "Eixample",
+      "total_primitives": 1763
+    },
+    {
+      "id": "es/barcelona/gothic",
+      "layer_counts": {
+        "far_horizon": 61,
+        "ground_surface": 767,
+        "lit_night": 130,
+        "mid_architecture": 537,
+        "mid_landmark": 49,
+        "mid_water": 0,
+        "near_street": 112,
+        "sky_haze": 12
+      },
+      "name": "Gothic Quarter",
+      "total_primitives": 1668
+    },
+    {
+      "id": "es/barcelona/gracia",
+      "layer_counts": {
+        "far_horizon": 264,
+        "ground_surface": 769,
+        "lit_night": 155,
+        "mid_architecture": 351,
+        "mid_landmark": 66,
+        "mid_water": 0,
+        "near_street": 116,
+        "sky_haze": 12
+      },
+      "name": "Gr\u00e0cia",
+      "total_primitives": 1733
+    },
+    {
+      "id": "fr/paris",
+      "layer_counts": {
+        "far_horizon": 32,
+        "ground_surface": 769,
+        "lit_night": 237,
+        "mid_architecture": 469,
+        "mid_landmark": 19,
+        "mid_water": 109,
+        "near_street": 84,
+        "sky_haze": 12
+      },
+      "name": "Paris",
+      "total_primitives": 1731
+    },
+    {
+      "id": "fr/paris/canal_saint_martin",
+      "layer_counts": {
+        "far_horizon": 84,
+        "ground_surface": 769,
+        "lit_night": 187,
+        "mid_architecture": 453,
+        "mid_landmark": 13,
+        "mid_water": 64,
+        "near_street": 123,
+        "sky_haze": 12
+      },
+      "name": "Canal Saint-Martin",
+      "total_primitives": 1705
     }
   ],
   "shard_count": 3,
@@ -1400,12 +1580,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 119127,
+      "gzipBytes": 313910,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 7,
-      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
+      "sceneCount": 19,
+      "sha256": "e6743dbb4b1d9da2ce11bb13b14693e7c42e7fc8252124fc39ec6cf55d48a2d8"
     }
   },
-  "total_scenes": 92
+  "total_scenes": 104
 }

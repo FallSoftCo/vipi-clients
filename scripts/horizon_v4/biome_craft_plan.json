@@ -1,16 +1,16 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 92,
-  "studio_crafted_count": 92,
+  "crafted_count": 104,
+  "studio_crafted_count": 104,
   "waves": {
-    "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
-    "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
-    "3": "Wave 3 \u2014 South America",
-    "4": "Wave 4 \u2014 Europe (Historic Cities, Alps, Fjords & Ruralities)",
-    "5": "Wave 5 \u2014 Africa & Middle East",
-    "6": "Wave 6 \u2014 Asia (East, Southeast & South Asia)",
-    "7": "Wave 7 \u2014 Oceania"
+    "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
+    "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
+    "3": "Wave 3 — South America",
+    "4": "Wave 4 — Europe (Historic Cities, Alps, Fjords & Ruralities)",
+    "5": "Wave 5 — Africa & Middle East",
+    "6": "Wave 6 — Asia (East, Southeast & South Asia)",
+    "7": "Wave 7 — Oceania"
   },
   "entries": [
     {
@@ -23,7 +23,7 @@
       "baseBiome": "historic_old_town",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, caf\u00e9 chairs"
+      "craftBrief": "Williamsburg Bridge, East River shimmer, distant Manhattan spires, rooftop water tower, irregular hand-laid cobblestones, leafy street trees, café chairs"
     },
     {
       "order": 2,
@@ -59,7 +59,7 @@
       "baseBiome": "alpine_mountain",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "v6.2 Williamsburg/Midtown/Park-Slope-parity Lauterbrunnen (1,829 lineless gouache primitives, 0 strokes, max layer 918 <= 1,024): rose-gold alpenglow sunset shafts & mist veils, asymmetrical Jungfrau/M\u00f6nch/Eiger glacial peaks w/ crevasse couloirs, craggy Staubbach limestone buttresses, stone-terraced Gr\u00fctschalp chalet & steel-pylon red Swiss aerial gondola, multi-strand Staubbach Waterfall w/ 4-band mist rainbow & foaming plunge basin, ragged drooping scalloped spruce/larch conifers, whitewashed Lauterbrunnen Church (stone wall, pitched porch, backlit clock dial w/ crisp hands day/night), 3 Bernese chalets w/ purlin tails, horizontal larch planks, scalloped balconies, lived-in shuttered windows & watering trough, yellow Wanderweg signpost, grazing Simmental dairy cow w/ cowbell, winding turquoise L\u00fctschine stream w/ stone-abutted X-braced timber footbridge, post lanterns & wet reflections"
+      "craftBrief": "v6.2 Williamsburg/Midtown/Park-Slope-parity Lauterbrunnen (1,829 lineless gouache primitives, 0 strokes, max layer 918 <= 1,024): rose-gold alpenglow sunset shafts & mist veils, asymmetrical Jungfrau/Mönch/Eiger glacial peaks w/ crevasse couloirs, craggy Staubbach limestone buttresses, stone-terraced Grütschalp chalet & steel-pylon red Swiss aerial gondola, multi-strand Staubbach Waterfall w/ 4-band mist rainbow & foaming plunge basin, ragged drooping scalloped spruce/larch conifers, whitewashed Lauterbrunnen Church (stone wall, pitched porch, backlit clock dial w/ crisp hands day/night), 3 Bernese chalets w/ purlin tails, horizontal larch planks, scalloped balconies, lived-in shuttered windows & watering trough, yellow Wanderweg signpost, grazing Simmental dairy cow w/ cowbell, winding turquoise Lütschine stream w/ stone-abutted X-braced timber footbridge, post lanterns & wet reflections"
     },
     {
       "order": 5,
@@ -95,7 +95,7 @@
       "baseBiome": "coastal_harbor",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "v6.2 coastal Australian poster Sydney Manly Beachfront parity (1,835 lineless gouache primitives, 0 strokes, max layer 791 <= 1,024): double coral-apricot Pacific sunset shafts, layered cumulus & cirrus banks, soaring coastal gulls & evening harbour stars, North/South Head sandstone strata cliffs & mist veil, Tasman Sea swells & golden sun-path ripples, Sydney Harbour Bridge (ashlar granite pylons, approach viaduct arches, riveted X-braced steel arch, ruby beacon & deck lamps), Opera House (Bennelong Point podium arches, ribbed ceramic sails, amber foyer glass & water reflections), Manly Ferry w/ bow wake & yachts, North Head Lighthouse w/ masonry bands & sweeping beam, Red Boatshed (clapboards, slate shingle courses, cupola, lifebuoy, crossed oars, crate & lobster buoy), Art Deco Surf Club/Shop (clapboard courses, bunting, porthole, red/yellow patrol flag, cedar crossbar rack w/ 4 hand-shaped surfboards), Gelato Pavilion (staggered terracotta barrel-tiles, shutters, flower box, gelato tub display & pendant glow), Seafoam Terrace w/ outdoor brass shower, whorled Norfolk Island pines clear of Steyne globe lamps, alfresco caf\u00e9 tables w/ cups & grounded striped umbrella, and weathered driftwood timber pier (staggered planks w/ grain & brass nail pairs, wave-tile inlay, rope bollards, festoons, barnacled pilings w/ bolt plates & scalloped sea-foam curls)"
+      "craftBrief": "v6.2 coastal Australian poster Sydney Manly Beachfront parity (1,835 lineless gouache primitives, 0 strokes, max layer 791 <= 1,024): double coral-apricot Pacific sunset shafts, layered cumulus & cirrus banks, soaring coastal gulls & evening harbour stars, North/South Head sandstone strata cliffs & mist veil, Tasman Sea swells & golden sun-path ripples, Sydney Harbour Bridge (ashlar granite pylons, approach viaduct arches, riveted X-braced steel arch, ruby beacon & deck lamps), Opera House (Bennelong Point podium arches, ribbed ceramic sails, amber foyer glass & water reflections), Manly Ferry w/ bow wake & yachts, North Head Lighthouse w/ masonry bands & sweeping beam, Red Boatshed (clapboards, slate shingle courses, cupola, lifebuoy, crossed oars, crate & lobster buoy), Art Deco Surf Club/Shop (clapboard courses, bunting, porthole, red/yellow patrol flag, cedar crossbar rack w/ 4 hand-shaped surfboards), Gelato Pavilion (staggered terracotta barrel-tiles, shutters, flower box, gelato tub display & pendant glow), Seafoam Terrace w/ outdoor brass shower, whorled Norfolk Island pines clear of Steyne globe lamps, alfresco café tables w/ cups & grounded striped umbrella, and weathered driftwood timber pier (staggered planks w/ grain & brass nail pairs, wave-tile inlay, rope bollards, festoons, barnacled pilings w/ bolt plates & scalloped sea-foam curls)"
     },
     {
       "order": 8,
@@ -119,7 +119,7 @@
       "baseBiome": "historic_old_town",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "v6.2 golden Atlantic Lisbon editorial plate Alfama parity (2,153 lineless gouache primitives, 0 strokes, max layer 911 <= 1,024): double apricot-amber sunset shafts, 4-bank cumulus & cirrus, Atlantic swifts & evening stars, South Bank Almada hills w/ tiny Cristo Rei silhouette, Tagus River (Rio Tejo) w/ sunset shimmer, crimson 25 de Abril suspension bridge & ruby beacons, sailboat & unobstructed orange-and-white Cacilheiro ferry, S\u00e3o Vicente de Fora twin limestone bell-towers, National Pantheon (Pante\u00e3o Nacional) ribbed ivory dome w/ balustrade, fluted pilasters, warm amber stained-glass clerestory glow, lantern cupola & uplights, stepped pastel townhouses (cobalt-and-cream azulejo diamond tiles, overlapping telha portuguesa barrel-tile roofs, Julieta wrought-iron balconies w/ geraniums, cascading magenta bougainvillea, laundry lines, Fado/Pastelaria doorways & wall scroll lanterns), miradouro balustrade w/ urns & climbing bougainvillea, S\u00e3o Jo\u00e3o colorful festoon strings, cast-iron double-globe lamps w/ scroll arms, slatted green park bench, striped caf\u00e9 parasol w/ espresso & pastel de nata, olive pots, and iconic canary-yellow El\u00e9trico 28 (riveted panels, louvered clerestory, brass pantograph, seated passengers, twin headlamps & glowing steel rails) over sun-worn Cal\u00e7ada Portuguesa mar largo wave mosaic paving"
+      "craftBrief": "v6.2 golden Atlantic Lisbon editorial plate Alfama parity (2,153 lineless gouache primitives, 0 strokes, max layer 911 <= 1,024): double apricot-amber sunset shafts, 4-bank cumulus & cirrus, Atlantic swifts & evening stars, South Bank Almada hills w/ tiny Cristo Rei silhouette, Tagus River (Rio Tejo) w/ sunset shimmer, crimson 25 de Abril suspension bridge & ruby beacons, sailboat & unobstructed orange-and-white Cacilheiro ferry, São Vicente de Fora twin limestone bell-towers, National Pantheon (Panteão Nacional) ribbed ivory dome w/ balustrade, fluted pilasters, warm amber stained-glass clerestory glow, lantern cupola & uplights, stepped pastel townhouses (cobalt-and-cream azulejo diamond tiles, overlapping telha portuguesa barrel-tile roofs, Julieta wrought-iron balconies w/ geraniums, cascading magenta bougainvillea, laundry lines, Fado/Pastelaria doorways & wall scroll lanterns), miradouro balustrade w/ urns & climbing bougainvillea, São João colorful festoon strings, cast-iron double-globe lamps w/ scroll arms, slatted green park bench, striped café parasol w/ espresso & pastel de nata, olive pots, and iconic canary-yellow Elétrico 28 (riveted panels, louvered clerestory, brass pantograph, seated passengers, twin headlamps & glowing steel rails) over sun-worn Calçada Portuguesa mar largo wave mosaic paving"
     },
     {
       "order": 10,
@@ -191,7 +191,7 @@
       "baseBiome": "historic_old_town",
       "status": "crafted",
       "studio_crafted": true,
-      "craftBrief": "v6.2 Vancouver Gastown Water Street rain-slick twilight editorial plate parity (2,234 lineless gouache primitives, 0 strokes, max layer 770 <= 1,024): double copper-apricot sunset shafts, 4-bank cumulus, 5 cirrus streaks, gulls, quadratic-Bezier crescent moon (zero disc cutout artifact) & 16 twilight stars; mist-veiled North Shore peaks, Harbour Centre UFO lookout tower w/ red beacon & downtown teal glass towers; iconic whistling Gastown Steam Clock (granite curb island, steam vent grate, brass pilasters, glass cabinet w/ hanging weights & boiler pipes, 12-tick backlit clock dial w/ 5:45 hands, copper cupola, 5 flared brass whistles & organic multi-lobe billowing white steam plumes); flatiron Hotel Europe wedge (ribbed verdigris copper turret dome, brass finial, dentil cornice, 6-over-6 muntined windows & hanging emerald/gold vertical blade sign); 6 unique Victorian Water Street terracotta/oxblood brick warehouses (hash-scattered brick courses, sandstone dentil cornices, chimney pots, cast-iron diagonal fire escapes, Romanesque arched windows w/ curtains & interiors, mullioned shopfront display bays, paneled doors w/ glowing transoms, scalloped awnings w/ shadows, subtle emerald/coral neon accents, blade signs, boxwood planters & overhead festoon caf\u00e9 bulbs); ornate black five-globe cast-iron Gastown streetlamps w/ curved scroll arms & finials, 2 sculpted flared-trunk autumn maple/elm trees draped in sparkling fairy-light canopies w/ halos, limestone sidewalk w/ angled slab joints & drainage grates, fallen maple leaves, and rain-slick perspective-scaled herringbone red-brick & granite cobblestone paving reflecting amber lamps, Steam Clock & emerald neon"
+      "craftBrief": "v6.2 Vancouver Gastown Water Street rain-slick twilight editorial plate parity (2,234 lineless gouache primitives, 0 strokes, max layer 770 <= 1,024): double copper-apricot sunset shafts, 4-bank cumulus, 5 cirrus streaks, gulls, quadratic-Bezier crescent moon (zero disc cutout artifact) & 16 twilight stars; mist-veiled North Shore peaks, Harbour Centre UFO lookout tower w/ red beacon & downtown teal glass towers; iconic whistling Gastown Steam Clock (granite curb island, steam vent grate, brass pilasters, glass cabinet w/ hanging weights & boiler pipes, 12-tick backlit clock dial w/ 5:45 hands, copper cupola, 5 flared brass whistles & organic multi-lobe billowing white steam plumes); flatiron Hotel Europe wedge (ribbed verdigris copper turret dome, brass finial, dentil cornice, 6-over-6 muntined windows & hanging emerald/gold vertical blade sign); 6 unique Victorian Water Street terracotta/oxblood brick warehouses (hash-scattered brick courses, sandstone dentil cornices, chimney pots, cast-iron diagonal fire escapes, Romanesque arched windows w/ curtains & interiors, mullioned shopfront display bays, paneled doors w/ glowing transoms, scalloped awnings w/ shadows, subtle emerald/coral neon accents, blade signs, boxwood planters & overhead festoon café bulbs); ornate black five-globe cast-iron Gastown streetlamps w/ curved scroll arms & finials, 2 sculpted flared-trunk autumn maple/elm trees draped in sparkling fairy-light canopies w/ halos, limestone sidewalk w/ angled slab joints & drainage grates, fallen maple leaves, and rain-slick perspective-scaled herringbone red-brick & granite cobblestone paving reflecting amber lamps, Steam Clock & emerald neon"
     },
     {
       "order": 16,
@@ -214,14 +214,14 @@
       "parentId": null,
       "baseBiome": "dense_metropolis",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Mexico City (CDMX) Paseo de la Reforma & Jacaranda spring editorial plate parity (1,824 lineless gouache primitives, 0 strokes, max layer 729 <= 1,024): double rose-apricot sunset shafts, 3-bank cumulus, 4 cirrus streaks, swifts, quadratic-Bezier crescent moon (zero disc cutout artifact) & 16 high-altitude stars; snow-capped Iztaccihuatl & steaming Popocatepetl twin volcanoes; dense Reforma skyline (teal Torre Latinoamericana w/ red spire beacon, Torre Reforma/BBVA diagrid glass tower, Palacio de Bellas Artes white marble wings & gilded-orange dome) w/ exact elliptical Jacaranda canopy masking (zero lit_night window-over-foliage bleed!); hero El Angel de la Independencia (stepped granite plinth, bronze corner pedestals, fluted Corinthian column, winged golden Victory w/ wreath, uplights & marigold cempasuchil glorieta ring); towering violet-lilac Jacaranda trees w/ dense 128-petal fallen violet carpets, unobstructed vibrant Papel Picado cut-paper festival banners fluttering below canopies, Porfirian cream-cantera Belle Epoque mansion (hash-scattered ashlar flecks, dormers, balconies, geraniums, Churrer\u00eda caf\u00e9 arches w/ pendants, bistro table & stone bench), terracotta CDMX bookshop (limewash patina, upper bougainvillea cascade clear of stand, muntined arches & book spines), unobstructed pink-awning Puesto de Flores marigold/rose flower stand, pink-and-white CDMX taxi w/ headlight beam, double-globe Reforma lamps, hash-textured cantera/recinto stone sidewalk, speckled asphalt & perspective crosswalk bars",
+      "craftBrief": "v6.2 Mexico City (CDMX) Paseo de la Reforma & Jacaranda spring editorial plate parity (1,824 lineless gouache primitives, 0 strokes, max layer 729 <= 1,024): double rose-apricot sunset shafts, 3-bank cumulus, 4 cirrus streaks, swifts, quadratic-Bezier crescent moon (zero disc cutout artifact) & 16 high-altitude stars; snow-capped Iztaccihuatl & steaming Popocatepetl twin volcanoes; dense Reforma skyline (teal Torre Latinoamericana w/ red spire beacon, Torre Reforma/BBVA diagrid glass tower, Palacio de Bellas Artes white marble wings & gilded-orange dome) w/ exact elliptical Jacaranda canopy masking (zero lit_night window-over-foliage bleed!); hero El Angel de la Independencia (stepped granite plinth, bronze corner pedestals, fluted Corinthian column, winged golden Victory w/ wreath, uplights & marigold cempasuchil glorieta ring); towering violet-lilac Jacaranda trees w/ dense 128-petal fallen violet carpets, unobstructed vibrant Papel Picado cut-paper festival banners fluttering below canopies, Porfirian cream-cantera Belle Epoque mansion (hash-scattered ashlar flecks, dormers, balconies, geraniums, Churrería café arches w/ pendants, bistro table & stone bench), terracotta CDMX bookshop (limewash patina, upper bougainvillea cascade clear of stand, muntined arches & book spines), unobstructed pink-awning Puesto de Flores marigold/rose flower stand, pink-and-white CDMX taxi w/ headlight beam, double-globe Reforma lamps, hash-textured cantera/recinto stone sidewalk, speckled asphalt & perspective crosswalk bars",
       "studio_crafted": true
     },
     {
       "order": 18,
       "wave": 2,
       "id": "mx/cdmx/coyoacan",
-      "name": "Coyoac\u00e1n",
+      "name": "Coyoacán",
       "tier": 2,
       "parentId": "mx/cdmx",
       "baseBiome": "historic_old_town",
@@ -322,7 +322,7 @@
       "parentId": "us/boston",
       "baseBiome": "suburban_neighborhood",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (1,985 primitives, +15.9 KiB gz): Harvard Yard Georgian red-brick Hall & tiered white Memorial Church spire (clock dial & hands crisp day/night, gilded dome & weathervane), grounded distant MIT Great Dome & Eliot House turquoise-copper cupola spire over continuous autumn treeline, Johnston Gate brick piers w/ crimson Harvard shield crests & spear-tipped iron fence, glowing Harvard Square octagonal red-brick Newsstand Kiosk, Student Hall & cream-clapboard Brattle St. Bookshop/Caf\u00e9 (window boxes, striped awning, oak shelves, colorful books, pendant bulbs, open-book sign, book cart, caf\u00e9 chalkboard & steel bike rack w/ 2 commuter bicycles), crimson sugar maple & golden elm, green Yard benches, 3 fluted acorn-globe lamps w/ conical Blue-Hour pools, sweeping red-brick Yard walk & herringbone promenade w/ autumn leaves.",
+      "craftBrief": "v6.2 Master Craft (1,985 primitives, +15.9 KiB gz): Harvard Yard Georgian red-brick Hall & tiered white Memorial Church spire (clock dial & hands crisp day/night, gilded dome & weathervane), grounded distant MIT Great Dome & Eliot House turquoise-copper cupola spire over continuous autumn treeline, Johnston Gate brick piers w/ crimson Harvard shield crests & spear-tipped iron fence, glowing Harvard Square octagonal red-brick Newsstand Kiosk, Student Hall & cream-clapboard Brattle St. Bookshop/Café (window boxes, striped awning, oak shelves, colorful books, pendant bulbs, open-book sign, book cart, café chalkboard & steel bike rack w/ 2 commuter bicycles), crimson sugar maple & golden elm, green Yard benches, 3 fluted acorn-globe lamps w/ conical Blue-Hour pools, sweeping red-brick Yard walk & herringbone promenade w/ autumn leaves.",
       "studio_crafted": true
     },
     {
@@ -334,7 +334,7 @@
       "parentId": null,
       "baseBiome": "dense_metropolis",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (1,856 primitives, +12.7 KiB gz): Copper-violet Lake Michigan twilight w/ double shafts, cumulus/cirrus, crescent moon & 16 stars; edge-to-edge Chicago skyline (16 varied mid-rises w/ mullions, penthouses, setbacks, spires & dense amber/cyan windows, Wrigley clocktower crisp day/night, Neo-Gothic Tribune flying buttresses, Willis bundled-tube Skydeck & twin ruby antennas, Marina City corncobs, wavy Aqua Tower & X-braced John Hancock); DuSable terracotta bascule bridge w/ Pratt trusses, Beaux-Arts limestone bridgehouses & deck lamps; emerald Chicago River w/ reflections, 75+ ripples, CAF river cruise boat & yellow Water Taxi; Riverwalk limestone promenade (620+ flecks), cedar boardwalk w/ brass nail pairs, mirrored Cloud Gate ('The Bean'), sloped navy/cream caf\u00e9 umbrellas w/ overhead Edison festoons, prairie-grass planters & 3 twin-globe green-iron streetlamps w/ conical Blue-Hour pools.",
+      "craftBrief": "v6.2 Master Craft (1,856 primitives, +12.7 KiB gz): Copper-violet Lake Michigan twilight w/ double shafts, cumulus/cirrus, crescent moon & 16 stars; edge-to-edge Chicago skyline (16 varied mid-rises w/ mullions, penthouses, setbacks, spires & dense amber/cyan windows, Wrigley clocktower crisp day/night, Neo-Gothic Tribune flying buttresses, Willis bundled-tube Skydeck & twin ruby antennas, Marina City corncobs, wavy Aqua Tower & X-braced John Hancock); DuSable terracotta bascule bridge w/ Pratt trusses, Beaux-Arts limestone bridgehouses & deck lamps; emerald Chicago River w/ reflections, 75+ ripples, CAF river cruise boat & yellow Water Taxi; Riverwalk limestone promenade (620+ flecks), cedar boardwalk w/ brass nail pairs, mirrored Cloud Gate ('The Bean'), sloped navy/cream café umbrellas w/ overhead Edison festoons, prairie-grass planters & 3 twin-globe green-iron streetlamps w/ conical Blue-Hour pools.",
       "studio_crafted": true
     },
     {
@@ -369,7 +369,7 @@
       "parentId": "us/chicago",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (1,659 primitives, +6.5 KiB gz): Golden-violet Midwest autumn twilight w/ double shafts, crescent moon & 14 stars; Six Corners Northwest Tower ('Coyote Building' / Robey Hotel) Art Deco stepped spire w/ verdigris crown & distant Willis Tower twin ruby antennas; elevated Damen CTA Blue Line viaduct w/ unobstructed passing 2-car silver-blue train & overhead Edison festoons; Victorian Greystone 3-flat (bay turret, slate shingle flecks, chimneys/pots, drapes & stoop); triangular terracotta Flatiron Arts Building (copper parapet, sills/lintels, indie vinyl record shop w/ bins/sleeves/peeking LPs/pendants/LP disc bracket sign & gallery canvases); brick espresso caf\u00e9 & bookshop row (flower boxes, sage awning, pendants, counter stools, bistro table/chairs, chalkboard & blue Chicago Divvy bike-share dock w/ 3 cerulean bikes); autumn sugar maples, mum planters, green Milwaukee Ave bike lane w/ chevrons, concrete/asphalt flecks & 164 fallen leaves."
+      "craftBrief": "v6.2 Master Craft (1,659 primitives, +6.5 KiB gz): Golden-violet Midwest autumn twilight w/ double shafts, crescent moon & 14 stars; Six Corners Northwest Tower ('Coyote Building' / Robey Hotel) Art Deco stepped spire w/ verdigris crown & distant Willis Tower twin ruby antennas; elevated Damen CTA Blue Line viaduct w/ unobstructed passing 2-car silver-blue train & overhead Edison festoons; Victorian Greystone 3-flat (bay turret, slate shingle flecks, chimneys/pots, drapes & stoop); triangular terracotta Flatiron Arts Building (copper parapet, sills/lintels, indie vinyl record shop w/ bins/sleeves/peeking LPs/pendants/LP disc bracket sign & gallery canvases); brick espresso café & bookshop row (flower boxes, sage awning, pendants, counter stools, bistro table/chairs, chalkboard & blue Chicago Divvy bike-share dock w/ 3 cerulean bikes); autumn sugar maples, mum planters, green Milwaukee Ave bike lane w/ chevrons, concrete/asphalt flecks & 164 fallen leaves."
     },
     {
       "order": 31,
@@ -424,7 +424,7 @@
       "parentId": "us/la",
       "baseBiome": "dense_metropolis",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Grand Finale (1,801 primitives, 0 strokes, max_layer=513, 402 LOC \u2014 35/35 complete!): DTLA skyline (U.S. Bank Tower glowing crown, Wilshire Grand sail & ruby beacon, Gas Co. blue arch, aviation beacons & turquoise/gold Eastern Columbia clocktower w/ hands), billowing stainless Walt Disney Concert Hall (seam glints, mullioned lobby, steps & brass rails) + The Broad honeycomb veil, orange Angels Flight funicular (terraced Bunker Hill, wildflowers, crossties, haul cable & Sinai/Olivet cars), Grand Central Market brick arcade (voussoirs, drapes, brass pier sconces, chased MARKET & GRAND CENTRAL neon, aguas frescas/ramen/produce stalls re-stamped on lit_night), upgraded fan palms, Broadway double-globe lamps, Metro pylon, bench, bistros, easel, spoked bikes & granite/brick inlay plaza."
+      "craftBrief": "v6.2 Grand Finale (1,801 primitives, 0 strokes, max_layer=513, 402 LOC — 35/35 complete!): DTLA skyline (U.S. Bank Tower glowing crown, Wilshire Grand sail & ruby beacon, Gas Co. blue arch, aviation beacons & turquoise/gold Eastern Columbia clocktower w/ hands), billowing stainless Walt Disney Concert Hall (seam glints, mullioned lobby, steps & brass rails) + The Broad honeycomb veil, orange Angels Flight funicular (terraced Bunker Hill, wildflowers, crossties, haul cable & Sinai/Olivet cars), Grand Central Market brick arcade (voussoirs, drapes, brass pier sconces, chased MARKET & GRAND CENTRAL neon, aguas frescas/ramen/produce stalls re-stamped on lit_night), upgraded fan palms, Broadway double-globe lamps, Metro pylon, bench, bistros, easel, spoked bikes & granite/brick inlay plaza."
     },
     {
       "order": 36,
@@ -446,7 +446,7 @@
       "parentId": "us/la",
       "baseBiome": "suburban_neighborhood",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (1,726 primitives, 0 strokes, max_layer=677, 351 LOC): apricot-lavender SoCal sunset behind cantilevered Mid-Century cliffside bungalows & twinkling hills over shimmering Silver Lake Reservoir, iconic Micheltorena painted rainbow-heart stairway w/ wrought-iron rails, masonry retaining walls, bougainvillea, blue agave & Italian cypress spires, Sunset Junction Indie Roastery (concrete breeze-block screen, sage board-and-batten, espresso machine, hanging pothos & cup blade sign), dusty-terracotta Vinyl Shop & Botanical Florist (voussoirs, balusters, flower boxes, LP sleeves & flower buckets), twin blooming purple jacarandas w/ 210 fallen lavender petals, Edison patio festoon, terracotta caf\u00e9 patio, bistro candle, easel, agave planters, bench & spoked commuter bike w/ wicker basket."
+      "craftBrief": "v6.2 Master Craft (1,726 primitives, 0 strokes, max_layer=677, 351 LOC): apricot-lavender SoCal sunset behind cantilevered Mid-Century cliffside bungalows & twinkling hills over shimmering Silver Lake Reservoir, iconic Micheltorena painted rainbow-heart stairway w/ wrought-iron rails, masonry retaining walls, bougainvillea, blue agave & Italian cypress spires, Sunset Junction Indie Roastery (concrete breeze-block screen, sage board-and-batten, espresso machine, hanging pothos & cup blade sign), dusty-terracotta Vinyl Shop & Botanical Florist (voussoirs, balusters, flower boxes, LP sleeves & flower buckets), twin blooming purple jacarandas w/ 210 fallen lavender petals, Edison patio festoon, terracotta café patio, bistro candle, easel, agave planters, bench & spoked commuter bike w/ wicker basket."
     },
     {
       "order": 38,
@@ -589,7 +589,7 @@
       "parentId": "us/nyc",
       "baseBiome": "dense_metropolis",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (shard-02 \u2014 50TH STUDIO SCENE!): Amber-coral-indigo Manhattan autumn dusk across Central Park Lake w/ iconic cast-iron Bow Bridge (granite piers, urn finials, diamond lattice X-braces & reflection), oared wooden rowboat & two S-curved mute swans, The Plaza Hotel (96 marble flecks, copper mansard seams, gilded flagpoles, dormers & transomed glowing windows), Central Park Tower, 111 W 57th tapering needle, 432 Park grid, Empire State w/ setback highlights & lit windows, low black post-and-chain park fence, benches, spoked cruiser bike, 3 sculpted autumn trees clear of landmarks, 720 granite/grass flecks & 96 golden-angle maple leaves (1,927 primitives, 0 strokes, max_layer=870, 260 LOC, 104.0 KiB shard-02 gz)."
+      "craftBrief": "v6.2 Master Craft (shard-02 — 50TH STUDIO SCENE!): Amber-coral-indigo Manhattan autumn dusk across Central Park Lake w/ iconic cast-iron Bow Bridge (granite piers, urn finials, diamond lattice X-braces & reflection), oared wooden rowboat & two S-curved mute swans, The Plaza Hotel (96 marble flecks, copper mansard seams, gilded flagpoles, dormers & transomed glowing windows), Central Park Tower, 111 W 57th tapering needle, 432 Park grid, Empire State w/ setback highlights & lit windows, low black post-and-chain park fence, benches, spoked cruiser bike, 3 sculpted autumn trees clear of landmarks, 720 granite/grass flecks & 96 golden-angle maple leaves (1,927 primitives, 0 strokes, max_layer=870, 260 LOC, 104.0 KiB shard-02 gz)."
     },
     {
       "order": 51,
@@ -622,7 +622,7 @@
       "parentId": "us/nyc/manhattan",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (shard-02): SoHo Cast-Iron Historic District (Greene & Mercer St.) \u2014 cream-ivory Queen of Greene St. loft (fluted pilasters, dentil cornice, arched steel grids, day/night diagonal fire escape, sage Patisserie w/ cake stands, bistro table/chairs & A-frame), hero sage-celadon Beaux-Arts Art Gallery (pediment cornice, fluted pilasters, arched grids, track lights & abstract canvases), terracotta Mercer St. loft (cedar water tower, day/night diagonal fire escape, boutique w/ sculptural vases & Edison pendants), iconic purple-grey circular sidewalk vault-light panels, Belgian-block granite cobblestones, 560 flecks & mint bike (1,754 primitives, 0 strokes, max_layer=737, 259 LOC, 144.8 KiB shard-02 gz)."
+      "craftBrief": "v6.2 Master Craft (shard-02): SoHo Cast-Iron Historic District (Greene & Mercer St.) — cream-ivory Queen of Greene St. loft (fluted pilasters, dentil cornice, arched steel grids, day/night diagonal fire escape, sage Patisserie w/ cake stands, bistro table/chairs & A-frame), hero sage-celadon Beaux-Arts Art Gallery (pediment cornice, fluted pilasters, arched grids, track lights & abstract canvases), terracotta Mercer St. loft (cedar water tower, day/night diagonal fire escape, boutique w/ sculptural vases & Edison pendants), iconic purple-grey circular sidewalk vault-light panels, Belgian-block granite cobblestones, 560 flecks & mint bike (1,754 primitives, 0 strokes, max_layer=737, 259 LOC, 144.8 KiB shard-02 gz)."
     },
     {
       "order": 54,
@@ -677,7 +677,7 @@
       "parentId": "us/nyc/queens",
       "baseBiome": "dense_metropolis",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (shard-02): Main St. 7-Train viaduct, 1862 Flushing Town Hall clock tower, jade Paifang arch & twin silk lantern festoons, lotus basin, Dim-Sum steamers, Tea Apothecary, modern Boba caf\u00e9 & slatted-crate Lantern Market (2315 primitives, 0 strokes, max_layer=887, 459 LOC)."
+      "craftBrief": "v6.2 Master Craft (shard-02): Main St. 7-Train viaduct, 1862 Flushing Town Hall clock tower, jade Paifang arch & twin silk lantern festoons, lotus basin, Dim-Sum steamers, Tea Apothecary, modern Boba café & slatted-crate Lantern Market (2315 primitives, 0 strokes, max_layer=887, 459 LOC)."
     },
     {
       "order": 59,
@@ -743,7 +743,7 @@
       "parentId": null,
       "baseBiome": "desert_oasis",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 Master Craft (shard-02): Sangre de Cristo alpenglow desert peaks, San Miguel adobe Chapel w/ vigas & farolitos, Chimay\u00f3 tapestry rug courtyard, prickly pear cactus, Canyon Road Gallery & ristras, Pueblo ladder studio, Turquoise Cafe & peach Casita (1774 primitives, 0 strokes, max_layer=846, 364 LOC)."
+      "craftBrief": "v6.2 Master Craft (shard-02): Sangre de Cristo alpenglow desert peaks, San Miguel adobe Chapel w/ vigas & farolitos, Chimayó tapestry rug courtyard, prickly pear cactus, Canyon Road Gallery & ristras, Pueblo ladder studio, Turquoise Cafe & peach Casita (1774 primitives, 0 strokes, max_layer=846, 364 LOC)."
     },
     {
       "order": 65,
@@ -831,7 +831,7 @@
       "parentId": "us/sf",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,730 prims, shard-02): Mission Dolores whitewashed adobe, Dolores Park palms & distant SF skyline, Clarion Alley mural wall, Panader\u00eda w/ papel picado & conchas, Taquer\u00eda, indigo Bookshop."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,730 prims, shard-02): Mission Dolores whitewashed adobe, Dolores Park palms & distant SF skyline, Clarion Alley mural wall, Panadería w/ papel picado & conchas, Taquería, indigo Bookshop."
     },
     {
       "order": 73,
@@ -853,7 +853,7 @@
       "parentId": "us/sf",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,769 prims, shard-02): Coit Tower atop Telegraph Hill w/ Filbert cottages, Saints Peter & Paul twin spires & rose window, corner bookshop, tri-color Italian caff\u00e8, trattoria, brick pasticceria."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,769 prims, shard-02): Coit Tower atop Telegraph Hill w/ Filbert cottages, Saints Peter & Paul twin spires & rose window, corner bookshop, tri-color Italian caffè, trattoria, brick pasticceria."
     },
     {
       "order": 75,
@@ -897,7 +897,7 @@
       "parentId": null,
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,729 prims, shard-02): Obelisco de Buenos Aires, Belle \u00c9poque mansard Confiter\u00eda, Teatro Col\u00f3n-spirit limestone arcades, Caf\u00e9 Porte\u00f1o, Librer\u00eda, blooming purple Jacaranda trees & black-and-yellow taxi."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,729 prims, shard-02): Obelisco de Buenos Aires, Belle Époque mansard Confitería, Teatro Colón-spirit limestone arcades, Café Porteño, Librería, blooming purple Jacaranda trees & black-and-yellow taxi."
     },
     {
       "order": 79,
@@ -908,7 +908,7 @@
       "parentId": "ar/buenos_aires",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,784 prims, shard-02): El Rosedal white rose pergola & swan lagoon, Palermo Soho sunburst mural, colonial PH design boutique, mustard parrilla caf\u00e9 w/ festoons, sage-teal vinyl & bookshop."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,784 prims, shard-02): El Rosedal white rose pergola & swan lagoon, Palermo Soho sunburst mural, colonial PH design boutique, mustard parrilla café w/ festoons, sage-teal vinyl & bookshop."
     },
     {
       "order": 80,
@@ -919,7 +919,7 @@
       "parentId": "ar/buenos_aires",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,654 prims, shard-02): Mercado de San Telmo cast-iron arched glass market hall & produce stalls, ochre colonial mansion, vintage antique shop, tango milonga caf\u00e9 w/ festoons, cobalt antique bookshop."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,654 prims, shard-02): Mercado de San Telmo cast-iron arched glass market hall & produce stalls, ochre colonial mansion, vintage antique shop, tango milonga café w/ festoons, cobalt antique bookshop."
     },
     {
       "order": 81,
@@ -930,7 +930,7 @@
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,835 prims, shard-02): Sugarloaf Mountain & aerial cable car, Corcovado & Cristo Redentor, Guanabara Bay, Escadaria Selar\u00f3n ceramic steps, yellow Bondinho tram, Copacabana wave cal\u00e7ad\u00e3o."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,835 prims, shard-02): Sugarloaf Mountain & aerial cable car, Corcovado & Cristo Redentor, Guanabara Bay, Escadaria Selarón ceramic steps, yellow Bondinho tram, Copacabana wave calçadão."
     },
     {
       "order": 82,
@@ -941,7 +941,7 @@
       "parentId": "br/rio",
       "baseBiome": "coastal_harbor",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (2,109 prims, shard-02): Morro Dois Irm\u00e3os twin peaks & Vidigal hillside, turquoise surf & golden sand, Posto 9 lifeguard tower, striped beach umbrellas, modernista brise-soleil terrace, thatched quiosque coconut bar, wave cal\u00e7ad\u00e3o."
+      "craftBrief": "v6.2 master-craft lineless gouache (2,109 prims, shard-02): Morro Dois Irmãos twin peaks & Vidigal hillside, turquoise surf & golden sand, Posto 9 lifeguard tower, striped beach umbrellas, modernista brise-soleil terrace, thatched quiosque coconut bar, wave calçadão."
     },
     {
       "order": 83,
@@ -952,7 +952,7 @@
       "parentId": "br/rio",
       "baseBiome": "tropical_rainforest_village",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,844 prims, shard-02): Arcos da Lapa two-tiered aqueduct with yellow Bondinho tram crossing, Tijuca rainforest ravine, bougainvillea-draped colonial casar\u00e3o & art atelier, coral hillside boteco with azulejo dado, hand-laid paralelep\u00edpedo cobbles."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,844 prims, shard-02): Arcos da Lapa two-tiered aqueduct with yellow Bondinho tram crossing, Tijuca rainforest ravine, bougainvillea-draped colonial casarão & art atelier, coral hillside boteco with azulejo dado, hand-laid paralelepípedo cobbles."
     },
     {
       "order": 84,
@@ -963,18 +963,18 @@
       "parentId": null,
       "baseBiome": "alpine_mountain",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,839 prims, shard-02): Torres del Paine granite spires in alpenglow, continuous glacial snow apron, electric-turquoise Lago Peho\u00e9, sculpted lenticular clouds, estancia refugio lodge, A-frame mirador mate caf\u00e9, wind-bent lenga trees, wild lupines & cedar boardwalk."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,839 prims, shard-02): Torres del Paine granite spires in alpenglow, continuous glacial snow apron, electric-turquoise Lago Pehoé, sculpted lenticular clouds, estancia refugio lodge, A-frame mirador mate café, wind-bent lenga trees, wild lupines & cedar boardwalk."
     },
     {
       "order": 85,
       "wave": 3,
       "id": "co/medellin",
-      "name": "Medell\u00edn",
+      "name": "Medellín",
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,804 prims, shard-02): Aburr\u00e1 Valley mountains with climbing brick barrios, soaring diagonal Metrocable with 4 colorful cabins into grounded Santo Domingo station, Comuna 13 cobalt/saffron terrace & flower boxes, Antioquian colonial panader\u00eda, golden guayac\u00e1n amarillo tree & brick plaza."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,804 prims, shard-02): Aburrá Valley mountains with climbing brick barrios, soaring diagonal Metrocable with 4 colorful cabins into grounded Santo Domingo station, Comuna 13 cobalt/saffron terrace & flower boxes, Antioquian colonial panadería, golden guayacán amarillo tree & brick plaza."
     },
     {
       "order": 86,
@@ -985,7 +985,7 @@
       "parentId": null,
       "baseBiome": "alpine_mountain",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,776 prims, shard-03): Snow-dusted Cordillera Urubamba & condors, curved Inca agricultural stone andenes terraces & trapezoidal gateway, emerald Urubamba River, ochre adobe weaving house with rod-hung Quechua aguayos, Inca-ashlar chicher\u00eda, eucalyptus & polygonal riverstone lane."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,776 prims, shard-03): Snow-dusted Cordillera Urubamba & condors, curved Inca agricultural stone andenes terraces & trapezoidal gateway, emerald Urubamba River, ochre adobe weaving house with rod-hung Quechua aguayos, Inca-ashlar chichería, eucalyptus & polygonal riverstone lane."
     },
     {
       "order": 87,
@@ -996,7 +996,7 @@
       "parentId": "pe/sacred_valley",
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,783 prims, shard-03): Catedral del Cusco twin baroque bell towers & triple portals, Sacsayhuam\u00e1n hillside & red barrel-tile roofs, Hatunrumiyoc polygonal Inca masonry (Twelve-Angled Stone) & indigo balc\u00f3n cusque\u00f1o, vaulted Plaza de Armas portales & dark-andesite flagstones."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,783 prims, shard-03): Catedral del Cusco twin baroque bell towers & triple portals, Sacsayhuamán hillside & red barrel-tile roofs, Hatunrumiyoc polygonal Inca masonry (Twelve-Angled Stone) & indigo balcón cusqueño, vaulted Plaza de Armas portales & dark-andesite flagstones."
     },
     {
       "order": 88,
@@ -1007,7 +1007,7 @@
       "parentId": "pe/sacred_valley",
       "baseBiome": "alpine_mountain",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,792 prims, shard-03): Temple Hill 7-tier steep Inca terraces & diagonal stairs to rose-pink Wall of the Six Monoliths, Pinkuylluna Qollqa cliffside storehouses, living Inca cancha with ichu thatch & trapezoidal door, village panader\u00eda & stone-lined running acequia canal."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,792 prims, shard-03): Temple Hill 7-tier steep Inca terraces & diagonal stairs to rose-pink Wall of the Six Monoliths, Pinkuylluna Qollqa cliffside storehouses, living Inca cancha with ichu thatch & trapezoidal door, village panadería & stone-lined running acequia canal."
     },
     {
       "order": 89,
@@ -1018,7 +1018,7 @@
       "parentId": null,
       "baseBiome": "historic_old_town",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,818 prims, shard-03): Stephansdom South Tower Steffl & polychrome diamond-zigzag glazed tile roof, crimson Wiener Riesenrad Ferris wheel, imperial cream-and-gold Kaffeehaus with Sachertorte vitrine, pastel sage Ringstra\u00dfe music house, autumn linden trees & Viennese Granitpflaster."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,818 prims, shard-03): Stephansdom South Tower Steffl & polychrome diamond-zigzag glazed tile roof, crimson Wiener Riesenrad Ferris wheel, imperial cream-and-gold Kaffeehaus with Sachertorte vitrine, pastel sage Ringstraße music house, autumn linden trees & Viennese Granitpflaster."
     },
     {
       "order": 90,
@@ -1029,7 +1029,7 @@
       "parentId": null,
       "baseBiome": "alpine_mountain",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,705 prims, shard-03): Eiger, M\u00f6nch & Jungfrau triple alpine wall, curved stone viaduct with crimson Swiss train & catenary, Lake Brienz glints, honey-larch Gasthof chalet with fondue tables, K\u00e4serei cheese shop, alpine spruces, wooden Brunnen trough & Wanderweg signpost."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,705 prims, shard-03): Eiger, Mönch & Jungfrau triple alpine wall, curved stone viaduct with crimson Swiss train & catenary, Lake Brienz glints, honey-larch Gasthof chalet with fondue tables, Käserei cheese shop, alpine spruces, wooden Brunnen trough & Wanderweg signpost."
     },
     {
       "order": 91,
@@ -1040,7 +1040,7 @@
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,816 prims, shard-03): Eiger Nordwand limestone face over emerald meadows, Grindelwald First gondola cableway, white-steepled alpine chapel, weathered larch ski chalet with wooden skis, B\u00e4ckerei & tea room, spruces & hiking bench."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,816 prims, shard-03): Eiger Nordwand limestone face over emerald meadows, Grindelwald First gondola cableway, white-steepled alpine chapel, weathered larch ski chalet with wooden skis, Bäckerei & tea room, spruces & hiking bench."
     },
     {
       "order": 92,
@@ -1051,7 +1051,7 @@
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
       "status": "studio_crafted",
-      "craftBrief": "v6.2 master-craft lineless gouache (1,888 prims, shard-03): 4 colorful paragliders soaring past sunlit Jungfrau, twin-cupola Belle \u00c9poque Grand Hotel, turquoise Aare canal, H\u00f6heweg confiserie & watchmaker, lakeside Bootsverleih pavilion with Swiss cross flag, flower planters & granite promenade."
+      "craftBrief": "v6.2 master-craft lineless gouache (1,888 prims, shard-03): 4 colorful paragliders soaring past sunlit Jungfrau, twin-cupola Belle Époque Grand Hotel, turquoise Aare canal, Höheweg confiserie & watchmaker, lakeside Bootsverleih pavilion with Swiss cross flag, flower planters & granite promenade."
     },
     {
       "order": 93,
@@ -1061,8 +1061,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,787 prims, shard-03): Prague Castle & St. Vitus spires, arched Charles Bridge & Old Town Bridge Tower over Vltava River & swan, Malá Strana baroque marionette house, Orloj astronomical clock & trdelník bakery, kočičí hlavy cobbles."
     },
     {
       "order": 94,
@@ -1072,8 +1072,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,789 prims, shard-03): Brandenburg Gate & Quadriga, Fernsehturm TV Tower with faceted sphere & beacon, yellow U-Bahn train on brick Spree bridge, butter-cream Altbau Bäckerei, industrial brick gallery & vinyl shop, Bürgersteig promenade."
     },
     {
       "order": 95,
@@ -1083,8 +1083,8 @@
       "tier": 2,
       "parentId": "de/berlin",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,831 prims, shard-03): Twin-spired red-brick Oberbaumbrücke with yellow U1/U3 U-Bahn over the Spree, muraled Oranienstraße Altbau Späti, brick Turkish bakery with simit rings & granite riverside cobbles."
     },
     {
       "order": 96,
@@ -1094,8 +1094,8 @@
       "tier": 2,
       "parentId": "de/berlin",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,756 prims, shard-03): Berliner Dom verdigris-copper dome & 4 corner cupolas, Museum Island colonnade over the Spree, Hackesche Höfe glazed-brick café arcade, Bauhaus limestone art gallery & Unter den Linden trees."
     },
     {
       "order": 97,
@@ -1105,8 +1105,8 @@
       "tier": 2,
       "parentId": "de/berlin",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Kollwitzkiez Prenzlauer Berg: cylindrical red-brick Wasserturm atop leafy mound park, pastel Altbau rowhouses, peach Eisdiele/Bio-Baeckerei, mint bookshop/Weinbar, wooden park bench, and Kollwitzplatz cobbles."
     },
     {
       "order": 98,
@@ -1116,8 +1116,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Nyhavn Copenhagen: Vor Frelsers corkscrew spire, Christiansborg and Boersen copper spires, jewel-bright 17th-century stepped/Dutch gabled townhouses, canal reflections, moored wooden tall ships with Dannebrog pennants, granite quay cobbles, bollards, cafe tables, and Danish wicker-basket bicycle."
     },
     {
       "order": 99,
@@ -1127,8 +1127,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Barcelona: Sagrada Familia parabolic towers with trencadis pinnacles, glowing Morning Star, rose window and construction cranes; flanking Modernisme bakery and vermuteria with wave parapets and terracotta shutters; Gaudi mosaic bench, curved date palms, panot limestone tiles, and twin-globe farolas."
     },
     {
       "order": 100,
@@ -1138,8 +1138,8 @@
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "100TH STUDIO SCENE - Eixample Barcelona: Casa Batllo with undulating dragon-back ceramic tile roof, onion turret and golden four-armed cross, iridescent trencadis disc facade, bone-carved tribuna stained-glass gallery and mask balconies; Casa Amatller stepped gable, chamfered xamfra ochre block, Banc-Fanal bench-lamps, and Gaudi hexagonal Passeig de Gracia paving."
     },
     {
       "order": 101,
@@ -1149,19 +1149,19 @@
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Barri Gotic Barcelona: Pont del Bisbe carved neo-Gothic skybridge spanning Carrer del Bisbe in front of Barcelona Cathedral octagonal lantern spire, twin bell towers and rose window; towering honey-limestone ashlar walls with Juliette balconies and bougainvillea, bakery and bookshop arcades, potted olive trees, flagstones, and wrought-iron alley lanterns."
     },
     {
       "order": 102,
       "wave": 4,
       "id": "es/barcelona/gracia",
-      "name": "Gr\u00e0cia",
+      "name": "Gràcia",
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Vila de Gracia Barcelona: Torre del Rellotge octagonal clock tower with luminous four-sided clock (crisp dark hands day and night) and wrought-iron bell-cage cupola; colorful Festes de Gracia pennant garlands and fairy bulbs; butter-yellow Vermuteria and sage Llibreria townhouses, terracotta parasol, benches, London plane trees, and twin-globe plaza lamps."
     },
     {
       "order": 103,
@@ -1171,8 +1171,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Paris: Eiffel Tower open parabolic wrought-iron silhouette with sparkling champagne lights and rotating beacon reflected in the Seine beneath an arched stone bridge; flanking cream-limestone Haussmann apartments with slate zinc mansards, dormers, chimney pots and continuous iron balconies; Boulangerie, Librairie, green bouquiniste bookstalls, chestnut trees, and lampadaires."
     },
     {
       "order": 104,
@@ -1182,8 +1182,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Canal Saint-Martin Paris: mint-green cast-iron Venetian footbridge with curved railings, granite abutment steps and brass apex lantern arching over the emerald canal lock basin; moored red-and-cream peniche barge with glowing portholes and geraniums, Quai de Jemmapes facades, 10e mansard Bistrot and Librairie, banc Davioud bench, chestnut trees, and lampadaires."
     },
     {
       "order": 105,
@@ -1585,7 +1585,7 @@
       "order": 141,
       "wave": 4,
       "id": "no/western_fjords/flam",
-      "name": "Fl\u00e5m",
+      "name": "Flåm",
       "tier": 2,
       "parentId": "no/western_fjords",
       "baseBiome": "coastal_harbor",
@@ -1629,7 +1629,7 @@
       "order": 145,
       "wave": 4,
       "id": "pt/lisbon/belem",
-      "name": "Bel\u00e9m",
+      "name": "Belém",
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "coastal_harbor",
@@ -1662,7 +1662,7 @@
       "order": 148,
       "wave": 4,
       "id": "tr/istanbul/beyoglu",
-      "name": "Beyo\u011flu",
+      "name": "Beyoğlu",
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "historic_old_town",
@@ -1673,7 +1673,7 @@
       "order": 149,
       "wave": 4,
       "id": "tr/istanbul/karakoy",
-      "name": "Karak\u00f6y",
+      "name": "Karaköy",
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "coastal_harbor",
@@ -1794,7 +1794,7 @@
       "order": 160,
       "wave": 5,
       "id": "ma/marrakech/gueliz",
-      "name": "Gu\u00e9liz",
+      "name": "Guéliz",
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",

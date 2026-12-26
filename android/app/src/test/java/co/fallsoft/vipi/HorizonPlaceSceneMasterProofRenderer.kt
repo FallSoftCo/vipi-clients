@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render104CanalSaintMartin() =
+        renderNamed(
+            "fr/paris/canal_saint_martin",
+            "biome_104_canal_saint_martin_v62_master_proof.png",
+            "104 · France · Paris · Canal Saint-Martin (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · 10e Bistrot & Terrace,twi:660:40:1080:560:Crop B · Mint Footbridge & Péniche,gh:1380:180:460:420:Crop C · Canal Lock & Reflections,twi:1780:40:620:560:Crop D · Librairie & Chestnut Trees",
+        )
+
+    @Test
+    fun render103Paris() =
+        renderNamed(
+            "fr/paris",
+            "biome_103_paris_v62_master_proof.png",
+            "103 · France · Paris (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Haussmann Mansard & Boulangerie,twi:840:0:720:580:Crop B · Eiffel Tower & Rotating Beacon,gh:720:140:520:460:Crop C · Seine Bridge & Bouquinistes,twi:1780:40:620:560:Crop D · Left Bank Librairie & Lampadaires",
+        )
+
+    @Test
+    fun render102Gracia() =
+        renderNamed(
+            "es/barcelona/gracia",
+            "biome_102_gracia_v62_master_proof.png",
+            "102 · Spain · Barcelona · Gràcia (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Vermutería & Balconies,twi:840:0:720:580:Crop B · Torre del Rellotge & Bell,gh:1380:60:460:520:Crop C · Festes Garlands & Parasol,twi:1780:50:620:550:Crop D · Sage Llibreria & Ceramics",
+        )
+
+    @Test
+    fun render101Gothic() =
+        renderNamed(
+            "es/barcelona/gothic",
+            "biome_101_gothic_v62_master_proof.png",
+            "101 · Spain · Barcelona · Gothic Quarter (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:680:560:Crop A · Medieval Bakery & Balconies,twi:660:0:980:580:Crop B · Pont del Bisbe & Cathedral,gh:980:20:460:520:Crop C · Cathedral Lantern Spire,twi:1720:40:680:560:Crop D · Artisan Bookshop & Lanterns",
+        )
+
+    @Test
+    fun render100Eixample() =
+        renderNamed(
+            "es/barcelona/eixample",
+            "biome_100_eixample_v62_master_proof.png",
+            "100 · Spain · Barcelona · Eixample (v6.2 · shard-03 · 100th Studio Scene!)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Casa Amatller & Café,twi:840:0:720:580:Crop B · Casa Batlló Dragon Roof,gh:1380:60:460:520:Crop C · Banc-Fanal & Plane Tree,twi:1780:50:620:550:Crop D · Chamfered Xamfrà Block",
+        )
+
+    @Test
+    fun render099Barcelona() =
+        renderNamed(
+            "es/barcelona",
+            "biome_099_barcelona_v62_master_proof.png",
+            "099 · Spain · Barcelona (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Modernisme Bakery & Palms,twi:780:0:840:580:Crop B · Sagrada Família Spires,gh:1380:60:460:520:Crop C · Cranes & Mediterranean Sea,twi:1780:50:620:550:Crop D · Vermutería & Panot Tiles",
+        )
+
+    @Test
+    fun render098Copenhagen() =
+        renderNamed(
+            "dk/copenhagen",
+            "biome_098_copenhagen_v62_master_proof.png",
+            "098 · Denmark · Copenhagen (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:80:680:520:Crop A · Nyhavn Gables & Sailboat,twi:760:20:720:560:Crop B · Vor Frelsers & Christiansborg,gh:1320:80:580:520:Crop C · Børsen Spire & Wooden Ship,twi:1740:100:660:520:Crop D · Harbor Quay & Café Terrace",
+        )
+
+    @Test
+    fun render097PrenzlauerBerg() =
+        renderNamed(
+            "de/berlin/prenzlauer_berg",
+            "biome_097_prenzlauer_berg_v62_master_proof.png",
+            "097 · Germany · Berlin · Prenzlauer Berg (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pastel Altbau & Eisdiele,twi:780:20:820:570:Crop B · Wasserturm & Park Mound,gh:1380:60:460:520:Crop C · Kollwitzkiez Rowhouses,twi:1780:50:620:550:Crop D · Mint Bookshop & Weinbar",
+        )
+
+    @Test
+    fun render096Mitte() =
+        renderNamed(
+            "de/berlin/mitte",
+            "biome_096_mitte_v62_master_proof.png",
+            "096 · Germany · Berlin · Mitte (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hackesche Höfe Café,twi:780:10:840:580:Crop B · Berliner Dom & Copper Dome,gh:1380:60:460:520:Crop C · Museum Island Colonnade,twi:1780:50:620:550:Crop D · Auguststraße Bauhaus Gallery",
+        )
+
+    @Test
+    fun render095Kreuzberg() =
+        renderNamed(
+            "de/berlin/kreuzberg",
+            "biome_095_kreuzberg_v62_master_proof.png",
+            "095 · Germany · Berlin · Kreuzberg (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Oranienstraße Späti & Mural,twi:780:20:720:570:Crop B · Oberbaumbrücke & U1 Train,gh:1380:20:460:560:Crop C · Twin Neo-Gothic Turrets,twi:1780:50:620:550:Crop D · Brick Turkish Bakery",
+        )
+
+    @Test
+    fun render094Berlin() =
+        renderNamed(
+            "de/berlin",
+            "biome_094_berlin_v62_master_proof.png",
+            "094 · Germany · Berlin (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Berlin Altbau & Bäckerei,twi:780:40:680:550:Crop B · Brandenburg Gate & U-Bahn,gh:1380:20:480:570:Crop C · Fernsehturm TV Tower,twi:1780:50:620:550:Crop D · Brick Gallery & Vinyl Shop",
+        )
+
+    @Test
+    fun render093Prague() =
+        renderNamed(
+            "cz/prague",
+            "biome_093_prague_v62_master_proof.png",
+            "093 · Czechia · Prague (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Malá Strana & Marionettes,twi:680:20:840:570:Crop B · Prague Castle & Charles Bridge,gh:1380:40:460:540:Crop C · Bridge Tower & Vltava,twi:1780:50:620:550:Crop D · Orloj Clock & Trdelník",
+        )
+
+    @Test
     fun render092Interlaken() =
         renderNamed(
             "ch/bernese_oberland/interlaken",
