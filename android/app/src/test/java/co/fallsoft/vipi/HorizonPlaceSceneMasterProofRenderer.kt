@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render130CentroStorico() =
+        renderNamed(
+            "it/rome/centro_storico",
+            "biome_130_centro_storico_v62_master_proof.png",
+            "130 · Italy · Rome · Centro Storico (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Blush Palazzo & Café,twi:660:40:1040:560:Crop B · Trevi Fountain & Pantheon Dome,gh:840:260:720:340:Crop C · Aquamarine Cascade & Basin,twi:1760:40:640:560:Crop D · Ochre Palazzo & Sampietrini",
+        )
+
+    @Test
     fun render129Rome() =
         renderNamed(
             "it/rome",

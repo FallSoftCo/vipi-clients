@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "22545224c417976a6b5d9281cd770cd3a7f79132089c1df3a098ffb2362da30f",
+  "manifest_sha256": "f4dd65c4bb219c762282cc8181392b34662d2fcb2e74601b61dd3b526d3da04a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1936,6 +1936,21 @@
       },
       "name": "Rome",
       "total_primitives": 1744
+    },
+    {
+      "id": "it/rome/centro_storico",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 889,
+        "lit_night": 103,
+        "mid_architecture": 442,
+        "mid_landmark": 172,
+        "mid_water": 0,
+        "near_street": 59,
+        "sky_haze": 12
+      },
+      "name": "Centro Storico",
+      "total_primitives": 1679
     }
   ],
   "shard_count": 3,
@@ -1955,12 +1970,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 654598,
+      "gzipBytes": 665938,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 44,
-      "sha256": "a6394a3e6f170677e7ac80d946b51ecad47363ca6d5158c0875e79e171b75b14"
+      "sceneCount": 45,
+      "sha256": "c04718722fc849c52fd23b6aca4c63cad063e732d093ba81e673d2183ee5d5a1"
     }
   },
-  "total_scenes": 129
+  "total_scenes": 130
 }
