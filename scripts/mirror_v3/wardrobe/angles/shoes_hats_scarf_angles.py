@@ -9,6 +9,7 @@ from ..helpers import V4_IDS
 from .common import head_frame, leg_pair_xs, make_angle_parts, shift_paint
 from .barn_owl_master import barn_owl_beret_fit
 from .capybara_master import capybara_beret_fit
+from .cottontail_rabbit_master import rabbit_beret_fit
 from .red_fox_master import red_fox_beret_fit
 from .tuxedo_cat_master import tuxedo_cat_beret_fit
 
@@ -109,7 +110,7 @@ def _make_shoe_fitter(hi: str, mid: str, lo: str, sole: str, welt: str, boot_h: 
                 *_shoe_back_shape(lx, ly, hi, mid, lo, sole, welt, boot_h=boot_h, style=style),
                 *_shoe_back_shape(rx, ry, hi, mid, lo, sole, welt, boot_h=boot_h, style=style),
             ])
-        sc_b = 1.0 if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat") else (0.94 if ang == "3q" else 0.96)
+        sc_b = 1.0 if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit") else (0.94 if ang == "3q" else 0.96)
         dx_b = 2.0 if ang == "prof" else 0.0
         return SpeciesFit(paths=[
             *_shoe_3q_shape(lx + dx_b, ly, shift_paint(hi, -0.08), shift_paint(mid, -0.10), shift_paint(lo, -0.10), shift_paint(sole, -0.08), welt, boot_h=boot_h, scale=sc_b, style=style),
@@ -128,6 +129,8 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return barn_owl_beret_fit(s, ang)
     if s.species_id == "tuxedo_cat":
         return tuxedo_cat_beret_fit(s, ang)
+    if s.species_id == "cottontail_rabbit":
+        return rabbit_beret_fit(s, ang)
     hx, by, hw = head_frame(s, ang)
     if ang == "back":
         return SpeciesFit(z_offset=4, paths=[

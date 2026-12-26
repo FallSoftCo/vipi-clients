@@ -20,6 +20,7 @@ from .common import (
 )
 from .barn_owl_master import barn_owl_trench_fit
 from .capybara_master import capybara_trench_fit
+from .cottontail_rabbit_master import rabbit_trench_fit
 from .red_fox_master import red_fox_trench_fit
 from .tuxedo_cat_master import tuxedo_cat_trench_fit
 
@@ -42,6 +43,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return barn_owl_trench_fit(s, ang)
     if s.species_id == "tuxedo_cat":
         return tuxedo_cat_trench_fit(s, ang)
+    if s.species_id == "cottontail_rabbit":
+        return rabbit_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"
