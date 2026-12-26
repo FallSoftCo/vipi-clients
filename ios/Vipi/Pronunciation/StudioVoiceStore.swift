@@ -83,6 +83,19 @@ final class StudioPhrasesStore {
         return PronunciationTextNormalizer.isStudioPhraseWordCount(wordCount)
     }
 
+    /// Routes `canonicalPhraseKey` using canonical high-bits against catalog `numBuckets`.
+    nonisolated static func routeBucketHex(
+        language: String,
+        canonicalPhraseKey: String,
+        numBuckets: Int
+    ) throws -> String {
+        try StudioPhraseResolver.routeBucketHex(
+            language: language,
+            canonicalPhraseKey: canonicalPhraseKey,
+            numBuckets: numBuckets
+        )
+    }
+
     /// Wipes all cached `StudioPhrasePacks` and `StudioPhraseBuckets` on account deletion.
     func resetForAccountDeletion() {
         store.wipeAllForLifecycleReset()

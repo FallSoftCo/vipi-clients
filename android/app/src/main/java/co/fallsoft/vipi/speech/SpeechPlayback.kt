@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -45,77 +44,6 @@ import kotlinx.coroutines.withTimeout
  * active AudioTrack playback on stop()/close() or background transition.
  */
 
-/** Bounded FIFO speech prewarm tracker ensuring rejected, evicted, and finished IDs never leak. */
-internal class SpeechPrewarmQueue(private val maxSize: Int = 12) {
-    private val queue = ArrayDeque<Pair<String, List<SpeechSpan>>>()
-    private val queued = mutableSetOf<String>()
-
-    fun reserve(message: String): Boolean = queued.add(message)
-
-    fun release(message: String) {
-        queued.remove(message)
-    }
-
-    fun isQueued(message: String): Boolean = message in queued
-
-    fun enqueue(message: String, spans: List<SpeechSpan>) {
-        if (queue.size >= maxSize) {
-            val dropped = queue.removeFirst()
-            queued.remove(dropped.first)
-        }
-        queue.addLast(message to spans)
-    }
-
-    fun dequeue(): Pair<String, List<SpeechSpan>>? = queue.removeFirstOrNull()
-
-    fun clear() {
-        queue.clear()
-        queued.clear()
-    }
-}
-
-/**
- * Whether missing-voice copy/controls should prompt the user to download a system TTS voice.
- * Suppressed while Vipi's curated Piper neural voice pack for the language is actively downloading.
- */
-internal fun shouldShowSystemVoiceDownloadNeeded(
-    hasNeuralVoiceCatalogEntry: Boolean,
-    neuralVoiceState: NeuralVoiceState,
-    downloadsEnabled: Boolean = true,
-): Boolean =
-    !(downloadsEnabled &&
-        hasNeuralVoiceCatalogEntry &&
-        neuralVoiceState is NeuralVoiceState.Downloading)
-
-internal fun shouldShowSystemVoiceDownloadNeeded(
-    context: Context,
-    target: String,
-    downloadsEnabled: Boolean = true,
-): Boolean =
-    shouldShowSystemVoiceDownloadNeeded(
-        hasNeuralVoiceCatalogEntry = NeuralVoiceCatalog.forLanguage(target) != null,
-        neuralVoiceState = NeuralVoiceStore.stateFor(context, target),
-        downloadsEnabled = downloadsEnabled,
-    )
-
-internal fun resolveSpeechPlaybackError(
-    rawError: String?,
-    isSystemVoicePrompt: Boolean,
-    hasNeuralVoiceCatalogEntry: Boolean,
-    neuralVoiceState: NeuralVoiceState,
-): String? =
-    if (
-        isSystemVoicePrompt &&
-            !shouldShowSystemVoiceDownloadNeeded(
-                hasNeuralVoiceCatalogEntry = hasNeuralVoiceCatalogEntry,
-                neuralVoiceState = neuralVoiceState,
-            )
-    ) {
-        null
-    } else {
-        rawError
-    }
-
 /** Conversation-scoped: one prepared pair, one player, never a player per word. */
 internal class SpeechPlayback(
     context: Context,
@@ -142,15 +70,9 @@ internal class SpeechPlayback(
             return true
         }
         val focus =
-            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                .setAudioAttributes(attributes)
-                .setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener(
-                    { change -> handleAudioFocusChange(focusHeldEpoch, change) },
-                    Handler(Looper.getMainLooper()),
-                )
-                .build()
-        // AudioManager registers the listener before deciding whether to grant focus.
+            buildSpeechAudioFocusRequest(attributes) { change ->
+                handleAudioFocusChange(focusHeldEpoch, change)
+            }
         focusRequest = focus
         focusHeldEpoch = request
         val granted = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -307,24 +229,14 @@ internal class SpeechPlayback(
                     )
                 }
                 suspend fun maybeStartNeuralDownload() {
-                    if (
-                        autoDownloadNeuralVoice &&
-                            !autoDownloadRequested &&
-                            NeuralVoiceCatalog.forLanguage(target) != null &&
-                            !withContext(Dispatchers.IO) {
-                                NeuralVoiceStore.isInstalled(context, target)
-                            }
-                    ) {
-                        if (
-                            NeuralVoiceStore.startDownload(
-                                context,
-                                target,
-                                allowCellular = allowCellularNeuralVoice,
-                            )
-                        ) {
-                            autoDownloadRequested = true
-                        }
-                    }
+                    autoDownloadRequested =
+                        maybeTriggerNeuralAutoDownload(
+                            context = context,
+                            target = target,
+                            autoDownloadNeuralVoice = autoDownloadNeuralVoice,
+                            autoDownloadRequested = autoDownloadRequested,
+                            allowCellularNeuralVoice = allowCellularNeuralVoice,
+                        )
                 }
                 suspend fun tryEnableHumanOnlyFallback(
                     unavailableError: String,
@@ -336,20 +248,13 @@ internal class SpeechPlayback(
                         }
                     needsBetterVoice = true
                     maybeStartNeuralDownload()
-                    if (humanInstalled) {
-                        hasNeuralTts = false
-                        ready = true
-                        setError(null)
-                        state = SpeechState.READY
-                    } else {
-                        hasNeuralTts = false
-                        ready = false
-                        setError(
-                            unavailableError,
-                            isSystemVoicePrompt = isSystemVoiceDownloadPrompt,
-                        )
-                        state = SpeechState.UNAVAILABLE
-                    }
+                    hasNeuralTts = false
+                    ready = humanInstalled
+                    setError(
+                        if (humanInstalled) null else unavailableError,
+                        isSystemVoicePrompt = !humanInstalled && isSystemVoiceDownloadPrompt,
+                    )
+                    state = if (humanInstalled) SpeechState.READY else SpeechState.UNAVAILABLE
                 }
                 try {
                     if (forceOfflineVoiceUnavailableForTest) {
@@ -416,7 +321,7 @@ internal class SpeechPlayback(
         value: FullMessageTranslation,
         focusedWordIndex: Int?,
     ) {
-        val focusedTarget = focusedWordIndex?.let { idx -> value.words?.getOrNull(idx)?.target }
+        val focusedTarget = MessageSpeech.focusedTargetText(value, focusedWordIndex)
         val text =
             focusedTarget
                 ?: value.words?.takeIf { it.isNotEmpty() }?.joinToString(" ") { it.target }
@@ -434,22 +339,9 @@ internal class SpeechPlayback(
                 activeMessage == message
         )
             return
-        if (!prewarmTracker.reserve(message)) return
-        val pieces =
-            if (value.words?.isEmpty() == true) listOf(SpeechPiece(value.practiceText, 0))
-            else MessageSpeech.pieces(value)
-        val first = pieces.firstOrNull()?.takeIf { it.text.isNotBlank() }
-        if (first == null) {
-            prewarmTracker.release(message)
-            return
+        if (prewarmTracker.enqueueTranslation(message, value, target, pair)) {
+            drainPrewarm()
         }
-        val spans = listOf(SpeechSpan(first.text, target))
-        if (pair.isCached(spans)) {
-            prewarmTracker.release(message)
-            return
-        }
-        prewarmTracker.enqueue(message, spans)
-        drainPrewarm()
     }
 
     private fun cancelPrewarm() {
@@ -487,30 +379,6 @@ internal class SpeechPlayback(
 
     override fun toggle(message: String, spans: List<SpeechSpan>) = play(message, spans, null, null)
 
-    private suspend fun drivePcmTrack(
-        request: Int,
-        message: String,
-        next: PcmSpeechPlayer,
-        timeline: PlaybackWords,
-        first: TimedPcm,
-        queue: Channel<TimedPcm>,
-        trackSpeed: Float,
-    ) {
-        timeline.append(first)
-        next.append(first.wave) { markPlaybackStarted(request, message, next, trackSpeed) }
-        for (piece in queue) {
-            timeline.append(piece)
-            next.append(piece.wave) {}
-        }
-        val beforeFinish = next.underruns
-        withContext(Dispatchers.Main.immediate) {
-            if (request == epoch) outputUnderruns = beforeFinish
-        }
-        next.finish()
-        val afterFinish = next.underruns
-        if (request == epoch) endOfStreamUnderruns = afterFinish - beforeFinish
-    }
-
     private suspend fun markPlaybackStarted(
         request: Int,
         message: String,
@@ -533,44 +401,33 @@ internal class SpeechPlayback(
         queue: Channel<TimedPcm>,
         trackSpeed: Float,
         requireSpeed: Boolean,
-    ) = coroutineScope {
+    ) {
         outputUnderruns = 0
         endOfStreamUnderruns = 0
-        val timeline = PlaybackWords()
-        val observe = launch {
-            while (request == epoch) {
-                val activePlayer = player
-                if (state == SpeechState.PLAYING && activePlayer != null) {
-                    playingWord = timeline.at(activePlayer.playedFrames)
-                }
-                delay(16)
-            }
-        }
-        try {
-            withContext(Dispatchers.IO) {
-                if (closed || request != epoch) throw CancellationException("Playback stopped")
-                val next =
-                    PcmSpeechPlayer(
-                        first.wave.sampleRate,
-                        first.wave.channels,
-                        attributes,
-                        playbackSpeed = trackSpeed,
-                        requirePlaybackSpeed = requireSpeed,
-                        playbackParamsApplier =
-                            playbackParamsApplierForTest ?: { t, p -> t.playbackParams = p },
-                    )
-                next.useOnOwnerThread {
-                    player = next
-                    try {
-                        drivePcmTrack(request, message, next, timeline, first, queue, trackSpeed)
-                    } finally {
-                        if (player === next) player = null
+        streamPcmQueueToAudioTrack(
+            PcmQueueStreamCommand(
+                attributes = attributes,
+                first = first,
+                queue = queue,
+                trackSpeed = trackSpeed,
+                requireSpeed = requireSpeed,
+                playbackParamsApplier = playbackParamsApplierForTest,
+                isActiveRequest = { !closed && request == epoch },
+                isPlayingState = { state == SpeechState.PLAYING },
+                activePlayerProvider = { player },
+                onAttachPlayer = { player = it },
+                onFirstBufferStarted = { next ->
+                    markPlaybackStarted(request, message, next, trackSpeed)
+                },
+                onPlayingWordChanged = { playingWord = it },
+                onUnderrunsSampled = { beforeFinish ->
+                    withContext(Dispatchers.Main.immediate) {
+                        if (request == epoch) outputUnderruns = beforeFinish
                     }
-                }
-            }
-        } finally {
-            observe.cancel()
-        }
+                },
+                onEndOfStreamUnderruns = { eos -> endOfStreamUnderruns = eos },
+            )
+        )
     }
 
     private fun play(
@@ -657,22 +514,12 @@ internal class SpeechPlayback(
                         rate: Float,
                         projectionProvider: (suspend () -> SpeechProjection?)?,
                     ) =
-                        TimedSpeech(
-                            pair,
-                            target,
-                            projection = null,
+                        buildConversationTimedSpeech(
+                            pair = pair,
+                            target = target,
                             fullUtterance = value?.words == null || value.words.isEmpty(),
-                            speechRate = rate,
-                            onFirstRender = { rendered ->
-                                AudioQualificationHooks.emit(
-                                    "speech_rendered",
-                                    message,
-                                    "path" to rendered.file.absolutePath,
-                                    "sample_rate" to rendered.sampleRate,
-                                    "channels" to rendered.channels,
-                                    "duration_ms" to rendered.milliseconds,
-                                )
-                            },
+                            rate = rate,
+                            message = message,
                             projectionProvider = projectionProvider,
                         )
                     var playbackCompleted = false
@@ -761,43 +608,31 @@ internal class SpeechPlayback(
                                 activePronunciationLabel =
                                     context.getString(R.string.pronunciation_mode_neural_slow)
                                 activePronunciationMessageId = message
-                                val fallbackQueue = Channel<TimedPcm>(capacity = 2)
+                                val queue = Channel<TimedPcm>(capacity = 2)
                                 launch(Dispatchers.IO) {
                                     try {
                                         val slowNeural =
                                             buildNeuralRenderer(playbackRate, projectionProvider)
-                                        for (chunk in chunks) slowNeural.enqueue(
-                                            chunk,
-                                            fallbackQueue,
-                                        )
+                                        for (chunk in chunks) slowNeural.enqueue(chunk, queue)
                                     } finally {
-                                        fallbackQueue.close()
+                                        queue.close()
                                     }
                                 }
-                                val slowFirst = fallbackQueue.receiveCatching().getOrNull()
+                                val slowFirst = queue.receiveCatching().getOrNull()
                                 if (slowFirst != null && !closed && request == epoch) {
                                     streamQueueToTrack(
                                         request,
                                         message,
                                         slowFirst,
-                                        fallbackQueue,
+                                        queue,
                                         SpeechCadencePolicy.NORMAL_RATE,
                                         requireSpeed = false,
                                     )
                                     playbackCompleted = true
                                 }
                             } else {
-                                val honestDecision =
-                                    planned?.decision?.cycleDecision?.let {
-                                        HumanPronunciationBridge.resolvePlaybackSpeedSupport(
-                                            it,
-                                            supportsHumanSlow = false,
-                                            hasNeuralTts = false,
-                                        )
-                                    }
-                                activePronunciationLabel = honestDecision?.let {
-                                    HumanPronunciationBridge.formatModeLabel(context, it)
-                                }
+                                activePronunciationLabel =
+                                    resolveDowngradedSlowNoTtsLabel(context, planned)
                                 activePronunciationMessageId =
                                     if (activePronunciationLabel != null) message else null
                                 activeRate = SpeechCadencePolicy.NORMAL_RATE
@@ -919,14 +754,7 @@ internal class SpeechPlayback(
         humanWords: Int,
         studioWords: Int,
     ) {
-        if (planned == null) return
-        val honest =
-            HumanPronunciationBridge.formatRenderedLabel(
-                context,
-                planned.decision.cycleDecision,
-                humanWords,
-                studioWords,
-            )
+        val honest = resolveHonestPlaybackLabel(context, planned, humanWords, studioWords) ?: return
         uiScope.launch(Dispatchers.Main.immediate) {
             if (request == epoch) {
                 activePronunciationLabel = honest
@@ -941,14 +769,10 @@ internal class SpeechPlayback(
         planned: HumanPronunciationBridge.PlannedUtterance?,
         playbackRate: Float,
     ) {
-        if (planned == null || !planned.decision.isRecordedMode) return
+        val fallback = resolveNeuralFallbackLabel(context, planned, playbackRate) ?: return
         withContext(Dispatchers.Main.immediate) {
             if (request == epoch) {
-                activePronunciationLabel =
-                    context.getString(
-                        if (playbackRate < 0.99f) R.string.pronunciation_mode_neural_slow
-                        else R.string.pronunciation_mode_neural
-                    )
+                activePronunciationLabel = fallback
                 activePronunciationMessageId = message
             }
         }

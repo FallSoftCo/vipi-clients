@@ -105,10 +105,23 @@ internal object NativePronunciationStore {
         val app = context.applicationContext
         val key = "${app.noBackupFilesDir.absolutePath}|${app.cacheDir.absolutePath}"
         defaultInstance?.let { existing ->
-            if (defaultRootKey == key) return existing
+            if (defaultRootKey == key) {
+                val phrases = StudioPhrasesStore.instance(app)
+                if (existing.companionStudioPhrasesStore !== phrases) {
+                    existing.companionStudioPhrasesStore = phrases
+                }
+                return existing
+            }
         }
         return synchronized(stateLock) {
-            defaultInstance?.takeIf { defaultRootKey == key }
+            defaultInstance
+                ?.takeIf { defaultRootKey == key }
+                ?.also { existing ->
+                    val phrases = StudioPhrasesStore.instance(app)
+                    if (existing.companionStudioPhrasesStore !== phrases) {
+                        existing.companionStudioPhrasesStore = phrases
+                    }
+                }
                 ?: PronunciationStoreInstance(
                         noBackupFilesDir = app.noBackupFilesDir,
                         cacheDir = app.cacheDir,
@@ -272,6 +285,9 @@ internal object NativePronunciationStore {
         }
         runCatching { File(app.cacheDir, StudioVoiceStore.BUCKETS_DIR_NAME).deleteRecursively() }
         runCatching { StudioPhrasesStore.clearForAccountSwitch(app) }
+        synchronized(stateLock) {
+            defaultInstance?.companionStudioPhrasesStore = StudioPhrasesStore.instance(app)
+        }
         activeCoordinator?.resetProbesForTransientClear()
     }
 

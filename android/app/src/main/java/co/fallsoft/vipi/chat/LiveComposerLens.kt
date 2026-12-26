@@ -67,7 +67,10 @@ import co.fallsoft.vipi.immersion.LiveComposerLensPolicy
 import co.fallsoft.vipi.immersion.LiveComposerLensPreview
 import co.fallsoft.vipi.immersion.LiveComposerLensState
 import co.fallsoft.vipi.immersion.LiveDraftTranslation
+import co.fallsoft.vipi.immersion.PronunciationWordTokenizer
 import co.fallsoft.vipi.immersion.previewLiveDraft
+import co.fallsoft.vipi.pronunciation.ResolvedConversationalPhrase
+import co.fallsoft.vipi.pronunciation.StudioPhraseResolver
 import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.VipiMotion
@@ -346,19 +349,31 @@ internal fun LiveComposerLensInput(
 
     DisposableEffect(speech) {
         onDispose {
-            if (speech?.activeMessage == COMPOSER_LENS_SPEECH_KEY) {
+            if (speech?.activeMessage?.startsWith(COMPOSER_LENS_SPEECH_KEY) == true) {
                 speech.stop()
             }
         }
     }
 
-    val speechAvailable =
+    val selectedConversationalPhrase =
+        remember(currentTextFieldValue.text, currentTextFieldValue.selection, speechTarget) {
+            resolveComposerSelectedPhrase(
+                text = currentTextFieldValue.text,
+                selection = currentTextFieldValue.selection,
+                speechTarget = speechTarget,
+            )
+        }
+    val speechReady =
         speech != null &&
+            speech.state in setOf(SpeechState.READY, SpeechState.RENDERING, SpeechState.PLAYING)
+    val speechAvailable =
+        speechReady &&
             activePreview != null &&
             activePreview.spokenLanguage == speechTarget &&
-            activePreview.spokenText.isNotBlank() &&
-            speech.state in setOf(SpeechState.READY, SpeechState.RENDERING, SpeechState.PLAYING)
-    val showSpeaker = lensVisible && speechAvailable
+            activePreview.spokenText.isNotBlank()
+    val selectionSpeechAvailable =
+        speechReady && !lensVisible && selectedConversationalPhrase != null
+    val showSpeaker = (lensVisible && speechAvailable) || selectionSpeechAvailable
 
     var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var trailingCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -399,7 +414,7 @@ internal fun LiveComposerLensInput(
             }
             if (textChanged) {
                 lastCommittedText = next.text
-                if (speech?.activeMessage == COMPOSER_LENS_SPEECH_KEY) {
+                if (speech?.activeMessage?.startsWith(COMPOSER_LENS_SPEECH_KEY) == true) {
                     speech.stop()
                 }
             }
@@ -495,19 +510,40 @@ internal fun LiveComposerLensInput(
                 isError = false,
                 placeholder = placeholder,
                 trailingIcon =
-                    if (showSpeaker) {
+                    if (showSpeaker && speech != null) {
                         {
+                            val speakerAlpha = if (lensVisible) effectiveLensAlpha else 1f
+                            val activeSelectionSpeechKey = selectedConversationalPhrase?.let {
+                                "$COMPOSER_LENS_SPEECH_KEY:sel:${it.canonicalKey}"
+                            }
                             Box(
                                 Modifier.onPlaced { trailingCoords = it }
-                                    .graphicsLayer { alpha = effectiveLensAlpha }
+                                    .graphicsLayer { alpha = speakerAlpha }
                             ) {
                                 val speakingThis =
-                                    speech.activeMessage == COMPOSER_LENS_SPEECH_KEY &&
+                                    (speech.activeMessage == COMPOSER_LENS_SPEECH_KEY ||
+                                        (activeSelectionSpeechKey != null &&
+                                            speech.activeMessage == activeSelectionSpeechKey)) &&
                                         (speech.state == SpeechState.PLAYING ||
                                             speech.state == SpeechState.RENDERING)
                                 val speakBaseDesc = stringResource(R.string.composer_lens_speak)
                                 IconButton(
                                     onClick = {
+                                        val selectedPhrase = selectedConversationalPhrase
+                                        if (!lensVisible && selectedPhrase != null) {
+                                            onBeforeSpeak()
+                                            speech.showMutedVolumeControl()
+                                            speech.toggle(
+                                                "$COMPOSER_LENS_SPEECH_KEY:sel:${selectedPhrase.canonicalKey}",
+                                                listOf(
+                                                    SpeechSpan(
+                                                        selectedPhrase.surfaceText,
+                                                        speechTarget,
+                                                    )
+                                                ),
+                                            )
+                                            return@IconButton
+                                        }
                                         val preview = controller.state.preview ?: return@IconButton
                                         onBeforeSpeak()
                                         speech.showMutedVolumeControl()
@@ -626,6 +662,21 @@ private fun lensTextStyle(
         }
     return opticalStyle.copy(color = inkColor, textDirection = direction)
 }
+
+internal fun resolveComposerSelectedPhrase(
+    text: String,
+    selection: TextRange,
+    speechTarget: String,
+): ResolvedConversationalPhrase? =
+    StudioPhraseResolver.resolveSelectedPhrase(
+        text = text,
+        selectionStartUtf16 = selection.start,
+        selectionEndUtf16 = selection.end,
+        language = speechTarget,
+        wordCounter = { slice, lang ->
+            PronunciationWordTokenizer.tokenize(slice, lang).count { it.canonicalKey.isNotEmpty() }
+        },
+    )
 
 internal fun buildLensAnnotatedText(
     preview: LiveComposerLensPreview,

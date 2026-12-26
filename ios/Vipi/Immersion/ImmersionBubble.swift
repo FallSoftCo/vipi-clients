@@ -34,6 +34,7 @@ struct ImmersionBubble: View {
     @State private var localReading = ChatReadingState()
     @State private var playbackAlignment: [FullSentenceReadings.Alignment] = []
     @State private var textViewAnchor = ImmersionTextViewAnchor()
+    @State private var activePhraseHighlight: (anchorWordID: Int, wordIDs: Set<Int>, spokenText: String)?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -73,6 +74,7 @@ struct ImmersionBubble: View {
         }
         guard speech.state != .preparing else { return false }
         _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.audioPlaybackTap)
+        activePhraseHighlight = nil
         if start {
             speech.start(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
         } else {
@@ -111,12 +113,64 @@ struct ImmersionBubble: View {
         return speech?.activeWord
     }
     private func wordAudio(for id: Int) -> DisplayedPracticeAudio? {
-        guard incremental, !controls.showingMeaning,
-            let word = result.spans.first(where: { $0.id == id })
-        else { return nil }
-        return DisplayedPracticeAudio(
-            face: transitionFace, spans: [(word.translated, targetLanguage)], incremental: true, wordID: id)
+        guard incremental, !controls.showingMeaning else { return nil }
+        return Self.resolvePracticeWordAudio(
+            result: result,
+            wordID: id,
+            targetLanguage: targetLanguage,
+            face: transitionFace
+        )
     }
+
+    static func resolvePracticeWordAudio(
+        result: ImmersionPresentation,
+        wordID: Int,
+        targetLanguage: String,
+        face: ImmersionTextFace? = nil
+    ) -> DisplayedPracticeAudio? {
+        guard let word = result.spans.first(where: { $0.id == wordID }) else { return nil }
+        let groups = contiguousPracticeGroups(for: result)
+        if let group = groups.first(where: { $0.words.contains(where: { $0.id == wordID }) }),
+            group.words.count >= 2,
+            StudioPhrasesStore.isEligiblePhrase(group.joinedText, language: targetLanguage),
+            let anchorID = group.words.first?.id
+        {
+            return DisplayedPracticeAudio(
+                face: face,
+                spans: [(group.joinedText, targetLanguage)],
+                incremental: true,
+                wordID: anchorID,
+                phraseWordIDs: Set(group.words.map(\.id)),
+                phraseSpokenText: group.joinedText
+            )
+        }
+        return DisplayedPracticeAudio(
+            face: face, spans: [(word.translated, targetLanguage)], incremental: true, wordID: wordID)
+    }
+
+    private static func contiguousPracticeGroups(
+        for result: ImmersionPresentation
+    ) -> [(words: [ImmersionSpan], joinedText: String)] {
+        var groups: [(words: [ImmersionSpan], joinedText: String)] = []
+        var prevEnd: Int?
+        let source = result.original as NSString
+        for span in result.spans {
+            let gap = prevEnd.map { NSRange(location: $0, length: max(0, span.range.location - $0)) }
+            if let gap, NSMaxRange(gap) <= source.length, !groups.isEmpty {
+                let gapText = source.substring(with: gap)
+                if StudioPhraseResolver.isPurePhraseConnectorGap(gapText) {
+                    groups[groups.count - 1].words.append(span)
+                    groups[groups.count - 1].joinedText += gapText + span.translated
+                    prevEnd = NSMaxRange(span.range)
+                    continue
+                }
+            }
+            groups.append((words: [span], joinedText: span.translated))
+            prevEnd = NSMaxRange(span.range)
+        }
+        return groups
+    }
+
     private func playWordAudio(_ audio: DisplayedPracticeAudio) -> Bool {
         guard scenePhase == .active, let speech else { return false }
         if speech.state == .unavailable {
@@ -125,6 +179,11 @@ struct ImmersionBubble: View {
         }
         guard speech.state != .preparing else { return false }
         _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.pronunciationTap)
+        if let anchorID = audio.wordID, let phraseIDs = audio.phraseWordIDs, let spokenText = audio.phraseSpokenText {
+            activePhraseHighlight = (anchorWordID: anchorID, wordIDs: phraseIDs, spokenText: spokenText)
+        } else {
+            activePhraseHighlight = nil
+        }
         speech.cycleTap(
             message: messageID, spans: audio.spans, pauseBetweenSpans: false, face: transitionFace, wordID: audio.wordID
         )
@@ -189,9 +248,20 @@ struct ImmersionBubble: View {
                 // Map the PCM marker through the exact practice speech spans
                 // and the immutable replacement. Highlight the whole native word.
                 let selected = speech?.activePracticeWordID
-                let words = result.spans.filter { selected == nil || selected == $0.id }
-                let spoken =
-                    (selected == nil ? playbackSpans.map(\.text) : words.map(\.translated)).joined() as NSString
+                let phraseGroup = activePhraseHighlight.flatMap { state in
+                    selected == state.anchorWordID ? state : nil
+                }
+                let words = result.spans.filter { span in
+                    if let phraseGroup { return phraseGroup.wordIDs.contains(span.id) }
+                    return selected == nil || selected == span.id
+                }
+                let spoken: NSString
+                if let phraseGroup {
+                    spoken = phraseGroup.spokenText as NSString
+                } else {
+                    spoken =
+                        (selected == nil ? playbackSpans.map(\.text) : words.map(\.translated)).joined() as NSString
+                }
                 var cursor = 0
                 for span in words {
                     let found = spoken.range(

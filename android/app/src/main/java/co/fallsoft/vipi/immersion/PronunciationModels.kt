@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.pronunciation.PhraseStitchSegment
 import co.fallsoft.vipi.pronunciation.PronunciationCapabilities
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
 import co.fallsoft.vipi.pronunciation.PronunciationWordSpan
@@ -94,4 +95,6 @@ internal data class UtterancePronunciationPlan(
     val capabilities: PronunciationCapabilities,
     val primaryAnchorSpeakerKey: String?,
     val alternateAnchorSpeakerKey: String?,
+    val studioSubPhraseSegments: List<PhraseStitchSegment> = emptyList(),
+    val studioSubPhraseTerms: Map<String, ResolvedPronunciationTerm> = emptyMap(),
 )

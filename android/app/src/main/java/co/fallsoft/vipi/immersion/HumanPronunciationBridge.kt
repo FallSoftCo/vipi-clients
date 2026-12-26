@@ -372,13 +372,19 @@ internal class HumanPronunciationBridge(
             val firstWordSpeaker = plans.firstNotNullOfOrNull { it.capabilities.anchorWordSpeaker }
             val altWordAccent = plans.firstNotNullOfOrNull { it.capabilities.alternateWordAccent }
             val altWordSpeaker = plans.firstNotNullOfOrNull { it.capabilities.alternateWordSpeaker }
-            val studioAccent = plans.firstNotNullOfOrNull { it.capabilities.studioWordAccent }
-            val studioSpeaker = plans.firstNotNullOfOrNull { it.capabilities.studioWordSpeaker }
+            val studioAccent = plans.firstNotNullOfOrNull {
+                it.capabilities.studioWordAccent ?: it.capabilities.studioPhraseAccent
+            }
+            val studioSpeaker = plans.firstNotNullOfOrNull {
+                it.capabilities.studioWordSpeaker ?: it.capabilities.studioPhraseSpeaker
+            }
             val altStudioAccent = plans.firstNotNullOfOrNull {
                 it.capabilities.alternateStudioWordAccent
+                    ?: it.capabilities.alternateStudioPhraseAccent
             }
             val altStudioSpeaker = plans.firstNotNullOfOrNull {
                 it.capabilities.alternateStudioWordSpeaker
+                    ?: it.capabilities.alternateStudioPhraseSpeaker
             }
             return PronunciationCapabilities(
                 hasHumanPhrase = false,

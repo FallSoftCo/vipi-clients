@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import VipiCore
 
 /// Pure off-Main DSP primitives for `HumanSpeechStitcher`: filtered `-62 dBFS` room tone,
 /// asymmetric pad-bounded Hann crossfade mixing, VAD trimming, compound part joining,
@@ -352,5 +353,239 @@ extension HumanSpeechStitcher {
             out[i] = samples[lo] * (1.0 - frac) + samples[hi] * frac
         }
         return out
+    }
+
+    struct AnchorProfile: Sendable {
+        let speakerKey: String
+        let speakerName: String
+        let accentCode: String
+        let f0MedianHz: Int
+    }
+
+    nonisolated static func maxNeuralBridgeWordSamples(token: String) -> Int {
+        let scalarCount = token.unicodeScalars.count
+        return max(2_200, scalarCount * 350) * samplesPerMillisecond
+    }
+
+    nonisolated static func prepareBoundedBridgedWord(token: String, bridged: BufferedPCM?) -> TrimmedClip? {
+        guard let bridged,
+            let normalized = try? prepareBridgedWordTrimmed(bridged),
+            !normalized.samples.isEmpty,
+            normalized.samples.count <= maxNeuralBridgeWordSamples(token: token)
+        else {
+            return nil
+        }
+        return normalized
+    }
+
+    nonisolated static func buildAnchorPool(
+        spans: [PronunciationWordSpan],
+        matchesByIndex: [Int: PronunciationTermMatch],
+        compoundsByIndex: [Int: [(part: String, match: PronunciationTermMatch?)]],
+        subPhraseMatches: [String: PronunciationTermMatch] = [:]
+    ) -> [(token: String, match: PronunciationTermMatch)] {
+        var pool: [(token: String, match: PronunciationTermMatch)] = []
+        pool.reserveCapacity(matchesByIndex.count + compoundsByIndex.count + subPhraseMatches.count)
+        for (idx, match) in matchesByIndex {
+            pool.append((token: spans[idx].token, match: match))
+        }
+        for parts in compoundsByIndex.values {
+            for entry in parts {
+                if let match = entry.match { pool.append((token: entry.part, match: match)) }
+            }
+        }
+        for (key, match) in subPhraseMatches {
+            pool.append((token: key, match: match))
+        }
+        return pool
+    }
+
+    nonisolated static func chooseAnchorSpeaker(
+        matches: [(token: String, match: PronunciationTermMatch)],
+        studioOnly: Bool = false
+    ) -> AnchorProfile? {
+        struct Tally {
+            var count = 0
+            var anchorHits = 0
+            var studioHits = 0
+            let key: String
+            let name: String
+            var accent: String
+            var f0: Int
+        }
+        var tallies: [String: Tally] = [:]
+        for entry in matches {
+            let match = entry.match
+            var seenInTerm = Set<String>()
+            for ref in match.allClips
+            where ref.isStudioVoice == studioOnly
+                && isClipSpeechDurationPlausible(
+                    token: entry.token, vadStartMs: Int(ref.clip.vadStartMs), vadEndMs: Int(ref.clip.vadEndMs))
+            {
+                let key = "\(ref.speaker.source)|\(ref.speaker.name)"
+                guard seenInTerm.insert(key).inserted else { continue }
+                var tally =
+                    tallies[key]
+                    ?? Tally(
+                        key: key,
+                        name: ref.speaker.name,
+                        accent: ref.clip.accentCode,
+                        f0: Int(ref.clip.f0MedianHz > 0 ? ref.clip.f0MedianHz : ref.speaker.f0MedianHz)
+                    )
+                tally.count += 1
+                if ref.clip.isAnchor { tally.anchorHits += 1 }
+                if ref.clip.isStudio { tally.studioHits += 1 }
+                if tally.accent.isEmpty { tally.accent = ref.clip.accentCode }
+                if tally.f0 == 0 { tally.f0 = Int(ref.clip.f0MedianHz) }
+                tallies[key] = tally
+            }
+        }
+        guard
+            let winner = tallies.values.max(by: { lhs, rhs in
+                let ls = lhs.count * 100 + lhs.anchorHits * 30 + lhs.studioHits * 10
+                let rs = rhs.count * 100 + rhs.anchorHits * 30 + rhs.studioHits * 10
+                if ls != rs { return ls < rs }
+                return lhs.name > rhs.name
+            })
+        else {
+            return nil
+        }
+        return AnchorProfile(
+            speakerKey: winner.key,
+            speakerName: winner.name,
+            accentCode: winner.accent,
+            f0MedianHz: winner.f0
+        )
+    }
+
+    nonisolated static func pickWordClip(
+        in match: PronunciationTermMatch,
+        token: String,
+        anchorKey: String?,
+        anchorF0: Int,
+        primaryAccent: String?,
+        preferAlternateAccent: Bool,
+        preferStudio: Bool
+    ) -> PronunciationClipRef? {
+        let plausibleClips = match.allClips.filter { ref in
+            isClipSpeechDurationPlausible(
+                token: token, vadStartMs: Int(ref.clip.vadStartMs), vadEndMs: Int(ref.clip.vadEndMs))
+        }
+        guard !plausibleClips.isEmpty else { return nil }
+        if preferAlternateAccent, let primaryAccent, !primaryAccent.isEmpty,
+            let alt = NativePronunciationStore.preferredAlternateClip(
+                in: match, excludingAccent: primaryAccent, token: token, studioOnly: preferStudio)
+        {
+            return alt
+        }
+        if preferAlternateAccent, preferStudio, let anchorKey,
+            let altSpeaker = plausibleClips.first(where: { ref in
+                ref.isStudioVoice && "\(ref.speaker.source)|\(ref.speaker.name)" != anchorKey
+            })
+        {
+            return altSpeaker
+        }
+        if let anchorKey {
+            if let anchorClip = plausibleClips.first(where: { ref in
+                ref.isStudioVoice == preferStudio && "\(ref.speaker.source)|\(ref.speaker.name)" == anchorKey
+            }) {
+                return anchorClip
+            }
+        }
+        let sorted = plausibleClips.sorted { lhs, rhs in
+            if lhs.isStudioVoice != rhs.isStudioVoice {
+                return preferStudio ? lhs.isStudioVoice : !lhs.isStudioVoice
+            }
+            let lAccentBonus =
+                (primaryAccent != nil && lhs.clip.accentCode.caseInsensitiveCompare(primaryAccent!) == .orderedSame)
+                ? 40 : 0
+            let rAccentBonus =
+                (primaryAccent != nil && rhs.clip.accentCode.caseInsensitiveCompare(primaryAccent!) == .orderedSame)
+                ? 40 : 0
+            let lF0Penalty = anchorF0 > 0 && lhs.clip.f0MedianHz > 0 ? abs(Int(lhs.clip.f0MedianHz) - anchorF0) / 4 : 0
+            let rF0Penalty = anchorF0 > 0 && rhs.clip.f0MedianHz > 0 ? abs(Int(rhs.clip.f0MedianHz) - anchorF0) / 4 : 0
+            let lScore = lAccentBonus + (lhs.clip.isAnchor ? 25 : 0) + (lhs.clip.isStudio ? 10 : 0) - lF0Penalty
+            let rScore = rAccentBonus + (rhs.clip.isAnchor ? 25 : 0) + (rhs.clip.isStudio ? 10 : 0) - rF0Penalty
+            if lScore != rScore { return lScore > rScore }
+            return lhs.speaker.name < rhs.speaker.name
+        }
+        return sorted.first
+    }
+
+    nonisolated static func bridgeFallbackWord(
+        span: PronunciationWordSpan,
+        baseLang: String,
+        ttsWordBridge: @escaping TTSWordBridge
+    ) async throws -> ResolvedWordClip? {
+        let bridged: BufferedPCM?
+        do {
+            bridged = try await ttsWordBridge(span.token, baseLang)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            bridged = nil
+        }
+        try Task.checkCancellation()
+        guard let normalized = prepareBoundedBridgedWord(token: span.token, bridged: bridged) else {
+            return nil
+        }
+        return ResolvedWordClip(
+            spans: [span],
+            clip: normalized,
+            isHuman: false,
+            isStudio: false,
+            speakerName: nil,
+            accentCode: nil
+        )
+    }
+
+    nonisolated static func decodeCompoundWordClip(
+        span: PronunciationWordSpan,
+        compoundParts: [(part: String, match: PronunciationTermMatch?)],
+        anchor: AnchorProfile?,
+        preferAlternateAccent: Bool,
+        preferStudio: Bool
+    ) throws -> ResolvedWordClip? {
+        guard !compoundParts.isEmpty, compoundParts.allSatisfy({ $0.match != nil }) else {
+            return nil
+        }
+        var partBuffers: [TrimmedClip] = []
+        partBuffers.reserveCapacity(compoundParts.count)
+        var firstSpeaker: String?
+        var firstAccent: String?
+        var anyStudio = false
+        for partEntry in compoundParts {
+            try Task.checkCancellation()
+            guard let match = partEntry.match,
+                let decoded = decodePreferredHumanWord(
+                    in: match,
+                    token: partEntry.part,
+                    anchor: anchor,
+                    preferAlternateAccent: preferAlternateAccent,
+                    preferStudio: preferStudio
+                )
+            else {
+                return nil
+            }
+            partBuffers.append(decoded.clip)
+            if decoded.isStudioVoice { anyStudio = true }
+            if firstSpeaker == nil { firstSpeaker = decoded.speakerName }
+            if firstAccent == nil && !decoded.accentCode.isEmpty { firstAccent = decoded.accentCode }
+        }
+        guard
+            let joined = joinCompoundPartClips(
+                partBuffers, isHyphenated: span.canonicalKey.contains("-")),
+            !joined.samples.isEmpty
+        else {
+            return nil
+        }
+        return ResolvedWordClip(
+            spans: [span],
+            clip: joined,
+            isHuman: !anyStudio,
+            isStudio: anyStudio,
+            speakerName: firstSpeaker,
+            accentCode: firstAccent
+        )
     }
 }

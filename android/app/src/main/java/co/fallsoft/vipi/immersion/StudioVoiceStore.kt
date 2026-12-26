@@ -3,6 +3,7 @@ package co.fallsoft.vipi.immersion
 import android.content.Context
 import co.fallsoft.vipi.pronunciation.PronunciationCatalogParser
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
+import co.fallsoft.vipi.pronunciation.StudioPhraseResolver
 import co.fallsoft.vipi.pronunciation.VpackCatalogManifest
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -96,13 +97,11 @@ internal object StudioVoiceStore {
         cancelAllDownloads()
         val appCtx = context.applicationContext
         val inst = synchronized(this) { cached }
-        if (inst != null) {
-            inst.clearAll()
-        } else {
-            File(appCtx.noBackupFilesDir, CORE_DIR_NAME).deleteRecursively()
-            File(appCtx.noBackupFilesDir, BLOOM_DIR_NAME).deleteRecursively()
-            File(appCtx.cacheDir, BUCKETS_DIR_NAME).deleteRecursively()
-        }
+        inst?.clearAll()
+        File(appCtx.noBackupFilesDir, CORE_DIR_NAME).deleteRecursively()
+        File(appCtx.noBackupFilesDir, BLOOM_DIR_NAME).deleteRecursively()
+        File(appCtx.cacheDir, BUCKETS_DIR_NAME).deleteRecursively()
+        File(appCtx.cacheDir, BLOOM_DIR_NAME).deleteRecursively()
         synchronized(this) { cached = null }
     }
 
@@ -195,6 +194,10 @@ internal object StudioPhrasesStore {
             }
         return PronunciationTextNormalizer.isStudioPhraseWordCount(wordCount)
     }
+
+    /** Routes [canonicalPhraseKey] using canonical high-bits against catalog [numBuckets]. */
+    fun routeBucketHex(language: String, canonicalPhraseKey: String, numBuckets: Int): String =
+        StudioPhraseResolver.routeBucketHex(language, canonicalPhraseKey, numBuckets)
 
     fun instance(context: Context): PronunciationStoreInstance =
         cached

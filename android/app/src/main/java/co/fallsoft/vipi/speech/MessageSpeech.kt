@@ -4,7 +4,9 @@ import android.content.Context
 import android.icu.text.BreakIterator
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.PronunciationWordTokenizer
 import co.fallsoft.vipi.immersion.WordReplacement
+import co.fallsoft.vipi.pronunciation.StudioPhraseResolver
 import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.readings.LexicalWordSegmentation
 import java.util.Locale
@@ -49,7 +51,7 @@ internal interface ConversationSpeech {
     }
 
     fun toggleTranslation(message: String, value: FullMessageTranslation, focusedWordIndex: Int?) {
-        val focusedTarget = focusedWordIndex?.let { idx -> value.words?.getOrNull(idx)?.target }
+        val focusedTarget = MessageSpeech.focusedTargetText(value, focusedWordIndex)
         if (focusedTarget == null) {
             toggleTranslation(message, value)
         } else {
@@ -73,12 +75,41 @@ internal interface ConversationSpeech {
 internal object MessageSpeech {
     const val GAP_MS = 160
 
+    fun focusedTargetText(value: FullMessageTranslation, focusedWordIndex: Int?): String? {
+        val words = value.words ?: return null
+        if (focusedWordIndex == null || focusedWordIndex !in words.indices) return null
+        val ranges = WordReplacement.ranges(words, reading = false)
+        val run =
+            StudioPhraseResolver.resolveFocusedPracticeRun(
+                practiceText = value.practiceText,
+                wordRangesUtf16 = ranges,
+                focusedWordIndex = focusedWordIndex,
+                language = value.practiceLanguage,
+                wordCounter = ::countPracticeWords,
+            ) ?: return words.getOrNull(focusedWordIndex)?.target
+        return run.text
+    }
+
     fun pieces(value: FullMessageTranslation, focusedWordIndex: Int? = null): List<SpeechPiece> {
         val words = value.words
         val text = value.practiceText
         if (words == null) return fullMessagePieces(text, value.practiceLanguage)
         if (focusedWordIndex != null && focusedWordIndex in words.indices) {
-            val range = WordReplacement.ranges(words, reading = false)[focusedWordIndex]
+            val ranges = WordReplacement.ranges(words, reading = false)
+            val resolvedRun =
+                StudioPhraseResolver.resolveFocusedPracticeRun(
+                    practiceText = text,
+                    wordRangesUtf16 = ranges,
+                    focusedWordIndex = focusedWordIndex,
+                    language = value.practiceLanguage,
+                    wordCounter = ::countPracticeWords,
+                )
+            val range =
+                if (resolvedRun != null) {
+                    resolvedRun.startUtf16 until resolvedRun.endUtf16
+                } else {
+                    ranges[focusedWordIndex]
+                }
             val part = text.substring(range)
             var offset = 0
             return SpeechChunks.plan(listOf(SpeechSpan(part, value.practiceLanguage))).map { spans
@@ -144,6 +175,9 @@ internal object MessageSpeech {
             }
         }
     }
+
+    private fun countPracticeWords(slice: String, language: String): Int =
+        PronunciationWordTokenizer.tokenize(slice, language).count { it.canonicalKey.isNotEmpty() }
 
     fun lexicalRanges(text: String, language: String): List<IntRange> =
         LexicalWordSegmentation.lexicalRanges(text, language)

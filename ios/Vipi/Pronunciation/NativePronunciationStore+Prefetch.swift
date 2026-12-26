@@ -7,6 +7,8 @@ struct SpanMatchResolution: Sendable {
     let phrase: PronunciationTermMatch?
     let words: [Int: PronunciationTermMatch]
     let compoundWords: [Int: [(part: String, match: PronunciationTermMatch?)]]
+    let studioSubPhraseSegments: [PhraseStitchSegment]
+    let studioSubPhraseMatches: [String: PronunciationTermMatch]
 }
 
 /// Bounded parallel Stage 2 bucket prefetch, lazy Bloom re-hydration, and compound-aware span
@@ -33,7 +35,29 @@ extension NativePronunciationStore {
     ) async -> SpanMatchResolution {
         if usesWholePhrase {
             let match = await lookupTerm(rawText: text, language: language, allowNetwork: allowNetwork)
-            return SpanMatchResolution(phrase: match, words: [:], compoundWords: [:])
+            return SpanMatchResolution(
+                phrase: match,
+                words: [:],
+                compoundWords: [:],
+                studioSubPhraseSegments: [],
+                studioSubPhraseMatches: [:]
+            )
+        }
+        var subPhraseMatches: [String: PronunciationTermMatch] = [:]
+        let subPhraseSegments: [PhraseStitchSegment]
+        if tokens.count > PronunciationTextNormalizer.minStudioPhraseWords {
+            subPhraseSegments = StudioPhraseResolver.planGreedySubPhraseSpans(tokens) { key in
+                if subPhraseMatches[key] != nil { return true }
+                guard let hit = cachedLookupTerm(rawText: key, language: language),
+                    Self.preferredPrimaryClip(in: hit, token: key, studioOnly: true) != nil
+                else {
+                    return false
+                }
+                subPhraseMatches[key] = hit
+                return true
+            }
+        } else {
+            subPhraseSegments = []
         }
         var matches: [Int: PronunciationTermMatch] = [:]
         var compounds: [Int: [(part: String, match: PronunciationTermMatch?)]] = [:]
@@ -61,7 +85,13 @@ extension NativePronunciationStore {
                 compounds[idx] = resolvedParts
             }
         }
-        return SpanMatchResolution(phrase: nil, words: matches, compoundWords: compounds)
+        return SpanMatchResolution(
+            phrase: nil,
+            words: matches,
+            compoundWords: compounds,
+            studioSubPhraseSegments: subPhraseSegments,
+            studioSubPhraseMatches: subPhraseMatches
+        )
     }
 
     private func canRehydrateBloomLanguage(_ code: String) -> Bool {
