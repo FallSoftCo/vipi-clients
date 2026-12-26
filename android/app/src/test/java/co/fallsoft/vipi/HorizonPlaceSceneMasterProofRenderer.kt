@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render059Lic() =
+        renderNamed(
+            "us/nyc/queens/lic",
+            "biome_059_lic_v62_master_proof.png",
+            "059 · United States · NYC · Queens · Long Island City (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:160:110:500:480:Crop A · Gantry Transfer Bridges,twi:620:20:640:500:Crop B · UN · Chrysler · Citicorp,gh:1320:140:580:460:Crop C · Queensboro & NYC Ferry,twi:1760:80:640:520:Crop D · Retro Neon & Brick Loft",
+        )
+
+    @Test
     fun render058Flushing() =
         renderNamed(
             "us/nyc/queens/flushing",

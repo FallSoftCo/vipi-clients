@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 58,
-  "studio_crafted_count": 58,
+  "crafted_count": 59,
+  "studio_crafted_count": 59,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -687,8 +687,8 @@
       "tier": 3,
       "parentId": "us/nyc/queens",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Gantry Plaza boardwalk facing Midtown East (UN, One Vanderbilt, Chrysler crown, Citicorp slant, Queensboro Bridge), NYC Ferry, steel Gantry cranes, retro neon wave+starburst sign & spotlighted brick gallery loft (2015 primitives, 0 strokes, max_layer=835, 388 LOC)."
     },
     {
       "order": 60,

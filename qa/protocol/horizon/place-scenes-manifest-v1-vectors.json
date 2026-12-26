@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "2c4ebb71f19579fa714d4af037270cdea27e91a3f8c333e37913e9a03b89deae",
+  "manifest_sha256": "58b4d16876ee7c601ea5b80513c42a341cffef0c96207e768be07e13701c1a45",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -871,6 +871,21 @@
       },
       "name": "Flushing",
       "total_primitives": 2315
+    },
+    {
+      "id": "us/nyc/queens/lic",
+      "layer_counts": {
+        "far_horizon": 114,
+        "ground_surface": 835,
+        "lit_night": 457,
+        "mid_architecture": 189,
+        "mid_landmark": 48,
+        "mid_water": 220,
+        "near_street": 134,
+        "sky_haze": 18
+      },
+      "name": "Long Island City",
+      "total_primitives": 2015
     }
   ],
   "shard_count": 2,
@@ -883,12 +898,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 243367,
+      "gzipBytes": 264932,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 14,
-      "sha256": "eabca6025843147f8cf128685102b34c4ec648f0f417bee90325a91e1b4d250e"
+      "sceneCount": 15,
+      "sha256": "d04810b6ef68da65c8960b7d74a996bebca1b709b13b31fbce8b6797b122c1bf"
     }
   },
-  "total_scenes": 58
+  "total_scenes": 59
 }
