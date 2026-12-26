@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 137,
-  "studio_crafted_count": 137,
+  "crafted_count": 138,
+  "studio_crafted_count": 138,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1556,8 +1556,8 @@
       "tier": 2,
       "parentId": "nl/amsterdam",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Westerkerk Renaissance spire crowned by azure-and-gold Imperial Crown with clock dial, cozy brick Jordaan gabled lane, bruin café & bookshop awnings, overhead festoon bulbs, fairy-lit courtyard trees, tulip-loaded wooden bakfiets cargo bike & Dutch klinkers."
     },
     {
       "order": 139,

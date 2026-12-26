@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render138Jordaan() =
+        renderNamed(
+            "nl/amsterdam/jordaan",
+            "biome_138_jordaan_v62_master_proof.png",
+            "138 · Netherlands · Amsterdam · Jordaan (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bruin Cafe & Festoon Lane,twi:660:40:1040:560:Crop B · Westerkerk Imperial Crown Spire,gh:840:280:660:320:Crop C · Tulip Bakfiets & Canal Edge,twi:1720:40:680:560:Crop D · Jordaan Bookshop & Gable Roofs",
+        )
+
+    @Test
     fun render137CanalRing() =
         renderNamed(
             "nl/amsterdam/canal_ring",
