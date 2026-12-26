@@ -51,6 +51,7 @@
     "us/nyc/brooklyn/williamsburg": "core",
     "us/nyc/manhattan": "shard-02",
     "us/nyc/manhattan/chinatown": "shard-02",
+    "us/nyc/manhattan/harlem": "shard-02",
     "us/nyc/manhattan/midtown": "core",
     "us/vermont/stowe": "core"
   },
@@ -63,11 +64,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 117392,
+      "gzipBytes": 130829,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 7,
-      "sha256": "19e0c6f2347896a71fabb11040d12366889cd541e8fcf5c21fc40b1e20ae3cbe"
+      "sceneCount": 8,
+      "sha256": "c068a15fcb4a915ac206f6e87b4d827c510e45a21b32b914774aab2fca712114"
     }
   },
   "version": 1

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 51,
-  "studio_crafted_count": 51,
+  "crafted_count": 52,
+  "studio_crafted_count": 52,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -610,8 +610,8 @@
       "tier": 3,
       "parentId": "us/nyc/manhattan",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Honey-amber-plum Harlem dusk w/ hero 125th St. Apollo Theater (Beaux-Arts cream/terracotta pilasters, 140 flecks, towering vertical crimson/gold blade sign, sweeping marquee canopy w/ chased bulbs, Playbill vitrines, brass push-bars & velvet stanchions), Strivers Row sandstone brownstones (stoop steps, handrails, fanlight doors, drapery windows) & indigo Jazz Lounge (brass horn blade sign & pendants), red-brick Soul-Food Bakery (cedar water tower, day/night fire escape, pies on ceramic stands) & sage Bookstore (transomed windows, angled spines, autumn mum urn), 125th St. green-globe subway kiosk, 760 granite flecks, puddle reflections, bench & spoked bike (1,792 primitives, 0 strokes, max_layer=855, 304 LOC, 130.8 KiB shard-02 gz)."
     },
     {
       "order": 53,
