@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render200Bukchon() =
+        renderNamed(
+            "kr/seoul/jongno/bukchon",
+            "biome_200_bukchon_v62_master_proof.png",
+            "200 · South Korea · Seoul · Bukchon (v6.2 · shard-05 · MILESTONE 200!)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hanok Giwa Roof & Kkotdam,twi:740:0:920:580:Crop B · Namsan Tower Vista & Stairs,gh:1380:40:560:560:Crop C · Persimmon Tree & Jangdokdae,twi:1860:40:540:560:Crop D · East Hanok & Silk Lantern",
+        )
+
+    @Test
     fun render199Jongno() =
         renderNamed(
             "kr/seoul/jongno",

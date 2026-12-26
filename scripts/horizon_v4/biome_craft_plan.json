@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 199,
-  "studio_crafted_count": 199,
+  "crafted_count": 200,
+  "studio_crafted_count": 200,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2238,8 +2238,8 @@
       "tier": 3,
       "parentId": "kr/seoul/jongno",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft milestone #200 (shard-05): Bukchon Hanok Village hillside lane gazing down to Namsan Seoul Tower, cascading dark giwa roofs, kkotdam diamond-brick courtyard walls, hanji doors, autumn persimmon trees with glowing fruit, jangdokdae crocks & basalt flagstones."
     },
     {
       "order": 201,
