@@ -81,7 +81,7 @@ class HorizonPlaceSceneStore(
     companion object {
         const val MANIFEST_RESOURCE_PATH: String = "/horizon/place-scenes-manifest-v1.json"
         const val MANIFEST_V1_SHA256: String =
-            "f95c85c66f725b2aaefb2f529d662d3d69792cfecb4c94585dc15a64a626b59a"
+            "498d196e2f0c006ef09d417ad61d246b687fd291ae7754509cfc472b3176934d"
         const val CORE_SHARD_ID: String = "core"
         const val DEFAULT_MAX_SHARDS: Int = 3
         const val MAX_MANIFEST_BYTES: Int = 262_144

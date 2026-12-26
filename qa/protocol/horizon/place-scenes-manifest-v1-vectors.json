@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "f95c85c66f725b2aaefb2f529d662d3d69792cfecb4c94585dc15a64a626b59a",
+  "manifest_sha256": "498d196e2f0c006ef09d417ad61d246b687fd291ae7754509cfc472b3176934d",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2191,6 +2191,21 @@
       },
       "name": "Stockholm",
       "total_primitives": 1833
+    },
+    {
+      "id": "tr/istanbul",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 911,
+        "lit_night": 161,
+        "mid_architecture": 318,
+        "mid_landmark": 101,
+        "mid_water": 127,
+        "near_street": 140,
+        "sky_haze": 17
+      },
+      "name": "Istanbul",
+      "total_primitives": 1776
     }
   ],
   "shard_count": 4,
@@ -2217,12 +2232,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 157157,
+      "gzipBytes": 169927,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 11,
-      "sha256": "b91e9482efc34f044191f36b50067be31dbab721fca8346468e3d201fe12bbc0"
+      "sceneCount": 12,
+      "sha256": "26868769a26566a67380e6b2286da811c346c1ceb417800e3f89438c32fc0238"
     }
   },
-  "total_scenes": 146
+  "total_scenes": 147
 }
