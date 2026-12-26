@@ -13,6 +13,7 @@ from .angles.cottontail_rabbit_master import rabbit_front_trench_fit
 from .angles.corgi_master import corgi_front_trench_fit
 from .angles.emperor_penguin_master import penguin_front_trench_fit
 from .angles.grizzly_bear_master import bear_front_trench_fit
+from .angles.hedgehog_master import hedgehog_front_trench_fit
 from .angles.octopus_master import octopus_front_trench_fit
 from .angles.red_fox_master import red_fox_front_trench_fit
 from .angles.red_panda_master import rp_front_trench_fit
@@ -224,6 +225,8 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return penguin_front_trench_fit(s)
     if s.species_id == "alpaca":
         return alpaca_front_trench_fit(s)
+    if s.species_id == "hedgehog":
+        return hedgehog_front_trench_fit(s)
     cx, ny = 128.0, s.neck_y
     is_v4 = s.species_id in V4_IDS
     sh = s.shoulder_hw + 5.0
@@ -333,6 +336,8 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
     elif s.species_id == "emperor_penguin":
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "alpaca":
+        mcx, mcy = 183.5, s.shoulder_y + 42.5
+    elif s.species_id == "hedgehog":
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     else:
         mcx = hx - (4.5 if is_v4 else 0.5)

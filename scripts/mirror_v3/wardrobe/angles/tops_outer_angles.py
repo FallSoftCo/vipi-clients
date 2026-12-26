@@ -25,6 +25,7 @@ from .cottontail_rabbit_master import rabbit_trench_fit
 from .corgi_master import corgi_trench_fit
 from .emperor_penguin_master import penguin_trench_fit
 from .grizzly_bear_master import bear_trench_fit
+from .hedgehog_master import hedgehog_trench_fit
 from .octopus_master import octopus_trench_fit
 from .red_fox_master import red_fox_trench_fit
 from .red_panda_master import rp_trench_fit
@@ -72,6 +73,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return penguin_trench_fit(s, ang)
     if s.species_id == "alpaca":
         return alpaca_trench_fit(s, ang)
+    if s.species_id == "hedgehog":
+        return hedgehog_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"

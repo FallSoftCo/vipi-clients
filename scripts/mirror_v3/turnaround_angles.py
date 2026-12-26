@@ -191,7 +191,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         ], z=30)
 
     # Bare organic master torso & flat-grounded bare legs (visible when outfit/bottoms removed!)
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
         if sid == "red_fox":
             from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet as _legs, red_fox_bare_torso as _torso
         elif sid == "capybara":
@@ -214,6 +214,8 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             from .wardrobe.angles.shiba_inu_master import shiba_bare_legs_and_feet as _legs, shiba_bare_torso as _torso
         elif sid == "emperor_penguin":
             from .wardrobe.angles.emperor_penguin_master import penguin_bare_legs_and_feet as _legs, penguin_bare_torso as _torso
+        elif sid == "hedgehog":
+            from .wardrobe.angles.hedgehog_master import hedgehog_bare_legs_and_feet as _legs, hedgehog_bare_torso as _torso
         else:
             from .wardrobe.angles.sea_otter_master import otter_bare_legs_and_feet as _legs, otter_bare_torso as _torso
 
@@ -233,13 +235,13 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         l_prims = []
         add("bottoms", "hips", l_prims, z=38)
     else:
-        l_prims.append(Prim(d=rounded_rect_d(lx - 10, s.leg_top_y, 20, (308 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 304) - s.leg_top_y, 8), fill=l_col))
+        l_prims.append(Prim(d=rounded_rect_d(lx - 10, s.leg_top_y, 20, (308 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 304) - s.leg_top_y, 8), fill=l_col))
         if use_jeans:
-            cuff_y_b = 301 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 298
+            cuff_y_b = 301 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 298
             l_prims.append(Prim(d=rounded_rect_d(lx - 11.5, cuff_y_b, 23, 7.5, 3), fill="#BAC4CE"))
-            back_sole_y = 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 314.5
-            back_sc = 1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 0.95
-            if sid not in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu"):
+            back_sole_y = 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 314.5
+            back_sc = 1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 0.95
+            if sid not in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog"):
                 l_prims.extend(draw_shoe_3q_right(lx + 3.0, back_sole_y, s.foot_rx + 1.5, 12.5, 0.0, _tint(shoe_col, -0.12), scale=back_sc))
             # Pelvis bridge shifted slightly right!
             hw = s.hip_hw - 3.5
@@ -251,7 +253,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         l_prims.append(Prim(d=rounded_rect_d(rx - 10.5, s.leg_top_y, 21, 308 - s.leg_top_y, 8), fill=r_col))
         if use_jeans:
             l_prims.append(Prim(d=rounded_rect_d(rx - 12, 301, 24, 7.5, 3), fill="#D4DCE2"))
-            if sid not in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu"):
+            if sid not in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog"):
                 l_prims.extend(draw_shoe_3q_right(rx + 4.0, 318.0, s.foot_rx + 1.8, 13.0, 0.0, shoe_col, scale=1.0))
         else:
             l_prims.append(Prim(d=ellipse_d(rx + 4.5, 313.5, s.foot_rx, s.foot_ry), fill=shoe_col))
@@ -290,7 +292,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     add("outfit_base", "torso", t_prims, z=50)
 
     # Near arm (camera-near left side, natural relaxed shoulder-to-elbow-to-wrist bend!)
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
         if sid == "red_fox":
             from .wardrobe.angles.red_fox_master import red_fox_bare_arms as _arms
         elif sid == "capybara":
@@ -311,6 +313,8 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             from .wardrobe.angles.shiba_inu_master import shiba_bare_arms as _arms
         elif sid == "emperor_penguin":
             from .wardrobe.angles.emperor_penguin_master import penguin_bare_arms as _arms
+        elif sid == "hedgehog":
+            from .wardrobe.angles.hedgehog_master import hedgehog_bare_arms as _arms
         else:
             from .wardrobe.angles.sea_otter_master import otter_bare_arms as _arms
 
@@ -629,7 +633,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             add("tail", "tail", w3_tail, z=25)
 
     # Bare organic master torso & flat-grounded bare legs (visible when outfit/bottoms removed!)
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
         if sid == "red_fox":
             from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet as _legs, red_fox_bare_torso as _torso
         elif sid == "capybara":
@@ -652,6 +656,8 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             from .wardrobe.angles.shiba_inu_master import shiba_bare_legs_and_feet as _legs, shiba_bare_torso as _torso
         elif sid == "emperor_penguin":
             from .wardrobe.angles.emperor_penguin_master import penguin_bare_legs_and_feet as _legs, penguin_bare_torso as _torso
+        elif sid == "hedgehog":
+            from .wardrobe.angles.hedgehog_master import hedgehog_bare_legs_and_feet as _legs, hedgehog_bare_torso as _torso
         else:
             from .wardrobe.angles.sea_otter_master import otter_bare_legs_and_feet as _legs, otter_bare_torso as _torso
 
@@ -672,12 +678,12 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
         ], z=38)
     else:
         add("bottoms", "hips", [
-            Prim(d=rounded_rect_d(114, 236, 20, (72 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 68), 8), fill="#4A6280"),
-            Prim(d=rounded_rect_d(113, 301 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 298, 22, 7.5, 3), fill="#BAC4CE"),
-            *([] if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else draw_shoe_3q_right(127, 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else 0.96)),
+            Prim(d=rounded_rect_d(114, 236, 20, (72 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 68), 8), fill="#4A6280"),
+            Prim(d=rounded_rect_d(113, 301 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 298, 22, 7.5, 3), fill="#BAC4CE"),
+            *([] if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else draw_shoe_3q_right(127, 318.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 316.0, 17.0, 12.5, 0.0, "accent_primary:-0.10", scale=1.0 if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else 0.96)),
             Prim(d=rounded_rect_d(119, 236, 22, 72, 9), fill="#5F799A"),
             Prim(d=rounded_rect_d(118, 301, 24, 7.5, 3), fill="#D4DCE2"),
-            *([] if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu") else draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0)),
+            *([] if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog") else draw_shoe_3q_right(133, 318.0, 17.5, 13.0, 0.0, "accent_primary", scale=1.0)),
         ], z=38)
 
     # Side-profile torso & coat with natural anatomical S-curve posture (projecting chest, lumbar sway, flared hem)!
@@ -693,7 +699,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     ], z=50)
 
     # Near side arm — naturally bent at elbow & gently resting slightly forward!
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
         if sid == "red_fox":
             from .wardrobe.angles.red_fox_master import red_fox_bare_arms as _arms
         elif sid == "capybara":
@@ -714,6 +720,8 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
             from .wardrobe.angles.shiba_inu_master import shiba_bare_arms as _arms
         elif sid == "emperor_penguin":
             from .wardrobe.angles.emperor_penguin_master import penguin_bare_arms as _arms
+        elif sid == "hedgehog":
+            from .wardrobe.angles.hedgehog_master import hedgehog_bare_arms as _arms
         else:
             from .wardrobe.angles.sea_otter_master import otter_bare_arms as _arms
 
@@ -741,7 +749,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
 
     # Side-profile ear seated behind crown (plus receding far ear for 3D depth on master species!)
     if s.ear_style != "none":
-        if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu"):
+        if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog"):
             add("ears_back", "ear_r", _ear_3q(s, 1, 8.0, scale_x=0.78), z=59)
         add("ears_front", "ear_l", _ear_3q(s, -1, 0.0, scale_x=0.85), z=63)
 
@@ -948,7 +956,7 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
     add("shadow_ground", "root", [Prim(d=ellipse_d(128.0, 318.5, 42.0, 9.0), grad=rad_grad(128.0, 318.5, 42.0, (0.0, "#352233", 0.22), (1.0, "#352233", 0.0)))], z=5)
 
     # Bare organic master torso & legs on BACK (visible when outfit/bottoms removed!)
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
         if sid == "red_fox":
             from .wardrobe.angles.red_fox_master import red_fox_bare_legs_and_feet as _legs, red_fox_bare_torso as _torso
         elif sid == "capybara":
@@ -971,6 +979,8 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             from .wardrobe.angles.shiba_inu_master import shiba_bare_legs_and_feet as _legs, shiba_bare_torso as _torso
         elif sid == "emperor_penguin":
             from .wardrobe.angles.emperor_penguin_master import penguin_bare_legs_and_feet as _legs, penguin_bare_torso as _torso
+        elif sid == "hedgehog":
+            from .wardrobe.angles.hedgehog_master import hedgehog_bare_legs_and_feet as _legs, hedgehog_bare_torso as _torso
         else:
             from .wardrobe.angles.sea_otter_master import otter_bare_legs_and_feet as _legs, otter_bare_torso as _torso
 
@@ -993,10 +1003,10 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             Prim(d=rounded_rect_d(cx - s.hip_hw + 2, s.waist_y + 3, (s.hip_hw - 2) * 2, 24, 8), fill="#49617D"),
             Prim(d=rounded_rect_d(cx - s.leg_dx - 11, s.leg_top_y, 22, 305 - s.leg_top_y, 8), fill="#526C8A"),
             Prim(d=rounded_rect_d(cx - s.leg_dx - 12, 300, 24, 7.5, 3), fill="#C9D3DC"),
-            *draw_shoe_back(cx - s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary"),
+            *([] if sid == "hedgehog" else draw_shoe_back(cx - s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary")),
             Prim(d=rounded_rect_d(cx + s.leg_dx - 11, s.leg_top_y, 22, 305 - s.leg_top_y, 8), fill="#526C8A"),
             Prim(d=rounded_rect_d(cx + s.leg_dx - 12, 300, 24, 7.5, 3), fill="#C9D3DC"),
-            *draw_shoe_back(cx + s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary"),
+            *([] if sid == "hedgehog" else draw_shoe_back(cx + s.leg_dx, 318.0, s.foot_rx * 0.85, 13.0, "accent_primary")),
         ], z=38)
 
     # Rear torso + folded hoodie hood OR trench storm-flap & back belt!
@@ -1017,7 +1027,7 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
     add("outfit_base", "torso", t_prims, z=50)
 
     # Rear arms
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
         if sid == "red_fox":
             from .wardrobe.angles.red_fox_master import red_fox_bare_arms as _arms
         elif sid == "capybara":
@@ -1038,6 +1048,8 @@ def build_back_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, str]]:
             from .wardrobe.angles.shiba_inu_master import shiba_bare_arms as _arms
         elif sid == "emperor_penguin":
             from .wardrobe.angles.emperor_penguin_master import penguin_bare_arms as _arms
+        elif sid == "hedgehog":
+            from .wardrobe.angles.hedgehog_master import hedgehog_bare_arms as _arms
         else:
             from .wardrobe.angles.sea_otter_master import otter_bare_arms as _arms
 
