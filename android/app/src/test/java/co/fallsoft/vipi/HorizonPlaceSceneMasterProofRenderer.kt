@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render189Shibuya() =
+        renderNamed(
+            "jp/tokyo/shibuya",
+            "biome_189_shibuya_v62_master_proof.png",
+            "189 · Japan · Tokyo · Shibuya (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · QFRONT Media & Blade Signs,twi:780:0:840:580:Crop B · Shibuya 109 & Yamanote Train,gh:540:260:480:340:Crop C · Hachikō Statue & Sakura,twi:1800:40:600:560:Crop D · East Screen & Wet Scramble",
+        )
+
+    @Test
     fun render188Shimokitazawa() =
         renderNamed(
             "jp/tokyo/setagaya/shimokitazawa",
