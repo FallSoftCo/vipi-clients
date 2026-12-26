@@ -36,6 +36,66 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render074NorthBeach() =
+        renderNamed(
+            "us/sf/north_beach",
+            "biome_074_north_beach_v62_master_proof.png",
+            "074 · United States · California · SF · North Beach (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:90:800:510:Crop A · Bookshop & Italian Caffè,twi:860:60:340:500:Crop B · Coit Tower & Telegraph Hill,gh:1160:20:420:540:Crop C · Sts Peter & Paul Church,twi:1580:110:820:500:Crop D · Trattoria & Pasticceria",
+        )
+
+    @Test
+    fun render073Valencia() =
+        renderNamed(
+            "us/sf/mission/valencia",
+            "biome_073_valencia_v62_master_proof.png",
+            "073 · United States · California · SF · Mission · Valencia Street (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:480:500:Crop A · Coffee Roaster,twi:450:110:460:500:Crop B · Indie Bookshop & Zines,gh:920:40:560:520:Crop C · Sutro Tower & Twin Peaks,twi:1480:110:920:500:Crop D · Bike Shop & Parklet",
+        )
+
+    @Test
+    fun render072Mission() =
+        renderNamed(
+            "us/sf/mission",
+            "biome_072_mission_v62_master_proof.png",
+            "072 · United States · California · SF · Mission District (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:500:500:Crop A · Clarion Mural Wall,twi:480:110:420:500:Crop B · Panadería & Papel Picado,gh:880:40:640:540:Crop C · Mission Dolores & Palms,twi:1480:110:920:500:Crop D · Taquería & Bookshop",
+        )
+
+    @Test
+    fun render071Marina() =
+        renderNamed(
+            "us/sf/marina",
+            "biome_071_marina_v62_master_proof.png",
+            "071 · United States · California · SF · Marina (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:420:490:Crop A · Yacht Club Boathouse,twi:360:110:640:460:Crop B · Golden Gate & Sailboats,gh:1060:60:680:520:Crop C · Palace of Fine Arts,twi:1800:100:600:500:Crop D · Mission Revival Rowhouses",
+        )
+
+    @Test
+    fun render070HayesValley() =
+        renderNamed(
+            "us/sf/hayes_valley",
+            "biome_070_hayes_valley_v62_master_proof.png",
+            "070 · United States · California · SF · Hayes Valley (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:90:820:510:Crop A · Edwardian & Design Gallery,twi:920:20:560:520:Crop B · SF City Hall Dome,gh:1480:110:500:500:Crop C · Container Biergarten,twi:1920:110:480:500:Crop D · Book & Flower Shop",
+        )
+
+    @Test
+    fun render069Haight() =
+        renderNamed(
+            "us/sf/haight",
+            "biome_069_haight_v62_master_proof.png",
+            "069 · United States · California · SF · Haight-Ashbury (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:80:660:520:Crop A · Queen Anne Turret & Records,twi:920:60:560:500:Crop B · Conservatory of Flowers,gh:1480:110:640:500:Crop C · Sunburst Mural & Camper Van,twi:1960:120:440:500:Crop D · Book & Tea House",
+        )
+
+    @Test
     fun render068Sf() =
         renderNamed(
             "us/sf",
