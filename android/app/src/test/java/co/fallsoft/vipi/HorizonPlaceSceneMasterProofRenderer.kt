@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render123ScottishHighlands() =
+        renderNamed(
+            "gb/scottish_highlands",
+            "biome_123_scottish_highlands_v62_master_proof.png",
+            "123 · United Kingdom · Scottish Highlands (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:480:Crop A · Whitewashed Bothy & Dyke,twi:680:40:1040:540:Crop B · Glenfinnan Viaduct & Steam Train,gh:840:280:660:320:Crop C · Loch Shiel Arches & Reflections,twi:1800:120:600:480:Crop D · Highland Cow & Scots Pines",
+        )
+
+    @Test
     fun render122Westminster() =
         renderNamed(
             "gb/london/westminster",

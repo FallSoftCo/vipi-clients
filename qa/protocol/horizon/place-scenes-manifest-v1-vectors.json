@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "d5df96e9413d8e584ee352a0db25593988f49da0b281a5f79c9fb643ab2b79b3",
+  "manifest_sha256": "2aa006a6453c0f1cb35a9986b026f332426b00802122ac937efda613fce70823",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1831,6 +1831,21 @@
       },
       "name": "Westminster",
       "total_primitives": 1754
+    },
+    {
+      "id": "gb/scottish_highlands",
+      "layer_counts": {
+        "far_horizon": 92,
+        "ground_surface": 981,
+        "lit_night": 124,
+        "mid_architecture": 0,
+        "mid_landmark": 235,
+        "mid_water": 65,
+        "near_street": 197,
+        "sky_haze": 12
+      },
+      "name": "Scottish Highlands",
+      "total_primitives": 1706
     }
   ],
   "shard_count": 3,
@@ -1850,12 +1865,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 571874,
+      "gzipBytes": 584033,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 37,
-      "sha256": "57f1d3c7611abd4b9bc1bb78695b10eda6f9d5d522e9256a354cf83cf4ac1bc7"
+      "sceneCount": 38,
+      "sha256": "a25a10cd44f85861dbb629c27665c04b4586e41b72b6eb42127c1cd9c0c5468e"
     }
   },
-  "total_scenes": 122
+  "total_scenes": 123
 }

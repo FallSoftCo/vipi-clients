@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 122,
-  "studio_crafted_count": 122,
+  "crafted_count": 123,
+  "studio_crafted_count": 123,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1391,8 +1391,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Sweeping stone Glenfinnan Viaduct carrying the black steam locomotive & crimson Jacobite Express trailing curling steam plumes over mirror-calm Loch Shiel, misty purple-heather Munros, whitewashed stone bothy with peat chimney smoke, dry-stone dyke, shaggy ginger Highland cow with curved horns & Scots pines."
     },
     {
       "order": 124,
