@@ -45,6 +45,9 @@ from horizon_v4.places.us_miami_wynwood import build_wynwood
 from horizon_v4.places.us_napa_valley import build_napa_valley
 from horizon_v4.places.us_nyc import build_nyc
 from horizon_v4.places.us_nyc_bronx import build_bronx
+from horizon_v4.places.us_nyc_bronx_riverdale import build_riverdale
+from horizon_v4.places.us_nyc_brooklyn import build_brooklyn
+from horizon_v4.places.us_nyc_brooklyn_bushwick import build_bushwick
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
@@ -95,4 +98,11 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_napa_valley,
     build_nyc,
     build_bronx,
+]
+
+# Regional/overflow shard 02 (#045+): keeps core place-scenes-v1.json.gz frozen at 44 scenes.
+SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
+    build_riverdale,
+    build_brooklyn,
+    build_bushwick,
 ]

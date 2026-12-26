@@ -3,7 +3,7 @@ package co.fallsoft.vipi
 import co.fallsoft.vipi.horizon.HorizonPackGradient
 import co.fallsoft.vipi.horizon.HorizonPackPrimitive
 import co.fallsoft.vipi.horizon.HorizonPlaceScene
-import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
+import co.fallsoft.vipi.horizon.HorizonPlaceSceneStore
 import co.fallsoft.vipi.horizon.HorizonSkyPhase
 import java.awt.Color
 import java.awt.Font
@@ -33,7 +33,46 @@ import org.junit.Test
 class HorizonPlaceSceneMasterProofRenderer {
     private val outputDir =
         File("/home/ai/.gemini/antigravity-cli/brain/28031b9e-85e0-4e30-88df-d2c4d9891035")
-    private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
+    private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
+
+    @Test
+    fun render047Bushwick() {
+        renderNamed(
+            id = "us/nyc/brooklyn/bushwick",
+            outName = "biome_047_bushwick_v62_master_proof.png",
+            title = "047 · United States · NYC · Brooklyn · Bushwick (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.20:24:62:true,alpaca:0.44:24:64:true,capybara:0.84:24:60:false",
+            cropsSpec =
+                "gh:0:140:640:480:Crop A · Mural #1 & Roastery,twi:620:80:780:500:Crop B · J/M/Z Train & Festoons,gh:1160:140:660:480:Crop C · Taqueria & Bodega,twi:1760:140:640:480:Crop D · Mural #2 & Vinyl Loft",
+        )
+    }
+
+    @Test
+    fun render046Brooklyn() {
+        renderNamed(
+            id = "us/nyc/brooklyn",
+            outName = "biome_046_brooklyn_v62_master_proof.png",
+            title = "046 · United States · NYC · Brooklyn (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.21:24:62:true,shiba_inu:0.50:24:62:true,tuxedo_cat:0.81:24:60:false",
+            cropsSpec =
+                "gh:520:100:680:460:Crop A · Manhattan Bridge & Tower,twi:860:30:720:540:Crop B · Borough Hall Cupola,gh:0:120:600:500:Crop C · Bakery & Bookshop,twi:1720:130:680:500:Crop D · Espresso & Vinyl",
+        )
+    }
+
+    @Test
+    fun render045Riverdale() {
+        renderNamed(
+            id = "us/nyc/bronx/riverdale",
+            outName = "biome_045_riverdale_v62_master_proof.png",
+            title = "045 · United States · NYC · Bronx · Riverdale (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.15:24:62:true,corgi:0.46:24:60:true,tuxedo_cat:0.78:24:60:false",
+            cropsSpec =
+                "gh:0:120:620:480:Crop A · Palisades & Henry Hudson,twi:500:100:680:480:Crop B · Wave Hill Pergola & Chairs,gh:1440:140:540:460:Crop C · Victorian Conservatory,twi:1740:60:660:540:Crop D · Tudor Manor & Ivy",
+        )
+    }
 
     @Test
     fun render044Bronx() {
@@ -589,7 +628,7 @@ class HorizonPlaceSceneMasterProofRenderer {
         cropsSpec: String,
     ) {
         if (!outputDir.exists()) return
-        val scene = pack.byId(id) ?: return
+        val scene = store.byId(id) ?: return
         val outFile = File(outputDir, outName)
         renderSheet(scene, outFile, title, friendsSpec, cropsSpec)
         assertTrue(outFile.isFile && outFile.length() > 300_000L)
@@ -607,7 +646,7 @@ class HorizonPlaceSceneMasterProofRenderer {
             System.getProperty("vipi.crops")
                 ?: "gh:460:20:760:560:Crop A · Landmarks,twi:0:110:560:520:Crop B · Left Detail,gh:1420:140:780:560:Crop C · Right Detail,twi:920:300:780:490:Crop D · Light Pools"
         if (!outputDir.exists()) return
-        val scene = pack.byId(id)
+        val scene = store.byId(id)
         assertNotNull("Missing scene $id in place-scenes-v1.json.gz", scene)
         val outFile = File(outName)
         renderSheet(scene!!, outFile, title, friendsSpec, cropsSpec)
@@ -750,7 +789,7 @@ class HorizonPlaceSceneMasterProofRenderer {
         try {
             sg.translate(x, y)
             sg.scale(scX, scY)
-            for (layer in pack.layerOrder) {
+            for (layer in store.layerOrder) {
                 val la = if (layer == "lit_night") nightGlow else 1.0f
                 if (la <= 0.005f) continue
                 for (prim in scene.layerPrimitives(layer)) {
