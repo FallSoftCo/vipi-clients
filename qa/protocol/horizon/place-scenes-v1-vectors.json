@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 10769.5,
-    "canonical_json_sha256": "30930828ac95885b2c8406b4ad00373dcb1980e835697c5207ea37afbe605b6f",
-    "gzip_bytes": 376932,
+    "avg_bytes_per_scene_gz": 11119.7,
+    "canonical_json_sha256": "57f4b27331d4430ae63711cbdc1a7aef93b28e8b52aeb73daa1c4724cf4af905",
+    "gzip_bytes": 389189,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2348290,
+    "raw_json_bytes": 2402626,
     "scene_count": 35
   },
   "scenes": [
@@ -67,17 +67,17 @@
     {
       "id": "ch/bernese_oberland/lauterbrunnen",
       "layer_counts": {
-        "far_horizon": 19,
-        "ground_surface": 205,
-        "lit_night": 52,
-        "mid_architecture": 840,
-        "mid_landmark": 142,
+        "far_horizon": 25,
+        "ground_surface": 421,
+        "lit_night": 115,
+        "mid_architecture": 918,
+        "mid_landmark": 213,
         "mid_water": 1,
-        "near_street": 31,
-        "sky_haze": 26
+        "near_street": 105,
+        "sky_haze": 31
       },
       "name": "Lauterbrunnen",
-      "total_primitives": 1316
+      "total_primitives": 1829
     },
     {
       "id": "ma/marrakech/medina/jemaa",
