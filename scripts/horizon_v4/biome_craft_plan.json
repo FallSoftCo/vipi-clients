@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 174,
-  "studio_crafted_count": 174,
+  "crafted_count": 175,
+  "studio_crafted_count": 175,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1963,8 +1963,8 @@
       "tier": 2,
       "parentId": "in/mumbai",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Soaring white inverted-Y cable-stayed Bandra-Worli Sea Link sweeping across Mahim Bay with harp stay cables & glowing deck lights, Ranwar Village Portuguese pastel cottages with balcão balconies & botanical murals, scarlet Gulmohar trees, benches & basalt promenade."
     },
     {
       "order": 176,

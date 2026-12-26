@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "94654ab4c3d42a31005166a5fba37acdba76f5ba518363db0e26d29e154bc0c5",
+  "manifest_sha256": "983e31b5c3a948b2e68d2be11db5120022f6be30e4d15980347ddc7e3410711a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2611,6 +2611,21 @@
       },
       "name": "Mumbai",
       "total_primitives": 1760
+    },
+    {
+      "id": "in/mumbai/bandra",
+      "layer_counts": {
+        "far_horizon": 8,
+        "ground_surface": 858,
+        "lit_night": 199,
+        "mid_architecture": 228,
+        "mid_landmark": 80,
+        "mid_water": 260,
+        "near_street": 160,
+        "sky_haze": 17
+      },
+      "name": "Bandra",
+      "total_primitives": 1810
     }
   ],
   "shard_count": 4,
@@ -2637,12 +2652,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 543732,
+      "gzipBytes": 558079,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 39,
-      "sha256": "8d629e33de223d6999411ddeae0ab4f872b1d9ac54ef36d6dae1ecab6280c211"
+      "sceneCount": 40,
+      "sha256": "30b64b20c7cd6c5dfd408d6b8f440d70af90a509d250f94081081ea48564c394"
     }
   },
-  "total_scenes": 174
+  "total_scenes": 175
 }
