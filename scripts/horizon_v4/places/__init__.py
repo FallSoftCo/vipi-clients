@@ -38,6 +38,7 @@ from horizon_v4.places.fr_provence_gordes import build_gordes
 from horizon_v4.places.gb_cotswolds import build_cotswolds
 from horizon_v4.places.gb_cotswolds_bibury import build_bibury
 from horizon_v4.places.gb_london import build_london
+from horizon_v4.places.gb_london_camden import build_camden
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -243,4 +244,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_cotswolds,
     build_bibury,
     build_london,
+    build_camden,
 ]

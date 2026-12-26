@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "41f9866962d401e833289e9657d785b6ad39884416d64b8c04728c21911cdbc3",
+  "manifest_sha256": "dce3433906eac8311f933ef472b48956c59d3ed3e2d0810fbeec39ebeba79503",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1711,6 +1711,21 @@
       },
       "name": "London",
       "total_primitives": 1825
+    },
+    {
+      "id": "gb/london/camden",
+      "layer_counts": {
+        "far_horizon": 29,
+        "ground_surface": 795,
+        "lit_night": 282,
+        "mid_architecture": 434,
+        "mid_landmark": 62,
+        "mid_water": 57,
+        "near_street": 174,
+        "sky_haze": 12
+      },
+      "name": "Camden",
+      "total_primitives": 1845
     }
   ],
   "shard_count": 3,
@@ -1730,12 +1745,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 462010,
+      "gzipBytes": 475760,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 29,
-      "sha256": "d10f0601a4d4644883721a0026d5524a6e442ad33b8682d939afafd37e87b5ed"
+      "sceneCount": 30,
+      "sha256": "29cb242bfe5dadca6dfabed8590e6d227f2bfd35a04fe21e7e15e46c9ab44ec9"
     }
   },
-  "total_scenes": 114
+  "total_scenes": 115
 }

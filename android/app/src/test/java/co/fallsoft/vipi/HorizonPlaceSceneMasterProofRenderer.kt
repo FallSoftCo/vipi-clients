@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render115Camden() =
+        renderNamed(
+            "gb/london/camden",
+            "biome_115_camden_v62_master_proof.png",
+            "115 · United Kingdom · London · Camden (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Vinyl LP & Vintage Boot Shops,twi:620:80:1140:520:Crop B · Camden Lock Bridge & Viaduct,gh:920:280:660:320:Crop C · Regent's Canal Narrowboat,twi:1760:40:640:560:Crop D · Music Venue & Market Stalls",
+        )
+
+    @Test
     fun render114London() =
         renderNamed(
             "gb/london",
