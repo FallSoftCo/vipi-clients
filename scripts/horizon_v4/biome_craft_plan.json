@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 74,
-  "studio_crafted_count": 74,
+  "crafted_count": 82,
+  "studio_crafted_count": 82,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -863,8 +863,8 @@
       "tier": 2,
       "parentId": "us/sf",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,811 prims, shard-02): Ocean Beach surf rollers, Dutch Murphy Windmill over GGP dunes, pastel Doelger stucco homes, cedar surf & coffee shack w/ standing boards, N-Judah Muni streetcar, corner bakery."
     },
     {
       "order": 76,
@@ -874,8 +874,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,719 prims, shard-02): Green Mountains autumn foliage, red gambrel dairy barn & fieldstone silo, pasture dry-stone wall w/ hay bales & Holstein cows, clapboard schoolhouse, cider mill & apple crates."
     },
     {
       "order": 77,
@@ -885,8 +885,8 @@
       "tier": 2,
       "parentId": "us/vermont",
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,811 prims, shard-02): Weathered timber Middle Covered Bridge over Ottauquechee River, brick Federalist Woodstock Inn, white Village Green gazebo, maple creamery general store, sage-blue bookshop."
     },
     {
       "order": 78,
@@ -896,8 +896,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,729 prims, shard-02): Obelisco de Buenos Aires, Belle \u00c9poque mansard Confiter\u00eda, Teatro Col\u00f3n-spirit limestone arcades, Caf\u00e9 Porte\u00f1o, Librer\u00eda, blooming purple Jacaranda trees & black-and-yellow taxi."
     },
     {
       "order": 79,
@@ -907,8 +907,8 @@
       "tier": 2,
       "parentId": "ar/buenos_aires",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,784 prims, shard-02): El Rosedal white rose pergola & swan lagoon, Palermo Soho sunburst mural, colonial PH design boutique, mustard parrilla caf\u00e9 w/ festoons, sage-teal vinyl & bookshop."
     },
     {
       "order": 80,
@@ -918,8 +918,8 @@
       "tier": 2,
       "parentId": "ar/buenos_aires",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,654 prims, shard-02): Mercado de San Telmo cast-iron arched glass market hall & produce stalls, ochre colonial mansion, vintage antique shop, tango milonga caf\u00e9 w/ festoons, cobalt antique bookshop."
     },
     {
       "order": 81,
@@ -929,8 +929,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,835 prims, shard-02): Sugarloaf Mountain & aerial cable car, Corcovado & Cristo Redentor, Guanabara Bay, Escadaria Selar\u00f3n ceramic steps, yellow Bondinho tram, Copacabana wave cal\u00e7ad\u00e3o."
     },
     {
       "order": 82,
@@ -940,8 +940,8 @@
       "tier": 2,
       "parentId": "br/rio",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (2,109 prims, shard-02): Morro Dois Irm\u00e3os twin peaks & Vidigal hillside, turquoise surf & golden sand, Posto 9 lifeguard tower, striped beach umbrellas, modernista brise-soleil terrace, thatched quiosque coconut bar, wave cal\u00e7ad\u00e3o."
     },
     {
       "order": 83,

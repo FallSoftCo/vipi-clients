@@ -5,7 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from horizon_v4.places.ar_buenos_aires import build_buenos_aires
+from horizon_v4.places.ar_buenos_aires_palermo import build_palermo
+from horizon_v4.places.ar_buenos_aires_san_telmo import build_san_telmo
 from horizon_v4.places.au_sydney_manly_beachfront import build_manly
+from horizon_v4.places.br_rio import build_rio
+from horizon_v4.places.br_rio_ipanema import build_ipanema
 from horizon_v4.places.ca_montreal import build_montreal
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
@@ -75,6 +80,9 @@ from horizon_v4.places.us_sf_marina import build_marina
 from horizon_v4.places.us_sf_mission import build_mission
 from horizon_v4.places.us_sf_mission_valencia import build_valencia
 from horizon_v4.places.us_sf_north_beach import build_north_beach
+from horizon_v4.places.us_sf_sunset import build_sunset
+from horizon_v4.places.us_vermont import build_vermont
+from horizon_v4.places.us_vermont_woodstock import build_woodstock
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
@@ -159,4 +167,12 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_mission,
     build_valencia,
     build_north_beach,
+    build_sunset,
+    build_vermont,
+    build_woodstock,
+    build_buenos_aires,
+    build_palermo,
+    build_san_telmo,
+    build_rio,
+    build_ipanema,
 ]

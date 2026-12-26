@@ -36,6 +36,86 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render082Ipanema() =
+        renderNamed(
+            "br/rio/ipanema",
+            "biome_082_ipanema_v62_master_proof.png",
+            "082 · Brazil · Rio de Janeiro · Ipanema (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:80:640:520:Crop A · Modernista Terrace & Café,twi:680:50:680:540:Crop B · Morro Dois Irmãos & Surf,gh:1320:110:560:490:Crop C · Posto 9 Tower & Umbrellas,twi:1840:90:560:520:Crop D · Seaside Quiosque & Palms",
+        )
+
+    @Test
+    fun render081Rio() =
+        renderNamed(
+            "br/rio",
+            "biome_081_rio_v62_master_proof.png",
+            "081 · Brazil · Rio de Janeiro (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:640:500:Crop A · Selarón Steps & Villa,twi:660:60:520:500:Crop B · Sugarloaf & Bondinho,gh:1140:40:460:520:Crop C · Corcovado & Cristo,twi:1680:110:720:500:Crop D · Yellow Tram & Suco Bar",
+        )
+
+    @Test
+    fun render080SanTelmo() =
+        renderNamed(
+            "ar/buenos_aires/san_telmo",
+            "biome_080_san_telmo_v62_master_proof.png",
+            "080 · Argentina · Buenos Aires · San Telmo (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:90:840:510:Crop A · Colonial Mansion & Antiques,twi:920:60:560:520:Crop B · Mercado de San Telmo,gh:1560:110:440:500:Crop C · Tango Milonga Café,twi:1980:110:420:500:Crop D · Cobalt Antique Bookshop",
+        )
+
+    @Test
+    fun render079Palermo() =
+        renderNamed(
+            "ar/buenos_aires/palermo",
+            "biome_079_palermo_v62_master_proof.png",
+            "079 · Argentina · Buenos Aires · Palermo (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:480:500:Crop A · Palermo Soho Mural,twi:460:110:360:500:Crop B · Design Boutique,gh:840:80:740:520:Crop C · El Rosedal Rose Pergola,twi:1580:110:820:500:Crop D · Parrilla Café & Vinyl Shop",
+        )
+
+    @Test
+    fun render078BuenosAires() =
+        renderNamed(
+            "ar/buenos_aires",
+            "biome_078_buenos_aires_v62_master_proof.png",
+            "078 · Argentina · Buenos Aires (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:840:540:Crop A · Belle Époque & Café Porteño,twi:920:20:560:540:Crop B · Obelisco & Jacarandas,gh:1540:80:460:520:Crop C · Teatro Colón & Taxi,twi:1980:110:420:500:Crop D · Librería Porteña",
+        )
+
+    @Test
+    fun render077Woodstock() =
+        renderNamed(
+            "us/vermont/woodstock",
+            "biome_077_woodstock_v62_master_proof.png",
+            "077 · United States · Vermont · Woodstock (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:520:540:Crop A · Woodstock Brick Inn,twi:500:130:260:470:Crop B · Village Green Gazebo,gh:840:80:740:520:Crop C · Middle Covered Bridge & River,twi:1660:110:740:500:Crop D · General Store & Bookshop",
+        )
+
+    @Test
+    fun render076Vermont() =
+        renderNamed(
+            "us/vermont",
+            "biome_076_vermont_v62_master_proof.png",
+            "076 · United States · Vermont (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:700:540:Crop A · Red Barn & Fieldstone Silo,twi:680:130:560:470:Crop B · Pasture Hay Bales & Cow,gh:1560:60:440:540:Crop C · White Village Schoolhouse,twi:1960:110:440:500:Crop D · Cider Mill & Apple Crates",
+        )
+
+    @Test
+    fun render075Sunset() =
+        renderNamed(
+            "us/sf/sunset",
+            "biome_075_sunset_v62_master_proof.png",
+            "075 · United States · California · SF · Outer Sunset (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:500:500:Crop A · Pastel Doelger Homes,twi:480:140:380:460:Crop B · Surf Shack & Boards,gh:840:80:720:500:Crop C · Ocean Beach & Murphy Windmill,twi:1580:120:820:490:Crop D · N-Judah & Corner Bakery",
+        )
+
+    @Test
     fun render074NorthBeach() =
         renderNamed(
             "us/sf/north_beach",

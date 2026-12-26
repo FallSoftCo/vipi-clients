@@ -86,18 +86,18 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 072 | `us/sf/mission` | Mission District | T2 | `studio_crafted` | v6.2 master-craft (1,730 prims, shard-02): Mission Dolores, Clarion mural, Dolores palms, Panadería, Taquería, Bookshop. |
 | 073 | `us/sf/mission/valencia` | Valencia Street | T3 | `studio_crafted` | v6.2 master-craft (1,786 prims, shard-02): Sutro Tower, Twin Peaks, Valencia bike lane, parklet, roaster, bookshop, bike shop. |
 | 074 | `us/sf/north_beach` | North Beach | T2 | `studio_crafted` | v6.2 master-craft (1,769 prims, shard-02): Coit Tower, Telegraph Hill, Sts. Peter & Paul, bookshop, Italian caffè, trattoria, pasticceria. |
-| 075 | `us/sf/sunset` | Outer Sunset | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
-| 076 | `us/vermont` | Vermont | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
-| 077 | `us/vermont/woodstock` | Woodstock | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 075 | `us/sf/sunset` | Outer Sunset | T2 | `studio_crafted` | v6.2 master-craft (1,811 prims, shard-02): Ocean Beach, Murphy Windmill, Doelger homes, surf shack, N-Judah streetcar, corner bakery. |
+| 076 | `us/vermont` | Vermont | T1 | `studio_crafted` | v6.2 master-craft (1,719 prims, shard-02): Green Mountains, red barn & stone silo, hay bales & Holstein cows, schoolhouse, cider mill. |
+| 077 | `us/vermont/woodstock` | Woodstock | T2 | `studio_crafted` | v6.2 master-craft (1,811 prims, shard-02): Middle Covered Bridge, Ottauquechee River, Woodstock Inn, gazebo, general store, bookshop. |
 ## Wave 3 — South America
 
 | # | Place ID | Name | Tier | Status | Craft Focus |
 |---:|---|---|---:|---|---|
-| 078 | `ar/buenos_aires` | Buenos Aires | T1 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
-| 079 | `ar/buenos_aires/palermo` | Palermo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
-| 080 | `ar/buenos_aires/san_telmo` | San Telmo | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
-| 081 | `br/rio` | Rio de Janeiro | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
-| 082 | `br/rio/ipanema` | Ipanema | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 078 | `ar/buenos_aires` | Buenos Aires | T1 | `studio_crafted` | v6.2 master-craft (1,729 prims, shard-02): Obelisco, Belle Époque mansard, Teatro Colón arcades, Jacarandas, black-and-yellow taxi. |
+| 079 | `ar/buenos_aires/palermo` | Palermo | T2 | `studio_crafted` | v6.2 master-craft (1,784 prims, shard-02): El Rosedal pergola & swan lagoon, Soho mural, design boutique, parrilla café, vinyl shop. |
+| 080 | `ar/buenos_aires/san_telmo` | San Telmo | T2 | `studio_crafted` | v6.2 master-craft (1,654 prims, shard-02): Mercado de San Telmo, colonial mansion, antiques, tango café, cobalt bookshop. |
+| 081 | `br/rio` | Rio de Janeiro | T1 | `studio_crafted` | v6.2 master-craft (1,835 prims, shard-02): Sugarloaf & cable car, Corcovado & Cristo, Selarón steps, yellow Bondinho, wave calçadão. |
+| 082 | `br/rio/ipanema` | Ipanema | T2 | `studio_crafted` | v6.2 master-craft lineless gouache (2,109 prims, shard-02): Morro Dois Irmãos twin peaks & Vidigal hillside, turquoise surf & golden sand, Posto 9 lifeguard tower, striped beach umbrellas, modernista brise-soleil terrace, thatched quiosque coconut bar, wave calçadão. |
 | 083 | `br/rio/santa_teresa` | Santa Teresa | T2 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 084 | `cl/patagonia` | Patagonia | T1 | `queued` | Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 085 | `co/medellin` | Medellín | T1 | `queued` | Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |

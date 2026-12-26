@@ -2,7 +2,12 @@
   "format": "vipi-horizon-place-scenes-manifest-v1",
   "maxShardGzipBytes": 819200,
   "places": {
+    "ar/buenos_aires": "shard-02",
+    "ar/buenos_aires/palermo": "shard-02",
+    "ar/buenos_aires/san_telmo": "shard-02",
     "au/sydney/manly/beachfront": "core",
+    "br/rio": "shard-02",
+    "br/rio/ipanema": "shard-02",
     "ca/montreal": "core",
     "ca/montreal/mile_end": "core",
     "ca/montreal/old_port": "core",
@@ -75,7 +80,10 @@
     "us/sf/mission": "shard-02",
     "us/sf/mission/valencia": "shard-02",
     "us/sf/north_beach": "shard-02",
-    "us/vermont/stowe": "core"
+    "us/sf/sunset": "shard-02",
+    "us/vermont": "shard-02",
+    "us/vermont/stowe": "core",
+    "us/vermont/woodstock": "shard-02"
   },
   "shards": {
     "core": {
@@ -86,11 +94,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 535163,
+      "gzipBytes": 679280,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 30,
-      "sha256": "31464658c4f1a443f280239a2c82c0b842129be29700e92e2f48fa4161c280b2"
+      "sceneCount": 38,
+      "sha256": "fd604847950133cafc260d368ab996d6d4080c17a7baabc3a506f40102b66d2a"
     }
   },
   "version": 1

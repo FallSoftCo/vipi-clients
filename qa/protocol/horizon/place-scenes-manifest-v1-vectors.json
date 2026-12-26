@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "4edcdbdd808e852d1ce3c9e385215e6f9373d428a2db3664c72c9ea3f0136b99",
+  "manifest_sha256": "3ab36ac2efa7151b20d7e33b8c523b48c2e59d7c9c2934144d0c61a27e71089e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1111,6 +1111,126 @@
       },
       "name": "North Beach",
       "total_primitives": 1769
+    },
+    {
+      "id": "us/sf/sunset",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 841,
+        "lit_night": 119,
+        "mid_architecture": 319,
+        "mid_landmark": 119,
+        "mid_water": 301,
+        "near_street": 92,
+        "sky_haze": 19
+      },
+      "name": "Outer Sunset",
+      "total_primitives": 1811
+    },
+    {
+      "id": "us/vermont",
+      "layer_counts": {
+        "far_horizon": 198,
+        "ground_surface": 835,
+        "lit_night": 86,
+        "mid_architecture": 347,
+        "mid_landmark": 156,
+        "mid_water": 0,
+        "near_street": 77,
+        "sky_haze": 20
+      },
+      "name": "Vermont",
+      "total_primitives": 1719
+    },
+    {
+      "id": "us/vermont/woodstock",
+      "layer_counts": {
+        "far_horizon": 112,
+        "ground_surface": 795,
+        "lit_night": 151,
+        "mid_architecture": 357,
+        "mid_landmark": 98,
+        "mid_water": 225,
+        "near_street": 54,
+        "sky_haze": 19
+      },
+      "name": "Woodstock",
+      "total_primitives": 1811
+    },
+    {
+      "id": "ar/buenos_aires",
+      "layer_counts": {
+        "far_horizon": 8,
+        "ground_surface": 801,
+        "lit_night": 247,
+        "mid_architecture": 531,
+        "mid_landmark": 55,
+        "mid_water": 0,
+        "near_street": 68,
+        "sky_haze": 19
+      },
+      "name": "Buenos Aires",
+      "total_primitives": 1729
+    },
+    {
+      "id": "ar/buenos_aires/palermo",
+      "layer_counts": {
+        "far_horizon": 33,
+        "ground_surface": 791,
+        "lit_night": 114,
+        "mid_architecture": 399,
+        "mid_landmark": 144,
+        "mid_water": 224,
+        "near_street": 60,
+        "sky_haze": 19
+      },
+      "name": "Palermo",
+      "total_primitives": 1784
+    },
+    {
+      "id": "ar/buenos_aires/san_telmo",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 785,
+        "lit_night": 198,
+        "mid_architecture": 537,
+        "mid_landmark": 98,
+        "mid_water": 0,
+        "near_street": 15,
+        "sky_haze": 19
+      },
+      "name": "San Telmo",
+      "total_primitives": 1654
+    },
+    {
+      "id": "br/rio",
+      "layer_counts": {
+        "far_horizon": 117,
+        "ground_surface": 830,
+        "lit_night": 105,
+        "mid_architecture": 315,
+        "mid_landmark": 53,
+        "mid_water": 327,
+        "near_street": 69,
+        "sky_haze": 19
+      },
+      "name": "Rio de Janeiro",
+      "total_primitives": 1835
+    },
+    {
+      "id": "br/rio/ipanema",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 771,
+        "lit_night": 159,
+        "mid_architecture": 345,
+        "mid_landmark": 164,
+        "mid_water": 583,
+        "near_street": 65,
+        "sky_haze": 20
+      },
+      "name": "Ipanema",
+      "total_primitives": 2109
     }
   ],
   "shard_count": 2,
@@ -1123,12 +1243,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 535163,
+      "gzipBytes": 679280,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 30,
-      "sha256": "31464658c4f1a443f280239a2c82c0b842129be29700e92e2f48fa4161c280b2"
+      "sceneCount": 38,
+      "sha256": "fd604847950133cafc260d368ab996d6d4080c17a7baabc3a506f40102b66d2a"
     }
   },
-  "total_scenes": 74
+  "total_scenes": 82
 }
