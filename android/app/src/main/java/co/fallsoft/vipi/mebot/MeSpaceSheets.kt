@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -116,12 +118,15 @@ internal fun MeSpaceThemePickerSheetContent(
 @Composable
 internal fun MeSpaceDirectorySheetContent(
     colors: MeThemeResolvedColors,
+    undoDepth: Int = 0,
+    onUndo: () -> Unit = {},
+    onReturnToChats: (() -> Unit)? = null,
     onPick: (MeDirectoryDestination) -> Unit,
 ) {
     val entries =
         listOf(
             MeDirectoryDestination.APP_THEMES to R.string.me_space_themes_title,
-            MeDirectoryDestination.MIRROR to R.string.me_space_step_mirror,
+            MeDirectoryDestination.MIRROR to R.string.mirror_studio_title,
             MeDirectoryDestination.ALONE_TIME to R.string.me_space_step_alone_time,
             MeDirectoryDestination.ROUTINE_AND_ETIQUETTE to R.string.me_directory_routine,
             MeDirectoryDestination.CUSTOM_SOUNDS to R.string.me_directory_sounds,
@@ -130,47 +135,97 @@ internal fun MeSpaceDirectorySheetContent(
             MeDirectoryDestination.DELETE_ACCOUNT to R.string.me_directory_delete_account,
         )
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = stringResource(R.string.me_directory_title),
             color = colors.ink,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 6.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
         )
-        for ((dest, labelRes) in entries) {
-            val isDestructive = dest == MeDirectoryDestination.DELETE_ACCOUNT
-            Surface(
-                color = colors.botCardFill,
-                shape = RoundedCornerShape(14.dp),
+
+        if (undoDepth > 0) {
+            Row(
                 modifier =
-                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp).clickable {
-                        onPick(dest)
-                    },
+                    Modifier.fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(onClick = onUndo)
+                        .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        color = if (isDestructive) colors.accentSwatch else colors.ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = null,
-                        tint = colors.secondaryInk,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.me_space_undo_count, undoDepth),
+                    color = colors.accentSwatch,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(
+                    Icons.AutoMirrored.Outlined.Undo,
+                    contentDescription = null,
+                    tint = colors.accentSwatch,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.55f))
+        }
+
+        if (onReturnToChats != null) {
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable(onClick = onReturnToChats)
+                        .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.me_return_to_chats),
+                    color = colors.ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowForward,
+                    contentDescription = null,
+                    tint = colors.secondaryInk,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.55f))
+        }
+
+        entries.forEachIndexed { idx, (dest, labelRes) ->
+            val isDestructive = dest == MeDirectoryDestination.DELETE_ACCOUNT
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable { onPick(dest) }
+                        .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    color = if (isDestructive) colors.accentSwatch else colors.ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowForward,
+                    contentDescription = null,
+                    tint = colors.secondaryInk,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            if (idx < entries.lastIndex) {
+                HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.45f))
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
     }
 }

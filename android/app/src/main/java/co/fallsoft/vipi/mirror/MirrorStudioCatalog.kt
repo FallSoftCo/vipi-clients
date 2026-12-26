@@ -5,15 +5,48 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import co.fallsoft.vipi.R
 
-enum class MirrorWardrobeTab(@StringRes val titleRes: Int) {
-    HEADWEAR(R.string.mirror_tab_headwear),
+/**
+ * Single horizontal icon category bar for Floor `-1` `Your Look` (modeled on Snapchat Bitmoji,
+ * Reddit Avatar, and Duolingo — zero stacked text-pill rows).
+ */
+enum class MirrorLookCategory(@StringRes val titleRes: Int) {
+    YOU(R.string.mirror_tab_you),
+    OUTFITS(R.string.mirror_tab_outfits),
     TOPS(R.string.mirror_tab_tops),
-    OUTERWEAR(R.string.mirror_tab_outerwear),
-    BOTTOMS(R.string.mirror_tab_bottoms),
-    FOOTWEAR(R.string.mirror_tab_footwear),
     EYEWEAR(R.string.mirror_slot_glasses),
+    HATS(R.string.mirror_tab_hats),
+    SHOES(R.string.mirror_tab_shoes),
     PROPS(R.string.mirror_slot_prop_hand),
-    EXPRESSION(R.string.mirror_tab_expression),
+    MOOD(R.string.mirror_tab_mood),
+}
+
+/**
+ * Exact optical zoom crop in `256 × 340` full-body viewBox units so every 3-column wardrobe tile
+ * renders the illustrated item directly on the user's character without touching
+ * `MirrorAvatarCanvas`.
+ */
+enum class MirrorPreviewCropZone(
+    val zoom: Float,
+    val focusX: Float,
+    val focusY: Float,
+) {
+    FULL_BODY(zoom = 1.06f, focusX = 128f, focusY = 174f),
+    HAT(zoom = 2.35f, focusX = 128f, focusY = 86f),
+    FACE(zoom = 2.55f, focusX = 128f, focusY = 112f),
+    TORSO(zoom = 2.15f, focusX = 128f, focusY = 206f),
+    LOWER_BODY(zoom = 2.45f, focusX = 128f, focusY = 274f),
+    PROP(zoom = 2.25f, focusX = 148f, focusY = 206f),
+    FEET(zoom = 3.10f, focusX = 128f, focusY = 296f);
+
+    fun computeTranslationPx(
+        containerWidthPx: Float,
+        containerHeightPx: Float,
+    ): Pair<Float, Float> {
+        val unitPx = minOf(containerWidthPx / 256f, containerHeightPx / 340f)
+        val tx = -zoom * (focusX - 128f) * unitPx
+        val ty = -zoom * (focusY - 170f) * unitPx
+        return tx to ty
+    }
 }
 
 enum class MirrorTintChannel(
@@ -41,24 +74,22 @@ enum class MirrorTintChannel(
         R.string.mirror_tint_accent_secondary,
         listOf("#F6DB8D", "#FFF4E9", "#F4BAAA", "#E4D4E6", "#D8DCB4"),
     ),
-    BG(
-        "bg",
-        R.string.mirror_tint_bg,
-        listOf("slot:0", "slot:1", "slot:2", "slot:3"),
-    ),
 }
 
-internal data class MirrorSlotGroupSpec(
+internal data class MirrorWardrobeTileItem(
     val slot: String,
-    @StringRes val headingRes: Int?,
-    val allowNone: Boolean,
+    val part: MirrorPartDefinition,
+    val cropZone: MirrorPreviewCropZone,
 )
 
 /**
- * Pure domain taxonomy, 5-angle turntable stepper, 36-species × 7-family grouping, and 38-item
- * zero-stroke wardrobe slot resolver for Floor `-1` `MirrorStudioSheet`.
+ * Pure domain taxonomy, 5-angle turntable stepper, 36-species × 7-family grouping, angle-variant
+ * wardrobe deduplication (`__3q` / `__prof` / `__back`), optical crop zone resolver, and
+ * deterministic look randomizer for Floor `-1` `Your Look`.
  */
 internal object MirrorStudioCatalog {
+    val ANGLE_VARIANT_SUFFIXES: List<String> = listOf("__3q", "__prof", "__back")
+
     val ORDERED_FAMILIES: List<MirrorSpeciesFamily> =
         listOf(
             MirrorSpeciesFamily.WOODLAND,
@@ -121,6 +152,14 @@ internal object MirrorStudioCatalog {
             "prop_hand",
         )
 
+    /**
+     * Filters out internal multi-angle geometry companion parts (`__3q`, `__prof`, `__back`) so the
+     * visual wardrobe grid never displays duplicate angle-variant tiles.
+     */
+    fun isInternalAngleVariantPart(partId: String): Boolean = ANGLE_VARIANT_SUFFIXES.any { suffix ->
+        partId.endsWith(suffix)
+    }
+
     fun speciesInFamily(
         catalog: MirrorCatalog,
         family: MirrorSpeciesFamily,
@@ -141,20 +180,29 @@ internal object MirrorStudioCatalog {
         return TURNAROUND_RING[nextIdx]
     }
 
-    fun slotGroupsForTab(tab: MirrorWardrobeTab): List<MirrorSlotGroupSpec> =
-        when (tab) {
-            MirrorWardrobeTab.HEADWEAR -> listOf(MirrorSlotGroupSpec("headwear", null, true))
-            MirrorWardrobeTab.TOPS -> listOf(MirrorSlotGroupSpec("outfit_base", null, true))
-            MirrorWardrobeTab.OUTERWEAR ->
-                listOf(
-                    MirrorSlotGroupSpec("outfit_outer", null, true),
-                    MirrorSlotGroupSpec("scarf", R.string.mirror_slot_scarf, true),
-                )
-            MirrorWardrobeTab.BOTTOMS -> listOf(MirrorSlotGroupSpec("bottoms", null, true))
-            MirrorWardrobeTab.FOOTWEAR -> listOf(MirrorSlotGroupSpec("shoes", null, true))
-            MirrorWardrobeTab.EYEWEAR -> listOf(MirrorSlotGroupSpec("glasses", null, true))
-            MirrorWardrobeTab.PROPS -> listOf(MirrorSlotGroupSpec("prop_hand", null, true))
-            MirrorWardrobeTab.EXPRESSION -> emptyList()
+    fun slotsForCategory(category: MirrorLookCategory): List<String> =
+        when (category) {
+            MirrorLookCategory.YOU -> emptyList()
+            MirrorLookCategory.OUTFITS -> listOf("outfit_outer", "scarf", "bottoms")
+            MirrorLookCategory.TOPS -> listOf("outfit_base")
+            MirrorLookCategory.EYEWEAR -> listOf("glasses")
+            MirrorLookCategory.HATS -> listOf("headwear")
+            MirrorLookCategory.SHOES -> listOf("shoes")
+            MirrorLookCategory.PROPS -> listOf("prop_hand")
+            MirrorLookCategory.MOOD -> emptyList()
+        }
+
+    fun cropZoneForSlot(slot: String): MirrorPreviewCropZone =
+        when (slot) {
+            "headwear" -> MirrorPreviewCropZone.HAT
+            "glasses" -> MirrorPreviewCropZone.FACE
+            "outfit_base",
+            "outfit_outer",
+            "scarf" -> MirrorPreviewCropZone.TORSO
+            "bottoms" -> MirrorPreviewCropZone.LOWER_BODY
+            "prop_hand" -> MirrorPreviewCropZone.PROP
+            "shoes" -> MirrorPreviewCropZone.FEET
+            else -> MirrorPreviewCropZone.FULL_BODY
         }
 
     fun isAnatomyDefaultPart(partId: String, slot: String, catalog: MirrorCatalog): Boolean {
@@ -181,17 +229,118 @@ internal object MirrorStudioCatalog {
         catalog.parts.values
             .filter { part ->
                 part.slot == slot &&
+                    !isInternalAngleVariantPart(part.partId) &&
                     !isAnatomyDefaultPart(part.partId, slot, catalog) &&
                     (part.speciesCompatibility.isEmpty() || speciesId in part.speciesCompatibility)
             }
             .sortedBy { it.name }
 
+    fun wardrobeTilesForCategory(
+        catalog: MirrorCatalog,
+        category: MirrorLookCategory,
+        speciesId: String,
+    ): List<MirrorWardrobeTileItem> =
+        slotsForCategory(category).flatMap { slot ->
+            val zone = cropZoneForSlot(slot)
+            wardrobePartsForSlot(catalog, slot, speciesId).map { part ->
+                MirrorWardrobeTileItem(slot = slot, part = part, cropZone = zone)
+            }
+        }
+
     fun countCustomizableWardrobeItems(catalog: MirrorCatalog): Int =
         ALL_CUSTOMIZABLE_WARDROBE_SLOTS.sumOf { slot ->
             catalog.parts.values.count { part ->
-                part.slot == slot && !isAnatomyDefaultPart(part.partId, slot, catalog)
+                part.slot == slot &&
+                    !isInternalAngleVariantPart(part.partId) &&
+                    !isAnatomyDefaultPart(part.partId, slot, catalog)
             }
         }
+
+    fun equippedPartForSlot(
+        identity: MirrorIdentityDescriptor,
+        slot: String,
+        catalog: MirrorCatalog,
+    ): String? {
+        val explicit = identity.parts[slot]
+        return when {
+            explicit == MirrorPolicy.REMOVED_PART_SENTINEL -> null
+            explicit != null -> explicit
+            else ->
+                catalog.species[identity.speciesId]?.defaultParts?.get(slot)?.takeUnless {
+                    isAnatomyDefaultPart(it, slot, catalog)
+                }
+        }
+    }
+
+    fun hasRemovableSelection(
+        identity: MirrorIdentityDescriptor,
+        category: MirrorLookCategory,
+        catalog: MirrorCatalog,
+    ): Boolean =
+        when (category) {
+            MirrorLookCategory.YOU -> false
+            MirrorLookCategory.MOOD -> activeExpression(identity) != null
+            else ->
+                slotsForCategory(category).any { slot ->
+                    equippedPartForSlot(identity, slot, catalog) != null
+                }
+        }
+
+    fun clearCategorySelection(
+        current: MirrorIdentityDescriptor,
+        category: MirrorLookCategory,
+    ): MirrorIdentityDescriptor =
+        when (category) {
+            MirrorLookCategory.YOU -> current
+            MirrorLookCategory.MOOD -> applyExpressionPreset(current, null)
+            else ->
+                slotsForCategory(category).fold(current) { acc, slot ->
+                    updateDraftSlot(acc, slot, null)
+                }
+        }
+
+    fun randomizeLook(
+        current: MirrorIdentityDescriptor,
+        catalog: MirrorCatalog,
+        seed: Int,
+    ): MirrorIdentityDescriptor {
+        var state =
+            (seed.toLong() and 0xFFFFFFFFL) * 0x9E3779B97F4A7C15uL.toLong() + 0x517CC1B727220A95L
+        fun nextIndex(bound: Int): Int {
+            if (bound <= 1) return 0
+            state = state * 6364136223846793005L + 1442695040888963407L
+            return ((state ushr 33).toInt() and Int.MAX_VALUE) % bound
+        }
+
+        val allSpecies = catalog.species.keys.sorted()
+        if (allSpecies.isEmpty()) return current
+        var pickedSpecies = allSpecies[nextIndex(allSpecies.size)]
+        if (pickedSpecies == current.speciesId && allSpecies.size > 1) {
+            pickedSpecies = allSpecies[(allSpecies.indexOf(pickedSpecies) + 1) % allSpecies.size]
+        }
+
+        var next = switchDraftSpecies(current, pickedSpecies)
+        fun pickOptional(slot: String, equipChancePercent: Int) {
+            val candidates = wardrobePartsForSlot(catalog, slot, pickedSpecies)
+            if (candidates.isNotEmpty() && nextIndex(100) < equipChancePercent) {
+                next = updateDraftSlot(next, slot, candidates[nextIndex(candidates.size)].partId)
+            } else {
+                next = updateDraftSlot(next, slot, null)
+            }
+        }
+        pickOptional("outfit_base", 75)
+        pickOptional("outfit_outer", 70)
+        pickOptional("scarf", 30)
+        pickOptional("bottoms", 60)
+        pickOptional("shoes", 80)
+        pickOptional("glasses", 55)
+        pickOptional("headwear", 55)
+        pickOptional("prop_hand", 50)
+
+        val accents = MirrorTintChannel.ACCENT_PRIMARY.swatches
+        val nextTints = mapOf("accent_primary" to accents[nextIndex(accents.size)])
+        return next.copy(tints = nextTints)
+    }
 
     fun activeExpression(identity: MirrorIdentityDescriptor): MirrorExpression? =
         MirrorExpression.entries.firstOrNull { expr ->
@@ -223,16 +372,6 @@ internal object MirrorStudioCatalog {
             MirrorSpeciesFamily.SEA_CREATURE -> R.string.mirror_family_sea_creature
             MirrorSpeciesFamily.DINOSAUR -> R.string.mirror_family_dinosaur
             MirrorSpeciesFamily.WILD_EXOTIC -> R.string.mirror_family_wild_exotic
-        }
-
-    @StringRes
-    fun angleTitleRes(angle: MirrorViewAngle): Int =
-        when (angle) {
-            MirrorViewAngle.THREE_QUARTER_LEFT -> R.string.mirror_angle_three_quarter_left
-            MirrorViewAngle.FRONT -> R.string.mirror_angle_front
-            MirrorViewAngle.THREE_QUARTER_RIGHT -> R.string.mirror_angle_three_quarter_right
-            MirrorViewAngle.PROFILE_RIGHT -> R.string.mirror_angle_profile
-            MirrorViewAngle.BACK -> R.string.mirror_angle_back
         }
 
     @StringRes

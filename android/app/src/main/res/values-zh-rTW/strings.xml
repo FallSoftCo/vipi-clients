@@ -1705,7 +1705,7 @@
     <string name="quota_trend_see_unlimited">查看無限方案</string>
     <string name="quota_trend_dont_ask_again">不再詢問</string>
 
-    <string name="mirror_studio_title">鏡坊</string>
+    <string name="mirror_studio_title">你的形象</string>
     <string name="mirror_studio_subtitle">訂製你的專屬角色，或為好友打包一份形象禮物</string>
     <string name="mirror_studio_back_action">返回「我」</string>
     <string name="mirror_studio_stage_description">舞台上的%1$s形象，目前動作：%2$s。輕點可彈跳。</string>
@@ -1716,7 +1716,7 @@
     <string name="mirror_mode_avatar_hint">在 Vipi 的所有場景中均展示你的動態角色形象。</string>
     <string name="mirror_mode_photo_hint">在聊天、通話與共享空間中展示你的個人大頭貼照片。</string>
     <string name="mirror_mode_hybrid_hint">聊天與通話顯示照片 · 天際線與 VipiTown 顯示動態角色。</string>
-    <string name="mirror_species_section_title">動物夥伴</string>
+    <string name="mirror_species_section_title">你</string>
     <string name="mirror_species_red_fox">赤狐</string>
     <string name="mirror_species_moon_bear">月熊</string>
     <string name="mirror_species_calico_cat">三花貓</string>
@@ -1792,7 +1792,7 @@
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">我</string>
     <string name="me_space_subtitle">離線私人筆記、作息與設定</string>
-    <string name="me_space_step_mirror">鏡子</string>
+    <string name="me_space_step_mirror">你的形象</string>
     <string name="me_space_step_alone_time">獨處時光</string>
     <string name="me_space_more_directory">更多選項</string>
     <string name="me_space_hold_to_reveal">按住顯示原文</string>
@@ -2013,7 +2013,7 @@
     <string name="keyboard_lens_show_original">顯示已輸入原文</string>
     <string name="keyboard_phonetic_hints_pill">音標提示</string>
     <string name="mirror_family_woodland">林間夥伴</string>
-    <string name="mirror_family_companion">貓犬夥伴</string>
+    <string name="mirror_family_companion">貓咪與狗狗</string>
     <string name="mirror_family_bird">飛鳥</string>
     <string name="mirror_family_amphibian">小巧溫馨</string>
     <string name="mirror_family_sea_creature">海洋夥伴</string>
@@ -2045,4 +2045,26 @@
     <string name="mirror_clip_celebrate">歡慶</string>
     <string name="mirror_clip_stargaze">觀星</string>
     <string name="mirror_clip_idle_breathe">呼吸</string>
+    <string name="mirror_horizon_identity_caption">你在好友地平線上的模樣</string>
+    <string name="mirror_save_short">儲存</string>
+    <string name="mirror_saved_short_notice">形象已儲存。</string>
+    <string name="mirror_remove_item">移除</string>
+    <string name="mirror_tab_you">你</string>
+    <string name="mirror_tab_outfits">穿搭</string>
+    <string name="mirror_tab_hats">帽飾</string>
+    <string name="mirror_tab_shoes">鞋履</string>
+    <string name="mirror_tab_mood">神態</string>
+    <string name="mirror_randomize_a11y">隨機搭配</string>
+    <string name="mirror_undo_a11y">復原變更</string>
+    <string name="mirror_rotate_a11y">轉身查看</string>
+    <string name="mirror_colors_a11y">配色</string>
+    <string name="mirror_share_gift_a11y">贈送或試穿裝扮</string>
+    <string name="me_open_your_look_a11y">編輯你的形象</string>
+    <string name="me_toggle_checklist_a11y">清單模式</string>
+    <string name="me_return_to_chats">返回聊天</string>
+    <string name="alone_time_begin_short">開始</string>
+    <string name="alone_time_leave_short">結束</string>
+    <string name="alone_time_allow_through_count">允許聯絡 · %1$d</string>
+    <string name="alone_time_quiet_ideas">靜心建議</string>
+    <string name="alone_time_dial_a11y">靜謐計時器，%1$s。輕點或拖曳可調整</string>
 </resources>

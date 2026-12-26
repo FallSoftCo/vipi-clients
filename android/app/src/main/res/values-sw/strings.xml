@@ -1722,7 +1722,7 @@
     <string name="quota_trend_see_unlimited">Ona usio na kikomo</string>
     <string name="quota_trend_dont_ask_again">Usiulize tena</string>
 
-    <string name="mirror_studio_title">Kioo</string>
+    <string name="mirror_studio_title">Mwonekano wako</string>
     <string name="mirror_studio_subtitle">Unda mhusika wako au funga zawadi kwa ajili ya rafiki</string>
     <string name="mirror_studio_back_action">Rudi kwa Mimi</string>
     <string name="mirror_studio_stage_description">Avatar ya %1$s jukwaani, pozi la %2$s. Gusa ili kuruka.</string>
@@ -1733,7 +1733,7 @@
     <string name="mirror_mode_avatar_hint">Mhusika wako mwenye uhuishaji anakuwakilisha kila mahali kwenye Vipi.</string>
     <string name="mirror_mode_photo_hint">Picha yako ya wasifu inaonekana kwenye gumzo, simu na nafasi za pamoja.</string>
     <string name="mirror_mode_hybrid_hint">Picha kwenye gumzo na simu · Avatar yenye uhuishaji kwenye Upeo na VipiTown.</string>
-    <string name="mirror_species_section_title">Aina</string>
+    <string name="mirror_species_section_title">Wewe</string>
     <string name="mirror_species_red_fox">Mbweha Mwekundu</string>
     <string name="mirror_species_moon_bear">Dubu wa Mwezi</string>
     <string name="mirror_species_calico_cat">Paka wa Rangi Tatu</string>
@@ -1809,7 +1809,7 @@
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">Mimi</string>
     <string name="me_space_subtitle">Shajara ya faragha nje ya mtandao, mdundo na mipangilio</string>
-    <string name="me_space_step_mirror">Kioo</string>
+    <string name="me_space_step_mirror">Mwonekano wako</string>
     <string name="me_space_step_alone_time">Muda wa Utulivu</string>
     <string name="me_space_more_directory">Chaguo zaidi</string>
     <string name="me_space_hold_to_reveal">Shikilia ili kuonyesha</string>
@@ -2062,4 +2062,26 @@
     <string name="mirror_clip_celebrate">Sherehe</string>
     <string name="mirror_clip_stargaze">Nyota</string>
     <string name="mirror_clip_idle_breathe">Pumua</string>
+    <string name="mirror_horizon_identity_caption">Jinsi unavyoonekana kwenye Upeo wa marafiki</string>
+    <string name="mirror_save_short">Hifadhi</string>
+    <string name="mirror_saved_short_notice">Mwonekano umehifadhiwa.</string>
+    <string name="mirror_remove_item">Ondoa</string>
+    <string name="mirror_tab_you">Wewe</string>
+    <string name="mirror_tab_outfits">Mavazi</string>
+    <string name="mirror_tab_hats">Kofia</string>
+    <string name="mirror_tab_shoes">Viatu</string>
+    <string name="mirror_tab_mood">Hali</string>
+    <string name="mirror_randomize_a11y">Mwonekano wa nasibu</string>
+    <string name="mirror_undo_a11y">Tendua mabadiliko</string>
+    <string name="mirror_rotate_a11y">Zungusha</string>
+    <string name="mirror_colors_a11y">Rangi</string>
+    <string name="mirror_share_gift_a11y">Zawadia au jaribu mwonekano</string>
+    <string name="me_open_your_look_a11y">Hariri mwonekano wako</string>
+    <string name="me_toggle_checklist_a11y">Hali ya orodha</string>
+    <string name="me_return_to_chats">Rudi kwenye Mazungumzo</string>
+    <string name="alone_time_begin_short">Anza</string>
+    <string name="alone_time_leave_short">Ondoka</string>
+    <string name="alone_time_allow_through_count">Ruhusu kupita · %1$d</string>
+    <string name="alone_time_quiet_ideas">Mawazo tulivu</string>
+    <string name="alone_time_dial_a11y">Kipima muda tulivu, %1$s. Gusa au buruta kurekebisha</string>
 </resources>

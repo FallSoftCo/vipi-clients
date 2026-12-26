@@ -1790,7 +1790,7 @@
     <string name="quota_trend_see_unlimited">عرض غير المحدود</string>
     <string name="quota_trend_dont_ask_again">عدم السؤال مجدداً</string>
 
-    <string name="mirror_studio_title">المرآة</string>
+    <string name="mirror_studio_title">إطلالتك</string>
     <string name="mirror_studio_subtitle">صمّم شخصيتك أو غلّف هدية لصديق</string>
     <string name="mirror_studio_back_action">العودة إلى مساحتي</string>
     <string name="mirror_studio_stage_description">شخصية %1$s على المنصة، حركة %2$s. انقر للارتداد.</string>
@@ -1801,7 +1801,7 @@
     <string name="mirror_mode_avatar_hint">تمثّلك شخصيتك المتحركة في كل مكان داخل Vipi.</string>
     <string name="mirror_mode_photo_hint">تظهر صورتك الشخصية في الدردشات والمكالمات والمساحات المشتركة.</string>
     <string name="mirror_mode_hybrid_hint">صورتك في الدردشات والمكالمات · وشخصيتك المتحركة في الأفق وVipiTown.</string>
-    <string name="mirror_species_section_title">الفصيلة</string>
+    <string name="mirror_species_section_title">أنت</string>
     <string name="mirror_species_red_fox">ثعلب أحمر</string>
     <string name="mirror_species_moon_bear">دب القمر</string>
     <string name="mirror_species_calico_cat">قطة كاليكو</string>
@@ -1877,7 +1877,7 @@
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">أنا</string>
     <string name="me_space_subtitle">مفكرة خاصة دون اتصال وإيقاع وإعدادات</string>
-    <string name="me_space_step_mirror">المرآة</string>
+    <string name="me_space_step_mirror">إطلالتك</string>
     <string name="me_space_step_alone_time">وقت الخلوة</string>
     <string name="me_space_more_directory">مزيد من الخيارات</string>
     <string name="me_space_hold_to_reveal">اضغط مطولاً للإظهار</string>
@@ -2130,4 +2130,26 @@
     <string name="mirror_clip_celebrate">احتفال</string>
     <string name="mirror_clip_stargaze">تأمل النجوم</string>
     <string name="mirror_clip_idle_breathe">تنفس</string>
+    <string name="mirror_horizon_identity_caption">كيف تظهر في أفق أصدقائك</string>
+    <string name="mirror_save_short">حفظ</string>
+    <string name="mirror_saved_short_notice">تم حفظ إطلالتك.</string>
+    <string name="mirror_remove_item">إزالة</string>
+    <string name="mirror_tab_you">أنت</string>
+    <string name="mirror_tab_outfits">الأزياء</string>
+    <string name="mirror_tab_hats">القبعات</string>
+    <string name="mirror_tab_shoes">الأحذية</string>
+    <string name="mirror_tab_mood">المزاج</string>
+    <string name="mirror_randomize_a11y">إطلالة عشوائية</string>
+    <string name="mirror_undo_a11y">تراجع عن التغيير</string>
+    <string name="mirror_rotate_a11y">استدارة</string>
+    <string name="mirror_colors_a11y">الألوان</string>
+    <string name="mirror_share_gift_a11y">إهداء أو تجربة إطلالة</string>
+    <string name="me_open_your_look_a11y">تعديل إطلالتك</string>
+    <string name="me_toggle_checklist_a11y">وضع القائمة</string>
+    <string name="me_return_to_chats">العودة إلى المحادثات</string>
+    <string name="alone_time_begin_short">ابدأ</string>
+    <string name="alone_time_leave_short">إنهاء</string>
+    <string name="alone_time_allow_through_count">السماح بالمرور · %1$d</string>
+    <string name="alone_time_quiet_ideas">أفكار هادئة</string>
+    <string name="alone_time_dial_a11y">مؤقت الهدوء، %1$s. اضغط أو اسحب للتعديل</string>
 </resources>

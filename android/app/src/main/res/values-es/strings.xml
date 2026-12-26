@@ -1722,7 +1722,7 @@
     <string name="quota_trend_see_unlimited">Ver ilimitado</string>
     <string name="quota_trend_dont_ask_again">No volver a preguntar</string>
 
-    <string name="mirror_studio_title">Espejo</string>
+    <string name="mirror_studio_title">Tu estilo</string>
     <string name="mirror_studio_subtitle">Crea tu personaje o envuelve un regalo para una amistad</string>
     <string name="mirror_studio_back_action">Volver a Yo</string>
     <string name="mirror_studio_stage_description">Avatar de %1$s en escena, pose %2$s. Toca para saltar.</string>
@@ -1733,7 +1733,7 @@
     <string name="mirror_mode_avatar_hint">Tu personaje animado te representa en todo Vipi.</string>
     <string name="mirror_mode_photo_hint">Tu foto de perfil aparece en chats, llamadas y espacios compartidos.</string>
     <string name="mirror_mode_hybrid_hint">Foto en chats y llamadas · Avatar animado en Horizonte y VipiTown.</string>
-    <string name="mirror_species_section_title">Especie</string>
+    <string name="mirror_species_section_title">Tú</string>
     <string name="mirror_species_red_fox">Zorro Rojo</string>
     <string name="mirror_species_moon_bear">Oso Lunar</string>
     <string name="mirror_species_calico_cat">Gata Calicó</string>
@@ -1809,7 +1809,7 @@
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">Yo</string>
     <string name="me_space_subtitle">Diario privado sin conexión, ritmo y ajustes</string>
-    <string name="me_space_step_mirror">Espejo</string>
+    <string name="me_space_step_mirror">Tu estilo</string>
     <string name="me_space_step_alone_time">Tiempo a solas</string>
     <string name="me_space_more_directory">Más opciones</string>
     <string name="me_space_hold_to_reveal">Mantén para revelar</string>
@@ -2062,4 +2062,26 @@
     <string name="mirror_clip_celebrate">Celebrar</string>
     <string name="mirror_clip_stargaze">Estrellas</string>
     <string name="mirror_clip_idle_breathe">Respirar</string>
+    <string name="mirror_horizon_identity_caption">Cómo apareces en el Horizonte de tus amigos</string>
+    <string name="mirror_save_short">Guardar</string>
+    <string name="mirror_saved_short_notice">Estilo guardado.</string>
+    <string name="mirror_remove_item">Quitar</string>
+    <string name="mirror_tab_you">Tú</string>
+    <string name="mirror_tab_outfits">Conjuntos</string>
+    <string name="mirror_tab_hats">Gorros</string>
+    <string name="mirror_tab_shoes">Calzado</string>
+    <string name="mirror_tab_mood">Ánimo</string>
+    <string name="mirror_randomize_a11y">Estilo aleatorio</string>
+    <string name="mirror_undo_a11y">Deshacer cambio</string>
+    <string name="mirror_rotate_a11y">Girar</string>
+    <string name="mirror_colors_a11y">Colores</string>
+    <string name="mirror_share_gift_a11y">Regalar o probar estilo</string>
+    <string name="me_open_your_look_a11y">Editar tu estilo</string>
+    <string name="me_toggle_checklist_a11y">Modo lista</string>
+    <string name="me_return_to_chats">Volver a Chats</string>
+    <string name="alone_time_begin_short">Iniciar</string>
+    <string name="alone_time_leave_short">Salir</string>
+    <string name="alone_time_allow_through_count">Permitir paso · %1$d</string>
+    <string name="alone_time_quiet_ideas">Ideas tranquilas</string>
+    <string name="alone_time_dial_a11y">Temporizador de calma, %1$s. Toca o arrastra para ajustar</string>
 </resources>

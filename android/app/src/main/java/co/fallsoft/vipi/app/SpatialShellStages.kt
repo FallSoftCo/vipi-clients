@@ -6,25 +6,27 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -47,6 +49,11 @@ import co.fallsoft.vipi.chat.CustomSoundSettingsSection
 import co.fallsoft.vipi.mebot.MeBotContact
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
+import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
+import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
+import co.fallsoft.vipi.mirror.MirrorFraming
+import co.fallsoft.vipi.mirror.MirrorIdentityMode
+import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
@@ -248,7 +255,7 @@ internal fun SpatialFloorMinus1Stage(
                 )
             }
         FloorMinus1SideRoom.CENTER_ME ->
-            Column(
+            Box(
                 modifier =
                     Modifier.fillMaxSize()
                         .background(colors.canvas)
@@ -269,20 +276,17 @@ internal fun SpatialFloorMinus1Stage(
                             )
                         }
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        onClick = { coordinator.jumpToChats() },
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.ink),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.nav_chats),
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                val mirrorState by coordinator.mirrorVault.stateFlow.collectAsState()
+                val portraitIdentity =
+                    remember(mirrorState.activeIdentity) {
+                        (mirrorState.activeIdentity
+                                ?: coordinator.mirrorVault.loadOrDefaultIdentity())
+                            .copy(mode = MirrorIdentityMode.AVATAR)
                     }
-                }
+                val mirrorCatalog =
+                    remember(mirrorState.installedPackIds) {
+                        coordinator.mirrorVault.currentCatalog()
+                    }
                 MeSpaceScreen(
                     store = coordinator.meStore,
                     sanctuaryActive = sanctuaryActive,
@@ -302,8 +306,25 @@ internal fun SpatialFloorMinus1Stage(
                             onSelectDirectoryDestination = {
                                 coordinator.routeMeDirectoryDestination(it)
                             },
+                            onReturnToChats = { coordinator.jumpToChats() },
                         ),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxSize(),
+                    portraitBadgeContent = {
+                        MirrorAvatarCanvas(
+                            identity = portraitIdentity,
+                            catalog = mirrorCatalog,
+                            surface = MirrorRenderSurface.MIRROR_STUDIO,
+                            activeClips = emptyList(),
+                            reduceMotion = true,
+                            showHybridCornerBadge = false,
+                            stageOptions =
+                                MirrorAvatarStageOptions(
+                                    borderless = false,
+                                    framing = MirrorFraming.PORTRAIT,
+                                ),
+                            modifier = Modifier.size(40.dp).clip(CircleShape),
+                        )
+                    },
                 )
             }
     }
