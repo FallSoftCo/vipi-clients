@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render110Provence() =
+        renderNamed(
+            "fr/provence",
+            "biome_110_provence_v62_master_proof.png",
+            "110 · France · Provence (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:660:540:Crop A · Dry-Stone Borie & Lavender Baskets,twi:780:40:840:560:Crop B · Mas Provençal & Cypresses,gh:1380:180:520:420:Crop C · Purple Lavender Rows & Lane,twi:1780:60:620:540:Crop D · Savonnerie Atelier & Olive Tree",
+        )
+
+    @Test
     fun render109SaintGermain() =
         renderNamed(
             "fr/paris/saint_germain",

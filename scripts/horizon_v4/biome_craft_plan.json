@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 109,
-  "studio_crafted_count": 109,
+  "crafted_count": 110,
+  "studio_crafted_count": 110,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1248,8 +1248,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Provence France: sweeping converging purple lavender rows across Luberon ridges with hilltop villages, golden limestone Mas Provencal with Roman barrel-tile roof, lavender-blue shutters and sentinel cypresses; dry-stone borie hut, wicker harvest baskets, Savonnerie Atelier, silvery olive trees, and ochre gravel lane."
     },
     {
       "order": 111,

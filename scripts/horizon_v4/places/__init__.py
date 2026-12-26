@@ -33,6 +33,7 @@ from horizon_v4.places.fr_paris_le_marais import build_le_marais
 from horizon_v4.places.fr_paris_montmartre import build_montmartre
 from horizon_v4.places.fr_paris_montmartre_abbesses import build_abbesses
 from horizon_v4.places.fr_paris_saint_germain import build_saint_germain
+from horizon_v4.places.fr_provence import build_provence
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -233,4 +234,5 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_montmartre,
     build_abbesses,
     build_saint_germain,
+    build_provence,
 ]

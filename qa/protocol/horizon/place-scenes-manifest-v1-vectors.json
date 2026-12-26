@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e6ab81d591f1bc9411f1d424dbfcbebd12400d38126bafccbe4facc2e93c223b",
+  "manifest_sha256": "0ce679c08a44bccd15b6f10f72e6d023600299477cd66e052584d6dc7a6234f6",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1636,6 +1636,21 @@
       },
       "name": "Saint-Germain",
       "total_primitives": 1709
+    },
+    {
+      "id": "fr/provence",
+      "layer_counts": {
+        "far_horizon": 14,
+        "ground_surface": 767,
+        "lit_night": 64,
+        "mid_architecture": 157,
+        "mid_landmark": 123,
+        "mid_water": 547,
+        "near_street": 66,
+        "sky_haze": 12
+      },
+      "name": "Provence",
+      "total_primitives": 1750
     }
   ],
   "shard_count": 3,
@@ -1655,12 +1670,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 386965,
+      "gzipBytes": 402910,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 24,
-      "sha256": "7c4289730f52c86951c25af50d6e5eaeeda44499ab02bb1b02ad47e9530d8ee2"
+      "sceneCount": 25,
+      "sha256": "0bf7b76f524a050977524eefd2939d2fff3bd38692f687be605719b391617f30"
     }
   },
-  "total_scenes": 109
+  "total_scenes": 110
 }
