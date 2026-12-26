@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render113Bibury() =
+        renderNamed(
+            "gb/cotswolds/bibury",
+            "biome_113_bibury_v62_master_proof.png",
+            "113 · United Kingdom · The Cotswolds · Bibury (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Swan Inn & Tea Room,twi:660:40:1080:560:Crop B · Arlington Row Gables,gh:980:200:560:400:Crop C · River Coln Bridge & Swans,twi:1780:60:620:540:Crop D · Cottage Row & Oaks",
+        )
+
+    @Test
     fun render112Cotswolds() =
         renderNamed(
             "gb/cotswolds",

@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 112,
-  "studio_crafted_count": 112,
+  "crafted_count": 113,
+  "studio_crafted_count": 113,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1281,8 +1281,8 @@
       "tier": 2,
       "parentId": "gb/cotswolds",
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Bibury Cotswolds: continuous 6-cottage steeply gabled 14th-century honey-limestone Arlington Row with mossy slate roofs, leaded mullioned windows and ivy; River Coln chalk stream with gliding white swans and humped stone footbridge; flanking inns, English oaks, and buttercup country lane."
     },
     {
       "order": 114,

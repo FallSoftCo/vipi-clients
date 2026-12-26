@@ -42,6 +42,7 @@
     "fr/provence": "shard-03",
     "fr/provence/gordes": "shard-03",
     "gb/cotswolds": "shard-03",
+    "gb/cotswolds/bibury": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -131,11 +132,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 431813,
+      "gzipBytes": 445847,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 27,
-      "sha256": "8c282fec53b48150c9c2c9fa174823152c4acc56f52d2540e5971053527300a1"
+      "sceneCount": 28,
+      "sha256": "46c9bf306e253fadae9953c9b699f7cf499d26c5f97bf408d098ee32a8857eb1"
     }
   },
   "version": 1

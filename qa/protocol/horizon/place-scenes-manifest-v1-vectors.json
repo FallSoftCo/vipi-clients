@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "1b420b4482ef9e6fc0a2d9583ccd5743abf38bd64c0b541dd7ce81f5f861279d",
+  "manifest_sha256": "cef411a77648abf2602b1dac3929595e1c95bae1c5d3605753e9fb2b5e2dedde",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1681,6 +1681,21 @@
       },
       "name": "The Cotswolds",
       "total_primitives": 1735
+    },
+    {
+      "id": "gb/cotswolds/bibury",
+      "layer_counts": {
+        "far_horizon": 46,
+        "ground_surface": 697,
+        "lit_night": 153,
+        "mid_architecture": 200,
+        "mid_landmark": 396,
+        "mid_water": 91,
+        "near_street": 63,
+        "sky_haze": 12
+      },
+      "name": "Bibury",
+      "total_primitives": 1658
     }
   ],
   "shard_count": 3,
@@ -1700,12 +1715,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 431813,
+      "gzipBytes": 445847,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 27,
-      "sha256": "8c282fec53b48150c9c2c9fa174823152c4acc56f52d2540e5971053527300a1"
+      "sceneCount": 28,
+      "sha256": "46c9bf306e253fadae9953c9b699f7cf499d26c5f97bf408d098ee32a8857eb1"
     }
   },
-  "total_scenes": 112
+  "total_scenes": 113
 }
