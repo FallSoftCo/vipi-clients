@@ -166,6 +166,21 @@ def _build_head(s: SpeciesSpec) -> list[PartDef]:
         d=f"{move(128.0 - s.head_rx_jaw * 0.65, s.chin_y - 5.5)} {quad(128.0, s.chin_y + 1.0, 128.0 + s.head_rx_jaw * 0.65, s.chin_y - 5.5)}",
         stroke="fur_primary:-0.26", sw=2.6, opacity=0.35,
     ))
+    # Cute yuzu citrus orange lives directly on head_capybara (z=60) so bare keeps it & beret (z=62/150) cleanly covers it!
+    if s.species_id == "capybara" and s.extras.get("yuzu_hat"):
+        cx = 128.0
+        prims.extend([
+            Prim(d=ellipse_d(cx + 2, s.head_top_y + 7.2, 10.5, 2.8), fill="#3E241C", opacity=0.22),
+            Prim(
+                d=ellipse_d(cx + 2, s.head_top_y - 1.0, 12.0, 9.5),
+                grad=rad_grad(cx - 2, s.head_top_y - 4.0, 13.0, (0.0, "#FFE584", 1.0), (0.65, "#F2A93B", 1.0), (1.0, "#CE7622", 1.0)),
+            ),
+            Prim(d=ellipse_d(cx - 2.5, s.head_top_y - 4.5, 3.4, 2.0), fill="#FFF6D6", opacity=0.72),
+            Prim(
+                d=f"{move(cx + 2, s.head_top_y - 9.5)} {cubic(cx + 8, s.head_top_y - 15.5, cx + 15, s.head_top_y - 13.0, cx + 11, s.head_top_y - 8.0)} Z",
+                fill="#5E8E52",
+            ),
+        ])
     return [PartDef(f"head_{s.species_id}", f"{s.display_name} Head", "head", "head", (128.0, 126.0), prims)]
 
 
@@ -315,7 +330,7 @@ def _build_ears(s: SpeciesSpec) -> list[PartDef]:
     parts: list[PartDef] = []
     # Tuck ears slightly behind head (`ears_back`, z=65 -> wait, head is 60, let's set base_z=59 for ears behind head OR 75 for front!)
     # Fox/Cat/Rabbit/Bear/Koala/Panda ears look MUCH cleaner slightly tucked behind the head silhouette!
-    ez = 63 if s.species_id == "red_fox" else (59 if s.ear_style != "owl_tufts" else 75)
+    ez = 63 if s.species_id in ("red_fox", "capybara") else (59 if s.ear_style != "owl_tufts" else 75)
     if l_prims:
         parts.append(PartDef(f"ear_l_{s.species_id}", f"{s.display_name} Left Ear", "ears_back", "ear_l", (128 - s.ear_base_x, s.ear_base_y), l_prims, base_z=ez))
     if r_prims:
@@ -453,20 +468,8 @@ def _build_markings(s: SpeciesSpec) -> list[PartDef]:
             prims.append(Prim(d=tilted_ellipse_d(cx + ox, oy, rx, ry, ox * 0.6), fill=col, opacity=op))
 
     elif sid == "capybara":
-        # Cute little yuzu citrus orange perched serenely on Capybara's crown with grounded contact shadow!
-        if s.extras.get("yuzu_hat"):
-            prims.append(Prim(d=ellipse_d(cx + 2, s.head_top_y + 7.2, 10.5, 2.8), fill="#3E241C", opacity=0.22))
-            prims.append(Prim(
-                d=ellipse_d(cx + 2, s.head_top_y - 1.0, 12.0, 9.5),
-                grad=rad_grad(cx - 2, s.head_top_y - 4.0, 13.0, (0.0, "#FFE584", 1.0), (0.65, "#F2A93B", 1.0), (1.0, "#CE7622", 1.0)),
-            ))
-            prims.append(Prim(d=ellipse_d(cx - 2.5, s.head_top_y - 4.5, 3.4, 2.0), fill="#FFF6D6", opacity=0.72))
-            prims.append(Prim(
-                d=f"{move(cx + 2, s.head_top_y - 9.5)} {cubic(cx + 8, s.head_top_y - 15.5, cx + 15, s.head_top_y - 13.0, cx + 11, s.head_top_y - 8.0)} Z",
-                fill="#5E8E52",
-            ))
-            # Soft ambient occlusion crescent under the boxy snout pad!
-            prims.append(Prim(d=ellipse_d(cx, s.nose_y + 24.5, 20.0, 4.0), fill="#4E2B20", opacity=0.16))
+        # Soft ambient occlusion crescent under the boxy snout pad! (Yuzu moved to head_capybara z=60!)
+        prims.append(Prim(d=ellipse_d(cx, s.nose_y + 24.5, 20.0, 4.0), fill="#4E2B20", opacity=0.16))
 
     elif sid == "hedgehog":
         # Soft cream heart face patch
@@ -774,19 +777,36 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
     t = _build_tail(s)
     if t:
         parts.append(t)
-    parts.append(_build_torso(s))
-    parts.append(PartDef(f"leg_l_{s.species_id}", f"{s.display_name} Left Leg", "leg_l", "leg_l", (128 - s.leg_dx, s.leg_top_y), _build_leg_prims(s, -1)))
-    parts.append(PartDef(f"leg_r_{s.species_id}", f"{s.display_name} Right Leg", "leg_r", "leg_r", (128 + s.leg_dx, s.leg_top_y), _build_leg_prims(s, 1)))
-    parts.append(PartDef(f"foot_l_{s.species_id}", f"{s.display_name} Left Foot", "foot_l", "foot_l", (128 - s.leg_dx, s.ankle_y), _build_foot_prims(s, -1)))
-    parts.append(PartDef(f"foot_r_{s.species_id}", f"{s.display_name} Right Foot", "foot_r", "foot_r", (128 + s.leg_dx, s.ankle_y), _build_foot_prims(s, 1)))
-    parts.append(PartDef(f"arm_l_{s.species_id}", f"{s.display_name} Left Arm", "arm_l", "arm_l", (128 - s.shoulder_hw + 5, s.shoulder_y + 4), _build_arm_prims(s, -1)))
-    parts.append(PartDef(f"arm_r_{s.species_id}", f"{s.display_name} Right Arm", "arm_r", "arm_r", (128 + s.shoulder_hw - 5, s.shoulder_y + 4), _build_arm_prims(s, 1)))
-    hl = _build_hand_prims(s, -1)
-    hr = _build_hand_prims(s, 1)
-    if hl:
-        parts.append(PartDef(f"hand_l_{s.species_id}", f"{s.display_name} Left Paw", "hand_l", "arm_l", (128 - s.shoulder_hw + 5, s.shoulder_y + 4), hl, base_z=56))
-    if hr:
-        parts.append(PartDef(f"hand_r_{s.species_id}", f"{s.display_name} Right Paw", "hand_r", "arm_r", (128 + s.shoulder_hw - 5, s.shoulder_y + 4), hr, base_z=56))
+    if s.species_id == "capybara":
+        from .wardrobe.angles.capybara_master import (
+            capybara_bare_arms,
+            capybara_bare_legs_and_feet,
+            capybara_bare_torso,
+        )
+
+        legs_f = capybara_bare_legs_and_feet(s, "front")
+        arms_f = capybara_bare_arms(s, "front")
+        parts.append(PartDef(f"torso_{s.species_id}", f"{s.display_name} Torso", "torso", "torso", (128.0, s.chest_y), capybara_bare_torso(s, "front")))
+        parts.append(PartDef(f"leg_l_{s.species_id}", f"{s.display_name} Left Leg", "leg_l", "leg_l", (128 - s.leg_dx, s.leg_top_y), [legs_f[0]]))
+        parts.append(PartDef(f"leg_r_{s.species_id}", f"{s.display_name} Right Leg", "leg_r", "leg_r", (128 + s.leg_dx, s.leg_top_y), [legs_f[2]]))
+        parts.append(PartDef(f"foot_l_{s.species_id}", f"{s.display_name} Left Foot", "foot_l", "foot_l", (128 - s.leg_dx, s.ankle_y), [legs_f[1]]))
+        parts.append(PartDef(f"foot_r_{s.species_id}", f"{s.display_name} Right Foot", "foot_r", "foot_r", (128 + s.leg_dx, s.ankle_y), [legs_f[3]]))
+        parts.append(PartDef(f"arm_l_{s.species_id}", f"{s.display_name} Left Arm", "arm_l", "arm_l", (128 - s.shoulder_hw + 5, s.shoulder_y + 4), [p for p in arms_f if p.bone_id == "arm_l"]))
+        parts.append(PartDef(f"arm_r_{s.species_id}", f"{s.display_name} Right Arm", "arm_r", "arm_r", (128 + s.shoulder_hw - 5, s.shoulder_y + 4), [p for p in arms_f if p.bone_id == "arm_r"]))
+    else:
+        parts.append(_build_torso(s))
+        parts.append(PartDef(f"leg_l_{s.species_id}", f"{s.display_name} Left Leg", "leg_l", "leg_l", (128 - s.leg_dx, s.leg_top_y), _build_leg_prims(s, -1)))
+        parts.append(PartDef(f"leg_r_{s.species_id}", f"{s.display_name} Right Leg", "leg_r", "leg_r", (128 + s.leg_dx, s.leg_top_y), _build_leg_prims(s, 1)))
+        parts.append(PartDef(f"foot_l_{s.species_id}", f"{s.display_name} Left Foot", "foot_l", "foot_l", (128 - s.leg_dx, s.ankle_y), _build_foot_prims(s, -1)))
+        parts.append(PartDef(f"foot_r_{s.species_id}", f"{s.display_name} Right Foot", "foot_r", "foot_r", (128 + s.leg_dx, s.ankle_y), _build_foot_prims(s, 1)))
+        parts.append(PartDef(f"arm_l_{s.species_id}", f"{s.display_name} Left Arm", "arm_l", "arm_l", (128 - s.shoulder_hw + 5, s.shoulder_y + 4), _build_arm_prims(s, -1)))
+        parts.append(PartDef(f"arm_r_{s.species_id}", f"{s.display_name} Right Arm", "arm_r", "arm_r", (128 + s.shoulder_hw - 5, s.shoulder_y + 4), _build_arm_prims(s, 1)))
+        hl = _build_hand_prims(s, -1)
+        hr = _build_hand_prims(s, 1)
+        if hl:
+            parts.append(PartDef(f"hand_l_{s.species_id}", f"{s.display_name} Left Paw", "hand_l", "arm_l", (128 - s.shoulder_hw + 5, s.shoulder_y + 4), hl, base_z=56))
+        if hr:
+            parts.append(PartDef(f"hand_r_{s.species_id}", f"{s.display_name} Right Paw", "hand_r", "arm_r", (128 + s.shoulder_hw - 5, s.shoulder_y + 4), hr, base_z=56))
     parts.extend(_build_head(s))
     parts.extend(_build_ears(s))
     parts.extend(_build_markings(s))
