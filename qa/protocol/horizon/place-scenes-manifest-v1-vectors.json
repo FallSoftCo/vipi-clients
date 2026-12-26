@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "4edcdbdd808e852d1ce3c9e385215e6f9373d428a2db3664c72c9ea3f0136b99",
+  "manifest_sha256": "705715a4b00d7c48253ec03d8c0297b25b87e3b1fe9e103412594cbba3435b0a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1111,6 +1111,21 @@
       },
       "name": "North Beach",
       "total_primitives": 1769
+    },
+    {
+      "id": "us/sf/sunset",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 841,
+        "lit_night": 119,
+        "mid_architecture": 319,
+        "mid_landmark": 119,
+        "mid_water": 301,
+        "near_street": 92,
+        "sky_haze": 19
+      },
+      "name": "Outer Sunset",
+      "total_primitives": 1811
     }
   ],
   "shard_count": 2,
@@ -1123,12 +1138,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 535163,
+      "gzipBytes": 556121,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 30,
-      "sha256": "31464658c4f1a443f280239a2c82c0b842129be29700e92e2f48fa4161c280b2"
+      "sceneCount": 31,
+      "sha256": "60a53f6744d5a23b5c5ef28f90f49b4544d4a54608c841d0cd72174232a6bc6c"
     }
   },
-  "total_scenes": 74
+  "total_scenes": 75
 }

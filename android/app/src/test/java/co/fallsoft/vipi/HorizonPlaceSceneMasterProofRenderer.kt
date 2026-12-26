@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render075Sunset() =
+        renderNamed(
+            "us/sf/sunset",
+            "biome_075_sunset_v62_master_proof.png",
+            "075 · United States · California · SF · Outer Sunset (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:500:500:Crop A · Pastel Doelger Homes,twi:480:140:380:460:Crop B · Surf Shack & Boards,gh:840:80:720:500:Crop C · Ocean Beach & Murphy Windmill,twi:1580:120:820:490:Crop D · N-Judah & Corner Bakery",
+        )
+
+    @Test
     fun render074NorthBeach() =
         renderNamed(
             "us/sf/north_beach",

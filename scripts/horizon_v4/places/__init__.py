@@ -75,6 +75,7 @@ from horizon_v4.places.us_sf_marina import build_marina
 from horizon_v4.places.us_sf_mission import build_mission
 from horizon_v4.places.us_sf_mission_valencia import build_valencia
 from horizon_v4.places.us_sf_north_beach import build_north_beach
+from horizon_v4.places.us_sf_sunset import build_sunset
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
@@ -159,4 +160,5 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_mission,
     build_valencia,
     build_north_beach,
+    build_sunset,
 ]

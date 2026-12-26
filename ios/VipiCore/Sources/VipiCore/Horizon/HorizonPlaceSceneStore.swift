@@ -24,7 +24,7 @@ public struct HorizonPlaceSceneManifest: Equatable, Sendable {
 public final class HorizonPlaceSceneStore: @unchecked Sendable {
     public static let manifestResourceName: String = "place-scenes-manifest-v1.json"
     public static let manifestV1Sha256: String =
-        "4edcdbdd808e852d1ce3c9e385215e6f9373d428a2db3664c72c9ea3f0136b99"
+        "705715a4b00d7c48253ec03d8c0297b25b87e3b1fe9e103412594cbba3435b0a"
     public static let coreShardId: String = "core"
     public static let defaultMaxShards: Int = 3
     public static let maxManifestBytes: Int = 262_144

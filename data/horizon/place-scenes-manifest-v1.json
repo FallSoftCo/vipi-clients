@@ -75,6 +75,7 @@
     "us/sf/mission": "shard-02",
     "us/sf/mission/valencia": "shard-02",
     "us/sf/north_beach": "shard-02",
+    "us/sf/sunset": "shard-02",
     "us/vermont/stowe": "core"
   },
   "shards": {
@@ -86,11 +87,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 535163,
+      "gzipBytes": 556121,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 30,
-      "sha256": "31464658c4f1a443f280239a2c82c0b842129be29700e92e2f48fa4161c280b2"
+      "sceneCount": 31,
+      "sha256": "60a53f6744d5a23b5c5ef28f90f49b4544d4a54608c841d0cd72174232a6bc6c"
     }
   },
   "version": 1
