@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "89162d88bceb9dad7636f5bbbb1e2c5c29be13e71bd9760dda3cbe7848eaa32b",
+  "manifest_sha256": "cb5325af3a1c3659b3bec7edf5312856ef00d9e7975175a6c21b9eebfa6d9d2c",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3001,6 +3001,21 @@
       },
       "name": "Bukchon",
       "total_primitives": 1702
+    },
+    {
+      "id": "kr/seoul/mapo",
+      "layer_counts": {
+        "far_horizon": 53,
+        "ground_surface": 848,
+        "lit_night": 283,
+        "mid_architecture": 324,
+        "mid_landmark": 17,
+        "mid_water": 0,
+        "near_street": 285,
+        "sky_haze": 12
+      },
+      "name": "Mapo",
+      "total_primitives": 1822
     }
   ],
   "shard_count": 5,
@@ -3034,12 +3049,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 202001,
+      "gzipBytes": 217410,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 14,
-      "sha256": "174420933d2726e35392815ba363f1a68a77d234a7ce9d3261a95b005492afed"
+      "sceneCount": 15,
+      "sha256": "765925eab66fae36424b254fca5ac34cfb040e5f587a9c7d71e1ade9665a856d"
     }
   },
-  "total_scenes": 200
+  "total_scenes": 201
 }

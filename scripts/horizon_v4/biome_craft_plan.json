@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 200,
-  "studio_crafted_count": 200,
+  "crafted_count": 201,
+  "studio_crafted_count": 201,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2249,8 +2249,8 @@
       "tier": 2,
       "parentId": "kr/seoul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Yeonnam-dong Gyeongui Line Forest Park green berm & preserved rail sleepers, busking amp/mic stand, red-brick & cream rooftop-umbrella indie cafés, fairy-lit zelkova/ginkgo trees, thin festoons & oak boardwalk."
     },
     {
       "order": 202,
