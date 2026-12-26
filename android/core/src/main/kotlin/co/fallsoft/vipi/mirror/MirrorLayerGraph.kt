@@ -93,10 +93,16 @@ object MirrorLayerGraph {
         }
 
         val angleSel = resolveAngleSelection(species, viewAngle)
-        val resolvedSlots = mergeSlotSelections(angleSel.baseSlots, identity, rig.slotPartOverrides)
+        val mergedSlots =
+            mergeSlotSelections(
+                angleSel.baseSlots,
+                identity,
+                rig.slotPartOverrides,
+                angleSel.resolvedAngle,
+            )
         val selection =
             resolvePartsForSlots(
-                resolvedSlots,
+                mergedSlots,
                 identity.fallbacks,
                 effectiveCatalog,
                 species.speciesId,
@@ -126,12 +132,7 @@ object MirrorLayerGraph {
             )
         }
 
-        val hiddenBones =
-            linkedSetOf("arm_l", "arm_r", "leg_l", "leg_r", "foot_l", "foot_r").filterTo(
-                LinkedHashSet()
-            ) {
-                rig.slotPartOverrides[it] == MirrorPolicy.REMOVED_PART_SENTINEL
-            }
+        val hiddenBones = resolveHiddenBones(rig.slotPartOverrides)
         val compiledLayers =
             buildCompiledLayers(
                 equipped = selection.equipped,
@@ -172,6 +173,13 @@ object MirrorLayerGraph {
         val mirrorHorizontal: Boolean,
         val usedFallback: Boolean,
     )
+
+    private fun resolveHiddenBones(overrides: Map<String, String>): Set<String> =
+        linkedSetOf("arm_l", "arm_r", "leg_l", "leg_r", "foot_l", "foot_r").filterTo(
+            LinkedHashSet()
+        ) {
+            overrides[it] == MirrorPolicy.REMOVED_PART_SENTINEL
+        }
 
     private fun resolveAngleSelection(
         species: MirrorSpeciesProfile,
@@ -220,10 +228,15 @@ object MirrorLayerGraph {
             MirrorPolicy.VIEWBOX_SIZE to MirrorPolicy.VIEWBOX_SIZE
         }
 
+    private val BACK_SUPPRESSED_RIG_SLOTS: Set<String> =
+        setOf("eyes", "eyebrows", "mouth", "nose_muzzle", "glasses")
+    private val ANGLED_FACIAL_SLOTS: Set<String> = setOf("eyes", "eyebrows", "mouth")
+
     private fun mergeSlotSelections(
         baseSlots: Map<String, String>,
         identity: MirrorIdentityDescriptor,
         rigOverrides: Map<String, String>,
+        resolvedAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
     ): Map<String, String> {
         val merged = LinkedHashMap<String, String>()
         for ((slot, partId) in baseSlots) {
@@ -237,6 +250,15 @@ object MirrorLayerGraph {
             }
         }
         for ((slot, partId) in rigOverrides) {
+            if (resolvedAngle == MirrorViewAngle.BACK && slot in BACK_SUPPRESSED_RIG_SLOTS) {
+                continue
+            }
+            if (resolvedAngle != MirrorViewAngle.FRONT && slot in ANGLED_FACIAL_SLOTS) {
+                val baseId = baseSlots[slot]
+                if (baseId != null && (baseId.endsWith("_3q") || baseId.endsWith("_prof"))) {
+                    continue
+                }
+            }
             if (partId == MirrorPolicy.REMOVED_PART_SENTINEL) {
                 merged.remove(slot)
             } else {
@@ -265,6 +287,23 @@ object MirrorLayerGraph {
         val hardError: String?,
     )
 
+    private fun resolveAngleVariantPart(
+        catalog: MirrorCatalog,
+        slot: String,
+        requestedPartId: String,
+        resolvedAngle: MirrorViewAngle,
+    ): MirrorPartDefinition? {
+        val suffix =
+            when (resolvedAngle) {
+                MirrorViewAngle.THREE_QUARTER_RIGHT -> "__3q"
+                MirrorViewAngle.PROFILE_RIGHT -> "__prof"
+                MirrorViewAngle.BACK -> "__back"
+                else -> ""
+            }
+        if (suffix.isEmpty() || requestedPartId.endsWith(suffix)) return null
+        return catalog.parts["$requestedPartId$suffix"]?.takeIf { it.slot == slot }
+    }
+
     private fun resolvePartsForSlots(
         mergedSlots: Map<String, String>,
         fallbacks: Map<String, String>,
@@ -283,7 +322,9 @@ object MirrorLayerGraph {
                 degraded.add(slot)
                 continue
             }
-            var candidate = catalog.parts[requestedPartId]
+            val angleVariant =
+                resolveAngleVariantPart(catalog, slot, requestedPartId, resolvedAngle)
+            var candidate = angleVariant ?: catalog.parts[requestedPartId]
             if (candidate == null) {
                 val fbId = fallbacks[slot]
                 val fbPart = if (fbId != null) catalog.parts[fbId] else null

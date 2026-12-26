@@ -418,4 +418,66 @@ final class MirrorV3FullBodyTests: XCTestCase {
                 "\(sid)/\(gid) back must hide glasses")
         }
     }
+
+  func testMultiAngleWardrobePartsAndBackRigSuppression() throws {
+    let cat = MirrorV3CatalogCodec.corePackV3
+    let equipped = MirrorIdentityDescriptor(
+      revision: 1,
+      speciesId: "red_fox",
+      parts: [
+        "outfit_outer": "trench_editorial",
+        "headwear": "beret_guava",
+        "scarf": "scarf_knit",
+        "shoes": "hiking_boots",
+        "prop_hand": "open_book",
+      ]
+    )
+    let idle = [MirrorActiveClipInstance(clipId: "idle_breathe", startTimeMs: 0)]
+    let front = MirrorLayerGraph.compileScene(
+      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+      framing: .fullBody, viewAngle: .front)
+    let qRight = MirrorLayerGraph.compileScene(
+      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+      framing: .fullBody, viewAngle: .threeQuarterRight)
+    let qLeft = MirrorLayerGraph.compileScene(
+      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+      framing: .fullBody, viewAngle: .threeQuarterLeft)
+    let prof = MirrorLayerGraph.compileScene(
+      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+      framing: .fullBody, viewAngle: .profileRight)
+    let back = MirrorLayerGraph.compileScene(
+      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+      framing: .fullBody, viewAngle: .back)
+    XCTAssertTrue(front.valid && qRight.valid && qLeft.valid && prof.valid && back.valid)
+    XCTAssertEqual(
+      front.layers.first { $0.slot == "outfit_outer" }?.partId,
+      "trench_editorial")
+    XCTAssertEqual(
+      qRight.layers.first { $0.slot == "outfit_outer" }?.partId,
+      "trench_editorial__3q")
+    XCTAssertEqual(
+      qLeft.layers.first { $0.slot == "outfit_outer" }?.partId,
+      "trench_editorial__3q")
+    XCTAssertTrue(qLeft.mirrorHorizontal)
+    XCTAssertEqual(
+      prof.layers.first { $0.slot == "outfit_outer" }?.partId,
+      "trench_editorial__prof")
+    XCTAssertEqual(
+      back.layers.first { $0.slot == "outfit_outer" }?.partId,
+      "trench_editorial__back")
+    XCTAssertEqual(
+      qRight.layers.first { $0.slot == "headwear" }?.partId,
+      "beret_guava__3q")
+    XCTAssertEqual(
+      prof.layers.first { $0.slot == "shoes" }?.partId,
+      "hiking_boots__prof")
+    XCTAssertEqual(
+      back.layers.first { $0.slot == "scarf" }?.partId,
+      "scarf_knit__back")
+    XCTAssertFalse(back.layers.contains { $0.slot == "prop_hand" })
+    XCTAssertFalse(back.layers.contains { $0.slot == "eyes" })
+    XCTAssertEqual(
+      qRight.layers.first { $0.slot == "eyes" }?.partId,
+      "eyes_red_fox_3q")
+  }
 }

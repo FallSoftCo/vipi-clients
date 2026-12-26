@@ -137,7 +137,7 @@ object MirrorV3CatalogCodec {
             return null
         }
         val root =
-            (CollabJsonValue.parse(rawJson, maxChars = 12_582_912, maxArrayItems = 8_192)
+            (CollabJsonValue.parse(rawJson, maxChars = 16_777_216, maxArrayItems = 8_192)
                     as? CollabJsonValue.Obj)
                 ?.entries ?: return null
         if (root["format"]?.asStringOrNull() != "vipi-mirror-core-pack-v3") return null

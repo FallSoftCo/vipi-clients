@@ -548,4 +548,103 @@ class MirrorV3FullBodyCoreTest {
             )
         }
     }
+
+    @Test
+    fun multiAngleWardrobePartsAndBackRigSuppression() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        val equipped =
+            MirrorIdentityDescriptor(
+                revision = 1L,
+                speciesId = "red_fox",
+                parts =
+                    mapOf(
+                        "outfit_outer" to "trench_editorial",
+                        "headwear" to "beret_guava",
+                        "scarf" to "scarf_knit",
+                        "shoes" to "hiking_boots",
+                        "prop_hand" to "open_book",
+                    ),
+            )
+        val idle = listOf(MirrorActiveClipInstance(clipId = "idle_breathe", startTimeMs = 0L))
+        val front =
+            MirrorLayerGraph.compileScene(
+                equipped,
+                catalog = cat,
+                activeClips = idle,
+                timeMs = 0L,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.FRONT,
+            )
+        val qRight =
+            MirrorLayerGraph.compileScene(
+                equipped,
+                catalog = cat,
+                activeClips = idle,
+                timeMs = 0L,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
+            )
+        val qLeft =
+            MirrorLayerGraph.compileScene(
+                equipped,
+                catalog = cat,
+                activeClips = idle,
+                timeMs = 0L,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.THREE_QUARTER_LEFT,
+            )
+        val prof =
+            MirrorLayerGraph.compileScene(
+                equipped,
+                catalog = cat,
+                activeClips = idle,
+                timeMs = 0L,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.PROFILE_RIGHT,
+            )
+        val back =
+            MirrorLayerGraph.compileScene(
+                equipped,
+                catalog = cat,
+                activeClips = idle,
+                timeMs = 0L,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.BACK,
+            )
+        assertTrue(front.valid && qRight.valid && qLeft.valid && prof.valid && back.valid)
+        assertEquals("trench_editorial", front.layers.first { it.slot == "outfit_outer" }.partId)
+        assertEquals(
+            "trench_editorial__3q",
+            qRight.layers.first { it.slot == "outfit_outer" }.partId,
+        )
+        assertEquals(
+            "trench_editorial__3q",
+            qLeft.layers.first { it.slot == "outfit_outer" }.partId,
+        )
+        assertTrue(qLeft.mirrorHorizontal)
+        assertEquals(
+            "trench_editorial__prof",
+            prof.layers.first { it.slot == "outfit_outer" }.partId,
+        )
+        assertEquals(
+            "trench_editorial__back",
+            back.layers.first { it.slot == "outfit_outer" }.partId,
+        )
+        assertEquals("beret_guava__3q", qRight.layers.first { it.slot == "headwear" }.partId)
+        assertEquals("hiking_boots__prof", prof.layers.first { it.slot == "shoes" }.partId)
+        assertEquals("scarf_knit__back", back.layers.first { it.slot == "scarf" }.partId)
+        assertTrue(
+            "open_book must hide on BACK",
+            back.layers.none { it.slot == "prop_hand" },
+        )
+        assertTrue(
+            "idle_breathe must NOT inject eyes onto BACK",
+            back.layers.none { it.slot == "eyes" },
+        )
+        assertEquals(
+            "idle_breathe must keep sculpted 3/4 eyes on THREE_QUARTER_RIGHT",
+            "eyes_red_fox_3q",
+            qRight.layers.first { it.slot == "eyes" }.partId,
+        )
+    }
 }
