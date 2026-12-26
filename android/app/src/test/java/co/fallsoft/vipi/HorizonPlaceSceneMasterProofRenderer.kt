@@ -152,12 +152,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render026Cambridge() {
         renderNamed(
             id = "us/boston/cambridge",
-            outName = "biome_026_cambridge_master_proof.png",
-            title = "026 · United States · Boston · Cambridge",
+            outName = "biome_026_cambridge_v62_master_proof.png",
+            title = "026 · United States · Boston · Cambridge (v6.2)",
             friendsSpec =
-                "barn_owl:0.24:18:62:true,red_fox:0.52:18:62:true,tuxedo_cat:0.84:18:60:false",
+                "barn_owl:0.12:32:62:true,red_fox:0.39:32:62:true,tuxedo_cat:0.75:32:60:false",
             cropsSpec =
-                "gh:720:20:480:460:Crop A · Cupola & Georgian Hall,twi:460:220:540:440:Crop B · Yard Gate & Brick Walk,gh:1420:100:480:480:Crop C · Brattle St. Bookshop,twi:1260:260:600:420:Crop D · Bike Rack & Autumn Maples",
+                "gh:940:0:520:460:Crop A · Memorial Church Spire,twi:460:220:540:440:Crop B · Newsstand & Johnston Gate,gh:140:100:540:420:Crop C · MIT Dome & Crimson Maple,twi:1840:260:540:420:Crop D · Bookshop Bikes & Bricks",
         )
     }
 
