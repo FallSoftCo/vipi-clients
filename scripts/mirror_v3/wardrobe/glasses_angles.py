@@ -127,7 +127,7 @@ def _temple_arm(sid: str, attach_x: float, ey: float, head_rx: float, is_cat: bo
             f"{move(attach_x + 0.6, y_top + 0.6)} {quad(tx - 1.4, ey + 5.2, tx + 2.2, ey + 13.5)} "
             f"{line(tx + 3.8, ey + 12.8)} {quad(tx + 0.6, ey + 5.4, attach_x + 0.6, y_bot + 0.6)} Z"
         )
-    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "triceratops", "octopus", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "alpaca", "hedgehog"):
+    if sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "triceratops", "octopus", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "alpaca", "hedgehog", "raven"):
         # Sculpted tapered warm tortoise-shell gouache temple bar (zero razor-thin black wireline!)
         tx = max(92.0, attach_x - min(27.0, head_rx * 0.58))
         return (

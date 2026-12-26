@@ -777,7 +777,7 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
     t = _build_tail(s)
     if t:
         parts.append(t)
-    if s.species_id in ("capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog"):
+    if s.species_id in ("capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog", "raven"):
         if s.species_id == "capybara":
             from .wardrobe.angles.capybara_master import (
                 capybara_bare_arms as _b_arms,
@@ -837,6 +837,12 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
                 hedgehog_bare_arms as _b_arms,
                 hedgehog_bare_legs_and_feet as _b_legs,
                 hedgehog_bare_torso as _b_torso,
+            )
+        elif s.species_id == "raven":
+            from .wardrobe.angles.raven_master import (
+                raven_bare_arms as _b_arms,
+                raven_bare_legs_and_feet as _b_legs,
+                raven_bare_torso as _b_torso,
             )
         else:
             from .wardrobe.angles.sea_otter_master import (
