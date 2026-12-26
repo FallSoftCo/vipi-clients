@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render061StGeorge() =
+        renderNamed(
+            "us/nyc/staten_island/st_george",
+            "biome_061_st_george_v62_master_proof.png",
+            "061 · United States · NYC · Staten Island · St. George (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,corgi:0.49:24:60:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:740:500:Crop A · Terminal & Clocktower,twi:740:120:520:460:Crop B · Docked Ferry Slip,gh:1180:60:560:520:Crop C · Borough Hall & Cupola,twi:1680:60:720:520:Crop D · Victorian Hills & Porches",
+        )
+
+    @Test
     fun render060StatenIsland() =
         renderNamed(
             "us/nyc/staten_island",

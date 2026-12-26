@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 60,
-  "studio_crafted_count": 60,
+  "crafted_count": 61,
+  "studio_crafted_count": 61,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -709,8 +709,8 @@
       "tier": 3,
       "parentId": "us/nyc/staten_island",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): St. George Ferry Terminal wave canopy & clocktower, docked SI Ferry slip, Lighthouse Depot, Richmond County Borough Hall w/ verdigris cupola & cresting, and paired turreted/porched Queen Anne Victorians (1724 primitives, 0 strokes, max_layer=844, 377 LOC)."
     },
     {
       "order": 62,

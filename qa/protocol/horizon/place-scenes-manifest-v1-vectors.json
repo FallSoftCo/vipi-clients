@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "103a884b370973095e19ea0c298f3a888725c27d496ab21e52be66ad8b929dd3",
+  "manifest_sha256": "3bbe71ff20351d030635588ad694d3cb78989aea2fac3980750e7f5ce21b5577",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -901,6 +901,21 @@
       },
       "name": "Staten Island",
       "total_primitives": 1684
+    },
+    {
+      "id": "us/nyc/staten_island/st_george",
+      "layer_counts": {
+        "far_horizon": 27,
+        "ground_surface": 844,
+        "lit_night": 202,
+        "mid_architecture": 166,
+        "mid_landmark": 192,
+        "mid_water": 188,
+        "near_street": 87,
+        "sky_haze": 18
+      },
+      "name": "St. George",
+      "total_primitives": 1724
     }
   ],
   "shard_count": 2,
@@ -913,12 +928,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 284651,
+      "gzipBytes": 302573,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 16,
-      "sha256": "b769251983c770e158e5c0c91e65f4cc97a6c85f5e5b44c3c5d1f8fa6331c3d2"
+      "sceneCount": 17,
+      "sha256": "10dfc1367ad2980ee12fa1e4808689b32ca395ab04fb43f42bfe9af9d2acf934"
     }
   },
-  "total_scenes": 60
+  "total_scenes": 61
 }

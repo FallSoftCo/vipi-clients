@@ -61,6 +61,7 @@
     "us/nyc/queens/flushing": "shard-02",
     "us/nyc/queens/lic": "shard-02",
     "us/nyc/staten_island": "shard-02",
+    "us/nyc/staten_island/st_george": "shard-02",
     "us/vermont/stowe": "core"
   },
   "shards": {
@@ -72,11 +73,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 284651,
+      "gzipBytes": 302573,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 16,
-      "sha256": "b769251983c770e158e5c0c91e65f4cc97a6c85f5e5b44c3c5d1f8fa6331c3d2"
+      "sceneCount": 17,
+      "sha256": "10dfc1367ad2980ee12fa1e4808689b32ca395ab04fb43f42bfe9af9d2acf934"
     }
   },
   "version": 1
