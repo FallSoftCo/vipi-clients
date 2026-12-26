@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "5e9671c07caabc748e46ef0037db598cb5aa2cbd865f5a12c58790285fc600c3",
+  "manifest_sha256": "c80e31924b380f39fe48dd78dfe4a39b119ff4d2245a651e278c41994f16e75c",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2326,6 +2326,21 @@
       },
       "name": "Jerusalem",
       "total_primitives": 1840
+    },
+    {
+      "id": "jo/wadi_rum",
+      "layer_counts": {
+        "far_horizon": 137,
+        "ground_surface": 877,
+        "lit_night": 245,
+        "mid_architecture": 74,
+        "mid_landmark": 272,
+        "mid_water": 0,
+        "near_street": 102,
+        "sky_haze": 12
+      },
+      "name": "Wadi Rum",
+      "total_primitives": 1719
     }
   ],
   "shard_count": 4,
@@ -2352,12 +2367,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 271906,
+      "gzipBytes": 286154,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 20,
-      "sha256": "6603e2947b88702958039f92c6617adcbe94e9c9f96092f9123d28b232c65674"
+      "sceneCount": 21,
+      "sha256": "177c99a7a2b475536f48e878214c8b8b6aa2cf7c8eacba599cdc6685fa81bd83"
     }
   },
-  "total_scenes": 155
+  "total_scenes": 156
 }

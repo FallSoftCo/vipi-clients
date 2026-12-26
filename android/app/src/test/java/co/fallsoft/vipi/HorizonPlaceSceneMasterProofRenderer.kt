@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render156WadiRum() =
+        renderNamed(
+            "jo/wadi_rum",
+            "biome_156_wadi_rum_v62_master_proof.png",
+            "156 · Jordan · Wadi Rum (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Seven Pillars Sandstone Massif,twi:660:0:1040:580:Crop B · Milky Way & Camel Caravan,gh:680:280:840:320:Crop C · Bedouin Tent Campfire & Dallah,twi:1720:40:680:560:Crop D · Um Fruth Natural Rock Arch",
+        )
+
+    @Test
     fun render155Jerusalem() =
         renderNamed(
             "il/jerusalem",

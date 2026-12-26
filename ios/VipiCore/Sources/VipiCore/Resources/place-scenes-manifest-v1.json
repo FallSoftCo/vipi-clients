@@ -71,6 +71,7 @@
     "it/tuscany/florence": "shard-03",
     "it/tuscany/siena": "shard-03",
     "it/tuscany/val_dorcia": "shard-03",
+    "jo/wadi_rum": "shard-04",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
     "mx/cdmx": "core",
@@ -181,11 +182,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 271906,
+      "gzipBytes": 286154,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 20,
-      "sha256": "6603e2947b88702958039f92c6617adcbe94e9c9f96092f9123d28b232c65674"
+      "sceneCount": 21,
+      "sha256": "177c99a7a2b475536f48e878214c8b8b6aa2cf7c8eacba599cdc6685fa81bd83"
     }
   },
   "version": 1
