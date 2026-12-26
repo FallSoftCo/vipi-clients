@@ -65,6 +65,7 @@
     "us/portland": "shard-02",
     "us/portland/hawthorne": "shard-02",
     "us/santa_fe": "shard-02",
+    "us/seattle": "shard-02",
     "us/vermont/stowe": "core"
   },
   "shards": {
@@ -76,11 +77,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 356320,
+      "gzipBytes": 375175,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 20,
-      "sha256": "98570c9e63612cac026b21e7534910107d25ffacf126c90c1838e0e89d334c31"
+      "sceneCount": 21,
+      "sha256": "2b6fb904e2f905367f491bb7e4542aea876a6d0bb59dcfe21203278f17c9eb47"
     }
   },
   "version": 1

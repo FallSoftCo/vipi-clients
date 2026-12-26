@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render065Seattle() =
+        renderNamed(
+            "us/seattle",
+            "biome_065_seattle_v62_master_proof.png",
+            "065 · United States · Washington · Seattle (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:640:500:Crop A · Pike Place & Space Needle,twi:660:40:640:500:Crop B · Columbia · Smith · Rainier,gh:1180:140:520:420:Crop C · Washington State Ferry,twi:1620:80:780:520:Crop D · Great Wheel & Pier Shed",
+        )
+
+    @Test
     fun render064SantaFe() =
         renderNamed(
             "us/santa_fe",
