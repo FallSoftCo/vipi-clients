@@ -374,6 +374,56 @@ final class HorizonPlus05HardwareTests: XCTestCase {
         )
         XCTAssertTrue((0.78...0.88).contains(collapsed.promenadeFootFraction))
         XCTAssertTrue((0.78...0.88).contains(expanded.promenadeFootFraction))
+        XCTAssertEqual(collapsed.characterHeightPt, 34, accuracy: 0.01)
+        XCTAssertEqual(expanded.characterHeightPt, 64, accuracy: 0.01)
+
+        let multiPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
+            primaryPlaceId: "us/ny/nyc/brooklyn/williamsburg",
+            peerPlaceIds: [
+                "us/nyc/brooklyn/williamsburg",
+                "ch/bernese_oberland/lauterbrunnen",
+                "ma/marrakech/medina/jemaa",
+                "jp/kyoto/gion",
+                "fr/paris/marais"
+            ]
+        )
+        XCTAssertEqual(
+            multiPlaces,
+            [
+                "us/nyc/brooklyn/williamsburg",
+                "ch/bernese_oberland/lauterbrunnen",
+                "ma/marrakech/medina/jemaa",
+                "jp/kyoto/gion"
+            ]
+        )
+        XCTAssertEqual(HorizonConnectorPackCodec.connectorsPackV1.connectors.count, 36)
+
+        let focusScene = HorizonSceneGeometry.resolveScene(
+            HorizonSceneInput(
+                viewportWidthPt: 390,
+                viewportHeightPt: 760,
+                expandFraction: 1,
+                localMinuteOfDay: 17 * 60 + 45,
+                peers: [
+                    HorizonPeerPresence(peerId: "maya", displayName: "Maya", zone: .cafe),
+                    HorizonPeerPresence(peerId: "kenji", displayName: "Kenji", zone: .park)
+                ]
+            )
+        )
+        let mayaFrac = HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
+            layout: focusScene,
+            focusedPeerId: "maya"
+        )
+        let kenjiFrac = HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
+            layout: focusScene,
+            focusedPeerId: "kenji"
+        )
+        XCTAssertNotEqual(mayaFrac, kenjiFrac)
+        XCTAssertEqual(
+            HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(layout: focusScene, focusedPeerId: nil),
+            0.5,
+            accuracy: 0.001
+        )
         XCTAssertGreaterThan(
             HorizonFlattenedWorldPainter.layerVerticalParallaxUnits(layerName: "far_horizon", expandFraction: 0),
             8

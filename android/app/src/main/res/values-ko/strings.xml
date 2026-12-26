@@ -2067,4 +2067,16 @@
     <string name="alone_time_allow_through_count">연락 허용 · %1$d</string>
     <string name="alone_time_quiet_ideas">고요한 제안</string>
     <string name="alone_time_dial_a11y">고요 타이머, %1$s. 탭하거나 드래그하여 조절</string>
+    <string name="ritual_strip_morning_prompt">서클에 전하는 아침 인사</string>
+    <string name="ritual_strip_morning_cta">좋은 아침</string>
+    <string name="ritual_strip_night_prompt">고요한 밤 등불 밝히기</string>
+    <string name="ritual_strip_night_cta">잘 자요 등불</string>
+    <string name="ritual_strip_transit_prompt">지금 이동 중이신가요?</string>
+    <string name="ritual_strip_transit_cta">가는 중</string>
+    <string name="ritual_strip_peers_morning">%1$s님이 아침 온기를 전했어요</string>
+    <string name="ritual_strip_peers_night">%1$s님이 밤 등불을 밝혔어요</string>
+    <string name="ritual_strip_dismiss_a11y">일일 인사 닫기</string>
+    <string name="broadcasts_toolbar_new">올리기</string>
+    <string name="broadcasts_reply_to_peer">%1$s님에게 1:1 답장…</string>
+    <string name="broadcasts_postcard_note_tab">엽서 메모</string>
 </resources>

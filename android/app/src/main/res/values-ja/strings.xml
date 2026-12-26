@@ -2067,4 +2067,16 @@
     <string name="alone_time_allow_through_count">通知を許可 · %1$d</string>
     <string name="alone_time_quiet_ideas">静かな過ごし方</string>
     <string name="alone_time_dial_a11y">静かなタイマー、%1$s。タップまたはドラッグで調整</string>
+    <string name="ritual_strip_morning_prompt">サークルへ朝のあいさつ</string>
+    <string name="ritual_strip_morning_cta">おはよう</string>
+    <string name="ritual_strip_night_prompt">静かな夜のランタンを灯す</string>
+    <string name="ritual_strip_night_cta">おやすみランタン</string>
+    <string name="ritual_strip_transit_prompt">街へお出かけ中ですか？</string>
+    <string name="ritual_strip_transit_cta">移動中</string>
+    <string name="ritual_strip_peers_morning">%1$sさんから朝のぬくもり</string>
+    <string name="ritual_strip_peers_night">%1$sさんがおやすみランタンを灯しました</string>
+    <string name="ritual_strip_dismiss_a11y">毎日のあいさつを閉じる</string>
+    <string name="broadcasts_toolbar_new">投稿</string>
+    <string name="broadcasts_reply_to_peer">%1$sさんに1対1で返信…</string>
+    <string name="broadcasts_postcard_note_tab">ポストカードメモ</string>
 </resources>

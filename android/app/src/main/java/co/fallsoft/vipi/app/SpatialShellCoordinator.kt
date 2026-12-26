@@ -68,6 +68,15 @@ internal class SpatialShellCoordinator(
     var pendingWayfinderQuery by mutableStateOf<String?>(null)
         private set
 
+    var focusedBroadcastSenderId by mutableStateOf<String?>(null)
+        private set
+
+    var dismissedRitualMomentKeys by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    var completedRitualMomentKeys by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     private fun setFloor(
         floor: SpatialFloor,
         expand: Float,
@@ -77,6 +86,9 @@ internal class SpatialShellCoordinator(
         minus1SideRoom = room
         horizonExpandFraction = expand
         climbToBroadcastsPullFraction = 0f
+        if (floor != SpatialFloor.PLUS_1_BROADCASTS) {
+            focusedBroadcastSenderId = null
+        }
     }
 
     fun syncAuthTier(userId: String?, isGuest: Boolean) {
@@ -236,6 +248,7 @@ internal class SpatialShellCoordinator(
                 pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
                 return false
             }
+            focusedBroadcastSenderId = null
             currentFloor = SpatialFloor.PLUS_1_BROADCASTS
             return !reduceMotion
         }
@@ -364,13 +377,24 @@ internal class SpatialShellCoordinator(
         setFloor(SpatialFloor.PLUS_0_5_HORIZON, 1f)
     }
 
-    fun openBroadcasts(): Boolean {
+    fun openBroadcasts(focusedSenderId: String? = null): Boolean {
         if (authTier != SpatialAuthTier.FULL_ACCOUNT) {
             pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
             return false
         }
+        focusedBroadcastSenderId = focusedSenderId?.trim()?.takeIf { it.isNotEmpty() }
         setFloor(SpatialFloor.PLUS_1_BROADCASTS, 1f)
         return true
+    }
+
+    fun dismissContextualRitualMoment(momentKey: String) {
+        val clean = momentKey.trim()
+        if (clean.isNotEmpty()) dismissedRitualMomentKeys = dismissedRitualMomentKeys + clean
+    }
+
+    fun completeContextualRitualMoment(momentKey: String) {
+        val clean = momentKey.trim()
+        if (clean.isNotEmpty()) completedRitualMomentKeys = completedRitualMomentKeys + clean
     }
 
     fun stepDownFromBroadcasts() {
@@ -547,6 +571,9 @@ internal class SpatialShellCoordinator(
         pendingOpenPeerId = null
         pendingAuxiliaryDestination = null
         pendingWayfinderQuery = null
+        focusedBroadcastSenderId = null
+        dismissedRitualMomentKeys = emptySet()
+        completedRitualMomentKeys = emptySet()
         mirrorVault.eraseForTrigger(
             if (isAccountDeletion) MirrorErasureTrigger.ACCOUNT_DELETION
             else MirrorErasureTrigger.SIGN_OUT

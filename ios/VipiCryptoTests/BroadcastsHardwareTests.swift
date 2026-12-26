@@ -418,6 +418,45 @@ final class BroadcastsHardwareTests: XCTestCase {
             XCTAssertEqual(morningDeck.activeRitualWindow, .morning)
             XCTAssertEqual(morningDeck.cards.count, 3)
 
+            // Floor +1 strips RitualClusterCard completely; Floor 0 evaluates contextual Daily Ritual!
+            let floor1Only = DailyRitualMomentPolicy.floor1BroadcastCards(from: morningDeck)
+            XCTAssertEqual(floor1Only.count, 2)
+            XCTAssertEqual(DailyRitualMomentPolicy.cardIndex(forSender: peerMayaId, in: floor1Only), 0)
+            XCTAssertEqual(
+                DailyRitualMomentPolicy.previewSnippet(for: floor1Only[0]),
+                "Morning espresso by the window"
+            )
+            let floor0Morning = try XCTUnwrap(
+                DailyRitualMomentPolicy.evaluate(nowMs: nowMs, localZoneId: "UTC", deck: morningDeck)
+            )
+            XCTAssertEqual(floor0Morning.kind, .morningSunrise)
+            XCTAssertEqual(floor0Morning.peerSenderNames, ["Maya"])
+            XCTAssertEqual(floor0Morning.abroadClockLabel, "Tokyo 17:30")
+            XCTAssertNil(
+                DailyRitualMomentPolicy.evaluate(
+                    nowMs: nowMs,
+                    localZoneId: "UTC",
+                    deck: morningDeck,
+                    riverScrollOffsetPt: 72
+                )
+            )
+            XCTAssertNil(
+                DailyRitualMomentPolicy.evaluate(
+                    nowMs: nowMs,
+                    localZoneId: "UTC",
+                    deck: morningDeck,
+                    aloneTimeActive: true
+                )
+            )
+            XCTAssertNil(
+                DailyRitualMomentPolicy.evaluate(
+                    nowMs: nowMs,
+                    localZoneId: "UTC",
+                    deck: morningDeck,
+                    dismissedMomentKeys: [floor0Morning.momentKey]
+                )
+            )
+
             // 4. Route 1-tap private 1:1 DM reply on Circle Moment; reject reply on Sunday Digest.
             var routedPeer: String?
             var routedStub: BroadcastDmReplyStub?

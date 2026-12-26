@@ -1,0 +1,285 @@
+import SwiftUI
+import VipiCore
+
+struct HorizonLampInteractiveOverlay: View {
+    let layout: HorizonSceneLayout
+    let onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Void
+
+    @State private var lastHapticMinute: Int?
+
+    var body: some View {
+        let lamp = layout.lamp
+        let hitDiameter = max(lamp.haloRadiusPt * 2, 48)
+        Color.clear
+            .frame(width: hitDiameter, height: hitDiameter)
+            .contentShape(Circle())
+            .position(x: lamp.centerXPt, y: lamp.centerYPt)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let canvasX = lamp.centerXPt - hitDiameter * 0.5 + value.location.x
+                        let adj = HorizonSceneGeometry.mapDragXToRoutineAdjustment(
+                            touchXPt: canvasX,
+                            canvasWidthPt: layout.canvasWidthPt,
+                            isRtl: layout.isRtl
+                        )
+                        if lastHapticMinute != adj.quantizedMinuteOfDay {
+                            lastHapticMinute = adj.quantizedMinuteOfDay
+                            VipiHaptics.selectionChanged()
+                        }
+                        onRoutineAdjusted(adj)
+                    }
+            )
+            .accessibilityElement()
+            .accessibilityLabel(
+                lamp.isMoonLamp
+                    ? Text("Moon lamp, quiet routine at \(lamp.formattedClock). Drag or adjust to shift your routine.")
+                    : Text("Sun lamp, routine at \(lamp.formattedClock). Drag or adjust to shift your routine.")
+            )
+            .accessibilityAdjustableAction { direction in
+                let delta = (direction == .increment) ? 30 : -30
+                onRoutineAdjusted(
+                    HorizonSceneGeometry.stepRoutineMinute(
+                        currentMinuteOfDay: lamp.quantizedMinuteOfDay,
+                        deltaMinutes: delta
+                    )
+                )
+            }
+    }
+}
+
+struct HorizonPromenadeFriendOverlay: View {
+    let orb: HorizonPeerOrbLayout
+    let layout: HorizonSceneLayout
+    let footYPtOverride: CGFloat?
+    let characterHeightPtOverride: CGFloat?
+    let isFocused: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        let metrics = HorizonArchitectureCatalog.promenadeMetrics(
+            canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
+        )
+        let charH = (characterHeightPtOverride ?? metrics.characterHeightPt) * (isFocused ? 1.15 : 1.0)
+        let groundY = (footYPtOverride ?? metrics.groundYPt) + (isFocused ? 2.5 : 0)
+        let hitW = max(charH * 0.88, 44)
+        let hitH = max(charH + 20, 44)
+        let centerY = groundY - charH * 0.5 + 2
+        Button(action: onTap) {
+            VStack {
+                Spacer(minLength: 0)
+                if layout.expandFraction > 0.35 {
+                    Text(verbatim: String(orb.displayName.split(separator: " ").first ?? Substring(orb.displayName)))
+                        .font(.system(size: isFocused ? 10 : 9, weight: isFocused ? .bold : .medium, design: .rounded))
+                        .foregroundStyle(VipiDesign.ink)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 1.5)
+                        .background(
+                            (isFocused
+                                ? Color(red: 1.0, green: 0.988, blue: 0.965).opacity(0.96)
+                                : VipiDesign.surface.opacity(0.74)),
+                            in: Capsule()
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(
+                                    isFocused ? VipiPalette.color(.action).opacity(0.72) : VipiDesign.ink.opacity(0.14),
+                                    lineWidth: isFocused ? 1.2 : 0.6
+                                )
+                        )
+                }
+            }
+            .frame(width: hitW, height: hitH)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .position(x: orb.centerXPt, y: centerY)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: Text {
+        let place = localizedHorizonPlaceString(orb.structureId)
+        if orb.isWalkieReady {
+            return Text("\(orb.displayName) at \(place), walkie ready")
+        }
+        return Text("\(orb.displayName) at \(place)")
+    }
+}
+
+/// Horizontally scrollable spatial thought-postcard strip floating in the mid-sky horizon band
+/// above the streetscape (with live illustrated Mirror portraits + warm serif whispers).
+struct HorizonSpatialBroadcastStrip: View {
+    let items: [HorizonBroadcastBubbleItem]
+    let snippetsBySender: [String: String]
+    let canvasHeightPt: CGFloat
+    let expandFraction: CGFloat
+    let onItemTap: (String) -> Void
+
+    var body: some View {
+        let midSkyTop: CGFloat =
+            expandFraction < 0.55 ? 8 : min(68, max(24, canvasHeightPt * 0.18))
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(Array(items.enumerated()), id: \.element.senderId) { idx, item in
+                    let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: item.avatarSlot)
+                    let identity = MirrorIdentityDescriptor(
+                        revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts
+                    )
+                    let name = String(item.senderName.split(separator: " ").first ?? Substring(item.senderName))
+                    let snippet = snippetsBySender[item.senderId]
+                    let ringColor =
+                        item.isFresh
+                        ? VipiPalette.color(.action).opacity(0.72)
+                        : VipiDesign.ink.opacity(0.16)
+
+                    Button {
+                        onItemTap(item.senderId)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 9) {
+                                MirrorAvatarCanvas(
+                                    identity: identity,
+                                    catalog: MirrorV3CatalogCodec.corePackV3,
+                                    surface: .mirrorStudio,
+                                    activeClips: [],
+                                    explicitReduceMotion: true,
+                                    showHybridCornerBadge: false,
+                                    borderless: true,
+                                    framing: .portrait
+                                )
+                                .frame(width: 32, height: 32)
+                                .clipShape(Circle())
+                                .overlay(Circle().strokeBorder(ringColor, lineWidth: 1.5))
+
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(verbatim: name)
+                                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                                        .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))
+                                        .lineLimit(1)
+                                    if let snippet, !snippet.isEmpty {
+                                        Text(verbatim: snippet)
+                                            .font(.system(size: 11, design: .serif).italic())
+                                            .foregroundStyle(Color(red: 0.31, green: 0.23, blue: 0.28))
+                                            .lineLimit(1)
+                                    }
+                                }
+                            }
+                            .padding(.leading, 7)
+                            .padding(.trailing, 14)
+                            .padding(.vertical, 6)
+                            .frame(minWidth: 44, minHeight: 46)
+                            .background(
+                                Color(red: 1.0, green: 0.988, blue: 0.969).opacity(0.92),
+                                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .strokeBorder(ringColor, lineWidth: 1)
+                            )
+
+                            HStack(spacing: 3) {
+                                Circle()
+                                    .fill(Color(red: 1.0, green: 0.988, blue: 0.969).opacity(0.86))
+                                    .frame(width: 5.5, height: 5.5)
+                                Circle()
+                                    .fill(Color(red: 1.0, green: 0.988, blue: 0.969).opacity(0.68))
+                                    .frame(width: 3.5, height: 3.5)
+                                    .padding(.top, 3)
+                            }
+                            .padding(.leading, 20)
+                        }
+                        .padding(.top, idx.isMultiple(of: 2) ? 0 : 12)
+                    }
+                    .buttonStyle(VipiPressStyle())
+                    .accessibilityLabel(Text("\(item.senderName) broadcast"))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, midSkyTop)
+        }
+    }
+}
+
+struct HorizonHeldPebbleOverlay: View {
+    let pebble: HorizonEnvelopePebbleLayout
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            Canvas { context, size in
+                let rect = CGRect(origin: .zero, size: size)
+                let rounded = Path(roundedRect: rect, cornerRadius: size.height * 0.36)
+                context.fill(rounded, with: .color(VipiDesign.surface))
+                context.stroke(
+                    rounded,
+                    with: .color(VipiPalette.color(.outgoingEdge)),
+                    lineWidth: 1.2
+                )
+                var flap = Path()
+                flap.move(to: CGPoint(x: size.width * 0.18, y: size.height * 0.32))
+                flap.addLine(to: CGPoint(x: size.width * 0.50, y: size.height * 0.58))
+                flap.addLine(to: CGPoint(x: size.width * 0.82, y: size.height * 0.32))
+                context.stroke(
+                    flap,
+                    with: .color(VipiDesign.highlight),
+                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
+                )
+                let seal = CGRect(
+                    x: size.width * 0.50 - 3.2,
+                    y: size.height * 0.58 - 3.2,
+                    width: 6.4,
+                    height: 6.4
+                )
+                context.fill(Path(ellipseIn: seal), with: .color(VipiDesign.practiceFill))
+            }
+            .frame(width: pebble.widthPt, height: pebble.heightPt)
+            .frame(minWidth: 48, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(VipiPressStyle())
+        .position(x: pebble.centerXPt, y: pebble.centerYPt)
+        .accessibilityLabel(Text("\(Int64(pebble.heldCount)) held quiet alerts. Tap to peek"))
+    }
+}
+
+struct HorizonWayfinderOverlay: View {
+    let shimmer: HorizonWayfinderShimmerLayout
+    let onTap: () -> Void
+
+    var body: some View {
+        let width = max(abs(shimmer.endXPt - shimmer.startXPt), 56)
+        let centerX = (shimmer.startXPt + shimmer.endXPt) * 0.5
+        Button(action: onTap) {
+            Color.clear
+                .frame(width: width, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .position(x: centerX, y: shimmer.baselineYPt)
+        .accessibilityLabel(
+            Text("Commute delayed \(Int64(shimmer.delayMinutes)) minutes. Tap for Wayfinder")
+        )
+    }
+}
+
+func localizedHorizonPlaceString(_ id: HorizonStructureId) -> String {
+    switch id {
+    case .home: return String(localized: "Home")
+    case .office: return String(localized: "Studio & Work")
+    case .cafeBakery: return String(localized: "Café & Bakery")
+    case .park: return String(localized: "Park")
+    case .library: return String(localized: "Library")
+    case .gymPool: return String(localized: "Gym & Pool")
+    case .trainSubway: return String(localized: "Transit")
+    case .marketBazaar: return String(localized: "Market")
+    case .airport: return String(localized: "Travel")
+    case .sleeping: return String(localized: "Resting")
+    }
+}
+
+func horizonArgbColor(_ argb: UInt32, opacity: Double = 1.0) -> Color {
+    let r = Double((argb >> 16) & 0xFF) / 255.0
+    let g = Double((argb >> 8) & 0xFF) / 255.0
+    let b = Double(argb & 0xFF) / 255.0
+    return Color(.sRGB, red: r, green: g, blue: b, opacity: opacity)
+}

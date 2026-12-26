@@ -2084,4 +2084,16 @@
     <string name="alone_time_allow_through_count">Permitir contato · %1$d</string>
     <string name="alone_time_quiet_ideas">Ideias calmas</string>
     <string name="alone_time_dial_a11y">Temporizador calmo, %1$s. Toque ou arraste para ajustar</string>
+    <string name="ritual_strip_morning_prompt">Bom dia para o seu círculo</string>
+    <string name="ritual_strip_morning_cta">Bom dia</string>
+    <string name="ritual_strip_night_prompt">Acenda uma lanterna tranquila à noite</string>
+    <string name="ritual_strip_night_cta">Lanterna de boa-noite</string>
+    <string name="ritual_strip_transit_prompt">Saindo pela cidade?</string>
+    <string name="ritual_strip_transit_cta">A caminho</string>
+    <string name="ritual_strip_peers_morning">%1$s enviou carinho de bom dia</string>
+    <string name="ritual_strip_peers_night">%1$s acendeu uma lanterna de boa-noite</string>
+    <string name="ritual_strip_dismiss_a11y">Ocultar saudação diária</string>
+    <string name="broadcasts_toolbar_new">Postar</string>
+    <string name="broadcasts_reply_to_peer">Responder em particular para %1$s…</string>
+    <string name="broadcasts_postcard_note_tab">Nota postal</string>
 </resources>

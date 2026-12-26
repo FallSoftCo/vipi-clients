@@ -251,7 +251,7 @@ object HorizonFlattenedWorldPainter {
         val scale = maxOf(widthFitScale, heightTargetScale)
         val originX = (safeW - vbW * scale) * 0.5f
         val originY = footYPt - walkSceneY * scale
-        val charH = HorizonSceneGeometry.lerpFloat(26f, 52f, e)
+        val charH = HorizonSceneGeometry.lerpFloat(34f, 64f, e)
         return HorizonPlaceSceneViewport(
             scalePtPerUnit = scale,
             originXPt = originX,
@@ -261,6 +261,28 @@ object HorizonFlattenedWorldPainter {
             characterHeightPt = charH,
             sceneBottomYPt = originY + vbH * scale,
         )
+    }
+
+    fun resolveFocusedPeerAnchorXFrac(
+        layout: HorizonSceneLayout,
+        focusedPeerId: String?,
+    ): Float {
+        if (focusedPeerId.isNullOrBlank()) return 0.5f
+        val orb = layout.peerOrbs.firstOrNull { it.peerId == focusedPeerId } ?: return 0.5f
+        return (orb.centerXPt / layout.canvasWidthPt.coerceAtLeast(160f)).coerceIn(0.14f, 0.86f)
+    }
+
+    fun distinctNormalizedPlaceIds(
+        primaryPlaceId: String,
+        peerPlaceIds: List<String>,
+    ): List<String> {
+        val result = ArrayList<String>(1 + peerPlaceIds.size)
+        for (raw in listOf(primaryPlaceId) + peerPlaceIds) {
+            val norm = normalizePlaceId(raw)
+            if (norm.isNotEmpty() && norm !in result) result += norm
+            if (result.size == 4) break
+        }
+        return result
     }
 
     fun terrainStyleFor(surface: String): HorizonTerrainStyle =
@@ -592,6 +614,84 @@ object HorizonFlattenedWorldPainter {
             aloneTimeActive = aloneTimeActive,
             skyWash = skyWash,
         )
+    }
+
+    /**
+     * Multi-timezone flattened panorama renderer: blends `2..4` friend neighborhood biomes across
+     * horizontal slices with per-stop local solar lighting and physical biome seam connectors.
+     */
+    fun DrawScope.drawMultiPlacePanorama(
+        placeIds: List<String>,
+        viewport: HorizonPlaceSceneViewport,
+        pxPerPt: Float,
+        localMinuteOfDay: Int,
+        expandFraction: Float,
+        skyWash: HorizonSkyWash,
+        aloneTimeActive: Boolean = false,
+    ) {
+        if (placeIds.isEmpty()) return
+        val primaryOffset = resolveGeoBiomeFallback(placeIds.first())?.utcOffsetMinutes ?: 0
+        val anchorUtc = localMinuteOfDay - primaryOffset
+        val segW = size.width / placeIds.size.toFloat()
+        val terrains = ArrayList<String>(placeIds.size)
+
+        placeIds.forEachIndexed { idx, pid ->
+            val geo = resolveGeoBiomeFallback(pid)
+            val stopMinute =
+                Math.floorMod(anchorUtc + (geo?.utcOffsetMinutes ?: primaryOffset), 1440)
+            val scene = resolvePlaceScene(pid)
+            val surface = geo?.foregroundSurface ?: "brownstone_sidewalk"
+            terrains += terrainWireName(terrainStyleFor(surface))
+            val leftPx = (idx * segW - if (idx > 0) 6f * pxPerPt else 0f).coerceAtLeast(0f)
+            val rightPx =
+                ((idx + 1) * segW + if (idx < placeIds.lastIndex) 6f * pxPerPt else 0f)
+                    .coerceAtMost(size.width)
+            withTransform({
+                clipRect(left = leftPx, top = 0f, right = rightPx, bottom = size.height)
+            }) {
+                if (scene != null) {
+                    drawResponsivePlaceScene(
+                        scene = scene,
+                        viewport = viewport,
+                        pxPerPt = pxPerPt,
+                        localMinuteOfDay = stopMinute,
+                        expandFraction = expandFraction,
+                        skyWash = skyWash,
+                        aloneTimeActive = aloneTimeActive,
+                    )
+                } else if (geo != null) {
+                    drawGeoBiomeFallbackScene(
+                        place = geo,
+                        viewport = viewport,
+                        pxPerPt = pxPerPt,
+                        localMinuteOfDay = stopMinute,
+                        skyWash = skyWash,
+                        aloneTimeActive = aloneTimeActive,
+                    )
+                }
+            }
+        }
+
+        val groundYPx = viewport.promenadeFootYPt * pxPerPt
+        val connWidthPx = (88f * pxPerPt).coerceAtMost(segW * 0.55f)
+        for (seamIdx in 1 until placeIds.size) {
+            val resolvedConn =
+                HorizonConnectorPackCodec.CONNECTORS_PACK_V1.resolveConnector(
+                    terrains[seamIdx - 1],
+                    terrains[seamIdx],
+                ) ?: continue
+            val rightGeo = resolveGeoBiomeFallback(placeIds[seamIdx])
+            val seamMinute =
+                Math.floorMod(anchorUtc + (rightGeo?.utcOffsetMinutes ?: primaryOffset), 1440)
+            drawConnector(
+                resolved = resolvedConn,
+                seamX = seamIdx * segW,
+                groundY = groundYPx,
+                targetWidth = connWidthPx,
+                nightGlow = computeSolarNightGlow(seamMinute, aloneTimeActive),
+                opacity = 0.94f,
+            )
+        }
     }
 
     private fun DrawScope.drawSolarAndSanctuaryGlaze(

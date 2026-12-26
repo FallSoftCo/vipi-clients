@@ -3,9 +3,11 @@ package co.fallsoft.vipi.broadcasts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,11 +17,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,32 +39,46 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
+import co.fallsoft.vipi.horizon.HorizonPeerPresence
+import co.fallsoft.vipi.horizon.HorizonPresenceZone
 import co.fallsoft.vipi.horizon.HorizonSceneGeometry
-import co.fallsoft.vipi.horizon.HorizonSkyWash
+import co.fallsoft.vipi.horizon.HorizonSceneInput
+import co.fallsoft.vipi.horizon.LivingHorizonActions
+import co.fallsoft.vipi.horizon.LivingHorizonCanvas
+import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
+import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
+import co.fallsoft.vipi.mirror.MirrorFraming
+import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
+import co.fallsoft.vipi.mirror.MirrorRenderSurface
+import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
-import co.fallsoft.vipi.ui.vipiPalette
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 
-/** Immutable UI projection driving Floor `+1 Broadcasts & Daily Rituals`. */
+/** Immutable UI projection driving Floor `+1` Full-View Broadcasts over Full-Screen Horizon. */
 internal data class Floor1BroadcastsUiState(
     val deck: BroadcastDeckResult,
     val keepsakeLedger: RitualKeepsakeLedger = RitualKeepsakeLedger(),
@@ -70,6 +88,11 @@ internal data class Floor1BroadcastsUiState(
     val aloneTimeActive: Boolean = false,
     val playingVoiceBroadcastId: String? = null,
     val initialComposerOpen: Boolean = false,
+    val initialFocusedSenderId: String? = null,
+    val horizonPeers: List<HorizonPeerPresence> = emptyList(),
+    val placeId: String = HorizonFlattenedWorldPainter.DEFAULT_PLACE_ID,
+    val peerPlaceIds: List<String> = emptyList(),
+    val peerPlaceLabels: Map<String, String> = emptyMap(),
 ) {
     val localMinuteOfDay: Int
         get() {
@@ -96,14 +119,20 @@ internal data class Floor1BroadcastsActions(
     val onReciprocateRitual: (GreetingRitualKind, String?) -> Unit = { _, _ -> },
 )
 
+internal data class BroadcastToolbarContact(
+    val senderId: String,
+    val displayName: String,
+    val avatarSlot: Int,
+    val cardIndex: Int,
+    val hasUnseen: Boolean,
+)
+
 /**
- * Floor `+1` Broadcasts & Daily Rituals open-space horizontal stream (Guava & Ink aesthetic).
+ * Floor `+1` Full-View Broadcasts overlaid cleanly onto the **Full-Screen Living Horizon** with a
+ * tactile bottom "toolbar"-style contact dock, direct upward speech-tail tethering the active
+ * postcard to the spotlighted character on the street above, and `> 12:1` warm serif readability.
  *
- * Restraint & Spatial UX invariants:
- * - Renders directly across the **full open watercolor Solar Sky canvas** continuous with Floor
- *   `+0.5 Horizon` (`HorizonSceneGeometry.resolveSkyWash`) — never collated into a corner box.
- * - Each item is ONE quiet single-layer postcard floating in horizontally scrollable space (zero
- *   nested cards-in-cards, zero ALL-CAPS eyebrows, zero helper-subtitle clutter).
+ * Daily Rituals are completely stripped from Floor `+1` (surfacing contextually on Floor `0`).
  */
 @Composable
 internal fun Floor1BroadcastsScreen(
@@ -111,43 +140,54 @@ internal fun Floor1BroadcastsScreen(
     actions: Floor1BroadcastsActions,
     modifier: Modifier = Modifier,
 ) {
-    val palette = vipiPalette()
-    val isDark = palette.canvas.luminance() < 0.5f
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     var composerOpen by remember { mutableStateOf(state.initialComposerOpen) }
-    val cards = state.deck.cards
-    val pagerState = rememberPagerState(pageCount = { cards.size.coerceAtLeast(1) })
-    val skyWash =
-        remember(
-            state.localMinuteOfDay,
-            isDark,
-            state.aloneTimeActive,
-            state.deck.activeRitualWindow,
-        ) {
-            HorizonSceneGeometry.resolveSkyWash(
-                localMinuteOfDay = state.localMinuteOfDay,
-                darkTheme = isDark,
-                aloneTimeActive = state.aloneTimeActive,
-                activeRitualWindow = state.deck.activeRitualWindow.isActive,
-                expandFraction = 1f,
-            )
+    val cards = remember(state.deck) { DailyRitualMomentPolicy.floor1BroadcastCards(state.deck) }
+    val initialPage =
+        remember(cards, state.initialFocusedSenderId) {
+            state.initialFocusedSenderId
+                ?.let { DailyRitualMomentPolicy.cardIndexForSender(cards, it) }
+                ?.takeIf { it >= 0 } ?: 0
         }
+    val pagerState =
+        rememberPagerState(
+            initialPage = initialPage,
+            pageCount = { cards.size.coerceAtLeast(1) },
+        )
+
+    val toolbarContacts =
+        remember(cards, state.selfUserId) { buildBroadcastToolbarContacts(cards, state.selfUserId) }
+    val effectiveHorizonPeers =
+        remember(state.horizonPeers, toolbarContacts) {
+            if (state.horizonPeers.isNotEmpty()) state.horizonPeers
+            else synthesizeHorizonPeersFromContacts(toolbarContacts)
+        }
+    val activeCard = cards.getOrNull(pagerState.currentPage)
+    val focusedSenderId = activeCard?.let {
+        DailyRitualMomentPolicy.senderIdForCard(it, state.selfUserId)
+    }
 
     LaunchedEffect(pagerState.settledPage, cards.size) {
         val card = cards.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
-        when (card) {
-            is BroadcastDeckCard.RitualClusterCard ->
-                card.entries.forEach { actions.onCardSeen(it.broadcastId) }
-            else -> actions.onCardSeen(card.cardId)
-        }
+        actions.onCardSeen(card.cardId)
     }
 
     val prevCardLabel = stringResource(R.string.broadcasts_prev_card_a11y)
     val nextCardLabel = stringResource(R.string.broadcasts_next_card_a11y)
+    val jumpToPage: (Int) -> Unit = { idx ->
+        if (idx in cards.indices) {
+            VipiHaptics.selectionTick(view)
+            scope.launch {
+                if (motionEnabled)
+                    pagerState.animateScrollToPage(idx, animationSpec = VipiMotion.Smooth)
+                else pagerState.scrollToPage(idx)
+            }
+        }
+    }
 
-    Box(
+    BoxWithConstraints(
         modifier =
             modifier.fillMaxSize().semantics {
                 if (cards.size > 1) {
@@ -155,11 +195,7 @@ internal fun Floor1BroadcastsScreen(
                     if (pagerState.currentPage > 0) {
                         a11yActions.add(
                             CustomAccessibilityAction(prevCardLabel) {
-                                scope.launch {
-                                    val target = (pagerState.currentPage - 1).coerceAtLeast(0)
-                                    if (motionEnabled) pagerState.animateScrollToPage(target)
-                                    else pagerState.scrollToPage(target)
-                                }
+                                jumpToPage((pagerState.currentPage - 1).coerceAtLeast(0))
                                 true
                             }
                         )
@@ -167,12 +203,9 @@ internal fun Floor1BroadcastsScreen(
                     if (pagerState.currentPage < cards.lastIndex) {
                         a11yActions.add(
                             CustomAccessibilityAction(nextCardLabel) {
-                                scope.launch {
-                                    val target =
-                                        (pagerState.currentPage + 1).coerceAtMost(cards.lastIndex)
-                                    if (motionEnabled) pagerState.animateScrollToPage(target)
-                                    else pagerState.scrollToPage(target)
-                                }
+                                jumpToPage(
+                                    (pagerState.currentPage + 1).coerceAtMost(cards.lastIndex)
+                                )
                                 true
                             }
                         )
@@ -181,29 +214,94 @@ internal fun Floor1BroadcastsScreen(
                 }
             }
     ) {
-        Floor1OpenSpatialSkyCanvas(skyWash = skyWash, modifier = Modifier.fillMaxSize())
-
-        Column(modifier = Modifier.fillMaxSize().padding(vertical = 14.dp)) {
-            Floor1MinimalHeaderBar(
-                currentIndex = if (cards.isEmpty()) 0 else pagerState.currentPage + 1,
-                totalCards = cards.size,
-                onReturnToHorizon = {
-                    VipiHaptics.selectionTick(view)
-                    actions.onReturnToHorizon()
-                },
-                onToggleComposer = {
-                    VipiHaptics.selectionTick(view)
-                    composerOpen = !composerOpen
-                },
+        val fullWidthPt = maxWidth.value.coerceAtLeast(240f)
+        val fullHeightPt = maxHeight.value.coerceAtLeast(480f)
+        val stageHeightPt = (fullHeightPt * 0.54f).coerceAtLeast(280f)
+        val horizonLayout =
+            remember(fullWidthPt, stageHeightPt, state.localMinuteOfDay, effectiveHorizonPeers) {
+                HorizonSceneGeometry.resolveScene(
+                    HorizonSceneInput(
+                        viewportWidthPt = fullWidthPt,
+                        viewportHeightPt = stageHeightPt,
+                        expandFraction = 1f,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        peers = effectiveHorizonPeers,
+                    )
+                )
+            }
+        val anchorXFrac =
+            HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
+                horizonLayout,
+                focusedSenderId,
+            )
+        val apronTop = Color(horizonLayout.skyWash.horizonGlowArgb)
+        val apronBottom =
+            Color(
+                red = (apronTop.red * 0.34f).coerceIn(0.08f, 0.32f),
+                green = (apronTop.green * 0.30f).coerceIn(0.06f, 0.28f),
+                blue = (apronTop.blue * 0.36f).coerceIn(0.09f, 0.34f),
+                alpha = 1f,
             )
 
+        // 1. Continuous full-screen spatial backdrop: elevated Living Horizon stage in the upper
+        //    54% (so buildings & spotlighted street friends stand cleanly visible right above the
+        //    postcard!) flowing seamlessly into a grounded promenade apron behind the bottom dock.
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(apronTop, apronBottom)))
+        ) {
+            LivingHorizonCanvas(
+                state =
+                    LivingHorizonUiState(
+                        expandFraction = 1f,
+                        fullFillHeightDp = stageHeightPt,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        aloneTimeActive = state.aloneTimeActive,
+                        peers = effectiveHorizonPeers,
+                        focusedPeerId = focusedSenderId,
+                        showInSpaceBroadcastStrip = false,
+                        placeId = state.placeId,
+                        peerPlaceIds = state.peerPlaceIds,
+                    ),
+                actions =
+                    LivingHorizonActions(
+                        onPeerOrbTapped = { tappedPeerId ->
+                            val targetIdx =
+                                DailyRitualMomentPolicy.cardIndexForSender(cards, tappedPeerId)
+                            if (targetIdx >= 0) jumpToPage(targetIdx)
+                        },
+                        onToggleHorizonStage = actions.onReturnToHorizon,
+                    ),
+                reduceMotionOverride = !motionEnabled,
+                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+            )
+        }
+
+        // 2. Whisper-minimal top spatial chrome (floating circular `⌄` + local sky time badge).
+        Floor1FloatingTopChrome(
+            placeLabel =
+                resolvePlaceDisplayName(state.placeId, focusedSenderId, state.peerPlaceLabels),
+            minuteOfDay = state.localMinuteOfDay,
+            onReturnToHorizon = {
+                VipiHaptics.selectionTick(view)
+                actions.onReturnToHorizon()
+            },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+
+        // 3. Bottom "toolbar"-style Broadcasts overlay dock anchored cleanly at thumb reach.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier =
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 14.dp),
+        ) {
             AnimatedVisibility(
                 visible = composerOpen,
                 enter = VipiMotion.bannerEnter(motionEnabled),
                 exit = VipiMotion.bannerExit(motionEnabled),
             ) {
                 BroadcastComposerCard(
-                    activeRitualWindow = state.deck.activeRitualWindow,
                     onPublishStatusNote = { text, emoji ->
                         actions.onPublishStatusNote(text, emoji)
                         composerOpen = false
@@ -212,291 +310,458 @@ internal fun Floor1BroadcastsScreen(
                         actions.onPublishVoicePostcard(dur, wave)
                         composerOpen = false
                     },
-                    onPublishRitual = { kind, scene, note ->
-                        actions.onPublishRitual(kind, scene, note)
-                        composerOpen = false
-                    },
                     onDismiss = { composerOpen = false },
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 18.dp),
                 )
             }
 
-            if (cards.isEmpty()) {
-                Floor1CalmEmptySkyState(
-                    onOpenComposer = { composerOpen = true },
-                    modifier = Modifier.weight(1f).padding(horizontal = 32.dp),
-                )
-            } else {
-                Floor1EditorialHairlineRail(
-                    totalCards = cards.size,
-                    activeIndex = pagerState.currentPage,
-                    onSelectPage = { idx ->
-                        VipiHaptics.selectionTick(view)
-                        scope.launch {
-                            if (motionEnabled) {
-                                pagerState.animateScrollToPage(
-                                    idx,
-                                    animationSpec = VipiMotion.Smooth,
-                                )
-                            } else {
-                                pagerState.scrollToPage(idx)
-                            }
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = 32.dp),
-                )
-                HorizontalPager(
-                    state = pagerState,
-                    contentPadding = PaddingValues(horizontal = 32.dp),
-                    pageSpacing = 18.dp,
-                    beyondViewportPageCount = 1,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                ) { pageIndex ->
-                    val pageOffset =
+            if (!composerOpen) {
+                if (cards.isEmpty()) {
+                    Floor1CalmHorizonEmptyDockCard(
+                        onOpenComposer = { composerOpen = true },
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                } else {
+                    Floor1PointerTetherBeam(
+                        anchorXFrac = anchorXFrac,
+                        showTether = focusedSenderId != null,
+                    )
+                    Floor1BroadcastCardPager(
+                        pagerState = pagerState,
+                        cards = cards,
+                        toolbarContacts = toolbarContacts,
+                        state = state,
+                        actions = actions,
+                        motionEnabled = motionEnabled,
+                    )
+                }
+            }
+
+            Floor1BroadcastBottomToolbar(
+                contacts = toolbarContacts,
+                focusedSenderId = focusedSenderId,
+                composerOpen = composerOpen,
+                onSelectContact = { jumpToPage(it.cardIndex) },
+                onToggleComposer = {
+                    VipiHaptics.selectionTick(view)
+                    composerOpen = !composerOpen
+                },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Floor1BroadcastCardPager(
+    pagerState: PagerState,
+    cards: List<BroadcastDeckCard>,
+    toolbarContacts: List<BroadcastToolbarContact>,
+    state: Floor1BroadcastsUiState,
+    actions: Floor1BroadcastsActions,
+    motionEnabled: Boolean,
+) {
+    HorizontalPager(
+        state = pagerState,
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        pageSpacing = 12.dp,
+        beyondViewportPageCount = 1,
+        modifier = Modifier.fillMaxWidth(),
+    ) { pageIndex ->
+        Box(
+            modifier =
+                Modifier.fillMaxWidth().graphicsLayer {
+                    val offset =
                         ((pagerState.currentPage - pageIndex) +
                                 pagerState.currentPageOffsetFraction)
                             .absoluteValue
                             .coerceIn(0f, 1f)
-                    val spatialScale = if (motionEnabled) 1f - (0.04f * pageOffset) else 1f
-                    val spatialAlpha = 1f - (0.16f * pageOffset)
-                    val spatialLiftPx = if (motionEnabled) 14f * pageOffset else 0f
+                    val s = if (motionEnabled) 1f - 0.03f * offset else 1f
+                    scaleX = s
+                    scaleY = s
+                    alpha = 1f - 0.14f * offset
+                }
+        ) {
+            val card = cards[pageIndex]
+            val cardSender = DailyRitualMomentPolicy.senderIdForCard(card, state.selfUserId)
+            val slot =
+                toolbarContacts.firstOrNull { it.senderId == cardSender }?.avatarSlot
+                    ?: (pageIndex % 12)
+            Floor1TetheredBroadcastCardHost(
+                card = card,
+                state = state,
+                actions = actions,
+                avatarSlot = slot,
+                placeClockSubtitle =
+                    formatContactPlaceAndClock(
+                        placeName =
+                            resolvePlaceDisplayName(
+                                state.placeId,
+                                cardSender,
+                                state.peerPlaceLabels,
+                            ),
+                        minuteOfDay = state.localMinuteOfDay,
+                    ),
+            )
+        }
+    }
+}
 
+@Composable
+private fun Floor1FloatingTopChrome(
+    placeLabel: String,
+    minuteOfDay: Int,
+    onReturnToHorizon: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val returnLabel = stringResource(R.string.broadcasts_return_horizon)
+    val mod = Math.floorMod(minuteOfDay, 1440)
+    val clock = String.format(Locale.US, "%02d:%02d", mod / 60, mod % 60)
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFFFFCF7L).copy(alpha = 0.88f))
+                    .border(1.dp, Color(0xFF241720L).copy(alpha = 0.14f), CircleShape)
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = returnLabel
+                    }
+                    .clickable(onClick = onReturnToHorizon),
+        ) {
+            Text(
+                text = "⌄",
+                color = Color(0xFF241720L),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Box(
+            modifier =
+                Modifier.clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xFFFFFCF7L).copy(alpha = 0.84f))
+                    .border(
+                        1.dp,
+                        Color(0xFF241720L).copy(alpha = 0.12f),
+                        RoundedCornerShape(999.dp),
+                    )
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+        ) {
+            Text(
+                text = "$placeLabel · $clock",
+                color = Color(0xFF241720L),
+                fontFamily = FontFamily.Serif,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
+/**
+ * Upward luminous spotlight tether + alabaster speech-tail pointing directly at the friend above.
+ */
+@Composable
+private fun Floor1PointerTetherBeam(anchorXFrac: Float, showTether: Boolean) {
+    if (!showTether) return
+    Canvas(modifier = Modifier.fillMaxWidth().height(22.dp)) {
+        val tipX = (size.width * anchorXFrac).coerceIn(42.dp.toPx(), size.width - 42.dp.toPx())
+        drawLine(
+            brush =
+                Brush.verticalGradient(
+                    listOf(Color(0xFFFFE5A8L).copy(alpha = 0.15f), Color(0xFFFFFCF7L))
+                ),
+            start = Offset(tipX, 0f),
+            end = Offset(tipX, size.height - 9.dp.toPx()),
+            strokeWidth = 2.2.dp.toPx(),
+        )
+        val tail =
+            Path().apply {
+                moveTo(tipX - 11.dp.toPx(), size.height)
+                lineTo(tipX, size.height - 11.dp.toPx())
+                lineTo(tipX + 11.dp.toPx(), size.height)
+                close()
+            }
+        drawPath(tail, Color(0xFFFFFCF8L))
+        val edge =
+            Path().apply {
+                moveTo(tipX - 11.dp.toPx(), size.height)
+                lineTo(tipX, size.height - 11.dp.toPx())
+                lineTo(tipX + 11.dp.toPx(), size.height)
+            }
+        drawPath(edge, Color(0xFFC4553FL).copy(alpha = 0.30f), style = Stroke(1.dp.toPx()))
+    }
+}
+
+/** Floating capsule bottom "toolbar"-style contact face-strip + joyful `+ Post` trigger. */
+@Composable
+private fun Floor1BroadcastBottomToolbar(
+    contacts: List<BroadcastToolbarContact>,
+    focusedSenderId: String?,
+    composerOpen: Boolean,
+    onSelectContact: (BroadcastToolbarContact) -> Unit,
+    onToggleComposer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val postLabel = stringResource(R.string.broadcasts_toolbar_new)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xFFFFFBF5L).copy(alpha = 0.95f))
+                .border(1.dp, Color(0xFF241720L).copy(alpha = 0.14f), RoundedCornerShape(999.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+    ) {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
+        ) {
+            items(contacts.size) { idx ->
+                val contact = contacts[idx]
+                val isFocused = contact.senderId == focusedSenderId && !composerOpen
+                val ensemble =
+                    HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(contact.avatarSlot)
+                val identity =
+                    remember(ensemble) {
+                        MirrorIdentityDescriptor(
+                            revision = 1L,
+                            speciesId = ensemble.speciesId,
+                            parts = ensemble.parts,
+                        )
+                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (isFocused) Color(0xFFFBE7DAL) else Color.Transparent)
+                            .border(
+                                width = if (isFocused) 1.4.dp else 0.dp,
+                                color =
+                                    if (isFocused) Color(0xFFC4553FL).copy(alpha = 0.65f)
+                                    else Color.Transparent,
+                                shape = RoundedCornerShape(999.dp),
+                            )
+                            .semantics {
+                                role = Role.Tab
+                                contentDescription = contact.displayName
+                            }
+                            .clickable { onSelectContact(contact) }
+                            .padding(
+                                start = 4.dp,
+                                end = if (isFocused) 12.dp else 4.dp,
+                                top = 4.dp,
+                                bottom = 4.dp,
+                            ),
+                ) {
                     Box(
                         modifier =
-                            Modifier.fillMaxSize()
-                                .graphicsLayer {
-                                    scaleX = spatialScale
-                                    scaleY = spatialScale
-                                    alpha = spatialAlpha
-                                    translationY = spatialLiftPx
-                                }
-                                .verticalScroll(rememberScrollState()),
-                        contentAlignment = Alignment.TopCenter,
+                            Modifier.size(36.dp)
+                                .clip(CircleShape)
+                                .border(
+                                    width = if (isFocused || contact.hasUnseen) 2.dp else 1.dp,
+                                    color =
+                                        if (isFocused || contact.hasUnseen) Color(0xFFC4553FL)
+                                        else Color(0xFF241720L).copy(alpha = 0.16f),
+                                    shape = CircleShape,
+                                )
                     ) {
-                        Floor1DeckCardHost(
-                            card = cards[pageIndex],
-                            state = state,
-                            actions = actions,
+                        MirrorAvatarCanvas(
+                            identity = identity,
+                            catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
+                            surface = MirrorRenderSurface.MIRROR_STUDIO,
+                            activeClips = emptyList(),
+                            reduceMotion = true,
+                            showHybridCornerBadge = false,
+                            stageOptions =
+                                MirrorAvatarStageOptions(
+                                    borderless = true,
+                                    framing = MirrorFraming.PORTRAIT,
+                                ),
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                    if (isFocused) {
+                        Text(
+                            text = contact.displayName.substringBefore(' '),
+                            color = Color(0xFF241720L),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                         )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Floor1OpenSpatialSkyCanvas(
-    skyWash: HorizonSkyWash,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier) {
-        drawRect(
-            brush =
-                Brush.verticalGradient(
-                    colors =
-                        listOf(
-                            Color(skyWash.zenithArgb),
-                            Color(skyWash.upperMidArgb),
-                            Color(skyWash.lowerMidArgb),
-                            Color(skyWash.horizonGlowArgb),
-                        )
-                ),
-            size = size,
-        )
-        drawCircle(
-            color = Color(skyWash.lampHaloArgb).copy(alpha = 0.22f),
-            radius = size.minDimension * 0.42f,
-            center = Offset(size.width * 0.78f, size.height * 0.18f),
-        )
-        val lowerHorizonRidge =
-            Path().apply {
-                moveTo(0f, size.height * 0.91f)
-                quadraticTo(
-                    size.width * 0.34f,
-                    size.height * 0.85f,
-                    size.width * 0.68f,
-                    size.height * 0.90f,
-                )
-                quadraticTo(
-                    size.width * 0.86f,
-                    size.height * 0.93f,
-                    size.width,
-                    size.height * 0.88f,
-                )
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-        drawPath(
-            path = lowerHorizonRidge,
-            color = Color(skyWash.distantHillArgb).copy(alpha = 0.24f),
-        )
-    }
-}
-
-@Composable
-private fun Floor1DeckCardHost(
-    card: BroadcastDeckCard,
-    state: Floor1BroadcastsUiState,
-    actions: Floor1BroadcastsActions,
-) {
-    when (card) {
-        is BroadcastDeckCard.MomentCard ->
-            CircleMomentEditorialCard(
-                card = card,
-                selfUserId = state.selfUserId,
-                nowMs = state.nowMs,
-                onSendPrivateReply = actions.onSendPrivateDmReply,
-            )
-        is BroadcastDeckCard.VoicePostcardCard ->
-            VoicePostcardEditorialCard(
-                card = card,
-                isPlaying = state.playingVoiceBroadcastId == card.cardId,
-                selfUserId = state.selfUserId,
-                nowMs = state.nowMs,
-                onTogglePlayback = actions.onToggleVoicePlayback,
-                onSendPrivateReply = actions.onSendPrivateDmReply,
-            )
-        is BroadcastDeckCard.StatusNoteCard ->
-            StatusNoteEditorialCard(
-                card = card,
-                selfUserId = state.selfUserId,
-                nowMs = state.nowMs,
-                onSendPrivateReply = actions.onSendPrivateDmReply,
-            )
-        is BroadcastDeckCard.RitualClusterCard ->
-            DailyRitualClusterCard(
-                cluster = card,
-                keepsakeLedger = state.keepsakeLedger,
-                onReciprocateRitual = actions.onReciprocateRitual,
-                onReplyPrivately = actions.onSendPrivateDmReply,
-            )
-        is BroadcastDeckCard.SundayDigestCard -> SundayDigestEditorialCard(card = card)
-    }
-}
-
-@Composable
-private fun Floor1MinimalHeaderBar(
-    currentIndex: Int,
-    totalCards: Int,
-    onReturnToHorizon: () -> Unit,
-    onToggleComposer: () -> Unit,
-) {
-    val palette = vipiPalette()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
         Box(
-            contentAlignment = Alignment.CenterStart,
+            contentAlignment = Alignment.Center,
             modifier =
                 Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                    .semantics { role = Role.Button }
-                    .clickable(onClick = onReturnToHorizon)
-                    .padding(horizontal = 4.dp),
-        ) {
-            Text(
-                text = "↓ " + stringResource(R.string.broadcasts_return_horizon),
-                color = palette.ink,
-                fontSize = 14.sp,
-            )
-        }
-        if (totalCards > 0) {
-            Text(
-                text = "$currentIndex / $totalCards",
-                color = palette.secondary,
-                fontSize = 13.sp,
-            )
-        }
-        Box(
-            contentAlignment = Alignment.CenterEnd,
-            modifier =
-                Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (composerOpen) Color(0xFF241720L) else Color(0xFFC4553FL))
                     .semantics { role = Role.Button }
                     .clickable(onClick = onToggleComposer)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Text(
-                text = "+ " + stringResource(R.string.broadcasts_compose_action),
-                color = palette.action,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                text = if (composerOpen) "×" else "+ $postLabel",
+                color = Color(0xFFFFFCF7L),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
             )
         }
     }
 }
 
 @Composable
-private fun Floor1EditorialHairlineRail(
-    totalCards: Int,
-    activeIndex: Int,
-    onSelectPage: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = vipiPalette()
-    val capped = totalCards.coerceAtMost(24)
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (i in 0 until capped) {
-            val isActive = i == activeIndex
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.weight(if (isActive) 2.6f else 1f)
-                        .height(44.dp)
-                        .semantics { role = Role.Button }
-                        .clickable { onSelectPage(i) },
-            ) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(3.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isActive) palette.action else palette.ink.copy(alpha = 0.16f)
-                            )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Floor1CalmEmptySkyState(
+private fun Floor1CalmHorizonEmptyDockCard(
     onOpenComposer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = vipiPalette()
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color(0xFFFFFCF8L).copy(alpha = 0.96f))
+                .border(1.dp, Color(0xFF241720L).copy(alpha = 0.12f), RoundedCornerShape(26.dp))
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = stringResource(R.string.broadcasts_empty_title),
-                color = palette.ink,
-                fontSize = 20.sp,
+                color = Color(0xFF241720L),
+                fontFamily = FontFamily.Serif,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFFC4553FL))
                         .semantics { role = Role.Button }
                         .clickable(onClick = onOpenComposer)
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.broadcasts_compose_action),
-                    color = palette.action,
+                    text = "+ " + stringResource(R.string.broadcasts_compose_action),
+                    color = Color(0xFFFFFCF7L),
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                 )
             }
         }
     }
+}
+
+internal fun buildBroadcastToolbarContacts(
+    cards: List<BroadcastDeckCard>,
+    selfUserId: String,
+): List<BroadcastToolbarContact> {
+    val bySender = LinkedHashMap<String, BroadcastToolbarContact>()
+    cards.forEachIndexed { idx, card ->
+        val (sid, name, unseen) =
+            when (card) {
+                is BroadcastDeckCard.MomentCard ->
+                    Triple(
+                        card.record.authenticatedSenderId,
+                        card.record.senderDisplayName,
+                        !card.record.isSeen,
+                    )
+                is BroadcastDeckCard.VoicePostcardCard ->
+                    Triple(
+                        card.record.authenticatedSenderId,
+                        card.record.senderDisplayName,
+                        !card.record.isSeen,
+                    )
+                is BroadcastDeckCard.StatusNoteCard ->
+                    Triple(
+                        card.record.authenticatedSenderId,
+                        card.record.senderDisplayName,
+                        !card.record.isSeen,
+                    )
+                is BroadcastDeckCard.RitualClusterCard,
+                is BroadcastDeckCard.SundayDigestCard -> return@forEachIndexed
+            }
+        if (sid.isBlank() || sid == selfUserId) return@forEachIndexed
+        val existing = bySender[sid]
+        if (existing == null) {
+            bySender[sid] =
+                BroadcastToolbarContact(
+                    senderId = sid,
+                    displayName = name,
+                    avatarSlot = bySender.size % 12,
+                    cardIndex = idx,
+                    hasUnseen = unseen,
+                )
+        } else if (unseen && !existing.hasUnseen) {
+            bySender[sid] = existing.copy(hasUnseen = true)
+        }
+    }
+    return bySender.values.toList()
+}
+
+private fun synthesizeHorizonPeersFromContacts(
+    contacts: List<BroadcastToolbarContact>
+): List<HorizonPeerPresence> {
+    val zones =
+        listOf(
+            HorizonPresenceZone.CAFE,
+            HorizonPresenceZone.PARK,
+            HorizonPresenceZone.STUDY,
+            HorizonPresenceZone.HOME,
+        )
+    return contacts.mapIndexed { idx, c ->
+        HorizonPeerPresence(
+            peerId = c.senderId,
+            displayName = c.displayName,
+            zone = zones[idx % zones.size],
+            isWalkieReady = idx % 2 == 0,
+            avatarSlot = c.avatarSlot,
+        )
+    }
+}
+
+private fun resolvePlaceDisplayName(
+    defaultPlaceId: String,
+    senderId: String?,
+    peerPlaceLabels: Map<String, String>,
+): String {
+    if (senderId != null) {
+        peerPlaceLabels[senderId]
+            ?.takeIf { it.isNotBlank() }
+            ?.let {
+                return it
+            }
+    }
+    HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(defaultPlaceId)?.name?.let {
+        return it
+    }
+    return defaultPlaceId
+        .substringAfterLast('/')
+        .replace('_', ' ')
+        .replaceFirstChar { it.titlecase(Locale.US) }
+        .ifBlank { "Horizon" }
+}
+
+private fun formatContactPlaceAndClock(placeName: String, minuteOfDay: Int): String {
+    val mod = Math.floorMod(minuteOfDay, 1440)
+    return String.format(Locale.US, "%s · %02d:%02d", placeName, mod / 60, mod % 60)
 }

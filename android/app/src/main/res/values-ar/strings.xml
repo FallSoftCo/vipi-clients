@@ -2152,4 +2152,16 @@
     <string name="alone_time_allow_through_count">السماح بالمرور · %1$d</string>
     <string name="alone_time_quiet_ideas">أفكار هادئة</string>
     <string name="alone_time_dial_a11y">مؤقت الهدوء، %1$s. اضغط أو اسحب للتعديل</string>
+    <string name="ritual_strip_morning_prompt">صباح الخير لدائرتك</string>
+    <string name="ritual_strip_morning_cta">صباح الخير</string>
+    <string name="ritual_strip_night_prompt">أضئ فانوس مساء هادئ</string>
+    <string name="ritual_strip_night_cta">فانوس تصبح على خير</string>
+    <string name="ritual_strip_transit_prompt">في طريقك عبر المدينة؟</string>
+    <string name="ritual_strip_transit_cta">في طريقي</string>
+    <string name="ritual_strip_peers_morning">شارك %1$s دفء الصباح</string>
+    <string name="ritual_strip_peers_night">أضاء %1$s فانوس المساء</string>
+    <string name="ritual_strip_dismiss_a11y">إخفاء التحية اليومية</string>
+    <string name="broadcasts_toolbar_new">نشر</string>
+    <string name="broadcasts_reply_to_peer">رد بشكل خاص على %1$s…</string>
+    <string name="broadcasts_postcard_note_tab">بطاقة ملاحظة</string>
 </resources>

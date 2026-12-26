@@ -26,6 +26,18 @@ struct SpatialFloorZeroHorizonHeaderView: View {
                 coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
             VStack(spacing: 0) {
                 LivingHorizonCanvas(state: uiState, actions: actions)
+                if let moment = SpatialShellProjection.evaluateFloorZeroRitualMoment(
+                    coordinator: coordinator, uiState: uiState
+                ) {
+                    Floor0ContextualRitualStripView(
+                        moment: moment,
+                        onSendMoment: { chosen in
+                            SpatialShellProjection.sendFloorZeroRitualMoment(
+                                chosen, coordinator: coordinator, chat: chat)
+                        },
+                        onDismissMoment: { coordinator.dismissContextualRitualMoment($0) }
+                    )
+                }
                 HorizonParcelUnwrapView(session: coordinator.parcelSession, actions: actions.parcelActions)
             }
             .contentShape(Rectangle())
@@ -325,6 +337,7 @@ private struct SpatialFloor1BroadcastsStageView: View {
         let store = coordinator.broadcastsStore
         let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
         let deck = store.currentDeck(nowMs: nowMs)
+        let horizonUi = SpatialShellProjection.buildHorizonUiState(coordinator: coordinator, chat: chat)
         let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
         let selfName = chat?.profile?.display_name ?? store.selfDisplayName
 
@@ -332,7 +345,11 @@ private struct SpatialFloor1BroadcastsStageView: View {
             state: Floor1BroadcastsUiState(
                 deck: deck, keepsakeLedger: store.localState.ritualKeepsakes,
                 selfUserId: selfId, nowMs: nowMs,
-                aloneTimeActive: coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive),
+                aloneTimeActive: coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
+                initialFocusedSenderId: coordinator.focusedBroadcastSenderId,
+                horizonPeers: horizonUi.peers,
+                placeId: horizonUi.placeId,
+                peerPlaceIds: horizonUi.peerPlaceIds),
             actions: Floor1BroadcastsActions(
                 onReturnToHorizon: { coordinator.stepDownFromBroadcasts() },
                 onCardSeen: { store.markBroadcastSeen($0) },
@@ -507,120 +524,5 @@ private struct SpatialAuxiliaryDestinationSheet: View {
             }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
         }
-    }
-}
-
-@MainActor
-private enum SpatialShellProjection {
-    static func buildHorizonUiState(
-        coordinator: SpatialShellCoordinator,
-        chat: ChatSession?,
-        fullFillHeightPt: CGFloat = 540,
-        compactedRiver: Bool = false,
-        expandOverride: CGFloat? = nil
-    ) -> LivingHorizonUiState {
-        let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
-        let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
-        let zones: [HorizonPresenceZone] = [.cafe, .park, .home, .study, .work]
-        let peers: [HorizonPeerPresence] =
-            (chat?.threads ?? [])
-            .filter { thread in
-                guard let chat else { return false }
-                return !chat.blockedPeers.contains(thread.peer) && !chat.isMessageRequest(thread.peer)
-            }
-            .prefix(8)
-            .enumerated()
-            .map { idx, thread in
-                HorizonPeerPresence(
-                    peerId: thread.peer.uuidString.lowercased(),
-                    displayName: chat?.name(thread.peer) ?? String(thread.peer.uuidString.prefix(6)),
-                    zone: zones[idx % zones.count], avatarSlot: idx)
-            }
-        let deck = coordinator.broadcastsStore.currentDeck()
-        let bubbles = deck.horizonPreview.topSenderOrbs.enumerated().map { idx, orb in
-            HorizonBroadcastBubbleItem(
-                senderId: orb.senderId, senderName: orb.displayName,
-                avatarSlot: idx % 4, isFresh: orb.hasUnseen)
-        }
-        return LivingHorizonUiState(
-            expandFraction: expandOverride ?? coordinator.horizonExpandFraction,
-            fullFillHeightPt: fullFillHeightPt, localMinuteOfDay: minuteOfDay,
-            aloneTimeActive: coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
-            activeRitualWindow: deck.activeRitualWindow.isActive, compactedRiver: compactedRiver,
-            peers: peers, broadcastItems: bubbles, parcelSession: coordinator.parcelSession)
-    }
-
-    static func buildHorizonActions(
-        coordinator: SpatialShellCoordinator,
-        chat: ChatSession?,
-        reduceMotion: Bool,
-        callbacks: SpatialShellHostCallbacks
-    ) -> LivingHorizonActions {
-        LivingHorizonActions(
-            onPeerOrbTapped: { rawPeer in
-                if let uuid = resolvePeerUUID(rawPeer, chat: chat) {
-                    coordinator.returnToChatsForNavigation()
-                    callbacks.onOpenPeer(uuid)
-                }
-            },
-            onBroadcastClusterTapped: {
-                VipiHaptics.selectionChanged()
-                _ = coordinator.openBroadcasts()
-            },
-            onWayfinderShimmerTapped: { coordinator.openOmnibarWayfinder("") },
-            onToggleHorizonStage: {
-                VipiHaptics.selectionChanged()
-                if coordinator.currentFloor == .plus05Horizon {
-                    coordinator.jumpToChats()
-                } else {
-                    coordinator.unfoldToHorizon()
-                }
-            },
-            parcelActions: HorizonParcelActions(
-                onUnwrap: { coordinator.unwrapParcel(reduceMotion: reduceMotion) },
-                onSelectCard: { coordinator.selectParcelCard($0) },
-                onTryCard: { coordinator.tryParcelCard($0) },
-                onDismissPermanently: { coordinator.dismissParcelPermanently() },
-                onCompletePermanently: { coordinator.completeParcelPermanently() },
-                onAcknowledgeArchiveNote: { coordinator.acknowledgeParcelArchiveNote() }
-            )
-        )
-    }
-
-    static func resolvePeerUUID(_ rawPeer: String, chat: ChatSession?) -> UUID? {
-        let trimmed = rawPeer.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "@", with: "")
-        if let direct = UUID(uuidString: trimmed) { return direct }
-        return chat?.contacts.values.first { profile in
-            profile.username.caseInsensitiveCompare(trimmed) == .orderedSame
-                || profile.display_name.caseInsensitiveCompare(trimmed) == .orderedSame
-        }?.id
-    }
-
-    static func buildTrustedContacts(chat: ChatSession?) -> [MeBotContact] {
-        guard let chat else { return [] }
-        return chat.acceptedPeers.compactMap { peerId in
-            guard !chat.blockedPeers.contains(peerId), let profile = chat.contacts[peerId]
-            else { return nil }
-            let label = profile.display_name.isEmpty ? profile.username : profile.display_name
-            return MeBotContact(
-                id: peerId.uuidString.lowercased(), displayName: label,
-                handle: profile.username, trusted: true)
-        }
-    }
-
-    static func ingestLocalBroadcast(
-        store: BroadcastsLocalStore, selfId: String, selfName: String, content: BroadcastInnerContent
-    ) {
-        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
-        let envelope = BroadcastInnerEnvelope(
-            broadcastId: UUID().uuidString.lowercased(), sentAtMs: nowMs,
-            expiresAtMs: nowMs + Int64(BroadcastsPolicy.defaultTtlSeconds) * 1_000,
-            audienceSubsetId: "circle.close", keyEpoch: 1, content: content)
-        _ = store.ingestDecryptedRecord(
-            DecryptedBroadcastRecord(
-                authenticatedSenderId: selfId, senderDisplayName: selfName,
-                envelope: envelope, receivedAtMs: nowMs, isSeen: true),
-            nowMs: nowMs)
     }
 }

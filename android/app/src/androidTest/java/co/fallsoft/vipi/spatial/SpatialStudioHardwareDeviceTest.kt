@@ -26,13 +26,16 @@ import co.fallsoft.vipi.broadcasts.BroadcastDeckResult
 import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
 import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
 import co.fallsoft.vipi.broadcasts.BroadcastsDeckEngine
+import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
+import co.fallsoft.vipi.broadcasts.Floor0ContextualRitualStrip
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.horizon.HorizonBroadcastBubbleItem
 import co.fallsoft.vipi.horizon.HorizonBuildingPackCodec
+import co.fallsoft.vipi.horizon.HorizonConnectorPackCodec
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
 import co.fallsoft.vipi.horizon.HorizonGeoBiomeAtlas
 import co.fallsoft.vipi.horizon.HorizonPeerPresence
@@ -179,23 +182,27 @@ class SpatialStudioHardwareDeviceTest {
             }
             assertEquals(54, HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.size)
             assertEquals(221, HorizonGeoBiomeAtlas.WORLD_ATLAS_V1.nodes.size)
+            assertEquals(36, HorizonConnectorPackCodec.CONNECTORS_PACK_V1.connectors.size)
 
-            // 3-5. Hardware Canvas rasterization of Floor -1 MirrorStudioSheet, Floor +0.5
-            // LivingHorizonCanvas (Williamsburg Golden vs Marrakech Night), and Floor +1 Broadcasts
+            // 3-5. Hardware Canvas rasterization of Floor -1 MirrorStudioSheet, Floor 0 contextual
+            // Daily Ritual strip, Floor +0.5 Multi-Timezone LivingHorizonCanvas, and Floor +1
+            // Full-View Broadcasts Over Full-Screen Horizon
+            val mayaId = "33333333-3333-4333-8333-333333333333"
+            val kenjiId = "44444444-4444-4444-8444-444444444444"
             val peers =
                 listOf(
                     HorizonPeerPresence(
-                        "p1",
+                        mayaId,
                         "Maya Lin",
                         HorizonPresenceZone.CAFE,
                         isWalkieReady = true,
                         avatarSlot = 0,
                     ),
                     HorizonPeerPresence(
-                        "p2",
+                        kenjiId,
                         "Kenji Sato",
                         HorizonPresenceZone.PARK,
-                        avatarSlot = 1,
+                        avatarSlot = 4,
                     ),
                     HorizonPeerPresence(
                         "p3",
@@ -206,8 +213,8 @@ class SpatialStudioHardwareDeviceTest {
                 )
             val broadcasts =
                 listOf(
-                    HorizonBroadcastBubbleItem("p1", "Maya Lin", 0, true),
-                    HorizonBroadcastBubbleItem("p2", "Kenji Sato", 1, true),
+                    HorizonBroadcastBubbleItem(mayaId, "Maya Lin", 0, true),
+                    HorizonBroadcastBubbleItem(kenjiId, "Kenji Sato", 4, true),
                 )
             val goldenHorizonState =
                 LivingHorizonUiState(
@@ -216,12 +223,15 @@ class SpatialStudioHardwareDeviceTest {
                     localMinuteOfDay = 17 * 60 + 45,
                     peers = peers,
                     broadcastItems = broadcasts,
+                    broadcastSnippetsBySender = mapOf(mayaId to "☕ Cardamom buns on the pier"),
                     placeId = "us/ny/nyc/brooklyn/williamsburg",
+                    peerPlaceIds = listOf("ch/bernese_oberland/lauterbrunnen"),
                 )
             val nightHorizonState =
                 goldenHorizonState.copy(
                     localMinuteOfDay = 21 * 60 + 45,
                     placeId = "ma/marrakech/medina/jemaa",
+                    peerPlaceIds = emptyList(),
                 )
             val nowMs = 1_766_651_400_000L
             val deck: BroadcastDeckResult =
@@ -229,11 +239,30 @@ class SpatialStudioHardwareDeviceTest {
                     records =
                         listOf(
                             DecryptedBroadcastRecord(
-                                authenticatedSenderId = "33333333-3333-4333-8333-333333333333",
+                                authenticatedSenderId = mayaId,
                                 senderDisplayName = "Maya Lin",
                                 envelope =
                                     BroadcastInnerEnvelope(
                                         broadcastId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                                        sentAtMs = nowMs - 2_000L,
+                                        expiresAtMs = nowMs + 18 * 3_600_000L,
+                                        audienceSubsetId = "circle.close",
+                                        keyEpoch = 1,
+                                        content =
+                                            BroadcastInnerContent.StatusNote(
+                                                text =
+                                                    "Golden light on the Williamsburg pier before sunset",
+                                                moodEmoji = "☕",
+                                            ),
+                                    ),
+                                receivedAtMs = nowMs,
+                            ),
+                            DecryptedBroadcastRecord(
+                                authenticatedSenderId = kenjiId,
+                                senderDisplayName = "Kenji Sato",
+                                envelope =
+                                    BroadcastInnerEnvelope(
+                                        broadcastId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
                                         sentAtMs = nowMs - 1_000L,
                                         expiresAtMs = nowMs + 3_600_000L,
                                         audienceSubsetId = "circle.close",
@@ -246,13 +275,15 @@ class SpatialStudioHardwareDeviceTest {
                                             ),
                                     ),
                                 receivedAtMs = nowMs,
-                            )
+                            ),
                         ),
                     nowMs = nowMs,
                     localZoneId = "UTC",
                     peerTimezoneHints = emptyMap(),
                     selfUserId = "11111111-1111-4111-8111-111111111111",
                 )
+            val floor0Moment = requireNotNull(DailyRitualMomentPolicy.evaluate(nowMs, "UTC", deck))
+            assertEquals(1, DailyRitualMomentPolicy.floor1BroadcastCards(deck).size)
 
             val meStore =
                 MeSpaceStore(
@@ -303,7 +334,7 @@ class SpatialStudioHardwareDeviceTest {
                         3 ->
                             Box(
                                 modifier =
-                                    Modifier.size(390.dp, 680.dp).testTag("hw-floor1-broadcasts")
+                                    Modifier.size(390.dp, 760.dp).testTag("hw-floor1-broadcasts")
                             ) {
                                 Floor1BroadcastsScreen(
                                     state =
@@ -311,8 +342,18 @@ class SpatialStudioHardwareDeviceTest {
                                             deck = deck,
                                             nowMs = nowMs,
                                             localZoneId = "UTC",
+                                            initialFocusedSenderId = mayaId,
+                                            horizonPeers = peers,
                                         ),
                                     actions = Floor1BroadcastsActions(),
+                                )
+                            }
+                        6 ->
+                            Box(modifier = Modifier.fillMaxWidth().testTag("hw-floor0-ritual")) {
+                                Floor0ContextualRitualStrip(
+                                    moment = floor0Moment,
+                                    onSendMoment = {},
+                                    onDismissMoment = {},
                                 )
                             }
                         4 ->
@@ -379,7 +420,19 @@ class SpatialStudioHardwareDeviceTest {
             compose.mainClock.advanceTimeBy(64L)
             val floor1Stats =
                 analyzeBitmap(compose.onNodeWithTag("hw-floor1-broadcasts").captureToImage())
-            assertTrue(floor1Stats.distinctQuantizedColors >= 18)
+            assertTrue(
+                "Floor +1 Full-View Broadcasts Over Horizon must rasterize full gouache scene + postcard (${floor1Stats.distinctQuantizedColors})",
+                floor1Stats.distinctQuantizedColors >= 32,
+            )
+
+            compose.runOnUiThread { activeStage = 6 }
+            compose.mainClock.advanceTimeBy(64L)
+            val ritualStripStats =
+                analyzeBitmap(compose.onNodeWithTag("hw-floor0-ritual").captureToImage())
+            assertTrue(
+                "Floor 0 contextual Daily Ritual strip must rasterize cleanly (${ritualStripStats.distinctQuantizedColors})",
+                ritualStripStats.distinctQuantizedColors >= 8,
+            )
 
             compose.runOnUiThread { activeStage = 4 }
             compose.mainClock.advanceTimeBy(64L)

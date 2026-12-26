@@ -419,6 +419,7 @@ enum HorizonArtworkPainter {
         phase: CGFloat, reduceMotion: Bool,
         footYPtOverride: CGFloat? = nil,
         characterHeightPtOverride: CGFloat? = nil,
+        isFocused: Bool = false,
         in context: inout GraphicsContext
     ) {
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
@@ -430,8 +431,8 @@ enum HorizonArtworkPainter {
         )
         let wash = layout.skyWash
         let cx = orb.centerXPt + pose.xOffsetPt
-        let footY = (footYPtOverride ?? metrics.groundYPt) + pose.bobYPt
-        let h = characterHeightPtOverride ?? metrics.characterHeightPt
+        let footY = (footYPtOverride ?? metrics.groundYPt) + (isFocused ? 2.5 : 0) + pose.bobYPt
+        let h = (characterHeightPtOverride ?? metrics.characterHeightPt) * (isFocused ? 1.15 : 1.0)
         let w = h * 0.62
         let isNight = isNightWash(wash)
 
@@ -446,13 +447,21 @@ enum HorizonArtworkPainter {
                 Path(ellipseIn: rect), with: .color(color(wash.structureInkArgb, opacity: a * 0.55)), lineWidth: 1.1)
         }
         // Warm amber rim-light halo harmonizing Mirror character into Dawn / Golden Hour / Night sky
-        let rimR = h * 0.60
+        let rimR = h * (isFocused ? 0.78 : 0.60)
         let rimCy = footY - h * 0.48
+        let haloAlpha = isFocused ? 0.58 : (isNight ? 0.40 : 0.18)
         context.fill(
             Path(ellipseIn: CGRect(x: cx - rimR, y: rimCy - rimR, width: rimR * 2, height: rimR * 2)),
             with: .radialGradient(
-                Gradient(colors: [color(wash.windowWarmGlowArgb, opacity: isNight ? 0.40 : 0.18), .clear]),
+                Gradient(colors: [color(wash.windowWarmGlowArgb, opacity: haloAlpha), .clear]),
                 center: CGPoint(x: cx, y: rimCy), startRadius: 1, endRadius: rimR))
+        if isFocused {
+            let spotRect = CGRect(x: cx - w * 0.58, y: footY - h * 0.08, width: w * 1.16, height: h * 0.17)
+            context.stroke(
+                Path(ellipseIn: spotRect),
+                with: .color(color(0xFFFF_F8EC, opacity: isNight ? 0.74 : 0.82)),
+                lineWidth: 1.6)
+        }
         context.fill(
             Path(ellipseIn: CGRect(x: cx - w * 0.48, y: footY - h * 0.05, width: w * 0.96, height: h * 0.12)),
             with: .color(color(wash.structureInkArgb, opacity: isNight ? 0.42 : 0.24)))

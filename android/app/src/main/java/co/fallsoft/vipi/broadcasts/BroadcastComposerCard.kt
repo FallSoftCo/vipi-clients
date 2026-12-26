@@ -2,6 +2,7 @@ package co.fallsoft.vipi.broadcasts
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Surface
@@ -25,173 +27,186 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.ui.vipiPalette
 
-/** Composer tab modes inside Floor `+1` Broadcasts. */
+/** Composer tab modes inside Floor `+1` Broadcasts (Daily Rituals live contextually on Floor 0). */
 enum class BroadcastComposerTab {
     STATUS_NOTE,
     VOICE_POSTCARD,
-    DAILY_RITUAL,
 }
 
-/** Single-layer composer postcard for 60-grapheme Status Notes, Voice Postcards, and Rituals. */
+private val COMPOSER_ALABASTER = Color(0xFFFFFCF8L)
+private val COMPOSER_INK = Color(0xFF22151EL)
+private val COMPOSER_SUB = Color(0xFF5D4652L)
+private val COMPOSER_ACTION = Color(0xFFC4553FL)
+
+/**
+ * Playful, warm postcard composer sheet floating over the full-screen Living Horizon when `+ Post`
+ * is tapped in the bottom toolbar (60-grapheme Serif Postcard Notes & tactile Voice Postcards).
+ */
 @Composable
 internal fun BroadcastComposerCard(
-    activeRitualWindow: ActiveRitualWindow,
     onPublishStatusNote: (String, String?) -> Unit,
     onPublishVoicePostcard: (Long, List<Int>) -> Unit,
-    onPublishRitual: (GreetingRitualKind, String, String?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = vipiPalette()
     var selectedTab by remember { mutableStateOf(BroadcastComposerTab.STATUS_NOTE) }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.incomingOutline),
+        shape = RoundedCornerShape(26.dp),
+        color = COMPOSER_ALABASTER,
+        border = BorderStroke(1.dp, COMPOSER_ACTION.copy(alpha = 0.26f)),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ComposerModeLink(
-                        label = stringResource(R.string.broadcasts_kind_status),
-                        selected = selectedTab == BroadcastComposerTab.STATUS_NOTE,
-                        onClick = { selectedTab = BroadcastComposerTab.STATUS_NOTE },
+        Box(
+            modifier =
+                Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFFFADBC8L).copy(alpha = 0.65f),
+                            COMPOSER_ALABASTER,
+                            COMPOSER_ALABASTER,
+                        )
                     )
-                    ComposerModeLink(
-                        label = stringResource(R.string.broadcasts_kind_voice),
-                        selected = selectedTab == BroadcastComposerTab.VOICE_POSTCARD,
-                        onClick = { selectedTab = BroadcastComposerTab.VOICE_POSTCARD },
-                    )
-                    ComposerModeLink(
-                        label =
-                            stringResource(
-                                if (
-                                    activeRitualWindow.matchingKind == GreetingRitualKind.GOODNIGHT
-                                ) {
-                                    R.string.broadcasts_ritual_reciprocate_night
-                                } else {
-                                    R.string.broadcasts_ritual_reciprocate_morning
-                                }
-                            ),
-                        selected = selectedTab == BroadcastComposerTab.DAILY_RITUAL,
-                        onClick = { selectedTab = BroadcastComposerTab.DAILY_RITUAL },
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier.size(44.dp)
-                            .semantics { role = Role.Button }
-                            .clickable(onClick = onDismiss),
+                )
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "✕",
-                        color = palette.secondary,
-                        fontSize = 14.sp,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ComposerModePill(
+                            label = stringResource(R.string.broadcasts_postcard_note_tab),
+                            selected = selectedTab == BroadcastComposerTab.STATUS_NOTE,
+                            onClick = { selectedTab = BroadcastComposerTab.STATUS_NOTE },
+                        )
+                        ComposerModePill(
+                            label = stringResource(R.string.broadcasts_kind_voice),
+                            selected = selectedTab == BroadcastComposerTab.VOICE_POSTCARD,
+                            onClick = { selectedTab = BroadcastComposerTab.VOICE_POSTCARD },
+                        )
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier =
+                            Modifier.size(44.dp)
+                                .clip(CircleShape)
+                                .semantics { role = Role.Button }
+                                .clickable(onClick = onDismiss),
+                    ) {
+                        Text(text = "×", color = COMPOSER_SUB, fontSize = 18.sp)
+                    }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(palette.separator))
-            Spacer(Modifier.height(14.dp))
-            when (selectedTab) {
-                BroadcastComposerTab.STATUS_NOTE ->
-                    StatusNoteComposerPane(onPublish = onPublishStatusNote)
-                BroadcastComposerTab.VOICE_POSTCARD ->
-                    VoicePostcardRecorderPane(onPublish = onPublishVoicePostcard)
-                BroadcastComposerTab.DAILY_RITUAL ->
-                    DailyRitualComposerPane(
-                        activeRitualWindow = activeRitualWindow,
-                        onPublish = onPublishRitual,
-                    )
+                Spacer(Modifier.height(14.dp))
+                when (selectedTab) {
+                    BroadcastComposerTab.STATUS_NOTE ->
+                        StatusNoteComposerPane(onPublish = onPublishStatusNote)
+                    BroadcastComposerTab.VOICE_POSTCARD ->
+                        VoicePostcardRecorderPane(onPublish = onPublishVoicePostcard)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ComposerModeLink(label: String, selected: Boolean, onClick: () -> Unit) {
-    val palette = vipiPalette()
+private fun ComposerModePill(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (selected) Color(0xFFFBE3D4L) else Color(0xFFF4ECE2L))
+                .border(
+                    1.dp,
+                    if (selected) COMPOSER_ACTION.copy(alpha = 0.65f) else Color.Transparent,
+                    RoundedCornerShape(999.dp),
+                )
                 .semantics { role = Role.Tab }
                 .clickable(onClick = onClick)
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
-            color = if (selected) palette.action else palette.secondary,
+            color = if (selected) COMPOSER_INK else COMPOSER_SUB,
             fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
         )
     }
 }
 
 @Composable
 private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
-    val palette = vipiPalette()
     var noteDraft by remember { mutableStateOf("") }
-    var selectedEmoji by remember { mutableStateOf<String?>(null) }
+    var selectedEmoji by remember { mutableStateOf<String?>("☕") }
     val count = BroadcastGraphemes.count(noteDraft)
-    val emojis = listOf("🍵", "🌿", "☕", "🌙", "📖")
+    val emojis = listOf("☕", "🌿", "🍜", "🌙", "📖")
     val placeholderText = stringResource(R.string.broadcasts_status_placeholder)
 
     Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (emoji in emojis) {
                 val active = selectedEmoji == emoji
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier =
                         Modifier.size(44.dp)
-                            .alpha(if (selectedEmoji == null || active) 1f else 0.42f)
+                            .clip(CircleShape)
+                            .background(if (active) Color(0xFFFAD7C3L) else Color(0xFFF4EDE4L))
+                            .border(
+                                1.dp,
+                                if (active) COMPOSER_ACTION else COMPOSER_INK.copy(alpha = 0.10f),
+                                CircleShape,
+                            )
                             .clickable { selectedEmoji = if (active) null else emoji },
                 ) {
-                    Text(text = emoji, fontSize = 19.sp)
+                    Text(text = emoji, fontSize = 18.sp)
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         BasicTextField(
             value = noteDraft,
             onValueChange = { raw -> noteDraft = BroadcastsInnerCodec.truncateStatusNote(raw) },
-            textStyle = TextStyle(color = palette.ink, fontSize = 16.sp),
-            cursorBrush = SolidColor(palette.action),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            textStyle =
+                TextStyle(
+                    color = COMPOSER_INK,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 19.sp,
+                    lineHeight = 26.sp,
+                ),
+            cursorBrush = SolidColor(COMPOSER_ACTION),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             decorationBox = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (noteDraft.isEmpty()) {
                         Text(
                             text = placeholderText,
-                            color = palette.secondary,
-                            fontSize = 15.sp,
+                            color = COMPOSER_SUB,
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 17.sp,
                         )
                     }
                     innerTextField()
                 }
             },
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -204,26 +219,30 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
                         count,
                         BroadcastsPolicy.MAX_STATUS_NOTE_GRAPHEMES,
                     ),
-                color = palette.secondary,
+                color = COMPOSER_SUB,
                 fontSize = 12.sp,
             )
             val valid = BroadcastsInnerCodec.validateStatusNote(noteDraft, selectedEmoji)
             val canSend = valid is BroadcastCodecResult.Ok
             Box(
-                contentAlignment = Alignment.CenterEnd,
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (canSend) COMPOSER_ACTION else COMPOSER_ACTION.copy(alpha = 0.36f)
+                        )
                         .semantics { role = Role.Button }
                         .clickable(enabled = canSend) {
                             onPublish(noteDraft, selectedEmoji)
                             noteDraft = ""
                         }
-                        .padding(start = 6.dp),
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {
                 Text(
                     text = stringResource(R.string.broadcasts_status_publish_cta),
-                    color = if (canSend) palette.action else palette.secondary,
-                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFFFFCF7L),
+                    fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                 )
             }
@@ -233,7 +252,6 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
 
 @Composable
 private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
-    val palette = vipiPalette()
     var isRecording by remember { mutableStateOf(false) }
     var recordedDurationSec by remember { mutableIntStateOf(0) }
     val previewWaveform = remember {
@@ -243,19 +261,21 @@ private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
     Column {
         VoiceWaveformBars(
             samples = previewWaveform,
-            activeFraction = if (isRecording || recordedDurationSec > 0) 1f else 0f,
-            modifier = Modifier.fillMaxWidth().height(38.dp),
+            activeFraction = if (isRecording || recordedDurationSec > 0) 1f else 0.25f,
+            modifier = Modifier.fillMaxWidth().height(40.dp),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                contentAlignment = Alignment.CenterStart,
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFFF4EDE4L))
                         .semantics { role = Role.Button }
                         .clickable {
                             if (!isRecording) {
@@ -264,7 +284,8 @@ private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
                             } else {
                                 isRecording = false
                             }
-                        },
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Text(
                     text =
@@ -272,119 +293,31 @@ private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
                             if (isRecording) R.string.broadcasts_voice_record_stop
                             else R.string.broadcasts_voice_record_start
                         ),
-                    color = palette.ink,
-                    fontWeight = FontWeight.Medium,
+                    color = COMPOSER_INK,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                 )
             }
             val ready = !isRecording && recordedDurationSec in 1..60
             Box(
-                contentAlignment = Alignment.CenterEnd,
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (ready) COMPOSER_ACTION else COMPOSER_ACTION.copy(alpha = 0.36f)
+                        )
                         .semantics { role = Role.Button }
                         .clickable(enabled = ready) {
                             onPublish(recordedDurationSec * 1_000L, previewWaveform)
                             recordedDurationSec = 0
-                        },
+                        }
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {
                 Text(
                     text = stringResource(R.string.broadcasts_voice_publish_cta),
-                    color = if (ready) palette.action else palette.secondary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DailyRitualComposerPane(
-    activeRitualWindow: ActiveRitualWindow,
-    onPublish: (GreetingRitualKind, String, String?) -> Unit,
-) {
-    val palette = vipiPalette()
-    val effectiveKind = activeRitualWindow.matchingKind ?: GreetingRitualKind.MORNING
-    val scenes =
-        remember(effectiveKind) { DailyRitualProceduralCatalog.scenesForKind(effectiveKind) }
-    var selectedSceneId by remember(effectiveKind) { mutableStateOf(effectiveKind.defaultSceneId) }
-    var note by remember { mutableStateOf("") }
-    val placeholderText = stringResource(R.string.broadcasts_status_placeholder)
-
-    Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (spec in scenes) {
-                val active = spec.sceneId == selectedSceneId
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                            .clickable { selectedSceneId = spec.sceneId }
-                            .padding(horizontal = 4.dp),
-                ) {
-                    Text(
-                        text = stringResource(spec.titleRes),
-                        color = if (active) palette.action else palette.secondary,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        DailyRitualCanvas(
-            spec = DailyRitualProceduralCatalog.resolve(selectedSceneId, effectiveKind),
-            modifier = Modifier.fillMaxWidth().height(112.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            BasicTextField(
-                value = note,
-                onValueChange = { note = BroadcastsInnerCodec.truncateStatusNote(it) },
-                singleLine = true,
-                textStyle = TextStyle(color = palette.ink, fontSize = 14.sp),
-                cursorBrush = SolidColor(palette.action),
-                modifier = Modifier.weight(1f),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (note.isEmpty()) {
-                            Text(
-                                text = placeholderText,
-                                color = palette.secondary,
-                                fontSize = 13.sp,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
-            )
-            Box(
-                contentAlignment = Alignment.CenterEnd,
-                modifier =
-                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                        .semantics { role = Role.Button }
-                        .clickable {
-                            onPublish(effectiveKind, selectedSceneId, note.ifBlank { null })
-                            note = ""
-                        }
-                        .padding(start = 6.dp),
-            ) {
-                Text(
-                    text =
-                        stringResource(
-                            if (effectiveKind == GreetingRitualKind.MORNING) {
-                                R.string.broadcasts_ritual_reciprocate_morning
-                            } else {
-                                R.string.broadcasts_ritual_reciprocate_night
-                            }
-                        ),
-                    color = palette.action,
-                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFFFFCF7L),
+                    fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                 )
             }
