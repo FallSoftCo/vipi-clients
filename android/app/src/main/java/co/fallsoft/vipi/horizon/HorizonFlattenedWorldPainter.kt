@@ -155,6 +155,9 @@ object HorizonFlattenedWorldPainter {
         listOf(
             "us/ny/nyc" to "us/nyc",
             "us/ca/la" to "us/la",
+            "us/ca/napa_valley" to "us/napa_valley",
+            "us/fl/miami" to "us/miami",
+            "us/or/portland" to "us/portland",
             "us/il/chicago" to "us/chicago",
             "us/ma/boston" to "us/boston",
             "us/tx/austin" to "us/austin",
@@ -176,7 +179,16 @@ object HorizonFlattenedWorldPainter {
 
     fun resolvePlaceScene(
         rawPlaceId: String,
-        pack: HorizonPlaceScenePack = HorizonPlaceScenePackCodec.PLACE_SCENES_V1,
+        store: HorizonPlaceSceneStore = HorizonPlaceSceneStore.DEFAULT,
+    ): HorizonPlaceScene? {
+        val normalized = normalizePlaceId(rawPlaceId)
+        if (normalized.isEmpty()) return null
+        return store.byId(normalized)
+    }
+
+    fun resolvePlaceScene(
+        rawPlaceId: String,
+        pack: HorizonPlaceScenePack,
     ): HorizonPlaceScene? {
         val normalized = normalizePlaceId(rawPlaceId)
         if (normalized.isEmpty()) return null
@@ -462,7 +474,7 @@ object HorizonFlattenedWorldPainter {
      */
     fun DrawScope.drawPlaceScene(
         scene: HorizonPlaceScene,
-        layerOrder: List<String> = HorizonPlaceScenePackCodec.PLACE_SCENES_V1.layerOrder,
+        layerOrder: List<String> = HorizonPlaceSceneStore.DEFAULT.layerOrder,
         nightGlow: Float = 0f,
         opacity: Float = 1f,
     ) {
@@ -496,7 +508,7 @@ object HorizonFlattenedWorldPainter {
         expandFraction: Float,
         skyWash: HorizonSkyWash,
         aloneTimeActive: Boolean = false,
-        layerOrder: List<String> = HorizonPlaceScenePackCodec.PLACE_SCENES_V1.layerOrder,
+        layerOrder: List<String> = HorizonPlaceSceneStore.DEFAULT.layerOrder,
     ) {
         val scalePx = viewport.scalePtPerUnit * pxPerPt
         val oxPx = viewport.originXPt * pxPerPt
@@ -628,6 +640,7 @@ object HorizonFlattenedWorldPainter {
         expandFraction: Float,
         skyWash: HorizonSkyWash,
         aloneTimeActive: Boolean = false,
+        store: HorizonPlaceSceneStore = HorizonPlaceSceneStore.DEFAULT,
     ) {
         if (placeIds.isEmpty()) return
         val primaryOffset = resolveGeoBiomeFallback(placeIds.first())?.utcOffsetMinutes ?: 0
@@ -639,7 +652,7 @@ object HorizonFlattenedWorldPainter {
             val geo = resolveGeoBiomeFallback(pid)
             val stopMinute =
                 Math.floorMod(anchorUtc + (geo?.utcOffsetMinutes ?: primaryOffset), 1440)
-            val scene = resolvePlaceScene(pid)
+            val scene = resolvePlaceScene(pid, store)
             val surface = geo?.foregroundSurface ?: "brownstone_sidewalk"
             terrains += terrainWireName(terrainStyleFor(surface))
             val leftPx = (idx * segW - if (idx > 0) 6f * pxPerPt else 0f).coerceAtLeast(0f)
@@ -658,6 +671,7 @@ object HorizonFlattenedWorldPainter {
                         expandFraction = expandFraction,
                         skyWash = skyWash,
                         aloneTimeActive = aloneTimeActive,
+                        layerOrder = store.layerOrder,
                     )
                 } else if (geo != null) {
                     drawGeoBiomeFallbackScene(

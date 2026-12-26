@@ -631,4 +631,48 @@ class Floor0WalkieFlowUiUnitTest {
         assertTrue(cancelShrink.circleDiameterDp < 100f)
         assertEquals(0, cancelShrink.verticalLayoutHeightDeltaDp)
     }
+
+    @Test
+    fun horizonPainterResolvesShardedScenesLazilyAndFallsBackCleanlyOnMissingShard() {
+        val store = co.fallsoft.vipi.horizon.HorizonPlaceSceneStore.DEFAULT
+        store.clearCache()
+        assertTrue(store.cachedShardIds().isEmpty())
+
+        for (shard02Id in
+            listOf(
+                "us/nyc/brooklyn/dumbo",
+                "us/nyc/manhattan/soho",
+                "us/nyc/manhattan/west_village",
+                "us/nyc/queens/astoria",
+                "us/portland",
+                "us/or/portland",
+            )) {
+            val scene =
+                co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter.resolvePlaceScene(
+                    shard02Id,
+                    store,
+                )
+            org.junit.Assert.assertNotNull("Expected shard-02 scene for $shard02Id", scene)
+            assertTrue(scene!!.totalPrimitives() > 50)
+        }
+        assertTrue("shard-02" in store.cachedShardIds())
+        assertTrue(store.cachedShardIds().size <= 3)
+
+        val brokenStore =
+            co.fallsoft.vipi.horizon.HorizonPlaceSceneStore(
+                manifest = store.manifest,
+                resourceLoader = { null },
+            )
+        org.junit.Assert.assertNull(
+            co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter.resolvePlaceScene(
+                "us/nyc/brooklyn/dumbo",
+                brokenStore,
+            )
+        )
+        org.junit.Assert.assertNotNull(
+            co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(
+                "us/nyc/brooklyn/dumbo"
+            )
+        )
+    }
 }

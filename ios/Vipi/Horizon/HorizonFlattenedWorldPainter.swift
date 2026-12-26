@@ -2,94 +2,17 @@ import CoreGraphics
 import SwiftUI
 import VipiCore
 
-/// Ground/terrain material archetype replacing uniform brick grids with organic biome grounds.
-enum HorizonTerrainStyle: String, Sendable, CaseIterable {
-    case rainBoulevard
-    case irregularCobbles
-    case flagstoneTreeWalk
-    case alpineMeadowStream
-    case desertSandOasis
-    case tobiIshiGarden
-    case timberPierWater
-    case countryDirtMedian
-    case bambooLotusTerrace
-}
-
-/// Curated 36×38 zero-stroke Mirror v3 character look for strolling Horizon promenade friends.
-public struct PromenadeMirrorEnsemble: Equatable, Sendable {
-    public let speciesId: String
-    public let parts: [String: String]
-}
-
-/// Aspect-preserving camera framing & promenade ground band (`y ~ 0.78..0.88`) for a studio place scene.
-public struct HorizonPlaceSceneViewport: Equatable, Sendable {
-    public let scalePtPerUnit: CGFloat
-    public let originXPt: CGFloat
-    public let originYPt: CGFloat
-    public let promenadeFootYPt: CGFloat
-    public let promenadeFootFraction: CGFloat
-    public let characterHeightPt: CGFloat
-    public let sceneBottomYPt: CGFloat
-}
-
 /// Pure SwiftUI `GraphicsContext` painter for the **Horizon v5.1 / v6.2 Seamless Flattened World**.
 /// All helpers are `nonisolated static func` for strict Swift 6 `Canvas` concurrency compliance.
 enum HorizonFlattenedWorldPainter {
     nonisolated static let defaultPlaceId = "us/ny/nyc/brooklyn/williamsburg"
 
-    nonisolated static let promenadeMirrorEnsembles: [PromenadeMirrorEnsemble] = [
-        .init(
-            speciesId: "red_fox",
-            parts: [
-                "glasses": "glasses_round", "outfit_outer": "trench_editorial",
-                "scarf": "scarf_knit", "shoes": "sneakers_canvas"
-            ]),
-        .init(
-            speciesId: "triceratops",
-            parts: ["headwear": "bucket_hat", "outfit_outer": "quilted_vest", "prop_hand": "film_camera"]),
-        .init(
-            speciesId: "tuxedo_cat",
-            parts: [
-                "headwear": "beret_guava", "glasses": "cat_eye_glasses",
-                "outfit_base": "breton_tee", "bottoms": "wide_trousers"
-            ]),
-        .init(
-            speciesId: "barn_owl",
-            parts: ["glasses": "glasses_round", "outfit_outer": "turtleneck_blazer", "prop_hand": "open_book"]),
-        .init(
-            speciesId: "shiba_inu",
-            parts: [
-                "outfit_base": "cozy_cardigan", "scarf": "scarf_knit",
-                "bottoms": "jeans_cuffed", "prop_hand": "coffee_cup"
-            ]),
-        .init(
-            speciesId: "corgi",
-            parts: ["headwear": "beanie_knit", "outfit_base": "hoodie_cozy", "shoes": "chunky_sneakers"]),
-        .init(speciesId: "red_panda", parts: ["outfit_outer": "kimono_haori", "prop_hand": "boba_tea"]),
-        .init(
-            speciesId: "alpaca",
-            parts: ["headwear": "straw_sunhat", "outfit_outer": "serape_poncho", "prop_hand": "canvas_tote"]),
-        .init(
-            speciesId: "capybara",
-            parts: ["glasses": "glasses_round", "outfit_base": "fisherman_cable_knit", "bottoms": "wide_trousers"]),
-        .init(
-            speciesId: "fennec_fox",
-            parts: ["outfit_base": "linen_tunic", "outfit_outer": "crossbody_messenger", "shoes": "hiking_boots"]),
-        .init(speciesId: "axolotl", parts: ["outfit_outer": "waxed_rain_slicker", "shoes": "rubber_wellies"]),
-        .init(
-            speciesId: "octopus",
-            parts: ["headwear": "beret_guava", "glasses": "cat_eye_glasses", "scarf": "scarf_knit"])
-    ]
-
-    nonisolated static func promenadeEnsemble(forSlot slot: Int) -> PromenadeMirrorEnsemble {
-        let count = promenadeMirrorEnsembles.count
-        return promenadeMirrorEnsembles[((slot % count) + count) % count]
-    }
-
     nonisolated private static let placeIdPrefixAliases: [(String, String)] = [
-        ("us/ny/nyc", "us/nyc"), ("us/ca/la", "us/la"), ("us/il/chicago", "us/chicago"),
-        ("us/ma/boston", "us/boston"), ("us/tx/austin", "us/austin"),
-        ("us/co/denver", "us/denver"), ("us/hi/honolulu", "us/honolulu")
+        ("us/ny/nyc", "us/nyc"), ("us/ca/la", "us/la"), ("us/ca/napa_valley", "us/napa_valley"),
+        ("us/fl/miami", "us/miami"), ("us/or/portland", "us/portland"),
+        ("us/il/chicago", "us/chicago"), ("us/ma/boston", "us/boston"),
+        ("us/tx/austin", "us/austin"), ("us/co/denver", "us/denver"),
+        ("us/hi/honolulu", "us/honolulu")
     ]
 
     nonisolated static func normalizePlaceId(_ rawPlaceId: String) -> String {
@@ -107,7 +30,16 @@ enum HorizonFlattenedWorldPainter {
 
     nonisolated static func resolvePlaceScene(
         _ rawPlaceId: String,
-        pack: HorizonPlaceScenePack = HorizonPlaceScenePackCodec.placeScenesV1
+        store: HorizonPlaceSceneStore = .shared
+    ) -> HorizonPlaceScene? {
+        let normalized = normalizePlaceId(rawPlaceId)
+        guard !normalized.isEmpty else { return nil }
+        return store.byId(normalized)
+    }
+
+    nonisolated static func resolvePlaceScene(
+        _ rawPlaceId: String,
+        pack: HorizonPlaceScenePack
     ) -> HorizonPlaceScene? {
         let normalized = normalizePlaceId(rawPlaceId)
         guard !normalized.isEmpty else { return nil }
@@ -398,7 +330,7 @@ enum HorizonFlattenedWorldPainter {
 
     nonisolated static func drawPlaceScene(
         _ scene: HorizonPlaceScene,
-        layerOrder: [String] = HorizonPlaceScenePackCodec.placeScenesV1.layerOrder,
+        layerOrder: [String] = HorizonPlaceSceneStore.shared.layerOrder,
         nightGlow: CGFloat = 0,
         opacity: CGFloat = 1,
         in context: inout GraphicsContext,
@@ -425,7 +357,7 @@ enum HorizonFlattenedWorldPainter {
         expandFraction: CGFloat,
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool = false,
-        layerOrder: [String] = HorizonPlaceScenePackCodec.placeScenesV1.layerOrder,
+        layerOrder: [String] = HorizonPlaceSceneStore.shared.layerOrder,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -542,6 +474,7 @@ enum HorizonFlattenedWorldPainter {
         expandFraction: CGFloat,
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool = false,
+        store: HorizonPlaceSceneStore = .shared,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -555,7 +488,7 @@ enum HorizonFlattenedWorldPainter {
             let geo = resolveGeoBiomeFallback(pid)
             let rawMin = anchorUtc + (geo?.utcOffsetMinutes ?? primaryOffset)
             let stopMin = ((rawMin % 1440) + 1440) % 1440
-            let scene = resolvePlaceScene(pid)
+            let scene = resolvePlaceScene(pid, store: store)
             terrains.append(terrainWireName(for: terrainStyle(for: geo?.foregroundSurface ?? "brownstone_sidewalk")))
             let left = max(0, CGFloat(idx) * segW - (idx > 0 ? 6 : 0))
             let right = min(size.width, CGFloat(idx + 1) * segW + (idx + 1 < placeIds.count ? 6 : 0))
@@ -564,7 +497,8 @@ enum HorizonFlattenedWorldPainter {
             if let scene {
                 drawResponsivePlaceScene(
                     scene, viewport: viewport, localMinuteOfDay: stopMin, expandFraction: expandFraction,
-                    skyWash: skyWash, aloneTimeActive: aloneTimeActive, in: &sliceCtx, size: size)
+                    skyWash: skyWash, aloneTimeActive: aloneTimeActive, layerOrder: store.layerOrder,
+                    in: &sliceCtx, size: size)
             } else if let geo {
                 drawGeoBiomeFallbackScene(
                     geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,

@@ -250,6 +250,7 @@ fun WalkieSwipeChatRow(
                 visualState = morphVisual,
                 countdown = countdown,
                 palette = palette,
+                swipePhase = controller.gestureState.phase,
                 cameraPreviewContent = cameraPreviewContent,
             )
         }

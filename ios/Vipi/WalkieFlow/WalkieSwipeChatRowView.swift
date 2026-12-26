@@ -160,6 +160,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     public var controller: WalkieSwipeRowController
     @Binding public var openRowId: String?
     public var reduceMotionOverride: Bool?
+    public var cameraPreviewContent: AnyView?
     private let rowContent: () -> RowContent
 
     @Environment(\.layoutDirection) private var layoutDirection
@@ -172,6 +173,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         controller: WalkieSwipeRowController,
         openRowId: Binding<String?> = .constant(nil),
         reduceMotionOverride: Bool? = nil,
+        cameraPreviewContent: AnyView? = nil,
         @ViewBuilder rowContent: @escaping () -> RowContent
     ) {
         self.state = state
@@ -179,6 +181,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         self.controller = controller
         self._openRowId = openRowId
         self.reduceMotionOverride = reduceMotionOverride
+        self.cameraPreviewContent = cameraPreviewContent
         self.rowContent = rowContent
     }
 
@@ -247,7 +250,9 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             if morphVisual.showMorphingVideoCircle, let countdown {
                 WalkieMorphingVideoCircleOverlayView(
                     visualState: morphVisual,
-                    countdown: countdown
+                    countdown: countdown,
+                    swipePhase: controller.gestureState.phase,
+                    cameraPreviewContent: cameraPreviewContent
                 )
             }
         }

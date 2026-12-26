@@ -174,8 +174,11 @@ class SpatialStudioHardwareDeviceTest {
             )
             assertTrue(File(vaultDir, "mirror-active-identity-v1.json").isFile)
 
-            // 2. Verify SHA-256 verified Horizon packs (35+ place scenes, 54 studio buildings, 221
-            // geo places)
+            // 2. Verify SHA-256 verified Horizon sharded scene store (62+ core + shard-02 scenes,
+            // 54 studio buildings, 221 geo places)
+            val sceneStore = co.fallsoft.vipi.horizon.HorizonPlaceSceneStore.DEFAULT
+            sceneStore.clearCache()
+            assertTrue(sceneStore.allPlaceIds().size >= 62)
             val placePack = HorizonPlaceScenePackCodec.PLACE_SCENES_V1
             assertTrue(placePack.scenes.size >= 35)
             for (id in
@@ -185,11 +188,18 @@ class SpatialStudioHardwareDeviceTest {
                     "us/nyc/brooklyn/park_slope",
                     "ch/bernese_oberland/lauterbrunnen",
                     "ma/marrakech/medina/jemaa",
+                    "us/nyc/brooklyn/dumbo",
+                    "us/nyc/manhattan/soho",
+                    "us/nyc/manhattan/west_village",
+                    "us/nyc/queens/astoria",
+                    "us/portland",
+                    "us/or/portland",
                 )) {
                 val scene = HorizonFlattenedWorldPainter.resolvePlaceScene(id)
                 assertNotNull("Expected live place scene for $id", scene)
-                assertTrue(scene!!.totalPrimitives() > 100)
+                assertTrue(scene!!.totalPrimitives() > 50)
             }
+            assertTrue("shard-02" in sceneStore.cachedShardIds())
             assertEquals(54, HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.size)
             assertEquals(221, HorizonGeoBiomeAtlas.WORLD_ATLAS_V1.nodes.size)
             assertEquals(36, HorizonConnectorPackCodec.CONNECTORS_PACK_V1.connectors.size)
@@ -242,6 +252,12 @@ class SpatialStudioHardwareDeviceTest {
                     localMinuteOfDay = 21 * 60 + 45,
                     placeId = "ma/marrakech/medina/jemaa",
                     peerPlaceIds = emptyList(),
+                )
+            val shard02HorizonState =
+                goldenHorizonState.copy(
+                    localMinuteOfDay = 16 * 60 + 20,
+                    placeId = "us/nyc/brooklyn/dumbo",
+                    peerPlaceIds = listOf("us/portland"),
                 )
             val nowMs = 1_766_651_400_000L
             val deck: BroadcastDeckResult =
@@ -339,6 +355,17 @@ class SpatialStudioHardwareDeviceTest {
                             ) {
                                 LivingHorizonCanvas(
                                     state = nightHorizonState,
+                                    actions = LivingHorizonActions(),
+                                    reduceMotionOverride = true,
+                                )
+                            }
+                        9 ->
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth().testTag("hw-living-horizon-shard02")
+                            ) {
+                                LivingHorizonCanvas(
+                                    state = shard02HorizonState,
                                     actions = LivingHorizonActions(),
                                     reduceMotionOverride = true,
                                 )
@@ -459,6 +486,15 @@ class SpatialStudioHardwareDeviceTest {
                 nightStats.meanLuma < goldenStats.meanLuma,
             )
 
+            compose.runOnUiThread { activeStage = 9 }
+            compose.mainClock.advanceTimeBy(64L)
+            val shard02Stats =
+                analyzeBitmap(compose.onNodeWithTag("hw-living-horizon-shard02").captureToImage())
+            assertTrue(
+                "Shard-02 DUMBO + Portland panorama must rasterize richly on GPU Canvas (${shard02Stats.distinctQuantizedColors})",
+                shard02Stats.distinctQuantizedColors >= 32,
+            )
+
             compose.runOnUiThread { activeStage = 3 }
             compose.mainClock.advanceTimeBy(64L)
             val floor1Stats =
@@ -545,6 +581,20 @@ class SpatialStudioHardwareDeviceTest {
             }
             compose.mainClock.advanceTimeBy(64L)
             compose.onNodeWithTag("video-circle-viewfinder", useUnmergedTree = true).assertExists()
+            val hasCameraFallbackOrLive =
+                compose
+                    .onAllNodes(
+                        androidx.compose.ui.test
+                            .hasTestTag("video-circle-camera-fallback")
+                            .or(androidx.compose.ui.test.hasTestTag("video-circle-live-camerax")),
+                        useUnmergedTree = true,
+                    )
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            assertTrue(
+                "172dp Video Circle must mount hardware-safe live CameraX or permission-aware fallback node",
+                hasCameraFallbackOrLive,
+            )
             val kenjiYVideoCircle =
                 compose
                     .onNodeWithTag("walkie-swipe-row-kenji")

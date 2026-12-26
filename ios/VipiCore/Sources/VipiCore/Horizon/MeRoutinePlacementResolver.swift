@@ -19,8 +19,20 @@ public enum MeRoutinePlacementResolver: Sendable {
 
     private static let featuredPlaceIds: [String] = [
         "us/nyc/brooklyn/williamsburg",
+        "us/nyc/brooklyn/dumbo",
+        "us/nyc/manhattan/soho",
+        "us/nyc/manhattan/west_village",
+        "us/nyc/brooklyn/greenpoint",
         "us/nyc/brooklyn/park_slope",
         "us/nyc/manhattan/midtown",
+        "us/nyc/queens/astoria",
+        "us/portland",
+        "us/la/santa_monica",
+        "us/la/silver_lake",
+        "us/la/venice",
+        "us/miami/south_beach",
+        "us/miami/wynwood",
+        "us/napa_valley",
         "jp/kyoto/higashiyama/gion",
         "ch/bernese_oberland/lauterbrunnen",
         "ma/marrakech/medina/jemaa",
@@ -29,6 +41,13 @@ public enum MeRoutinePlacementResolver: Sendable {
         "mx/cdmx/roma_norte",
         "au/sydney/manly/beachfront"
     ]
+
+    public static func hasStudioPlaceScene(
+        placeId: String,
+        sceneStore: HorizonPlaceSceneStore = .shared
+    ) -> Bool {
+        sceneStore.allPlaceIds().contains(placeId)
+    }
 
     public static func isWithinQuietWindow(
         localMinuteOfDay: Int,
@@ -265,9 +284,11 @@ public enum MeRoutinePlacementResolver: Sendable {
         atlas: HorizonGeoBiomeAtlas = .worldAtlasV1,
         query: String = "",
         parentId: String? = nil,
-        limit: Int = 24
+        limit: Int = 28,
+        sceneStore: HorizonPlaceSceneStore = .shared
     ) -> [HorizonResolvedPlaceBiome] {
         let cappedLimit = max(1, limit)
+        let studioIds = sceneStore.allPlaceIds()
         let foldedQuery = MeZeroLlmOverrideParser.foldToken(query)
         if !foldedQuery.isEmpty {
             let matches = atlas.nodes
@@ -278,12 +299,27 @@ public enum MeRoutinePlacementResolver: Sendable {
                     let trailFolded = MeZeroLlmOverrideParser.foldToken(
                         place.breadcrumb.joined(separator: " ")
                     )
-                    return nameFolded.contains(foldedQuery) || trailFolded.contains(foldedQuery)
+                    let slug = String(place.id.split(separator: "/").last ?? "")
+                    let slugFolded = MeZeroLlmOverrideParser.foldToken(slug)
+                    return nameFolded.contains(foldedQuery)
+                        || trailFolded.contains(foldedQuery)
+                        || slugFolded == foldedQuery
                 }
                 .sorted { lhs, rhs in
-                    let lhsPrefix = MeZeroLlmOverrideParser.foldToken(lhs.name).hasPrefix(foldedQuery)
-                    let rhsPrefix = MeZeroLlmOverrideParser.foldToken(rhs.name).hasPrefix(foldedQuery)
+                    let lhsSlug = MeZeroLlmOverrideParser.foldToken(
+                        String(lhs.id.split(separator: "/").last ?? ""))
+                    let rhsSlug = MeZeroLlmOverrideParser.foldToken(
+                        String(rhs.id.split(separator: "/").last ?? ""))
+                    let lhsPrefix =
+                        MeZeroLlmOverrideParser.foldToken(lhs.name).hasPrefix(foldedQuery)
+                        || lhsSlug == foldedQuery
+                    let rhsPrefix =
+                        MeZeroLlmOverrideParser.foldToken(rhs.name).hasPrefix(foldedQuery)
+                        || rhsSlug == foldedQuery
                     if lhsPrefix != rhsPrefix { return lhsPrefix && !rhsPrefix }
+                    let lhsStudio = studioIds.contains(lhs.id)
+                    let rhsStudio = studioIds.contains(rhs.id)
+                    if lhsStudio != rhsStudio { return lhsStudio && !rhsStudio }
                     if lhs.tier != rhs.tier { return lhs.tier > rhs.tier }
                     return lhs.name < rhs.name
                 }
@@ -295,6 +331,9 @@ public enum MeRoutinePlacementResolver: Sendable {
                 .filter { $0.parentId == parentId }
                 .sorted { lhs, rhs in
                     if lhs.tier != rhs.tier { return lhs.tier < rhs.tier }
+                    let lhsStudio = studioIds.contains(lhs.id)
+                    let rhsStudio = studioIds.contains(rhs.id)
+                    if lhsStudio != rhsStudio { return lhsStudio && !rhsStudio }
                     return lhs.name < rhs.name
                 }
                 .compactMap { atlas.resolveById($0.id) }
@@ -305,7 +344,12 @@ public enum MeRoutinePlacementResolver: Sendable {
         let featuredSet = Set(featured.map(\.id))
         let cities = atlas.nodes
             .filter { $0.tier == 1 && !featuredSet.contains($0.id) }
-            .sorted { $0.name < $1.name }
+            .sorted { lhs, rhs in
+                let lhsStudio = studioIds.contains(lhs.id)
+                let rhsStudio = studioIds.contains(rhs.id)
+                if lhsStudio != rhsStudio { return lhsStudio && !rhsStudio }
+                return lhs.name < rhs.name
+            }
             .compactMap { atlas.resolveById($0.id) }
         return Array((featured + cities).prefix(cappedLimit))
     }
