@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21214.3,
-    "canonical_json_sha256": "9926de4c78b84e3bf38c3d73b35924f483115bb27bd25285d62448435ee29740",
-    "gzip_bytes": 912213,
+    "avg_bytes_per_scene_gz": 21095.0,
+    "canonical_json_sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf",
+    "gzip_bytes": 928179,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 6308302,
-    "scene_count": 43
+    "raw_json_bytes": 6438113,
+    "scene_count": 44
   },
   "scenes": [
     {
@@ -663,6 +663,21 @@
       },
       "name": "New York City",
       "total_primitives": 1740
+    },
+    {
+      "id": "us/nyc/bronx",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 816,
+        "lit_night": 234,
+        "mid_architecture": 380,
+        "mid_landmark": 285,
+        "mid_water": 0,
+        "near_street": 57,
+        "sky_haze": 15
+      },
+      "name": "The Bronx",
+      "total_primitives": 1793
     }
   ]
 }

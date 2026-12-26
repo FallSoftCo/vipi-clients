@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 43,
-  "studio_crafted_count": 43,
+  "crafted_count": 44,
+  "studio_crafted_count": 44,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -522,8 +522,8 @@
       "tier": 2,
       "parentId": "us/nyc",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,793 primitives, 0 strokes, max_layer=816, 302 LOC): golden-amber-plum NYC dusk w/ distant Manhattan across Harlem River, hero Yankee Stadium Indiana-limestone gate facade (scalloped white-marble rooftop frieze lacework, 110 limestone flecks, radial arch voussoirs, concourse mullions & pendant bulbs, navy banners & glowing light standards), elevated dark-green IRT/4-Train riveted steel viaduct w/ 3-car stainless-steel MTA subway train, Grand Concourse Art Deco red-brick apartment (limestone entrance surround, fire escape & rooftop cedar water tower), corner bodega (green/gold awning, stacked produce crates, deli counter & glowing Edison window), green-globe subway kiosk, red hydrant, blue mailbox, bench, plane trees, autumn leaves & spoked bike."
     },
     {
       "order": 45,

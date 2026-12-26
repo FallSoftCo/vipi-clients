@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render044Bronx() {
+        renderNamed(
+            id = "us/nyc/bronx",
+            outName = "biome_044_bronx_v62_master_proof.png",
+            title = "044 · United States · New York City · The Bronx (v6.2)",
+            friendsSpec =
+                "red_fox:0.15:24:62:true,tuxedo_cat:0.43:24:60:true,corgi:0.73:24:60:false",
+            cropsSpec =
+                "gh:0:60:640:540:Crop A · Grand Concourse Art Deco,twi:620:140:560:460:Crop B · Elevated 4-Train Viaduct,gh:1140:80:780:520:Crop C · Yankee Stadium Frieze,twi:1860:140:540:520:Crop D · Corner Bodega & Subway",
+        )
+    }
+
+    @Test
     fun render043Nyc() {
         renderNamed(
             id = "us/nyc",
