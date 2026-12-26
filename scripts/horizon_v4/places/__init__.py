@@ -61,6 +61,7 @@ from horizon_v4.places.id_bali_uluwatu import build_uluwatu
 from horizon_v4.places.ie_dublin import build_dublin
 from horizon_v4.places.il_jerusalem import build_jerusalem
 from horizon_v4.places.in_jaipur import build_jaipur
+from horizon_v4.places.in_jaipur_pink_city import build_pink_city
 from horizon_v4.places.is_reykjavik import build_reykjavik
 from horizon_v4.places.jo_wadi_rum import build_wadi_rum
 from horizon_v4.places.it_rome import build_rome
@@ -357,4 +358,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_canggu,
     build_uluwatu,
     build_jaipur,
+    build_pink_city,
 ]

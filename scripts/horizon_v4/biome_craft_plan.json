@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 169,
-  "studio_crafted_count": 169,
+  "crafted_count": 170,
+  "studio_crafted_count": 170,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1908,8 +1908,8 @@
       "tier": 2,
       "parentId": "in/jaipur",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Iconic terracotta-pink Hawa Mahal honeycomb pyramid of stepped curved jharokha lattice windows, stained-glass panes & chhatri domes, flanked by Johari Bazaar pink-sandstone arcades, textile awnings, bandhani silk handcart, garlanded green/yellow auto-rickshaw & sandstone cobbles."
     },
     {
       "order": 171,

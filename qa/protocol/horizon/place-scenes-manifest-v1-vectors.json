@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "4359a566a892b0a8d69e71e43a5afe4d7b4277c929fcce53e7aa45380b5dd3bc",
+  "manifest_sha256": "04896661b941c569b9f41824a0e07f563b6bf679d54faa9eb88c3856b6b1b51a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2536,6 +2536,21 @@
       },
       "name": "Jaipur",
       "total_primitives": 1754
+    },
+    {
+      "id": "in/jaipur/pink_city",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 616,
+        "lit_night": 207,
+        "mid_architecture": 304,
+        "mid_landmark": 532,
+        "mid_water": 0,
+        "near_street": 99,
+        "sky_haze": 18
+      },
+      "name": "Pink City",
+      "total_primitives": 1778
     }
   ],
   "shard_count": 4,
@@ -2562,12 +2577,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 467116,
+      "gzipBytes": 484494,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 34,
-      "sha256": "0ecbdc21a030645fb639e067d34aaec0375c58ce492e14bf0fdedc0fba3e1755"
+      "sceneCount": 35,
+      "sha256": "7131439510ea78995da49787f513f6871b194aaa0bc3fb71bb470b6bd9e83b44"
     }
   },
-  "total_scenes": 169
+  "total_scenes": 170
 }
