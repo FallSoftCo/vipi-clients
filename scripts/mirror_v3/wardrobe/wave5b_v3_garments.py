@@ -9,6 +9,7 @@ from .helpers import ALL_SPECIES, V4_IDS, sleeve_pair, torso_body_d, v4_grounded
 from .angles.barn_owl_master import barn_owl_front_trench_fit
 from .angles.capybara_master import capybara_front_trench_fit
 from .angles.cottontail_rabbit_master import rabbit_front_trench_fit
+from .angles.grizzly_bear_master import bear_front_trench_fit
 from .angles.red_fox_master import red_fox_front_trench_fit
 from .angles.tuxedo_cat_master import tuxedo_cat_front_trench_fit
 from .wave3_cultural import wrist_paws
@@ -197,6 +198,8 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return tuxedo_cat_front_trench_fit(s)
     if s.species_id == "cottontail_rabbit":
         return rabbit_front_trench_fit(s)
+    if s.species_id == "grizzly_bear":
+        return bear_front_trench_fit(s)
     cx, ny = 128.0, s.neck_y
     is_v4 = s.species_id in V4_IDS
     sh = s.shoulder_hw + 5.0
@@ -289,6 +292,8 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
         mcx, mcy = 179.5, s.shoulder_y + 44.0
     elif s.species_id == "cottontail_rabbit":
         mcx, mcy = 180.5, s.shoulder_y + 44.0
+    elif s.species_id == "grizzly_bear":
+        mcx, mcy = 188.0, s.shoulder_y + 42.5
     else:
         mcx = hx - (4.5 if is_v4 else 0.5)
         mcy = hy - (4.0 if is_v4 else 2.0)

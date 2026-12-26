@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "47531dfecfffb7527c51b0f59089eaa8b9808a44c04f9b3d055a8aa51f5e233a",
+    "canonical_json_sha256": "ee552f5f16c0133e4503d0022d2ae89dbf0a3c3292ba6c0c08dba789fd9b87df",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1747669,
+    "gzip_bytes": 1751575,
     "max_gzip_bytes": 2097152,
-    "part_count": 1785,
+    "part_count": 1790,
     "species_count": 36,
     "species_ids": [
       "alpaca",
@@ -962,7 +962,7 @@
         "shoes"
       ],
       "expected_hidden_slots": [],
-      "expected_layer_count": 34,
+      "expected_layer_count": 32,
       "expected_portrait_crop_size": 192,
       "expected_portrait_crop_y": 116,
       "name": "wardrobe_fit_grizzly_bear",

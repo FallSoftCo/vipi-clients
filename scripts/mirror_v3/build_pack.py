@@ -300,7 +300,7 @@ def validate_master_species_invariants(catalog: dict[str, Any], species_id: str)
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
-    for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit"):
+    for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear"):
         validate_master_species_invariants(catalog, master_sid)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
