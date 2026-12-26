@@ -224,9 +224,57 @@ def validate_zero_facial_strokes(catalog: dict[str, Any]) -> None:
     assert not offenders, f"Found {len(offenders)} facial stroke lines: {offenders[:10]}"
 
 
+def validate_red_fox_ground_plane(catalog: dict[str, Any]) -> None:
+    """Assert #01 Red Fox bare feet & hiking boots rest flat on GROUND_Y across all 4 angles."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    checks = [
+        ("hiking_boots", "red_fox", 9),
+        ("hiking_boots__3q", "red_fox", 5),
+        ("hiking_boots__prof", "red_fox", 5),
+        ("hiking_boots__back", "red_fox", 6),
+        ("leg_l_red_fox_3q", None, 3),
+        ("leg_l_red_fox_prof", None, 3),
+        ("leg_l_red_fox_back", None, 2),
+    ]
+    for pid, fit_key, split in checks:
+        part = by_id[pid]
+        prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 2.0, f"{pid}: stair-step soles far={far_y} near={near_y}"
+        assert near_y >= far_y, f"{pid}: near sole {near_y} higher than far sole {far_y}"
+        assert 316.0 <= near_y <= 319.0, f"{pid}: near sole {near_y} off ground plane"
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
+    validate_red_fox_ground_plane(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))

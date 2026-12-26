@@ -137,10 +137,10 @@ def render_sheet() -> None:
     draw.text((pad, y3), "ROW 3 · 2× CLOSE-UP DETAIL INSPECTION CROPS", fill="#3E2735", font=f_row)
     y3c = y3 + row_label_h
     crops = [
-        ("three_quarter_right", (130, 195, 550, 615), "3/4 RIGHT · ARM, PAW, GLASSES & CUP"),
-        ("profile_right", (125, 195, 545, 615), "PROFILE · BENT ARM, CUFF, PAW & MUZZLE"),
-        ("three_quarter_right", (90, 480, 510, 880), "3/4 RIGHT · BOOTS, HEM & TAIL"),
-        ("back", (125, 360, 545, 780), "BACK · STORM FLAP, BELT, SLEEVES & TAIL"),
+        ("front", (125, 42, 545, 462), "FRONT · HEAD, BERET, EARS & GLASSES"),
+        ("three_quarter_right", (125, 42, 545, 462), "3/4 RIGHT · HEAD, BERET, GLASSES & ARM"),
+        ("profile_right", (120, 42, 540, 462), "PROFILE · HEAD, BERET, EAR DEPTH & ARM"),
+        ("three_quarter_right", (90, 495, 510, 888), "3/4 RIGHT · BOOTS GROUND PLANE & TAIL"),
     ]
     for i, (ang, box, clbl) in enumerate(crops):
         x = pad + i * (cw + gap)

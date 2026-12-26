@@ -805,13 +805,13 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "0bfc2507906c293c7b916bc18a12de25f41d664510cf313ba5e2a27dd9362165",
+    "canonical_json_sha256": "8b2b622cadc83225e69cfaa6979979eabd66ccc876aef436a4248440d5d08392",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1727662,
+    "gzip_bytes": 1729544,
     "max_gzip_bytes": 2097152,
     "part_count": 1759,
     "species_count": 36,

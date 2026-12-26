@@ -127,12 +127,12 @@ def red_fox_bare_torso(s: SpeciesSpec, ang: str) -> list[Prim]:
 
 
 def red_fox_bare_legs_and_feet(s: SpeciesSpec, ang: str) -> list[Prim]:
-    """Tapered russet bare fox legs + dark sock paws with staggered 3/4 & profile stance."""
+    """Tapered russet bare fox legs + dark sock paws locked flat onto GROUND_Y=318 across all 4 angles."""
     cx = 128.0
     if ang == "3q":
-        pairs = ((cx - 13.5, 314.0, True), (cx + 12.5, 318.0, False))
+        pairs = ((cx - 13.5, 317.5, True), (cx + 12.5, 318.0, False))
     elif ang == "prof":
-        pairs = ((119.5, 314.5, True), (134.5, 318.0, False))
+        pairs = ((119.5, 317.5, True), (134.5, 318.0, False))
     else:
         pairs = ((cx - 15.0, 318.0, False), (cx + 15.0, 318.0, False))
     out: list[Prim] = []
@@ -146,15 +146,15 @@ def red_fox_bare_legs_and_feet(s: SpeciesSpec, ang: str) -> list[Prim]:
         )
         out.append(Prim(d=leg_d, grad=lin_grad(lx - 10, 240, lx + 10, sy - 8, f_hi, f_mid, FOX_FUR_LO), bone_id="hips"))
         if ang in ("3q", "prof"):
-            # Tapered forward-pointing dark sock foot!
+            # Tapered forward-pointing dark sock foot resting squarely flat on ground plane!
             ft_d = (
-                f"{move(lx - 8.5, sy - 2)} {line(lx - 8.0, sy - 11)} "
-                f"{cubic(lx - 2, sy - 13, lx + 15, sy - 10, lx + 16.5, sy - 2)} Z"
+                f"{move(lx - 8.5, sy)} {line(lx - 8.0, sy - 10.5)} "
+                f"{cubic(lx - 2, sy - 12.5, lx + 15, sy - 9.5, lx + 16.5, sy)} Z"
             )
             out.append(Prim(d=ft_d, fill=sock, bone_id="hips"))
-            out.append(Prim(d=ellipse_d(lx + 6.5, sy - 1.5, 9.5, 2.4), fill="#1F1218", opacity=0.45, bone_id="hips"))
+            out.append(Prim(d=rounded_rect_d(lx - 8.5, sy - 2.2, 25.0, 2.2, 1.0), fill="#1F1218", opacity=0.48, bone_id="hips"))
         else:
-            out.append(Prim(d=rounded_rect_d(lx - 9.2, sy - 11.5, 18.4, 10.5, 5.2), fill=sock, bone_id="hips"))
+            out.append(Prim(d=rounded_rect_d(lx - 9.2, sy - 11.0, 18.4, 11.0, 5.2), fill=sock, bone_id="hips"))
     return out
 
 
@@ -435,4 +435,147 @@ def red_fox_front_trench_fit(s: SpeciesSpec) -> SpeciesFit:
         Prim(d=" ".join(ellipse_d(bx, by, 2.6, 2.6) for bx in (cx - 12.0, cx + 12.0) for by in (wy + 17.5, wy + 33.5)), fill=HORN_DK, bone_id="torso"),
         Prim(d=" ".join(ellipse_d(bx - 0.7, by - 0.7, 0.9, 0.85) for bx in (cx - 12.0, cx + 12.0) for by in (wy + 17.5, wy + 33.5)), fill=HORN_HI, bone_id="torso"),
         Prim(d=f"{move(cx - 38, hem_y - 3)} {quad(cx, hem_y + 4, cx + 38, hem_y - 3)} {line(cx + 38, hem_y + 1)} {quad(cx, hem_y + 9, cx - 38, hem_y + 1)} Z", fill=TR_DK, opacity=0.38, bone_id="torso"),
+    ])
+
+
+def red_fox_beret_fit(s: SpeciesSpec, ang: str) -> SpeciesFit:
+    """Tailored Parisian wool beret hugging #01 Red Fox's skull cleanly across FRONT/3Q/PROF/BACK.
+
+    Sits snug with a curved knitted headband along the crown contour and soft jaunty drape so it
+    never looks squeezed between ears, never floats like a lid, and never slices ears in half!
+    """
+    cx = 128.0
+    if ang == "front":
+        # Fitted curved band sitting cleanly on the forehead crown (y=75..80), jaunty tilt right-up!
+        band_d = (
+            f"{move(cx - 28.0, 81.0)} {quad(cx, 72.5, cx + 28.0, 77.5)} "
+            f"{line(cx + 27.0, 83.2)} {quad(cx, 78.2, cx - 27.0, 86.2)} Z"
+        )
+        sh_d = (
+            f"{move(cx - 27.0, 86.2)} {quad(cx, 78.2, cx + 27.0, 83.2)} "
+            f"{quad(cx, 81.6, cx - 27.0, 88.8)} Z"
+        )
+        # Plump sculpted wool dome ballooning gently up-left with soft draped tuck to right
+        dome_d = (
+            f"{move(cx - 28.5, 81.0)} "
+            f"{cubic(cx - 34.5, 62.0, cx - 18.0, 49.0, cx + 2.0, 50.0)} "
+            f"{cubic(cx + 22.0, 51.0, cx + 38.0, 62.0, cx + 30.5, 76.5)} "
+            f"{quad(cx + 28.0, 78.0, cx + 28.0, 77.5)} "
+            f"{quad(cx, 72.5, cx - 28.5, 81.0)} Z"
+        )
+        hi_d = (
+            f"{move(cx - 23.0, 70.0)} "
+            f"{cubic(cx - 18.0, 56.0, cx - 2.0, 53.0, cx + 11.0, 56.5)} "
+            f"{cubic(cx - 1.0, 58.0, cx - 13.0, 61.5, cx - 19.0, 71.5)} Z"
+        )
+        fold_d = (
+            f"{move(cx + 10.0, 66.0)} {quad(cx + 22.0, 65.5, cx + 29.0, 72.5)} "
+            f"{quad(cx + 19.0, 71.5, cx + 10.0, 66.0)} Z"
+        )
+        stem_d = (
+            f"{move(cx + 1.5, 50.5)} {quad(cx + 4.8, 43.0, cx + 10.0, 43.8)} "
+            f"{quad(cx + 10.8, 46.2, cx + 8.6, 46.8)} {quad(cx + 5.8, 46.8, cx + 4.5, 51.2)} Z"
+        )
+        return SpeciesFit(z_offset=4, paths=[
+            Prim(d=sh_d, fill="#2E1C28", opacity=0.18),
+            Prim(d=dome_d, grad=lin_grad(cx - 32, 50, cx + 34, 80, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.24")),
+            Prim(d=fold_d, fill="accent_primary:-0.30", opacity=0.32),
+            Prim(d=hi_d, fill=CREAM_HI, opacity=0.30),
+            Prim(d=band_d, grad=lin_grad(cx - 28, 74, cx + 28, 86, "accent_primary:-0.14", "accent_primary:-0.34")),
+            Prim(d=stem_d, fill="accent_primary:-0.34"),
+        ])
+
+    if ang == "3q":
+        # Hugs asymmetric 3/4 skull cleanly, draping smoothly BACK & LEFT so ears read naturally!
+        band_d = (
+            f"{move(99.0, 79.5)} {quad(126.0, 73.5, 149.5, 79.5)} "
+            f"{line(148.0, 84.5)} {quad(126.0, 78.8, 99.5, 84.5)} Z"
+        )
+        sh_d = (
+            f"{move(99.5, 84.5)} {quad(126.0, 78.8, 148.0, 84.5)} "
+            f"{quad(126.0, 82.0, 99.5, 87.2)} Z"
+        )
+        dome_d = (
+            f"{move(98.5, 79.5)} "
+            f"{cubic(86.0, 68.5, 92.0, 50.5, 118.0, 51.0)} "
+            f"{cubic(138.0, 51.5, 152.5, 62.5, 150.0, 79.5)} "
+            f"{quad(126.0, 73.5, 98.5, 79.5)} Z"
+        )
+        hi_d = (
+            f"{move(98.0, 67.5)} {cubic(104.0, 56.0, 122.0, 53.8, 134.0, 59.0)} "
+            f"{cubic(121.0, 59.0, 108.0, 61.2, 102.0, 69.0)} Z"
+        )
+        fold_d = (
+            f"{move(94.0, 71.0)} {quad(106.0, 73.0, 118.0, 70.5)} "
+            f"{quad(106.0, 76.5, 94.0, 74.5)} Z"
+        )
+        stem_d = (
+            f"{move(114.5, 51.8)} {quad(111.5, 44.5, 106.5, 45.2)} "
+            f"{quad(106.2, 47.6, 108.5, 48.0)} {quad(111.2, 47.6, 112.5, 52.4)} Z"
+        )
+        return SpeciesFit(z_offset=4, paths=[
+            Prim(d=sh_d, fill="#2E1C28", opacity=0.18),
+            Prim(d=dome_d, grad=lin_grad(90, 50, 150, 82, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
+            Prim(d=fold_d, fill="accent_primary:-0.30", opacity=0.30),
+            Prim(d=hi_d, fill=CREAM_HI, opacity=0.28),
+            Prim(d=band_d, grad=lin_grad(99, 74, 150, 85, "accent_primary:-0.14", "accent_primary:-0.34")),
+            Prim(d=stem_d, fill="accent_primary:-0.34"),
+        ])
+
+    if ang == "prof":
+        # Flush skull-hugging curved band + sleek backward-slouching teardrop drape toward nape!
+        band_d = (
+            f"{move(96.0, 80.5)} {quad(122.0, 75.0, 146.5, 80.0)} "
+            f"{line(145.0, 84.8)} {quad(122.0, 80.2, 95.5, 85.2)} Z"
+        )
+        sh_d = (
+            f"{move(95.5, 85.2)} {quad(122.0, 80.2, 145.0, 84.8)} "
+            f"{quad(122.0, 83.2, 95.5, 87.6)} Z"
+        )
+        dome_d = (
+            f"{move(95.5, 80.5)} "
+            f"{cubic(81.5, 76.0, 83.0, 53.5, 113.0, 52.0)} "
+            f"{cubic(135.5, 51.0, 150.0, 63.0, 146.5, 80.0)} "
+            f"{quad(122.0, 75.0, 95.5, 80.5)} Z"
+        )
+        hi_d = (
+            f"{move(95.0, 69.0)} {cubic(102.0, 57.0, 120.0, 55.0, 132.5, 60.5)} "
+            f"{cubic(120.0, 60.5, 106.0, 62.5, 99.0, 70.5)} Z"
+        )
+        stem_d = (
+            f"{move(111.0, 52.5)} {quad(107.0, 45.2, 102.0, 46.5)} "
+            f"{quad(102.0, 48.8, 104.5, 49.0)} {quad(108.0, 48.5, 109.2, 53.2)} Z"
+        )
+        return SpeciesFit(z_offset=4, paths=[
+            Prim(d=sh_d, fill="#2E1C28", opacity=0.18),
+            Prim(d=dome_d, grad=lin_grad(84, 51, 148, 82, "accent_primary:+0.30", "accent_primary", "accent_primary:-0.26")),
+            Prim(d=hi_d, fill=CREAM_HI, opacity=0.28),
+            Prim(d=band_d, grad=lin_grad(96, 76, 146, 85, "accent_primary:-0.14", "accent_primary:-0.34")),
+            Prim(d=stem_d, fill="accent_primary:-0.34"),
+        ])
+
+    # BACK: full rear skull-wrapping headband + tilted wool crown + sunlit top-left plane + stem!
+    band_d = (
+        f"{move(cx - 28.5, 82.0)} {quad(cx, 76.0, cx + 28.5, 79.5)} "
+        f"{line(cx + 27.5, 85.2)} {quad(cx, 81.8, cx - 27.5, 87.5)} Z"
+    )
+    dome_d = (
+        f"{move(cx - 29.0, 82.0)} "
+        f"{cubic(cx - 35.0, 63.0, cx - 18.0, 50.0, cx + 2.0, 51.0)} "
+        f"{cubic(cx + 22.0, 52.0, cx + 38.0, 63.0, cx + 30.0, 79.0)} "
+        f"{quad(cx, 76.0, cx - 29.0, 82.0)} Z"
+    )
+    hi_d = (
+        f"{move(cx - 22.0, 70.5)} {cubic(cx - 17.0, 57.0, cx - 2.0, 54.0, cx + 10.0, 58.0)} "
+        f"{cubic(cx - 1.0, 59.0, cx - 13.0, 62.5, cx - 18.0, 72.0)} Z"
+    )
+    stem_d = (
+        f"{move(cx + 1.5, 51.5)} {quad(cx + 4.8, 44.0, cx + 10.0, 44.8)} "
+        f"{quad(cx + 10.8, 47.2, cx + 8.6, 47.8)} {quad(cx + 5.8, 47.8, cx + 4.5, 52.2)} Z"
+    )
+    return SpeciesFit(z_offset=4, paths=[
+        Prim(d=dome_d, grad=lin_grad(cx - 32, 51, cx + 34, 82, "accent_primary:+0.22", "accent_primary:-0.04", "accent_primary:-0.28")),
+        Prim(d=hi_d, fill=CREAM_HI, opacity=0.22),
+        Prim(d=band_d, grad=lin_grad(cx - 28, 76, cx + 28, 87, "accent_primary:-0.18", "accent_primary:-0.36")),
+        Prim(d=stem_d, fill="accent_primary:-0.36"),
     ])
