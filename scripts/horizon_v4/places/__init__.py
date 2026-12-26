@@ -40,6 +40,7 @@ from horizon_v4.places.us_la_santa_monica import build_santa_monica
 from horizon_v4.places.us_la_silver_lake import build_silver_lake
 from horizon_v4.places.us_la_venice import build_venice
 from horizon_v4.places.us_miami import build_miami
+from horizon_v4.places.us_miami_south_beach import build_south_beach
 from horizon_v4.places.us_nyc_brooklyn_park_slope import build_park_slope
 from horizon_v4.places.us_nyc_brooklyn_williamsburg import build_williamsburg
 from horizon_v4.places.us_nyc_manhattan_midtown import build_midtown
@@ -85,4 +86,5 @@ PLACE_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_silver_lake,
     build_venice,
     build_miami,
+    build_south_beach,
 ]

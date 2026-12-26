@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 39,
-  "studio_crafted_count": 39,
+  "crafted_count": 40,
+  "studio_crafted_count": 40,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -478,8 +478,8 @@
       "tier": 2,
       "parentId": "us/miami",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,749 primitives, 0 strokes, max_layer=933, 377 LOC): pastel sherbet sunrise/twilight sky over turquoise Atlantic surf w/ distant cruise ship & sailboat, candy-striped South Beach Art Deco lifeguard stand on powder-white sand w/ sea oats, striped towel, shells & pastel umbrellas, 3 iconic Ocean Drive Streamline Moderne Art Deco hotels (coral/mint Beacon-style pylon w/ sunburst crest & cyan/pink neon, butter-yellow/aqua Carlyle-style w/ cantilevered eyebrows, curtains, radial fanlight arches & bistro umbrellas, cotton-candy pink corner hotel w/ chevron frieze & fluted doors), vintage pink 1950s convertible w/ whitewalls, Ocean Drive terrazzo promenade w/ diamond border, 600 terrazzo flecks, palm-frond shadows, 5 leaning coconut palms, mint globe lamps, bird-of-paradise urns & spoked cruiser."
     },
     {
       "order": 41,

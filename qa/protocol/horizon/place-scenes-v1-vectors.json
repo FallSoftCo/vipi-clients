@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21652.9,
-    "canonical_json_sha256": "23a3acaede248502e769f508dc66869c74f2e49fc8cabd56372fe6d3be887980",
-    "gzip_bytes": 844462,
+    "avg_bytes_per_scene_gz": 21562.5,
+    "canonical_json_sha256": "b9c1d4a1fe9a6b5604d0c922956fa1b0f4471ace743fd37ca4486834ef0f8cd3",
+    "gzip_bytes": 862502,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5790170,
-    "scene_count": 39
+    "raw_json_bytes": 5920260,
+    "scene_count": 40
   },
   "scenes": [
     {
@@ -603,6 +603,21 @@
       },
       "name": "Miami",
       "total_primitives": 1775
+    },
+    {
+      "id": "us/miami/south_beach",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 933,
+        "lit_night": 157,
+        "mid_architecture": 428,
+        "mid_landmark": 0,
+        "mid_water": 51,
+        "near_street": 156,
+        "sky_haze": 19
+      },
+      "name": "South Beach",
+      "total_primitives": 1749
     }
   ]
 }

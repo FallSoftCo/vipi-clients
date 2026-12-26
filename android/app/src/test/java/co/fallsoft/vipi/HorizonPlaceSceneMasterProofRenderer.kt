@@ -36,6 +36,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render040SouthBeach() {
+        renderNamed(
+            id = "us/miami/south_beach",
+            outName = "biome_040_south_beach_v62_master_proof.png",
+            title = "040 · United States · Miami · South Beach (v6.2)",
+            friendsSpec = "capybara:0.06:24:62:true,red_fox:0.54:24:62:true,corgi:0.81:24:60:false",
+            cropsSpec =
+                "gh:40:260:640:440:Crop A · Lifeguard Stand & Sand,twi:660:60:620:540:Crop B · Beacon Art Deco Fin,gh:1180:60:680:540:Crop C · Carlyle Aqua & Portholes,twi:1780:100:600:520:Crop D · Flamingo Corner & Cruiser",
+        )
+    }
+
+    @Test
     fun render039Miami() {
         renderNamed(
             id = "us/miami",
