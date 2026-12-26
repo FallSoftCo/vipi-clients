@@ -47,6 +47,7 @@
     "gb/london/camden": "shard-03",
     "gb/london/greenwich": "shard-03",
     "gb/london/hackney": "shard-03",
+    "gb/london/hackney/shoreditch": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -136,11 +137,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 506376,
+      "gzipBytes": 519053,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 32,
-      "sha256": "a1363cfac53e31b0db10e7b6ded4be3becc60f77f086e23c3aca16e9e4982c53"
+      "sceneCount": 33,
+      "sha256": "ee97ff8dd79a533bd4089b2a90ec3b9504e131d02e3faebc25a8ace179b76e20"
     }
   },
   "version": 1

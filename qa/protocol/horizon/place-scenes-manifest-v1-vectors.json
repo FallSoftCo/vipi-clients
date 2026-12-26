@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "93cfef3f1104c644f6022a8b97bf518bb39cea3304bbb7df6234ca3873f5a170",
+  "manifest_sha256": "74075a762f361aebec7235789b6fed61c00c0ac994adb0559ae353c1a7aaadb4",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1756,6 +1756,21 @@
       },
       "name": "Hackney",
       "total_primitives": 1774
+    },
+    {
+      "id": "gb/london/hackney/shoreditch",
+      "layer_counts": {
+        "far_horizon": 46,
+        "ground_surface": 815,
+        "lit_night": 216,
+        "mid_architecture": 364,
+        "mid_landmark": 161,
+        "mid_water": 1,
+        "near_street": 150,
+        "sky_haze": 12
+      },
+      "name": "Shoreditch",
+      "total_primitives": 1765
     }
   ],
   "shard_count": 3,
@@ -1775,12 +1790,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 506376,
+      "gzipBytes": 519053,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 32,
-      "sha256": "a1363cfac53e31b0db10e7b6ded4be3becc60f77f086e23c3aca16e9e4982c53"
+      "sceneCount": 33,
+      "sha256": "ee97ff8dd79a533bd4089b2a90ec3b9504e131d02e3faebc25a8ace179b76e20"
     }
   },
-  "total_scenes": 117
+  "total_scenes": 118
 }

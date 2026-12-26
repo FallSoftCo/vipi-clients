@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render118Shoreditch() =
+        renderNamed(
+            "gb/london/hackney/shoreditch",
+            "biome_118_shoreditch_v62_master_proof.png",
+            "118 · United Kingdom · London · Hackney · Shoreditch (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Warehouse Loft & Mural,twi:620:40:1140:560:Crop B · Overground Train & Truman Stack,gh:920:260:640:340:Crop C · Brick Lane Viaduct Arches,twi:1760:40:640:560:Crop D · Street Art Gallery & Neon",
+        )
+
+    @Test
     fun render117Hackney() =
         renderNamed(
             "gb/london/hackney",

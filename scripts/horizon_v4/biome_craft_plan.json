@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 117,
-  "studio_crafted_count": 117,
+  "crafted_count": 118,
+  "studio_crafted_count": 118,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1336,8 +1336,8 @@
       "tier": 3,
       "parentId": "gb/london/hackney",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Riveted London Overground viaduct with 3-car orange-stripe train above glowing Brick Lane arches, Truman Brewery tall brick chimney, red-brick & slate warehouse lofts with vibrant geometric street-art murals, Crittall windows, neon coffee roastery, striped market stalls, festoon bulbs & rain-slick neon cobbles."
     },
     {
       "order": 119,
