@@ -42,6 +42,7 @@
     "us/napa_valley": "core",
     "us/nyc": "core",
     "us/nyc/bronx": "core",
+    "us/nyc/bronx/riverdale": "shard-02",
     "us/nyc/brooklyn/park_slope": "core",
     "us/nyc/brooklyn/williamsburg": "core",
     "us/nyc/manhattan/midtown": "core",
@@ -54,6 +55,13 @@
       "resource": "place-scenes-v1.json.gz",
       "sceneCount": 44,
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
+    },
+    "shard-02": {
+      "gzipBytes": 18117,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-02.json.gz",
+      "sceneCount": 1,
+      "sha256": "15b7f3ac3133795b953024ecde51d0c32dafb5d10cc710b0334ba320cfc2b828"
     }
   },
   "version": 1

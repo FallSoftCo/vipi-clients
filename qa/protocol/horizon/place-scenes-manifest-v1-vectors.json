@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "625af4fb73c34e61b4c132cf0846f02c1cebd6094a3333ac37f6f838c66dbd74",
+  "manifest_sha256": "76042b4648f797bb35587159a4854575fd773709a86f29476229bc25563fcf74",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -661,9 +661,24 @@
       },
       "name": "The Bronx",
       "total_primitives": 1793
+    },
+    {
+      "id": "us/nyc/bronx/riverdale",
+      "layer_counts": {
+        "far_horizon": 60,
+        "ground_surface": 867,
+        "lit_night": 105,
+        "mid_architecture": 388,
+        "mid_landmark": 175,
+        "mid_water": 59,
+        "near_street": 66,
+        "sky_haze": 21
+      },
+      "name": "Riverdale",
+      "total_primitives": 1741
     }
   ],
-  "shard_count": 1,
+  "shard_count": 2,
   "shards": {
     "core": {
       "gzipBytes": 928179,
@@ -671,7 +686,14 @@
       "resource": "place-scenes-v1.json.gz",
       "sceneCount": 44,
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
+    },
+    "shard-02": {
+      "gzipBytes": 18117,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-02.json.gz",
+      "sceneCount": 1,
+      "sha256": "15b7f3ac3133795b953024ecde51d0c32dafb5d10cc710b0334ba320cfc2b828"
     }
   },
-  "total_scenes": 44
+  "total_scenes": 45
 }

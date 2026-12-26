@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render045Riverdale() {
+        renderNamed(
+            id = "us/nyc/bronx/riverdale",
+            outName = "biome_045_riverdale_v62_master_proof.png",
+            title = "045 · United States · NYC · Bronx · Riverdale (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.15:24:62:true,corgi:0.46:24:60:true,tuxedo_cat:0.78:24:60:false",
+            cropsSpec =
+                "gh:0:120:620:480:Crop A · Palisades & Henry Hudson,twi:500:100:680:480:Crop B · Wave Hill Pergola & Chairs,gh:1440:140:540:460:Crop C · Victorian Conservatory,twi:1740:60:660:540:Crop D · Tudor Manor & Ivy",
+        )
+    }
+
+    @Test
     fun render044Bronx() {
         renderNamed(
             id = "us/nyc/bronx",
