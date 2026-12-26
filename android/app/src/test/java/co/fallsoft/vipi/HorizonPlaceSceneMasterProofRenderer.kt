@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render157RiftValley() =
+        renderNamed(
+            "ke/nairobi_rift",
+            "biome_157_nairobi_rift_v62_master_proof.png",
+            "157 · Kenya · Great Rift Valley (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Umbrella Acacia & Giraffe,twi:660:0:1040:580:Crop B · Mount Longonot & Savanna Sun,gh:840:260:720:340:Crop C · Soda Lake Flamingos & Trail,twi:1720:40:680:560:Crop D · East Acacia & Escarpment",
+        )
+
+    @Test
     fun render156WadiRum() =
         renderNamed(
             "jo/wadi_rum",
