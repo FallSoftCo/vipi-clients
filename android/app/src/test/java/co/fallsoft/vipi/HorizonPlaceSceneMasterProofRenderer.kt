@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render079Palermo() =
+        renderNamed(
+            "ar/buenos_aires/palermo",
+            "biome_079_palermo_v62_master_proof.png",
+            "079 · Argentina · Buenos Aires · Palermo (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:480:500:Crop A · Palermo Soho Mural,twi:460:110:360:500:Crop B · Design Boutique,gh:840:80:740:520:Crop C · El Rosedal Rose Pergola,twi:1580:110:820:500:Crop D · Parrilla Café & Vinyl Shop",
+        )
+
+    @Test
     fun render078BuenosAires() =
         renderNamed(
             "ar/buenos_aires",

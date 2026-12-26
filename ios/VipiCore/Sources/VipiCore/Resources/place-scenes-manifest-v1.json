@@ -3,6 +3,7 @@
   "maxShardGzipBytes": 819200,
   "places": {
     "ar/buenos_aires": "shard-02",
+    "ar/buenos_aires/palermo": "shard-02",
     "au/sydney/manly/beachfront": "core",
     "ca/montreal": "core",
     "ca/montreal/mile_end": "core",
@@ -90,11 +91,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 606762,
+      "gzipBytes": 625881,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 34,
-      "sha256": "bb6c165636865f56908c63f59778be4212a6cf801071a1629d43add8379eb018"
+      "sceneCount": 35,
+      "sha256": "aa8c662794082880e22001a1e673dc2cbdf6176af1625e91c80dc112038c5ea9"
     }
   },
   "version": 1
