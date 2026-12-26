@@ -23,6 +23,7 @@ from .red_fox_master import red_fox_coffee_cup_fit
 from .red_panda_master import rp_coffee_cup_fit
 from .sea_otter_master import otter_coffee_cup_fit
 from .shiba_inu_master import shiba_coffee_cup_fit
+from .t_rex_master import trex_coffee_cup_fit
 from .triceratops_master import triceratops_coffee_cup_fit
 from .tuxedo_cat_master import tuxedo_cat_coffee_cup_fit
 
@@ -133,6 +134,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return hedgehog_coffee_cup_fit(s, ang)
     if s.species_id == "raven":
         return raven_coffee_cup_fit(s, ang)
+    if s.species_id == "t_rex":
+        return trex_coffee_cup_fit(s, ang)
     if ang == "back":
         return SpeciesFit(hidden=True)
     hx, hy = _hand_pos(s, ang)

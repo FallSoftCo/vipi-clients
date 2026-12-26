@@ -21,6 +21,7 @@ from .red_fox_master import red_fox_beret_fit
 from .red_panda_master import rp_beret_fit
 from .sea_otter_master import otter_beret_fit
 from .shiba_inu_master import shiba_beret_fit
+from .t_rex_master import trex_beret_fit
 from .triceratops_master import triceratops_beret_fit
 from .tuxedo_cat_master import tuxedo_cat_beret_fit
 
@@ -121,7 +122,7 @@ def _make_shoe_fitter(hi: str, mid: str, lo: str, sole: str, welt: str, boot_h: 
                 *_shoe_back_shape(lx, ly, hi, mid, lo, sole, welt, boot_h=boot_h, style=style),
                 *_shoe_back_shape(rx, ry, hi, mid, lo, sole, welt, boot_h=boot_h, style=style),
             ])
-        sc_b = 1.0 if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "triceratops", "corgi", "red_panda", "shiba_inu", "alpaca", "hedgehog", "raven") else (0.94 if ang == "3q" else 0.96)
+        sc_b = 1.0 if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "triceratops", "corgi", "red_panda", "shiba_inu", "alpaca", "hedgehog", "raven", "t_rex") else (0.94 if ang == "3q" else 0.96)
         dx_b = 2.0 if ang == "prof" else 0.0
         return SpeciesFit(paths=[
             *_shoe_3q_shape(lx + dx_b, ly, shift_paint(hi, -0.08), shift_paint(mid, -0.10), shift_paint(lo, -0.10), shift_paint(sole, -0.08), welt, boot_h=boot_h, scale=sc_b, style=style),
@@ -164,6 +165,8 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return hedgehog_beret_fit(s, ang)
     if s.species_id == "raven":
         return raven_beret_fit(s, ang)
+    if s.species_id == "t_rex":
+        return trex_beret_fit(s, ang)
     hx, by, hw = head_frame(s, ang)
     if ang == "back":
         return SpeciesFit(z_offset=4, paths=[

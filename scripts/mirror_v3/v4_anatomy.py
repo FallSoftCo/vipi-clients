@@ -317,6 +317,17 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
         add("torso", "torso", _alpaca_torso(s, suf.lstrip("_") or "front"), z=40)
         _master_arms = _alpaca_arms
         _octo_legs_fn = None
+    elif sid == "t_rex":
+        from .wardrobe.angles.t_rex_master import (
+            trex_bare_arms as _trex_arms,
+            trex_bare_legs_and_feet as _trex_legs,
+            trex_bare_torso as _trex_torso,
+        )
+
+        add("leg_l", "hips", _trex_legs(s, suf.lstrip("_") or "front"), z=34)
+        add("torso", "torso", _trex_torso(s, suf.lstrip("_") or "front"), z=40)
+        _master_arms = _trex_arms
+        _octo_legs_fn = None
     else:
         _master_arms = None
         _octo_legs_fn = None
@@ -340,7 +351,7 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 leg_prims.append(Prim(d=rounded_rect_d(lx - 10.5, 240, 21, 64, 8), fill=lcol))
                 if use_jeans:
                     leg_prims.append(Prim(d=rounded_rect_d(lx - 12, 299, 24, 7.5, 3), fill="#D4DCE2"))
-                    if sid not in ("triceratops", "alpaca"):
+                    if sid not in ("triceratops", "alpaca", "t_rex"):
                         leg_prims.extend(draw_shoe_front(lx, 318.0, 14.0, 13.0, shoe_col) if angle == "front" else draw_shoe_back(lx, 318.0, 13.0, 13.0, shoe_col))
                 else:
                     leg_prims.append(Prim(d=ellipse_d(lx, 311.2, 13.5, 6.8), fill=s.paw_color or "#D97E44"))
@@ -358,14 +369,14 @@ def build_v4_species_parts(s: SpeciesSpec, angle: str = "front") -> tuple[list[P
                 ))
                 leg_prims.append(Prim(d=ellipse_d(lx + tip_dx + 2.0, tip_y + 1.0, 12.0, 4.8), fill="#DDB0A4" if is_back else "#F0C8BC"))
         else:
-            xs_prof = (122.0, 132.0) if (sid in ("triceratops", "alpaca") and angle == "profile_right") else (cx - 12.0, cx + 10.0)
+            xs_prof = (122.0, 132.0) if (sid in ("triceratops", "alpaca", "t_rex") and angle == "profile_right") else (cx - 12.0, cx + 10.0)
             for idx, lx in enumerate(xs_prof):
                 is_back = idx == 0
                 lcol = ("#465C78" if use_jeans else shift_hex(s.fur_primary, -0.14)) if is_back else ("#5D7899" if use_jeans else s.fur_primary)
-                leg_prims.append(Prim(d=rounded_rect_d(lx - 10, 240, 20, 68 if sid in ("triceratops", "alpaca") else 64, 8), fill=lcol))
+                leg_prims.append(Prim(d=rounded_rect_d(lx - 10, 240, 20, 68 if sid in ("triceratops", "alpaca", "t_rex") else 64, 8), fill=lcol))
                 if use_jeans:
-                    leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 301 if sid in ("triceratops", "alpaca") else 299, 23, 7.5, 3), fill="#C8D2DC"))
-                    if sid not in ("triceratops", "alpaca"):
+                    leg_prims.append(Prim(d=rounded_rect_d(lx - 11.5, 301 if sid in ("triceratops", "alpaca", "t_rex") else 299, 23, 7.5, 3), fill="#C8D2DC"))
+                    if sid not in ("triceratops", "alpaca", "t_rex"):
                         leg_prims.extend(draw_shoe_3q_right(lx + 4.0, 316.0 if is_back else 318.0, 15.5, 12.5, 0.0, shift_hex(shoe_col, -0.12) if is_back else shoe_col))
                 else:
                     leg_prims.append(Prim(d=ellipse_d(lx + 4.0, 310.0 if is_back else 311.2, 14.0, 6.8), fill=s.paw_color or "#D97E44"))
