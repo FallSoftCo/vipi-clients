@@ -21,6 +21,7 @@ from .common import (
 from .alpaca_master import alpaca_trench_fit
 from .barn_owl_master import barn_owl_trench_fit
 from .blazer_tailored import build_blazer_fit
+from .kimono_haori import build_kimono_fit
 from .capybara_master import capybara_trench_fit
 from .cottontail_rabbit_master import rabbit_trench_fit
 from .corgi_master import corgi_trench_fit
@@ -302,33 +303,7 @@ def _fit_bomber(s: SpeciesSpec, ang: str) -> SpeciesFit:
 
 
 def _fit_kimono_haori(s: SpeciesSpec, ang: str) -> SpeciesFit:
-    lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
-    hem_y = _hem_long(s, 14.0)
-    hi, mid, lo, dk = "#52638A", "#374464", "#232D45", "#171E30"
-    prims = [
-        *sleeve_prims(s, ang, hi, mid, lo, lo),
-        Prim(d=torso_shell_d(s, ang, hem_y, extra_w=4.5), grad=lin_grad(lx, ny, rx, hem_y, hi, mid, lo), bone_id="torso"),
-        neck_shadow_prim(s, ang),
-    ]
-    if ang == "back":
-        # Subtle traditional circular kamon crest centered on upper back!
-        prims.append(Prim(d=ellipse_d(cx, ny + 26, 7.2, 7.2), fill="#F2E7D5", opacity=0.82, bone_id="torso"))
-        prims.append(Prim(d=ellipse_d(cx, ny + 26, 4.2, 4.2), fill=mid, bone_id="torso"))
-    elif ang == "prof":
-        prims.extend([
-            Prim(d=rounded_rect_d(140, ny + 2, 9.5, hem_y - ny - 2, 2.0), fill="#F2E7D5", bone_id="torso"),
-            Prim(d=rounded_rect_d(134, ny + 2, 7.5, hem_y - ny - 2, 2.0), fill=dk, bone_id="torso"),
-            Prim(d=rounded_rect_d(132, s.waist_y - 2, 22, 6.0, 2.5), fill="#DFAE62", bone_id="torso"),
-        ])
-    else:
-        prims.extend([
-            Prim(d=f"{move(cx - 2, ny + 2)} {line(cx + 16, ny + 2)} {line(cx + 16, hem_y)} {line(cx - 2, hem_y)} Z", fill="#F2E7D5", bone_id="torso"),
-            Prim(d=f"{move(cx - 10, ny + 2)} {line(cx, ny + 2)} {line(cx + 1, hem_y)} {line(cx - 8, hem_y)} Z", fill=dk, bone_id="torso"),
-            Prim(d=f"{move(cx + 13, ny + 2)} {line(cx + 21, ny + 2)} {line(cx + 21, hem_y)} {line(cx + 14, hem_y)} Z", fill=dk, bone_id="torso"),
-            Prim(d=rounded_rect_d(cx - 2, s.waist_y - 2, 18, 5.2, 2.2), fill="#DFAE62", bone_id="torso"),
-            Prim(d=ellipse_d(cx + 7, s.waist_y + 0.6, 3.8, 3.8), fill="#D97855", bone_id="torso"),
-        ])
-    return SpeciesFit(paths=prims)
+    return build_kimono_fit(s, ang)
 
 
 def _fit_serape(s: SpeciesSpec, ang: str) -> SpeciesFit:
