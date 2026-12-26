@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render041Wynwood() {
+        renderNamed(
+            id = "us/miami/wynwood",
+            outName = "biome_041_wynwood_v62_master_proof.png",
+            title = "041 · United States · Miami · Wynwood (v6.2)",
+            friendsSpec =
+                "red_fox:0.11:24:62:true,capybara:0.41:24:62:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:0:120:640:500:Crop A · Sunburst Gallery Mural,twi:620:80:660:520:Crop B · Op-Art Wave & Coffee Bay,gh:1240:100:640:500:Crop C · Flamingo Mural & Ladder,twi:1840:120:560:520:Crop D · Brick Brewery & Fixie",
+        )
+    }
+
+    @Test
     fun render040SouthBeach() {
         renderNamed(
             id = "us/miami/south_beach",

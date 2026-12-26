@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 40,
-  "studio_crafted_count": 40,
+  "crafted_count": 41,
+  "studio_crafted_count": 41,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -489,8 +489,8 @@
       "tier": 2,
       "parentId": "us/miami",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,687 primitives, 0 strokes, max_layer=843, 367 LOC): golden-amber-magenta Miami inland twilight behind distant Midtown skyline tips & peeking tropical palms, 4 unmistakable Wynwood Walls street-art warehouses (sawtooth-roof geometric sunburst mural w/ sweeping botanical fronds & floodlights, iconic black-and-cream Op-Art wave mural w/ shaded cyan/coral spheres & glowing garage coffee bar w/ espresso machine, cups & stools, Tropical-Pop pink flamingo mural w/ paint drips, rooftop turbine, muralist stepladder & spray-paint crate, coral-brick vinyl/brewery warehouse w/ 160 brick flecks, factory windows, hanging keg sign, glowing sun-neon badge & cascading bougainvillea), Edison courtyard festoons, geometric painted crosswalk carpet, monstera planters, picnic bench, gallery easel, open tubular hoop rack w/ spoked mustard fixie & 760 asphalt flecks."
     },
     {
       "order": 42,
