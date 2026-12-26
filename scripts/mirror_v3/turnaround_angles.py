@@ -456,7 +456,7 @@ def build_three_quarter_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     if s.default_glasses:
         from .wardrobe.glasses_angles import build_round_3q_prims
 
-        add("glasses", "glasses", build_round_3q_prims(s, near_ex, far_ex, ey), z=130)
+        add("glasses", "glasses", build_round_3q_prims(s, near_ex, far_ex, ey), z=104)
 
     # 3/4 RIGHT Headwear shifted to match turned skull!
     if s.default_headwear == "beret_guava":
@@ -782,7 +782,7 @@ def build_profile_right_parts(s: SpeciesSpec) -> tuple[list[PartDef], dict[str, 
     if s.default_glasses:
         from .wardrobe.glasses_angles import build_round_profile_prims
 
-        add("glasses", "glasses", build_round_profile_prims(s, 144.0, ey), z=130)
+        add("glasses", "glasses", build_round_profile_prims(s, 144.0, ey), z=104)
     if s.default_headwear == "beret_guava":
         by = s.head_top_y + 8.0
         add("headwear", "headwear", [
