@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "3fdd93efc426cb775c8267148357e30f900875bdd69a1643fb04f4f89da73d0a",
+  "manifest_sha256": "7931e5434fdbc17ee4d1dcefccc20526c8307479d0c936b4c57745a9b23e264e",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1561,6 +1561,21 @@
       },
       "name": "Canal Saint-Martin",
       "total_primitives": 1705
+    },
+    {
+      "id": "fr/paris/latin_quarter",
+      "layer_counts": {
+        "far_horizon": 132,
+        "ground_surface": 769,
+        "lit_night": 127,
+        "mid_architecture": 449,
+        "mid_landmark": 137,
+        "mid_water": 0,
+        "near_street": 89,
+        "sky_haze": 12
+      },
+      "name": "Latin Quarter",
+      "total_primitives": 1715
     }
   ],
   "shard_count": 3,
@@ -1580,12 +1595,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 313910,
+      "gzipBytes": 328327,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 19,
-      "sha256": "e6743dbb4b1d9da2ce11bb13b14693e7c42e7fc8252124fc39ec6cf55d48a2d8"
+      "sceneCount": 20,
+      "sha256": "a0127e34d540d6c7d25f711afacc76f780af400dcc5b72cbe59032bcb5728389"
     }
   },
-  "total_scenes": 104
+  "total_scenes": 105
 }

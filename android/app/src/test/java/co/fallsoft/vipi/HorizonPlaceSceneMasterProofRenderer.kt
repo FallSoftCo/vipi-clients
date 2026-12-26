@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render105LatinQuarter() =
+        renderNamed(
+            "fr/paris/latin_quarter",
+            "biome_105_latin_quarter_v62_master_proof.png",
+            "105 · France · Paris · Latin Quarter (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Green Bookshop & Crates,twi:820:0:760:580:Crop B · Panthéon Dome & Colonnade,gh:1380:60:460:520:Crop C · Sorbonne Row & Lampadaires,twi:1780:40:620:560:Crop D · Corner Café & Terrace",
+        )
+
+    @Test
     fun render104CanalSaintMartin() =
         renderNamed(
             "fr/paris/canal_saint_martin",
