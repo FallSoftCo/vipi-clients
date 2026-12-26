@@ -28,7 +28,7 @@ object MirrorPolicy {
     const val OUTER_MASK_RADIUS: Double = 120.0
     const val MAX_STARTER_V3_GZIP_BYTES: Int = 2_097_152
     const val CORE_PACK_V3_SHA256: String =
-        "4697048897a38dc35c7d113bb2977b91a88fda5cc6a04c7de519cd22580316ab"
+        "d4fa090aaeac907ea7ff199d072292254854fd181ad407ca66c393d3e33921a0"
 
     const val MIN_COORDINATE: Double = -512.0
     const val MAX_COORDINATE: Double = 768.0
