@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 72,
-  "studio_crafted_count": 72,
+  "crafted_count": 73,
+  "studio_crafted_count": 73,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -841,8 +841,8 @@
       "tier": 3,
       "parentId": "us/sf/mission",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,786 prims, shard-02): Sutro Tower over Twin Peaks rowhouses, green protected Valencia bike lane, timber parklet, coffee roaster, indie bookshop, bike shop, ceramic & vinyl shop."
     },
     {
       "order": 74,

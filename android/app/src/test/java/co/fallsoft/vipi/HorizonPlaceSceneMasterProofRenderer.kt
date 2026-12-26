@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render073Valencia() =
+        renderNamed(
+            "us/sf/mission/valencia",
+            "biome_073_valencia_v62_master_proof.png",
+            "073 · United States · California · SF · Mission · Valencia Street (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:110:480:500:Crop A · Coffee Roaster,twi:450:110:460:500:Crop B · Indie Bookshop & Zines,gh:920:40:560:520:Crop C · Sutro Tower & Twin Peaks,twi:1480:110:920:500:Crop D · Bike Shop & Parklet",
+        )
+
+    @Test
     fun render072Mission() =
         renderNamed(
             "us/sf/mission",
