@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "7931e5434fdbc17ee4d1dcefccc20526c8307479d0c936b4c57745a9b23e264e",
+  "manifest_sha256": "9d3e2dd82dd3f7d11801acb1acea53df33e3af31cd255ae3075a28043cd80ef1",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1576,6 +1576,21 @@
       },
       "name": "Latin Quarter",
       "total_primitives": 1715
+    },
+    {
+      "id": "fr/paris/le_marais",
+      "layer_counts": {
+        "far_horizon": 122,
+        "ground_surface": 769,
+        "lit_night": 135,
+        "mid_architecture": 478,
+        "mid_landmark": 149,
+        "mid_water": 4,
+        "near_street": 78,
+        "sky_haze": 12
+      },
+      "name": "Le Marais",
+      "total_primitives": 1747
     }
   ],
   "shard_count": 3,
@@ -1595,12 +1610,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 328327,
+      "gzipBytes": 342640,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 20,
-      "sha256": "a0127e34d540d6c7d25f711afacc76f780af400dcc5b72cbe59032bcb5728389"
+      "sceneCount": 21,
+      "sha256": "e3b1fe918bea0c388b994f7b1b4e916de4db55bf2965827bd6725d9366b9db61"
     }
   },
-  "total_scenes": 105
+  "total_scenes": 106
 }

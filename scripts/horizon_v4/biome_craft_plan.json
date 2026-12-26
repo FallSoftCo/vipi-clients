@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 105,
-  "studio_crafted_count": 105,
+  "crafted_count": 106,
+  "studio_crafted_count": 106,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1204,8 +1204,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Le Marais Paris: symmetrical Henri IV Place des Vosges Pavillon du Roi in rose-terracotta brick with cream limestone quoining, blue-slate mansards, gilded finials, lucarne dormers and vaulted royal arcades; Boulangerie & Art Gallery flanking galleries, parterre boxwood hedges, central limestone fountain, linden trees, benches, and lampadaires."
     },
     {
       "order": 107,

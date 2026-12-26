@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render106LeMarais() =
+        renderNamed(
+            "fr/paris/le_marais",
+            "biome_106_le_marais_v62_master_proof.png",
+            "106 · France · Paris · Le Marais (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Red-Brick Boulangerie Arcade,twi:820:0:760:580:Crop B · Pavillon du Roi & Fountain,gh:1380:60:460:520:Crop C · Quoining & Parterre Hedge,twi:1780:40:620:560:Crop D · Marais Art Gallery & Mansard",
+        )
+
+    @Test
     fun render105LatinQuarter() =
         renderNamed(
             "fr/paris/latin_quarter",
