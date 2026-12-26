@@ -153,22 +153,126 @@ def _modern_office_tower() -> dict[str, Any]:
 
 def _creative_tech_studio() -> dict[str, Any]:
     b = BuildingCanvas("creative_tech_studio", "Tech Studio", "workplace", ["urban", "suburban"], "global", "office")
-    # Timber-and-glass coworking loft with cantilevered balcony
-    b.two_plane_wall(36, 48, 96, 30, GROUND_Y - 48, "#C99A6C", texture="wood", seed=65)
-    b.rect(28, 42, 114, 7, "#3C4652", rx=1.5)
-    # Cantilevered glass studio bay projecting left
-    b.rect(22, 82, 118, 36, "#7BA6B6", rx=2.5)
-    b.rect(24, 84, 114, 32, grad=lin_grad(24, 84, 24, 116, "#FFF2C8", "#EBA852"), a=0.72, is_lit=True)
-    for mx in (52, 82, 112):
-        b.rect(mx, 82, 2.4, 36, "#38444E")
-    # Upper terrace planters
-    for px in (44, 72, 100):
-        b.foliage(px, 76, 9, 7, "#40664A", "#689464", "#A4C68C")
-    b.cutout_window(46, 56, 36, 20, mullions=False, day_tint="#CBE2E8")
-    b.cutout_window(90, 56, 32, 20, mullions=False, day_tint="#CBE2E8")
-    b.arch(82, 128, 28, 44, "#3C4652")
-    b.cutout_window(44, 128, 30, 28, mullions=False)
-    b.brass_sconce(116, 126, 3.6)
+    # Iconic 3-bay north-light sawtooth skylight roof glowing warmly at Blue Hour
+    for sx in (38, 69, 100):
+        # Vertical north-facing skylight glass pane
+        b.rect(sx, 25, 3.6, 21, "#323E48")
+        b.poly([(sx, 25), (sx + 31, 46), (sx, 46)], grad=lin_grad(sx, 25, sx + 31, 46, "#667886", "#3E4C58"))
+        # Sloped bright zinc fascia ridge cap along skylight diagonal
+        b.beam(sx, 25.0, sx + 31.0, 45.2, 2.2, "#8C9CA8")
+        # Crisp triangular glowing clerestory skylight window facing left
+        b.poly([(sx + 2.0, 29.0), (sx + 22.0, 43.4), (sx + 2.0, 43.4)], "#6D94A8")
+        b.poly([(sx + 2.0, 29.0), (sx + 22.0, 43.4), (sx + 2.0, 43.4)], grad=lin_grad(sx, 29, sx + 18, 44, "#FFF4C2", "#E89C42"), a=0.88, is_lit=True)
+        for is_l in (False, True):
+            b.rect(sx + 8.6, 33.4, 1.0, 10.0, "#2E3A44", is_lit=is_l)
+            b.rect(sx + 15.0, 38.0, 1.0, 5.4, "#2E3A44", is_lit=is_l)
+    # Main honey-cedar & charcoal-steel Williamsburg loft mass
+    b.two_plane_wall(34, 46, 94, 30, GROUND_Y - 46, "#C99664", texture="wood", plinth=False, seed=65)
+    b.rect(128, 46, 30, GROUND_Y - 46, "#4A4440", a=0.36)
+    # Projecting riveted steel I-beam cornice + cast shadow
+    b.rect(28, 43.0, 133, 4.8, "#34404A", rx=0.8)
+    b.rect(28, 42.6, 133, 1.2, "#788894", a=0.58)
+    for rx in range(36, 158, 12):
+        b.ellipse(rx, 45.4, 0.7, 0.7, "#1F262C", a=0.72)
+    b.eaves_shadow(34, 47.8, 124, 4.6)
+    # Upper loft industrial steel-mullioned windows with Edison pendants & rafters
+    for wx, ww in ((42, 38), (86, 36)):
+        b.rect(wx - 1.0, 53.0, ww + 2.0, 23.0, "#2D3842", rx=0.8)
+        b.rect(wx, 54.0, ww, 21.0, grad=lin_grad(wx, 54, wx, 75, "#749CAE", "#A8C6CE"))
+        b.poly([(wx + 2.0, 75), (wx + 8.0, 54), (wx + 11.2, 54), (wx + 5.2, 75)], "#E2EFF4", a=0.26)
+        b.rect(wx, 54.0, ww, 21.0, grad=lin_grad(wx, 54, wx, 75, "#FFF2C0", "#EA9B42"), a=0.86, is_lit=True)
+        for is_l in (False, True):
+            for frac in (0.33, 0.67):
+                b.rect(wx + ww * frac - 0.5, 54.0, 1.0, 21.0, "#2C3740", is_lit=is_l)
+            b.rect(wx, 64.2, ww, 1.0, "#2C3740", is_lit=is_l)
+            for px in (wx + ww * 0.25, wx + ww * 0.75):
+                b.rect(px - 0.3, 54.0, 0.6, 5.2, "#2A2E34", is_lit=is_l)
+                b.ellipse(px, 59.8, 1.25, 1.15, "#FFF8D4" if is_l else "#F0DFB0", a=0.92, is_lit=is_l)
+    # Shadow cast underneath cantilevered mezzanine studio bay
+    b.rect(34, 118.0, 94, 6.2, "#2C2420", a=0.38)
+    # Signature cantilevered black-steel mezzanine studio curtain wall
+    b.rect(22, 82.0, 108, 36.4, "#2B3640", rx=1.4)
+    b.glow_halo(76, 100, 28.0, "#FFEAB0", "#E89C44", 0.34)
+    b.rect(25, 84.4, 102, 31.6, grad=lin_grad(25, 84, 25, 116, "#7BA6B6", "#BDD4DC"))
+    b.poly([(29, 116), (40, 84.4), (45, 84.4), (34, 116)], "#E6F2F6", a=0.25)
+    b.rect(25, 84.4, 102, 31.6, grad=lin_grad(25, 84, 25, 116, "#FFF3C2", "#E8983E"), a=0.88, is_lit=True)
+    # Interior mezzanine studio silhouettes (drafting easel, floating shelf, Edison pendants)
+    for is_l in (False, True):
+        # Floating timber shelf + studio pinboard + drafting desk
+        b.rect(31.0, 95.0, 18.0, 1.6, "#5C3C2A", a=0.72, is_lit=is_l)
+        b.rect(33.0, 90.0, 4.0, 5.0, "#704B34", a=0.58, is_lit=is_l)
+        b.rect(62.0, 104.5, 22.0, 11.5, "#4E3628", a=0.54, is_lit=is_l)
+        b.beam(104.0, 116.0, 108.5, 101.0, 1.2, "#463226", a=0.68, is_lit=is_l)
+        b.beam(113.0, 116.0, 108.5, 101.0, 1.2, "#463226", a=0.68, is_lit=is_l)
+        # Hanging Edison pendant globes centered cleanly inside each mezzanine bay
+        for px in (38.0, 63.5, 88.5, 114.0):
+            b.rect(px - 0.3, 84.4, 0.6, 5.6, "#2A2E34", is_lit=is_l)
+            b.ellipse(px, 90.8, 1.45, 1.35, "#FFF8D4" if is_l else "#F0DFB0", a=0.95, is_lit=is_l)
+        # Razor-sharp vertical charcoal steel mullions & mid transom
+        for mx in (51.0, 76.0, 101.0):
+            b.rect(mx, 84.4, 1.8, 31.6, "#2B3640", is_lit=is_l)
+        b.rect(25.0, 100.2, 102.0, 1.1, "#2B3640", is_lit=is_l)
+    # Cantilevered terrace top handrail & vertical steel balusters + terracotta planters (clear of mullions/cords)
+    b.rect(22.0, 76.6, 108.0, 1.4, "#2B3640", rx=0.3)
+    for bx in range(25, 129, 7):
+        b.rect(bx, 77.6, 0.85, 4.6, "#2B3640")
+    for px, seed in ((38.0, 481), (63.5, 482), (114.0, 483)):
+        b.rect(px - 5.8, 78.6, 11.6, 3.6, "#BA6444", rx=0.6)
+        b.rect(px - 6.4, 78.2, 12.8, 1.0, "#CE7A58", rx=0.3)
+        b.foliage(px, 75.2, 7.2, 4.4, "#3D6246", "#64925E", "#A4C688", seed=seed)
+    # Ground floor industrial storefront studio window
+    b.rect(39.0, 127.0, 40.0, 31.0, "#2B3640", rx=0.9)
+    b.rect(40.6, 128.6, 36.8, 27.8, grad=lin_grad(40.6, 128.6, 40.6, 156.4, "#6C92A4", "#A4C4CE"))
+    b.poly([(43.0, 156.4), (50.0, 128.6), (53.6, 128.6), (46.6, 156.4)], "#E2F0F4", a=0.26)
+    b.rect(40.6, 128.6, 36.8, 27.8, grad=lin_grad(40.6, 128.6, 40.6, 156.4, "#FFF2C0", "#E8983E"), a=0.86, is_lit=True)
+    for is_l in (False, True):
+        b.rect(58.4, 128.6, 1.2, 27.8, "#2B3640", is_lit=is_l)
+        b.rect(40.6, 141.6, 36.8, 1.0, "#2B3640", is_lit=is_l)
+        b.rect(44.0, 149.2, 12.0, 7.2, "#5A3D2C", a=0.62, is_lit=is_l)
+        for px in (49.5, 68.5):
+            b.rect(px - 0.3, 128.6, 0.6, 4.8, "#2A2E34", is_lit=is_l)
+            b.ellipse(px, 134.2, 1.35, 1.25, "#FFF8D4" if is_l else "#F0DFB0", a=0.94, is_lit=is_l)
+    # Arched steel-and-glass double lobby door with glowing radial fanlight
+    b.arch(86.0, 125.0, 30.0, 47.0, "#2B3640")
+    b.arch(88.2, 127.4, 25.6, 12.8, grad=lin_grad(88, 127, 88, 140, "#5C8094", "#86A8B8"))
+    b.arch(88.2, 127.4, 25.6, 12.8, grad=lin_grad(88, 127, 88, 140, "#FFF2BE", "#E8983E"), a=0.88, is_lit=True)
+    b.rect(88.2, 140.4, 25.6, 28.4, "#3A4650")
+    b.rect(90.4, 142.8, 9.2, 23.2, "#6E92A4")
+    b.rect(102.4, 142.8, 9.2, 23.2, "#6E92A4")
+    b.rect(90.4, 142.8, 9.2, 23.2, "#FFEBA0", a=0.72, is_lit=True)
+    b.rect(102.4, 142.8, 9.2, 23.2, "#FFEBA0", a=0.72, is_lit=True)
+    for is_l in (False, True):
+        b.beam(101.0, 140.0, 91.0, 132.4, 0.9, "#2B3640", is_lit=is_l)
+        b.beam(101.0, 140.0, 101.0, 127.6, 0.9, "#2B3640", is_lit=is_l)
+        b.beam(101.0, 140.0, 111.0, 132.4, 0.9, "#2B3640", is_lit=is_l)
+        b.rect(87.6, 139.6, 26.8, 1.5, "#2B3640", is_lit=is_l)
+        b.rect(100.3, 140.4, 1.4, 28.4, "#2B3640", is_lit=is_l)
+        # Brass double-door vertical pull handles
+        b.rect(98.2, 152.2, 1.0, 5.2, "#D8B058", rx=0.4, is_lit=is_l)
+        b.rect(102.8, 152.2, 1.0, 5.2, "#D8B058", rx=0.4, is_lit=is_l)
+    # Stone stoop & glowing warm brass entry sconce
+    b.rect(83.0, 168.8, 36.0, 3.2, "#ABA49A", rx=0.4)
+    b.rect(34.0, 169.4, 124.0, 2.6, "#8F8A82", rx=0.4)
+    b.brass_sconce(121.0, 129.0, 3.2)
+    # Shaded return wall tall factory-sash window + lower illuminated studio plaque
+    b.rect(136.0, 62.0, 14.0, 44.0, "#2A343C", rx=0.6)
+    b.rect(137.4, 63.4, 11.2, 41.2, "#547488")
+    b.rect(137.4, 63.4, 11.2, 41.2, "#F2C87A", a=0.60, is_lit=True)
+    for is_l in (False, True):
+        for wy in (74.0, 84.5, 95.0):
+            b.rect(137.4, wy, 11.2, 1.0, "#2A343C", is_lit=is_l)
+        b.rect(142.5, 63.4, 1.0, 41.2, "#2A343C", is_lit=is_l)
+    b.rect(136.4, 124.0, 13.2, 10.0, "#2A343C", rx=0.8)
+    b.rect(137.8, 125.4, 10.4, 7.2, "#D8B46C", a=0.72, rx=0.4)
+    b.rect(137.8, 125.4, 10.4, 7.2, "#FFEBA4", a=0.46, rx=0.4, is_lit=True)
+    b.rect(139.6, 128.4, 6.8, 1.2, "#3A302A", a=0.65)
+    # Lower return louvered vent grill
+    b.rect(136.0, 150.0, 14.0, 12.0, "#2E3840", rx=0.5)
+    for ly in (152.2, 154.8, 157.4, 160.0):
+        b.rect(137.2, ly, 11.6, 1.1, "#52606A", a=0.80)
+    # Anchored courtyard olive tree on right side
+    b.rect(167.0, 151.0, 2.8, 21.0, "#4F3B2E")
+    b.foliage(168.4, 144.0, 12.0, 10.6, "#395842", "#5D845B", "#9EB88B", seed=484)
     return b.to_dict()
 
 
