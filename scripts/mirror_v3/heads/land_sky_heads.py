@@ -169,17 +169,24 @@ def add_land_sky_head_layers(
 
     elif sid == "highland_cow":
         # Wide lyre-curved ivory-to-espresso horns + shaggy copper bangs with golden streaks + velvety bovine snout!
+        # True 3D horn split: FRONT both in front(68); 3/4 near(68)/far(58); PROF near(68); BACK both behind(58).
         fur_hi = shift_hex(s.fur_primary, 0.24)
         fur_lo = shift_hex(s.fur_primary, -0.22)
+        front_horns: list[Prim] = []
         for side in (-1, 1):
             if is_p and side > 0:
                 continue
             sc = 0.70 if (is_3q and side > 0) else 1.0
             hx = cx + side * (34.0 if (is_f or is_b) else (24.0 if side > 0 else 28.0))
-            back.append(Prim(
+            is_front_horn = is_f or ((is_3q or is_p) and side < 0)
+            target = front_horns if is_front_horn else back
+            target.append(Prim(
                 d=f"{move(hx, 82)} {cubic(hx + side * 26 * sc, 78, hx + side * 38 * sc, 48, hx + side * 24 * sc, 36 + (1 - sc) * 14)} {cubic(hx + side * 22 * sc, 54, hx + side * 12 * sc, 66, hx - side * 4 * sc, 72)} Z",
                 grad=lin_grad(hx, 82, hx + side * 26 * sc, 36, "#D9C39E", "#FAF2E0", "#6B4F3E"),
             ))
+        if front_horns:
+            for hp in front_horns:
+                mark.append(Prim(d=hp.d, fill=hp.fill, grad=hp.grad, opacity=hp.opacity, bone_id="__hcow_front_horn__"))
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 68)} {cubic(cx + 38, 68, cx + 44, 98, cx + 42, 132)} {cubic(cx + 38, 152, cx + 22, 160, cx, 160)} {cubic(cx - 22, 160, cx - 38, 152, cx - 42, 132)} {cubic(cx - 44, 98, cx - 38, 68, cx, 68)} Z", grad=_head_grad(s, cx - 42, 68, cx + 42, 160)))
             if is_b:
