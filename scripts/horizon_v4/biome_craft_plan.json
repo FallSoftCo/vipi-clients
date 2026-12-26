@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 113,
-  "studio_crafted_count": 113,
+  "crafted_count": 114,
+  "studio_crafted_count": 114,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1292,8 +1292,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Palace of Westminster (Victoria Tower, Gothic lancet arcades & copper roofs), Elizabeth Tower (Big Ben) with corbeled clock dial & Ayrton Light beacon, distant London Eye, sage-green Westminster Bridge with crossing red double-decker bus, shimmering Thames reflections, Victorian red-brick pub & Georgian bookshop, red K6 phone box, Royal Mail pillar box, London Plane trees, Dolphin lamps & Yorkstone promenade."
     },
     {
       "order": 115,

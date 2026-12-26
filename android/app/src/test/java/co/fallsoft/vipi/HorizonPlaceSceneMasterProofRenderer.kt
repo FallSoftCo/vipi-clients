@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render114London() =
+        renderNamed(
+            "gb/london",
+            "biome_114_london_v62_master_proof.png",
+            "114 · United Kingdom · London (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Victorian Pub & K6 Phone Box,twi:620:0:980:580:Crop B · Big Ben & Parliament,gh:920:260:720:340:Crop C · Westminster Bridge Bus & Eye,twi:1760:40:640:560:Crop D · Bookshop & Royal Mail Box",
+        )
+
+    @Test
     fun render113Bibury() =
         renderNamed(
             "gb/cotswolds/bibury",
