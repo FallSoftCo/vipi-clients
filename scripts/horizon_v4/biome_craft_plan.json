@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 133,
-  "studio_crafted_count": 133,
+  "crafted_count": 134,
+  "studio_crafted_count": 134,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1512,8 +1512,8 @@
       "tier": 2,
       "parentId": "it/tuscany",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Palazzo Pubblico with Ghibelline merlons & Balzana crests, soaring Torre del Mangia with white clock face, flaring travertine crown & bell, striped Siena Duomo dome echo, carved Fonte Gaia basin, contrada banners & catenary pennants, aperitivo tables & radiating shell-brick Piazza del Campo."
     },
     {
       "order": 135,

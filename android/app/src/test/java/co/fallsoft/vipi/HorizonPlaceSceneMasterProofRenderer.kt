@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render134Siena() =
+        renderNamed(
+            "it/tuscany/siena",
+            "biome_134_siena_v62_master_proof.png",
+            "134 · Italy · Tuscany · Siena (v6.2 · shard-03)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ochre Palazzo & Contrada Banner,twi:660:40:1040:560:Crop B · Torre del Mangia & Palazzo Pubblico,gh:980:280:620:320:Crop C · Fonte Gaia & Shell Paving,twi:1720:40:680:560:Crop D · Duomo Dome Echo & Pennants",
+        )
+
+    @Test
     fun render133Florence() =
         renderNamed(
             "it/tuscany/florence",
