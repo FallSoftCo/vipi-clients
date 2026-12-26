@@ -786,6 +786,7 @@ def write_pack() -> tuple[Path, int, int, str]:
     validate_smooth_dome_master_invariants(catalog, "t_rex")
     validate_smooth_dome_master_invariants(catalog, "stegosaurus")
     validate_smooth_dome_master_invariants(catalog, "sea_turtle")
+    validate_smooth_dome_master_invariants(catalog, "axolotl")
     validate_narwhal_invariants(catalog)
     validate_highland_cow_invariants(catalog)
     validate_tree_frog_invariants(catalog)

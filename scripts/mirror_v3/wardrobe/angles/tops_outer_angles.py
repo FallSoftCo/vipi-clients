@@ -37,6 +37,7 @@ from .koala_master import koala_trench_fit
 from .fennec_fox_master import fennec_trench_fit
 from .tree_frog_master import frog_trench_fit
 from .snow_leopard_master import snow_leopard_trench_fit
+from .axolotl_master import axolotl_trench_fit
 from .highland_cow_master import hcow_trench_fit
 from .sea_turtle_master import turtle_trench_fit
 from .stegosaurus_master import stego_trench_fit
@@ -108,6 +109,8 @@ def _fit_trench(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return turtle_trench_fit(s, ang)
     if s.species_id == "highland_cow":
         return hcow_trench_fit(s, ang)
+    if s.species_id == "axolotl":
+        return axolotl_trench_fit(s, ang)
     lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.5)
     hem_y = _hem_long(s, 24.0)
     hi, mid, lo, dk = "#E5CCA4", "#C9A87D", "#9B7B52", "#745736"
