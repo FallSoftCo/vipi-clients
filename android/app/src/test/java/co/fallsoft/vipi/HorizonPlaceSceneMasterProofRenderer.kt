@@ -52,12 +52,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render034La() {
         renderNamed(
             id = "us/la",
-            outName = "biome_034_la_master_proof.png",
-            title = "034 · United States · Los Angeles",
+            outName = "biome_034_la_v62_master_proof.png",
+            title = "034 · United States · Los Angeles (v6.2)",
             friendsSpec =
-                "red_fox:0.18:16:62:true,corgi:0.42:16:60:true,tuxedo_cat:0.84:16:60:false",
+                "red_fox:0.19:16:62:true,corgi:0.40:16:60:true,tuxedo_cat:0.90:16:60:false",
             cropsSpec =
-                "gh:1040:80:740:380:Crop A · Griffith Observatory,twi:60:110:860:480:Crop B · Googie Diner & Starburst Sign,gh:1140:420:520:320:Crop C · Turquoise Convertible,twi:1840:320:540:420:Crop D · Sunset Stucco & Bougainvillea",
+                "gh:880:120:760:400:Crop A · Hollywood Sign & Griffith,twi:40:100:820:500:Crop B · Googie Diner & Starburst,gh:1100:460:600:300:Crop C · 1958 Cruiser & Stars,twi:1740:120:640:500:Crop D · Movie Palace & Bougainvillea",
         )
     }
 

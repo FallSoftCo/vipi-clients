@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21179.3,
-    "canonical_json_sha256": "0b1977b9ff4d2549f5396ba16a2ab76a5276363dc91a62a4d28ff445d1c18c14",
-    "gzip_bytes": 741274,
+    "avg_bytes_per_scene_gz": 21596.0,
+    "canonical_json_sha256": "2bd164e7b013ef9b7103194d45aacf9f7402747d7823b43877fd96c4cc05f7d2",
+    "gzip_bytes": 755861,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5041055,
+    "raw_json_bytes": 5150703,
     "scene_count": 35
   },
   "scenes": [
@@ -517,17 +517,17 @@
     {
       "id": "us/la",
       "layer_counts": {
-        "far_horizon": 21,
-        "ground_surface": 41,
-        "lit_night": 49,
-        "mid_architecture": 86,
+        "far_horizon": 193,
+        "ground_surface": 678,
+        "lit_night": 300,
+        "mid_architecture": 291,
         "mid_landmark": 0,
         "mid_water": 0,
-        "near_street": 47,
-        "sky_haze": 7
+        "near_street": 279,
+        "sky_haze": 15
       },
       "name": "Los Angeles",
-      "total_primitives": 251
+      "total_primitives": 1756
     },
     {
       "id": "us/la/downtown",
