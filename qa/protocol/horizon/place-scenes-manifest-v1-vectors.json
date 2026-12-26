@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "4fe75871d8d986c340c70f8017dba5de99ec13fe17b242545a803bae798ccc7e",
+  "manifest_sha256": "1e48ea27534b476afac8d08d0510e4bdd47eb1b1a86ca9493fa463b6a7709265",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2401,6 +2401,21 @@
       },
       "name": "Gu\u00e9liz",
       "total_primitives": 1790
+    },
+    {
+      "id": "ma/marrakech/medina",
+      "layer_counts": {
+        "far_horizon": 11,
+        "ground_surface": 879,
+        "lit_night": 132,
+        "mid_architecture": 436,
+        "mid_landmark": 126,
+        "mid_water": 0,
+        "near_street": 104,
+        "sky_haze": 6
+      },
+      "name": "Medina",
+      "total_primitives": 1694
     }
   ],
   "shard_count": 4,
@@ -2427,12 +2442,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 343868,
+      "gzipBytes": 356483,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 25,
-      "sha256": "76d353f0734f6a8b02f52ee3685bc4bc8a0e98dbf93f83083617a68ed85907b9"
+      "sceneCount": 26,
+      "sha256": "2d919d8a2371047badd4d8041ae4f2a728e683fbab20714f6a597a70bc7f172f"
     }
   },
-  "total_scenes": 160
+  "total_scenes": 161
 }

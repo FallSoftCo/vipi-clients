@@ -95,6 +95,7 @@ from horizon_v4.places.ke_nairobi_rift import build_nairobi_rift
 from horizon_v4.places.ke_nairobi_rift_nairobi import build_nairobi
 from horizon_v4.places.ma_marrakech import build_marrakech as build_marrakech_city
 from horizon_v4.places.ma_marrakech_gueliz import build_gueliz
+from horizon_v4.places.ma_marrakech_medina import build_medina
 from horizon_v4.places.ma_marrakech_medina_jemaa import build_marrakech
 from horizon_v4.places.mx_cdmx import build_cdmx
 from horizon_v4.places.mx_coyoacan import build_coyoacan
@@ -339,4 +340,5 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_nairobi,
     build_marrakech_city,
     build_gueliz,
+    build_medina,
 ]

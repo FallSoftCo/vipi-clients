@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 160,
-  "studio_crafted_count": 160,
+  "crafted_count": 161,
+  "studio_crafted_count": 161,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1809,8 +1809,8 @@
       "tier": 2,
       "parentId": "ma/marrakech",
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Covered Marrakech souk alley beneath slatted cedar pergola & brass lanterns, ornate zellij-tiled riad horseshoe gate & wall fountains, hanging Berber carpets, conical spice pyramids, leather poufs & sunlit dappled flagstones."
     },
     {
       "order": 162,
