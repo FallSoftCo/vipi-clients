@@ -476,14 +476,201 @@ def validate_emperor_penguin_invariants(catalog: dict[str, Any]) -> None:
         assert z_br > z_hd, f"{sid} {label} z invalid: beret={z_br} <= head={z_hd}"
 
 
+def validate_alpaca_invariants(catalog: dict[str, Any]) -> None:
+    """Assert flat GROUND_Y=318 soles & beret > topknot > head > banana ears across all 4 angles for #14 Alpaca."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    sid = "alpaca"
+    for pid, fit_key, split in [
+        ("hiking_boots", sid, 9),
+        ("hiking_boots__3q", sid, 5),
+        ("hiking_boots__prof", sid, 5),
+        ("hiking_boots__back", sid, 6),
+        (f"leg_l_{sid}_3q", None, 3),
+        (f"leg_l_{sid}_prof", None, 3),
+        (f"leg_l_{sid}_back", None, 2),
+    ]:
+        part = by_id[pid]
+        prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 0.1, f"{sid} {pid}: uneven soles far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{sid} {pid}: near sole {near_y} off ground plane"
+
+    def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
+        p = by_id[part_id]
+        base = p.get("baseZIndex", CANONICAL_SLOT_Z[slot])
+        z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
+        return int(base) + int(z_off)
+
+    for sfx, psfx, label in (("", "", "FRONT"), ("_3q", "__3q", "3/4"), ("_prof", "__prof", "PROFILE")):
+        z_hd = eff_z(f"head_{sid}{sfx}", "head")
+        z_mk = eff_z(f"markings_{sid}{sfx}", "markings")
+        z_br = eff_z(f"beret_guava{psfx}", "headwear", sid)
+        z_ef = eff_z(f"ears_front_{sid}{sfx}", "ears_front")
+        assert z_hd < z_mk < z_br < z_ef, f"{sid} {label} z invalid: head={z_hd} topknot={z_mk} beret={z_br} front_ears={z_ef}"
+        if sfx == "_3q":
+            z_eb = eff_z(f"ears_back_{sid}{sfx}", "ears_back")
+            assert z_eb < z_hd, f"{sid} 3/4 far ear invalid: far={z_eb} >= head={z_hd}"
+    z_bk_e = eff_z(f"ears_back_{sid}_back", "ears_back")
+    z_bk_h = eff_z(f"head_{sid}_back", "head")
+    z_bk_m = eff_z(f"markings_{sid}_back", "markings")
+    z_bk_b = eff_z("beret_guava__back", "headwear", sid)
+    assert z_bk_e < z_bk_h < z_bk_m < z_bk_b, f"{sid} BACK z invalid: ears={z_bk_e} head={z_bk_h} topknot={z_bk_m} beret={z_bk_b}"
+
+
+def validate_smooth_dome_master_invariants(catalog: dict[str, Any], sid: str) -> None:
+    """Assert flat GROUND_Y=318 soles & beret > head across all 4 angles for smooth-domed master birds (e.g. #16 Raven)."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    for pid, fit_key, split in [
+        ("hiking_boots", sid, 9),
+        ("hiking_boots__3q", sid, 5),
+        ("hiking_boots__prof", sid, 5),
+        ("hiking_boots__back", sid, 6),
+        (f"leg_l_{sid}_3q", None, 3),
+        (f"leg_l_{sid}_prof", None, 3),
+        (f"leg_l_{sid}_back", None, 2),
+    ]:
+        part = by_id[pid]
+        prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 0.1, f"{sid} {pid}: uneven soles far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{sid} {pid}: near sole {near_y} off ground plane"
+
+    def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
+        p = by_id[part_id]
+        base = p.get("baseZIndex", CANONICAL_SLOT_Z[slot])
+        z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
+        return int(base) + int(z_off)
+
+    for sfx, psfx, label in (("", "", "FRONT"), ("_3q", "__3q", "3/4"), ("_prof", "__prof", "PROFILE"), ("_back", "__back", "BACK")):
+        z_hd = eff_z(f"head_{sid}{sfx}", "head")
+        z_br = eff_z(f"beret_guava{psfx}", "headwear", sid)
+        assert z_br > z_hd, f"{sid} {label} z invalid: beret={z_br} <= head={z_hd}"
+
+
+def validate_narwhal_invariants(catalog: dict[str, Any]) -> None:
+    """Assert flat GROUND_Y=318 soles & 3D-coherent tusk/beret z-order across all 4 angles for #18 Narwhal."""
+    import re
+
+    def max_y(prims: list[dict[str, Any]]) -> float:
+        ys: list[float] = []
+        for pr in prims:
+            toks = re.findall(r"[MLQCZ]|[-+]?\d+(?:\.\d+)?", pr.get("d", ""))
+            i, cmd = 0, ""
+            while i < len(toks):
+                t = toks[i]
+                if t in "MLQCZ":
+                    cmd = t
+                    i += 1
+                    continue
+                if cmd in "ML":
+                    ys.append(float(toks[i + 1]))
+                    i += 2
+                elif cmd == "Q":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3])])
+                    i += 4
+                elif cmd == "C":
+                    ys.extend([float(toks[i + 1]), float(toks[i + 3]), float(toks[i + 5])])
+                    i += 6
+                else:
+                    i += 1
+        return max(ys)
+
+    by_id = {p["partId"]: p for p in catalog["parts"]}
+    sid = "narwhal"
+    for pid, fit_key, split in [
+        ("hiking_boots", sid, 9),
+        ("hiking_boots__3q", sid, 5),
+        ("hiking_boots__prof", sid, 5),
+        ("hiking_boots__back", sid, 6),
+        (f"leg_l_{sid}_3q", None, 3),
+        (f"leg_l_{sid}_prof", None, 3),
+        (f"leg_l_{sid}_back", None, 2),
+    ]:
+        part = by_id[pid]
+        prims = part["speciesFits"][fit_key]["paths"] if fit_key else part["paths"]
+        far_y, near_y = max_y(prims[:split]), max_y(prims[split:])
+        assert abs(near_y - far_y) <= 0.1, f"{sid} {pid}: uneven soles far={far_y} near={near_y}"
+        assert 317.5 <= near_y <= 319.0, f"{sid} {pid}: near sole {near_y} off ground plane"
+
+    def eff_z(part_id: str, slot: str, fit_key: str | None = None) -> int:
+        p = by_id[part_id]
+        base = p.get("baseZIndex", CANONICAL_SLOT_Z[slot])
+        z_off = p["speciesFits"][fit_key].get("zOffset", 0) if fit_key else p.get("zOffset", 0)
+        return int(base) + int(z_off)
+
+    for sfx, psfx, label in (("", "", "FRONT"), ("_3q", "__3q", "3/4"), ("_prof", "__prof", "PROFILE")):
+        z_hd = eff_z(f"head_{sid}{sfx}", "head")
+        z_mk = eff_z(f"markings_{sid}{sfx}", "markings")
+        z_br = eff_z(f"beret_guava{psfx}", "headwear", sid)
+        z_tk = eff_z(f"ears_front_{sid}{sfx}", "ears_front")
+        assert z_hd < z_mk < z_br < z_tk, f"{sid} {label} z invalid: head={z_hd} mark={z_mk} beret={z_br} tusk={z_tk}"
+    assert eff_z(f"ears_back_{sid}_back", "ears_back") < eff_z(f"head_{sid}_back", "head") < eff_z("beret_guava__back", "headwear", sid)
+
+
 def write_pack() -> tuple[Path, int, int, str]:
     catalog = build_catalog_dict()
     validate_zero_facial_strokes(catalog)
-    for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu"):
+    for master_sid in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog"):
         validate_master_species_invariants(catalog, master_sid)
     validate_triceratops_invariants(catalog)
     validate_octopus_invariants(catalog)
     validate_emperor_penguin_invariants(catalog)
+    validate_alpaca_invariants(catalog)
+    validate_smooth_dome_master_invariants(catalog, "raven")
+    validate_smooth_dome_master_invariants(catalog, "t_rex")
+    validate_narwhal_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))
