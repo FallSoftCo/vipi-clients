@@ -154,7 +154,7 @@ public struct HorizonBuildingPack: Equatable, Sendable {
 
 public enum HorizonBuildingPackCodec: Sendable {
     public static let maxPackGzipBytes: Int = 262_144
-    public static let packV1Sha256: String = "ee042248a8808bef5c712efe94a389ac89c5eaaf9246b7b4841e96a24683e432"
+    public static let packV1Sha256: String = "0adcd84d2200ec532d1376558d076d7108411219b29b527f1aca76e9419172fa"
 
     public static let buildingsPackV1: HorizonBuildingPack = {
         guard
