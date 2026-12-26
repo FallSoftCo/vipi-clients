@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "58b4d16876ee7c601ea5b80513c42a341cffef0c96207e768be07e13701c1a45",
+  "manifest_sha256": "103a884b370973095e19ea0c298f3a888725c27d496ab21e52be66ad8b929dd3",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -886,6 +886,21 @@
       },
       "name": "Long Island City",
       "total_primitives": 2015
+    },
+    {
+      "id": "us/nyc/staten_island",
+      "layer_counts": {
+        "far_horizon": 92,
+        "ground_surface": 824,
+        "lit_night": 297,
+        "mid_architecture": 4,
+        "mid_landmark": 46,
+        "mid_water": 286,
+        "near_street": 115,
+        "sky_haze": 20
+      },
+      "name": "Staten Island",
+      "total_primitives": 1684
     }
   ],
   "shard_count": 2,
@@ -898,12 +913,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 264932,
+      "gzipBytes": 284651,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 15,
-      "sha256": "d04810b6ef68da65c8960b7d74a996bebca1b709b13b31fbce8b6797b122c1bf"
+      "sceneCount": 16,
+      "sha256": "b769251983c770e158e5c0c91e65f4cc97a6c85f5e5b44c3c5d1f8fa6331c3d2"
     }
   },
-  "total_scenes": 59
+  "total_scenes": 60
 }

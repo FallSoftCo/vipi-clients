@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render060StatenIsland() =
+        renderNamed(
+            "us/nyc/staten_island",
+            "biome_060_staten_island_v62_master_proof.png",
+            "060 · United States · NYC · Staten Island (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:460:460:Crop A · Lighthouse & Liberty,twi:680:40:640:500:Crop B · One WTC & SI Ferry,gh:1360:110:640:440:Crop C · Verrazzano-Narrows,twi:1180:380:720:340:Crop D · Telescope & Esplanade",
+        )
+
+    @Test
     fun render059Lic() =
         renderNamed(
             "us/nyc/queens/lic",
