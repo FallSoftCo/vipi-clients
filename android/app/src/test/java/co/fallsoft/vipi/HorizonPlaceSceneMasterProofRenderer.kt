@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render099Barcelona() =
+        renderNamed(
+            "es/barcelona",
+            "biome_099_barcelona_v62_master_proof.png",
+            "099 · Spain · Barcelona (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Modernisme Bakery & Palms,twi:780:0:840:580:Crop B · Sagrada Família Spires,gh:1380:60:460:520:Crop C · Cranes & Mediterranean Sea,twi:1780:50:620:550:Crop D · Vermutería & Panot Tiles",
+        )
+
+    @Test
     fun render098Copenhagen() =
         renderNamed(
             "dk/copenhagen",

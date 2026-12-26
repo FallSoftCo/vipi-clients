@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "17f3c39c669549617fdcf9065014e7f6a88398d914fccb5842428dfc2511f3f8",
+  "manifest_sha256": "4f738c487feb6c87eafe0762844c6a3c2b7cc55ff3d351b661e0fac689989fdb",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1471,6 +1471,21 @@
       },
       "name": "Copenhagen",
       "total_primitives": 2034
+    },
+    {
+      "id": "es/barcelona",
+      "layer_counts": {
+        "far_horizon": 70,
+        "ground_surface": 767,
+        "lit_night": 172,
+        "mid_architecture": 323,
+        "mid_landmark": 330,
+        "mid_water": 134,
+        "near_street": 67,
+        "sky_haze": 12
+      },
+      "name": "Barcelona",
+      "total_primitives": 1875
     }
   ],
   "shard_count": 3,
@@ -1490,12 +1505,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 226292,
+      "gzipBytes": 241349,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 13,
-      "sha256": "70f254f3d66e4b44e94a4df47c3ae8350468956aed75f815cd2469ef2495a600"
+      "sceneCount": 14,
+      "sha256": "2218a6be7ff088ba207b5b1831b6e4f549729e66e2369615b30d85c29e3fbf31"
     }
   },
-  "total_scenes": 98
+  "total_scenes": 99
 }

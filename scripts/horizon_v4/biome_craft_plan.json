@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 98,
-  "studio_crafted_count": 98,
+  "crafted_count": 99,
+  "studio_crafted_count": 99,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1127,8 +1127,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Barcelona: Sagrada Familia parabolic towers with trencadis pinnacles, glowing Morning Star, rose window and construction cranes; flanking Modernisme bakery and vermuteria with wave parapets and terracotta shutters; Gaudi mosaic bench, curved date palms, panot limestone tiles, and twin-globe farolas."
     },
     {
       "order": 100,
