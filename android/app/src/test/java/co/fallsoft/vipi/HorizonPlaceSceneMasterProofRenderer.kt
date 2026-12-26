@@ -382,12 +382,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render008Stowe() {
         renderNamed(
             id = "us/vermont/stowe",
-            outName = "biome_008_stowe_master_proof.png",
-            title = "008 · USA · Vermont · Stowe",
+            outName = "biome_008_stowe_v62_master_proof.png",
+            title = "008 · United States · Vermont · Stowe (v6.2)",
             friendsSpec =
-                "highland_cow:0.24:44:64:true,red_fox:0.55:44:62:true,barn_owl:0.84:42:60:false",
+                "highland_cow:0.22:42:64:true,red_fox:0.55:44:62:true,barn_owl:0.84:42:60:false",
             cropsSpec =
-                "gh:940:10:640:540:Crop A · Stowe Church Steeple,twi:20:140:640:520:Crop B · Red Barn & Silo,gh:1500:140:680:520:Crop C · Sugarhouse & Maples,twi:460:320:820:420:Crop D · Dirt Lane & Hay Bales",
+                "gh:940:10:640:540:Crop A · Stowe Church & Mt Mansfield,twi:520:140:640:500:Crop B · Red Covered Bridge & Brook,gh:10:120:640:520:Crop C · General Store & Sugarhouse,twi:1480:120:680:520:Crop D · Farmhouse & Autumn Maples",
         )
     }
 

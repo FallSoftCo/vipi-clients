@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11696.9,
-    "canonical_json_sha256": "7b8368a7ab71441939bf54fae8a4b7fd47ee130c7aba2667136e176291f06794",
-    "gzip_bytes": 409392,
+    "avg_bytes_per_scene_gz": 12136.5,
+    "canonical_json_sha256": "66a72896139dc0cfcae686c00185d66d0bbcac1963670d3c7ffba18334eb8b71",
+    "gzip_bytes": 424779,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2553030,
+    "raw_json_bytes": 2649189,
     "scene_count": 35
   },
   "scenes": [
@@ -127,17 +127,17 @@
     {
       "id": "us/vermont/stowe",
       "layer_counts": {
-        "far_horizon": 89,
-        "ground_surface": 148,
-        "lit_night": 35,
-        "mid_architecture": 169,
-        "mid_landmark": 45,
+        "far_horizon": 171,
+        "ground_surface": 499,
+        "lit_night": 103,
+        "mid_architecture": 576,
+        "mid_landmark": 253,
         "mid_water": 0,
-        "near_street": 141,
-        "sky_haze": 14
+        "near_street": 184,
+        "sky_haze": 25
       },
       "name": "Stowe",
-      "total_primitives": 641
+      "total_primitives": 1811
     },
     {
       "id": "pt/lisbon/alfama",
