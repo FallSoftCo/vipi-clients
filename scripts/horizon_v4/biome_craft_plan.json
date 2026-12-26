@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 49,
-  "studio_crafted_count": 49,
+  "crafted_count": 50,
+  "studio_crafted_count": 50,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -588,8 +588,8 @@
       "tier": 2,
       "parentId": "us/nyc",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02 \u2014 50TH STUDIO SCENE!): Amber-coral-indigo Manhattan autumn dusk across Central Park Lake w/ iconic cast-iron Bow Bridge (granite piers, urn finials, diamond lattice X-braces & reflection), oared wooden rowboat & two S-curved mute swans, The Plaza Hotel (96 marble flecks, copper mansard seams, gilded flagpoles, dormers & transomed glowing windows), Central Park Tower, 111 W 57th tapering needle, 432 Park grid, Empire State w/ setback highlights & lit windows, low black post-and-chain park fence, benches, spoked cruiser bike, 3 sculpted autumn trees clear of landmarks, 720 granite/grass flecks & 96 golden-angle maple leaves (1,927 primitives, 0 strokes, max_layer=870, 260 LOC, 104.0 KiB shard-02 gz)."
     },
     {
       "order": 51,

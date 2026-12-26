@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render050Manhattan() {
+        renderNamed(
+            id = "us/nyc/manhattan",
+            outName = "biome_050_manhattan_v62_master_proof.png",
+            title = "050 · United States · NYC · Manhattan (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.21:24:62:true,alpaca:0.48:24:64:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:660:10:680:520:Crop A · Billionaires' Row & Bow Bridge,twi:1440:40:620:520:Crop B · The Plaza & Empire State,gh:340:340:580:300:Crop C · Rowboat & Autumn Maples,twi:1680:340:640:340:Crop D · Swans & Lamp Reflections",
+        )
+    }
+
+    @Test
     fun render049Greenpoint() {
         renderNamed(
             id = "us/nyc/brooklyn/greenpoint",

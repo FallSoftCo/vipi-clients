@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "ea7b86bc3702b8e6804e15de903c20291c3399044246f47ed648fd43d93fbe0e",
+  "manifest_sha256": "6a838e1c8c0e2c19bfb7c4a08a876e197b8d26059424a1817ec2a4b0c6b2cbbf",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -736,6 +736,21 @@
       },
       "name": "Greenpoint",
       "total_primitives": 1744
+    },
+    {
+      "id": "us/nyc/manhattan",
+      "layer_counts": {
+        "far_horizon": 275,
+        "ground_surface": 870,
+        "lit_night": 462,
+        "mid_architecture": 0,
+        "mid_landmark": 93,
+        "mid_water": 83,
+        "near_street": 126,
+        "sky_haze": 18
+      },
+      "name": "Manhattan",
+      "total_primitives": 1927
     }
   ],
   "shard_count": 2,
@@ -748,12 +763,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 84676,
+      "gzipBytes": 104046,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 5,
-      "sha256": "ee126dd0a74d506d3ccca595a796f5245ee332ee924141750a8d829f4e6b64b6"
+      "sceneCount": 6,
+      "sha256": "f0682e7166ddeb7f09b74591fa93b74351bb4e50cb6941c5ca26ea6d326d4a70"
     }
   },
-  "total_scenes": 49
+  "total_scenes": 50
 }
