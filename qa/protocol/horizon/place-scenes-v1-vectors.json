@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21726.4,
-    "canonical_json_sha256": "d6020fa19060180435e475d3060d229282c159219cabb6382cd56942e7a6d03f",
-    "gzip_bytes": 825603,
+    "avg_bytes_per_scene_gz": 21652.9,
+    "canonical_json_sha256": "23a3acaede248502e769f508dc66869c74f2e49fc8cabd56372fe6d3be887980",
+    "gzip_bytes": 844462,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 5655157,
-    "scene_count": 38
+    "raw_json_bytes": 5790170,
+    "scene_count": 39
   },
   "scenes": [
     {
@@ -588,6 +588,21 @@
       },
       "name": "Venice Beach",
       "total_primitives": 1866
+    },
+    {
+      "id": "us/miami",
+      "layer_counts": {
+        "far_horizon": 88,
+        "ground_surface": 696,
+        "lit_night": 393,
+        "mid_architecture": 144,
+        "mid_landmark": 133,
+        "mid_water": 92,
+        "near_street": 209,
+        "sky_haze": 20
+      },
+      "name": "Miami",
+      "total_primitives": 1775
     }
   ]
 }

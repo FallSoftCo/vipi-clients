@@ -36,6 +36,18 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render039Miami() {
+        renderNamed(
+            id = "us/miami",
+            outName = "biome_039_miami_v62_master_proof.png",
+            title = "039 · United States · Miami (v6.2)",
+            friendsSpec = "capybara:0.14:24:62:true,red_fox:0.46:24:62:true,corgi:0.73:24:60:false",
+            cropsSpec =
+                "gh:40:200:680:460:Crop A · Causeway & Yacht Bay,twi:620:40:780:520:Crop B · Miami Tower & Museum,gh:1740:40:640:540:Crop C · Freedom Tower & Cupola,twi:1920:260:480:440:Crop D · Ventanita Cafe & Cruiser",
+        )
+    }
+
+    @Test
     fun render038Venice() {
         renderNamed(
             id = "us/la/venice",
