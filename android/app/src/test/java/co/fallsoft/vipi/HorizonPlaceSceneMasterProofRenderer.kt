@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render152Cairo() =
+        renderNamed(
+            "eg/cairo",
+            "biome_152_cairo_v62_master_proof.png",
+            "152 · Egypt · Cairo (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Citadel Mosque & Palms,twi:660:20:1040:560:Crop B · Great Pyramids of Giza & Sphinx,gh:840:260:720:340:Crop C · Nile Feluccas & Reflections,twi:1720:40:680:560:Crop D · Zamalek Villa & Amphorae",
+        )
+
+    @Test
+    fun render151Dubai() =
+        renderNamed(
+            "ae/dubai",
+            "biome_151_dubai_v62_master_proof.png",
+            "151 · UAE · Dubai (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bastakiya Barjeel Wind-Tower,twi:660:0:1040:580:Crop B · Burj Khalifa & Burj Al Arab,gh:840:260:720:340:Crop C · Dubai Creek Abra & Palms,twi:1720:40:680:560:Crop D · East Bastakiya & Mashrabiya",
+        )
+
+    @Test
+    fun render150Sultanahmet() =
+        renderNamed(
+            "tr/istanbul/sultanahmet",
+            "biome_150_sultanahmet_v62_master_proof.png",
+            "150 · Turkey · Istanbul · Sultanahmet (v6.2 · shard-04 · 150th Studio Scene!)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hagia Sophia Dome & Buttresses,twi:660:40:1040:560:Crop B · Cypress Park & Konak Houses,gh:840:260:720:340:Crop C · Turquoise Fountain & Tulips,twi:1720:40:680:560:Crop D · Blue Mosque & Pencil Minarets",
+        )
+
+    @Test
+    fun render149Karakoy() =
+        renderNamed(
+            "tr/istanbul/karakoy",
+            "biome_149_karakoy_v62_master_proof.png",
+            "149 · Turkey · Istanbul · Karakoy (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Karakoy Terminal & Lanterns,twi:660:40:1040:560:Crop B · Yeni Cami & Minarets,gh:840:260:720:340:Crop C · Galata Bridge Rods & Samovar,twi:1720:40:680:560:Crop D · Eminonu Wing & Bistro",
+        )
+
+    @Test
+    fun render148Beyoglu() =
+        renderNamed(
+            "tr/istanbul/beyoglu",
+            "biome_148_beyoglu_v62_master_proof.png",
+            "148 · Turkey · Istanbul · Beyoglu (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Belle Epoque Passage & Lanterns,twi:660:40:1040:560:Crop B · Galata Tower & Pennants,gh:840:260:720:340:Crop C · Red Nostalji Tram & Rails,twi:1720:40:680:560:Crop D · East Passage & Cay Bistro",
+        )
+
+    @Test
+    fun render147Istanbul() =
+        renderNamed(
+            "tr/istanbul",
+            "biome_147_istanbul_v62_master_proof.png",
+            "147 · Turkey · Istanbul (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bazaar Townhouse & Lanterns,twi:660:40:1040:560:Crop B · Galata Tower & Ottoman Domes,gh:840:260:720:340:Crop C · Bosphorus Vapur Ferry & Quay,twi:1720:40:680:560:Crop D · Turkish Flag & East Bazaar",
+        )
+
+    @Test
+    fun render146Stockholm() =
+        renderNamed(
+            "se/stockholm",
+            "biome_146_stockholm_v62_master_proof.png",
+            "146 · Sweden · Stockholm (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Stadshuset Three Crowns Spire,twi:660:40:1040:560:Crop B · Gamla Stan Gables & Riddarholmen,gh:840:260:720:340:Crop C · Djurgardsfarjan Ferry & Quay,twi:1720:40:680:560:Crop D · East Nordic Houses & Lamps",
+        )
+
+    @Test
+    fun render145Belem() =
+        renderNamed(
+            "pt/lisbon/belem",
+            "biome_145_belem_v62_master_proof.png",
+            "145 · Portugal · Lisbon · Belem (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pasteis de Belem & Palms,twi:660:40:1040:560:Crop B · Torre de Belem Fortress & Loggia,gh:980:260:640:340:Crop C · Sailboat & Padrao Monument,twi:1720:40:680:560:Crop D · East Palms & Ochre Kiosk",
+        )
+
+    @Test
+    fun render144Baixa() =
+        renderNamed(
+            "pt/lisbon/baixa",
+            "biome_144_baixa_v62_master_proof.png",
+            "144 · Portugal · Lisbon · Baixa (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pombaline Mansards & Carmo Arch,twi:660:40:1040:560:Crop B · Elevador de Santa Justa & Skywalk,gh:980:260:640:340:Crop C · Castanhas Cart & Calcada Waves,twi:1720:40:680:560:Crop D · Dusty Rose Facade & Planters",
+        )
+
+    @Test
+    fun render143BairroAlto() =
+        renderNamed(
+            "pt/lisbon/bairro_alto",
+            "biome_143_bairro_alto_v62_master_proof.png",
+            "143 · Portugal · Lisbon · Bairro Alto (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Azulejo Facades & Bougainvillea,twi:660:40:1040:560:Crop B · Sao Joao Bunting & Tagus Vista,gh:840:260:720:340:Crop C · Elevador da Bica & Calcada,twi:1720:40:680:560:Crop D · Lavender Facade & Fado Tavern",
+        )
+
+    @Test
+    fun render142Lisbon() =
+        renderNamed(
+            "pt/lisbon",
+            "biome_142_lisbon_v62_master_proof.png",
+            "142 · Portugal · Lisbon (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Pastel Rose Azulejo House,twi:660:40:1040:560:Crop B · Arco da Rua Augusta & Bridge,gh:840:260:720:340:Crop C · Cacilheiro Ferry & Calcada,twi:1720:40:680:560:Crop D · Cristo Rei & Ochre Facade",
+        )
+
+    @Test
+    fun render141Flam() =
+        renderNamed(
+            "no/western_fjords/flam",
+            "biome_141_flam_v62_master_proof.png",
+            "141 · Norway · Western Fjords · Flam (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Flam Stasjon & Clock,twi:660:40:1040:560:Crop B · Flamsbana Train & Viaduct,gh:980:260:640:340:Crop C · Locomotive & Headlamp Beam,twi:1720:40:680:560:Crop D · Rowboat & Nordic Spruces",
+        )
+
+    @Test
     fun render140Bergen() =
         renderNamed(
             "no/western_fjords/bergen",

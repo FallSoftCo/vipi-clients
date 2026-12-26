@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 140,
-  "studio_crafted_count": 140,
+  "crafted_count": 152,
+  "studio_crafted_count": 152,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1589,8 +1589,8 @@
       "tier": 2,
       "parentId": "no/western_fjords",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Dark forest-green Flåmsbana vintage mountain train & EL-18 locomotive crossing stone-arch viaduct over Aurlandsfjord, heritage red wooden Flåm Stasjon with backlit clock hands, stacked leather suitcases, Kjosfossen waterfall wisp, purple fireweed, red rowboat & driftwood quay."
     },
     {
       "order": 142,
@@ -1600,8 +1600,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Praça do Comércio yellow Pombaline colonnades & monumental white-limestone Arco da Rua Augusta with clock dial & crown statue, Ponte 25 de Abril suspension bridge & Cristo Rei across the Tagus, orange Cacilheiro ferry, sailboats, Dom José I plinth & Calçada Portuguesa waves."
     },
     {
       "order": 143,
@@ -1611,8 +1611,8 @@
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Steep Bica canyon framing Tagus estuary glow, vintage yellow Elevador da Bica funicular with brass headlamp & glowing cabin, pastel azulejo townhouses draped in São João bunting & bougainvillea, fado tavern bistro tables & undulating Calçada Portuguesa."
     },
     {
       "order": 144,
@@ -1622,8 +1622,8 @@
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Neo-Gothic wrought-iron Elevador de Santa Justa lift tower with filigree X-bracing, glowing mahogany cab, skywalk to Carmo Convent arches, symmetrical Pombaline mansard townhouses, castanhas chestnut-roaster cart & undulating Calçada Portuguesa."
     },
     {
       "order": 145,
@@ -1633,8 +1633,8 @@
       "tier": 2,
       "parentId": "pt/lisbon",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Cream-limestone Manueline Torre de Belém rising from the Tagus with rope trim, shield merlons, domed bartizans & Venetian loggia, Padrão dos Descobrimentos sail prow, sailboat, Pastéis de Belém bakery, date palms & undulating Calçada Portuguesa."
     },
     {
       "order": 146,
@@ -1644,8 +1644,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Gamla Stan saffron/coral/ochre gabled waterfront houses reflected in Riddarfjärden, red-brick Stadshuset spire topped by golden Tre Kronor, Riddarholmen openwork cast-iron spire, Djurgårdsfärjan ferry, globe lamps & Nordic granite quay."
     },
     {
       "order": 147,
@@ -1655,8 +1655,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Golden Horn sunset skyline with Galata Tower, cascading Ottoman imperial mosque domes & pencil minarets, cypresses, Bosphorus Vapur ferry, fluttering Turkish crescent flag, colorful mosaic bazaar lanterns & Anatolian granite quay."
     },
     {
       "order": 148,
@@ -1666,8 +1666,8 @@
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): İstiklal Avenue framed by Belle Époque stone passages, soaring Galata Tower at axis end, vintage crimson Nostalji tramway with pantograph wire & glowing headlamp, Turkish crescent bunting, mosaic bazaar lanterns & çay bistro tables."
     },
     {
       "order": 149,
@@ -1677,8 +1677,8 @@
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Galata Bridge green steel parapet lined with anglers tilted fishing rods & white buckets, Yeni Cami cascading domes & twin minarets across shimmering Golden Horn, Karakoy Ferry Terminal Ottoman cupolas, brass cay samovar cart, mosaic bazaar lanterns & basalt quay pavers."
     },
     {
       "order": 150,
@@ -1688,8 +1688,8 @@
       "tier": 2,
       "parentId": "tr/istanbul",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04 · 150th studio scene!): Hagia Sophia terracotta-rose Byzantine dome, striped masonry & twin minarets facing Blue Mosque slate-blue cascading domes & 4 needle pencil minarets, wooden Ottoman konak houses, sentinel cypresses, turquoise Sultanahmet Park reflecting fountain, crimson/gold tulip parterre & Anatolian travertine plaza."
     },
     {
       "order": 151,
@@ -1699,8 +1699,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Burj Khalifa stepped-silver needle spire & twilight beacon, billowing white-sail Burj Al Arab with blue diagrid & cantilevered helipad over Arabian Gulf, coral-sandstone Bastakiya wind-towers (barjeel) with teak poles & mashrabiya lattices, wooden Dubai Creek abra boat, date palms & desert sandstone quay."
     },
     {
       "order": 152,
@@ -1710,8 +1710,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "desert_oasis",
-      "status": "queued",
-      "craftBrief": "Bespoke desert_oasis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Great Pyramids of Giza (Khufu, Khafre with smooth limestone cap, Menkaure), seated Great Sphinx, camel caravan silhouette, Muhammad Ali Mosque dome & twin minarets echo, white lateen-sailed Nile feluccas, inverted pyramid reflections, date palms, terracotta amphorae & Nile Corniche limestone pavers."
     },
     {
       "order": 153,

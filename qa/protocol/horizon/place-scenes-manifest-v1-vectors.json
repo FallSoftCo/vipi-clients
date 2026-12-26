@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "0fd14d0ed0407452f0e1c6b1b0c23cee2109abd8d3589174e5ba3e7595af1ebc",
+  "manifest_sha256": "497737f39b92bfa7c37e83b9c47e982c10da6f93beca4ddd5dce11561b684323",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2101,6 +2101,186 @@
       },
       "name": "Bergen",
       "total_primitives": 1736
+    },
+    {
+      "id": "no/western_fjords/flam",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 889,
+        "lit_night": 118,
+        "mid_architecture": 97,
+        "mid_landmark": 319,
+        "mid_water": 118,
+        "near_street": 231,
+        "sky_haze": 12
+      },
+      "name": "Fl\u00e5m",
+      "total_primitives": 1789
+    },
+    {
+      "id": "pt/lisbon",
+      "layer_counts": {
+        "far_horizon": 35,
+        "ground_surface": 788,
+        "lit_night": 171,
+        "mid_architecture": 304,
+        "mid_landmark": 178,
+        "mid_water": 119,
+        "near_street": 108,
+        "sky_haze": 12
+      },
+      "name": "Lisbon",
+      "total_primitives": 1715
+    },
+    {
+      "id": "pt/lisbon/bairro_alto",
+      "layer_counts": {
+        "far_horizon": 8,
+        "ground_surface": 908,
+        "lit_night": 143,
+        "mid_architecture": 568,
+        "mid_landmark": 0,
+        "mid_water": 71,
+        "near_street": 68,
+        "sky_haze": 12
+      },
+      "name": "Bairro Alto",
+      "total_primitives": 1778
+    },
+    {
+      "id": "pt/lisbon/baixa",
+      "layer_counts": {
+        "far_horizon": 16,
+        "ground_surface": 888,
+        "lit_night": 152,
+        "mid_architecture": 548,
+        "mid_landmark": 110,
+        "mid_water": 0,
+        "near_street": 40,
+        "sky_haze": 15
+      },
+      "name": "Baixa",
+      "total_primitives": 1769
+    },
+    {
+      "id": "pt/lisbon/belem",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 908,
+        "lit_night": 122,
+        "mid_architecture": 127,
+        "mid_landmark": 244,
+        "mid_water": 131,
+        "near_street": 114,
+        "sky_haze": 12
+      },
+      "name": "Bel\u00e9m",
+      "total_primitives": 1662
+    },
+    {
+      "id": "se/stockholm",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 771,
+        "lit_night": 210,
+        "mid_architecture": 246,
+        "mid_landmark": 379,
+        "mid_water": 124,
+        "near_street": 91,
+        "sky_haze": 12
+      },
+      "name": "Stockholm",
+      "total_primitives": 1833
+    },
+    {
+      "id": "tr/istanbul",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 911,
+        "lit_night": 161,
+        "mid_architecture": 318,
+        "mid_landmark": 101,
+        "mid_water": 127,
+        "near_street": 140,
+        "sky_haze": 17
+      },
+      "name": "Istanbul",
+      "total_primitives": 1776
+    },
+    {
+      "id": "tr/istanbul/beyoglu",
+      "layer_counts": {
+        "far_horizon": 16,
+        "ground_surface": 913,
+        "lit_night": 153,
+        "mid_architecture": 522,
+        "mid_landmark": 75,
+        "mid_water": 0,
+        "near_street": 53,
+        "sky_haze": 12
+      },
+      "name": "Beyo\u011flu",
+      "total_primitives": 1744
+    },
+    {
+      "id": "tr/istanbul/karakoy",
+      "layer_counts": {
+        "far_horizon": 12,
+        "ground_surface": 931,
+        "lit_night": 172,
+        "mid_architecture": 338,
+        "mid_landmark": 87,
+        "mid_water": 177,
+        "near_street": 126,
+        "sky_haze": 16
+      },
+      "name": "Karak\u00f6y",
+      "total_primitives": 1859
+    },
+    {
+      "id": "tr/istanbul/sultanahmet",
+      "layer_counts": {
+        "far_horizon": 10,
+        "ground_surface": 911,
+        "lit_night": 126,
+        "mid_architecture": 24,
+        "mid_landmark": 282,
+        "mid_water": 0,
+        "near_street": 322,
+        "sky_haze": 12
+      },
+      "name": "Sultanahmet",
+      "total_primitives": 1687
+    },
+    {
+      "id": "ae/dubai",
+      "layer_counts": {
+        "far_horizon": 15,
+        "ground_surface": 931,
+        "lit_night": 225,
+        "mid_architecture": 280,
+        "mid_landmark": 52,
+        "mid_water": 127,
+        "near_street": 124,
+        "sky_haze": 12
+      },
+      "name": "Dubai",
+      "total_primitives": 1766
+    },
+    {
+      "id": "eg/cairo",
+      "layer_counts": {
+        "far_horizon": 19,
+        "ground_surface": 931,
+        "lit_night": 132,
+        "mid_architecture": 72,
+        "mid_landmark": 230,
+        "mid_water": 137,
+        "near_street": 191,
+        "sky_haze": 16
+      },
+      "name": "Cairo",
+      "total_primitives": 1728
     }
   ],
   "shard_count": 4,
@@ -2127,12 +2307,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 74246,
+      "gzipBytes": 232901,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 5,
-      "sha256": "e4713e2b21ebd4e0fee6828def4625c223bad5e9c2b10dff9a3ae96aa9b3cac5"
+      "sceneCount": 17,
+      "sha256": "af0b68fea032ac21141cad5138590c8d30c091f6ee406eacda054c8379158f5b"
     }
   },
-  "total_scenes": 140
+  "total_scenes": 152
 }

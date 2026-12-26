@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from horizon_v4.places.ae_dubai import build_dubai
 from horizon_v4.places.ar_buenos_aires import build_buenos_aires
 from horizon_v4.places.ar_buenos_aires_palermo import build_palermo
 from horizon_v4.places.ar_buenos_aires_san_telmo import build_san_telmo
@@ -22,6 +23,7 @@ from horizon_v4.places.de_berlin_kreuzberg import build_kreuzberg
 from horizon_v4.places.de_berlin_mitte import build_mitte
 from horizon_v4.places.de_berlin_prenzlauer_berg import build_prenzlauer_berg
 from horizon_v4.places.dk_copenhagen import build_copenhagen
+from horizon_v4.places.eg_cairo import build_cairo
 from horizon_v4.places.es_barcelona import build_barcelona
 from horizon_v4.places.es_barcelona_eixample import build_eixample
 from horizon_v4.places.es_barcelona_gothic import build_gothic
@@ -64,6 +66,16 @@ from horizon_v4.places.nl_amsterdam_canal_ring import build_canal_ring
 from horizon_v4.places.nl_amsterdam_jordaan import build_jordaan
 from horizon_v4.places.no_western_fjords import build_western_fjords
 from horizon_v4.places.no_western_fjords_bergen import build_bergen
+from horizon_v4.places.no_western_fjords_flam import build_flam
+from horizon_v4.places.pt_lisbon import build_lisbon
+from horizon_v4.places.pt_lisbon_bairro_alto import build_bairro_alto
+from horizon_v4.places.pt_lisbon_baixa import build_baixa
+from horizon_v4.places.pt_lisbon_belem import build_belem
+from horizon_v4.places.se_stockholm import build_stockholm
+from horizon_v4.places.tr_istanbul import build_istanbul
+from horizon_v4.places.tr_istanbul_beyoglu import build_beyoglu
+from horizon_v4.places.tr_istanbul_karakoy import build_karakoy
+from horizon_v4.places.tr_istanbul_sultanahmet import build_sultanahmet
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -299,4 +311,16 @@ SHARD_04_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_jordaan,
     build_western_fjords,
     build_bergen,
+    build_flam,
+    build_lisbon,
+    build_bairro_alto,
+    build_baixa,
+    build_belem,
+    build_stockholm,
+    build_istanbul,
+    build_beyoglu,
+    build_karakoy,
+    build_sultanahmet,
+    build_dubai,
+    build_cairo,
 ]
