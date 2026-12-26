@@ -24,28 +24,63 @@ from horizon_v4.place_canvas import PLACE_GROUND_Y, PLACE_VB_W, PlaceSceneCanvas
 
 
 def _draw_sky_and_distant_loop(c: PlaceSceneCanvas) -> None:
-    c.rect(
-        "sky_haze",
-        0,
-        0,
-        PLACE_VB_W,
-        196,
-        grad=lin_grad(0, 0, 0, 196, "#E29576", "#FFE3B6", 0.0, 0.72),
-    )
-    c.cirrus_streak(196, 26, 200, 3.8, "#FFE4CA", 0.28)
-    c.cirrus_streak(742, 22, 188, 3.6, "#FCD4CA", 0.26)
-    c.cumulus_bank(270, 56, 186, 22, "#9280A2", "#CF929A", "#FDE0B6", a=0.38, seed=2)
-    c.cumulus_bank(706, 50, 178, 20, "#8E7CA2", "#CC8E98", "#FCD8B2", a=0.36, seed=7)
+    # Full-height golden-violet Midwest autumn twilight sky w/ double sunset shafts
+    c.rect("sky_haze", 0, 0, PLACE_VB_W, 198, grad=lin_grad(0, 0, 0, 198, "#565C8A", "#E29576", 1.0, 1.0))
+    c.rect("sky_haze", 0, 50, PLACE_VB_W, 148, grad=lin_grad(0, 50, 0, 198, "#E89A78", "#FFE3B6", 0.0, 0.88))
+    for sx0, sw, a_s in ((566, 68, 0.16), (642, 46, 0.10)):
+        c.poly("sky_haze", [(sx0, 0), (sx0 + sw, 0), (sx0 + sw + 95, 198), (sx0 + 75, 198)], grad=lin_grad(sx0, 0, sx0 + 85, 198, "#FFEAB8", "#FFE2A6", a_s, 0.0))
+    c.cirrus_streak(196, 26, 200, 3.8, "#FFE4CA", 0.30)
+    c.cirrus_streak(742, 22, 188, 3.6, "#FCD4CA", 0.28)
+    c.cumulus_bank(270, 54, 186, 22, "#9280A2", "#CF929A", "#FDE0B6", a=0.40, seed=2)
+    c.cumulus_bank(706, 48, 178, 20, "#8E7CA2", "#CC8E98", "#FCD8B2", a=0.38, seed=7)
+    # Quadratic-Bezier crescent moon (zero cutout disc!) & 14 evening stars
+    mx, my = 248.0, 28.0
+    c.path("sky_haze", f"M{_r(mx - 2)},{_r(my - 8.5)}Q{_r(mx + 9.5)},{_r(my - 2)},{_r(mx - 1.5)},{_r(my + 8.5)}Q{_r(mx + 3.6)},{_r(my + 0.4)},{_r(mx - 2)},{_r(my - 8.5)}Z", fill="#FFF4D8", a=0.88)
+    for si in range(14):
+        c.ellipse("lit_night", 28 + ((si * 89 + si * si * 11) % 904), 8 + ((si * 27) % 40), 0.8 + (si % 2) * 0.5, 0.8 + (si % 2) * 0.5, "#FFF6DC", a=0.50 + (si % 3) * 0.14)
 
-    # Subtle distant Loop skyline peeking southeast down Milwaukee Avenue (gap x=585..695)
+    # ===== Six Corners Icon: NORTHWEST TOWER ("The Coyote Building" / Robey Hotel) =====
     base_y = 228.0
-    for tx, tw, th in [(594, 18, 84), (616, 22, 118), (642, 16, 96), (664, 24, 132), (692, 18, 88)]:
-        c.rect("far_horizon", tx, base_y - th, tw, th, "#68708C", a=0.58)
-    # Tiny distant Willis Tower twin antennas
-    c.rect("far_horizon", 671, base_y - 148, 1.5, 18, "#C8C6CC", a=0.65)
-    c.rect("far_horizon", 676, base_y - 148, 1.5, 18, "#C8C6CC", a=0.65)
-    c.ellipse("lit_night", 671.8, base_y - 149, 1.5, 1.5, "#FF5244", a=0.78)
-    c.ellipse("lit_night", 676.8, base_y - 149, 1.5, 1.5, "#FF5244", a=0.78)
+    nwx, nwy, nww = 602.0, 74.0, 42.0
+    c.rect("far_horizon", nwx, nwy, nww, base_y - nwy, grad=lin_grad(nwx, nwy, nwx + nww, nwy, "#E6DEC8", "#AEA494"))
+    c.rect("far_horizon", nwx + 6, nwy - 18, nww - 12, 18, "#D8CEB8")
+    c.rect("far_horizon", nwx + 12, nwy - 30, nww - 24, 12, "#EFE6D4")
+    c.poly("far_horizon", [(nwx + 14, nwy - 30), (nwx + nww * 0.5, nwy - 42), (nwx + nww - 14, nwy - 30)], "#4C7E76")  # verdigris crown
+    c.rect("far_horizon", nwx + nww * 0.5 - 0.8, nwy - 50, 1.6, 9, "#DFB858")
+    c.glow_halo(nwx + nww * 0.5, nwy - 24, 22, "#FFE694", "#E89A34", 0.34)
+    for rx_n in (nwx + 8, nwx + 16, nwx + 24, nwx + 32):
+        c.rect("far_horizon", rx_n, nwy + 4, 1.2, base_y - nwy - 36, "#968C7C", a=0.45)
+    # Richer Coyote Building limestone setbacks, vertical fluting & rooftop lights
+    for wy in range(int(nwy + 8), int(base_y - 46), 10):
+        for ci in range(3):
+            if (wy + ci * 7) % 3 == 0:
+                continue
+            c.rect("lit_night", nwx + 6 + ci * 11, wy, 6.5, 3.0, "#FFE096" if (ci + wy) % 2 == 0 else "#B2E4F0", a=0.72)
+    c.rect("far_horizon", nwx - 1.5, nwy, nww + 3, 2.8, "#F2EAE0")
+    c.rect("far_horizon", nwx + 4.5, nwy - 18, nww - 9, 2.4, "#F2EAE0")
+
+    # Subtle distant Loop skyline (Willis Tower twin ruby antennas) peeking right of Coyote Building
+    for tx, tw, th in [(648, 18, 96), (668, 24, 134), (694, 16, 86)]:
+        c.rect("far_horizon", tx, base_y - th, tw, th, "#5E6884", a=0.68)
+        for wy in range(int(base_y - th + 10), int(base_y - 44), 12):
+            c.rect("lit_night", tx + 4, wy, tw - 8, 2.2, "#FFE096", a=0.52)
+    for ax in (676.0, 682.0):
+        c.rect("far_horizon", ax, base_y - 152, 1.6, 18, "#DCD8DE", a=0.78)
+        c.ellipse("lit_night", ax + 0.8, base_y - 153, 1.6, 1.6, "#FF5244", a=0.84)
+
+    # Elevated Damen CTA Blue Line viaduct & passing 2-car silver-blue train crossing vista gap!
+    vy = 186.0
+    c.rect("mid_landmark", 584, vy, 126, 7.5, "#363D48")
+    for tx_v in range(586, 704, 18):
+        c.beam("mid_landmark", tx_v, vy + 1, tx_v + 18, vy + 6.5, 1.1, "#5A6472")
+    for cx_t in (592.0, 650.0):
+        c.rect("mid_landmark", cx_t, vy - 14, 54, 14, grad=lin_grad(cx_t, vy - 14, cx_t, vy, "#ECEFF2", "#9AA2AC"), rx=1.8)
+        c.rect("mid_landmark", cx_t, vy - 6.5, 54, 1.6, "#00A1DE")
+        for wi in range(4):
+            c.rect("mid_landmark", cx_t + 4 + wi * 12, vy - 11.5, 8.5, 4.0, "#2C3440")
+            c.rect("lit_night", cx_t + 4.5 + wi * 12, vy - 11.0, 7.5, 3.0, "#FFE08C", a=0.92)
+    c.ellipse("lit_night", 704.5, vy - 4.0, 1.8, 1.8, "#FFF4C8")
+    c.glow_halo(706, vy - 4.0, 10, "#FFE89A", "#FFC662", 0.45)
 
 
 def _draw_greystone_three_flat(c: PlaceSceneCanvas) -> None:
@@ -63,11 +98,11 @@ def _draw_greystone_three_flat(c: PlaceSceneCanvas) -> None:
     # Rusticated ashlar horizontal stone bands across ground floor
     for ry in range(180, int(gy), 9):
         c.rect("mid_architecture", x0, ry, w, 1.2, "#8A8072", a=0.45)
-    # Subtle offset limestone tonal blocks
-    for i in range(16):
-        bx = x0 + 10 + ((i * 47) % 176)
-        by = top + 20 + ((i * 29) % 108)
-        c.rect("mid_architecture", bx, by, 22, 7.5, "#DDD4C2" if i % 2 == 0 else "#9C9282", a=0.22)
+    # Subtle offset limestone tonal blocks (enriched!)
+    for i in range(44):
+        bx = x0 + 8 + ((i * 47 + i * i * 5) % 182)
+        by = top + 18 + ((i * 29 + i * i * 3) % 108)
+        c.rect("mid_architecture", bx, by, 14 + (i % 3) * 4, 4.8, "#DDD4C2" if i % 2 == 0 else "#9C9282", a=0.28)
     # Ornate carved stone cornice & frieze with rhythmic dentils
     c.cornice_dentils("mid_architecture", x0 - 3, top, w + 6, 14, "#B8AE9E", "#ECE4D4", "#443B36")
 
@@ -77,20 +112,32 @@ def _draw_greystone_three_flat(c: PlaceSceneCanvas) -> None:
     c.rect("mid_architecture", bx0, top + 14, bw, 150, "#D8CEBC")
     c.rect("mid_architecture", bx0, top + 14, 18, 150, "#E4DCCB")
     c.rect("mid_architecture", bx0 + bw - 18, top + 14, 18, 150, "#A89E8E")
-    # Sloped dark slate mansard turret cap
+    # Classic Chicago brick chimney peeking behind Greystone slate mansard
+    c.rect("mid_landmark", x0 + 148, top - 28, 16, 28, "#8E3E30")
+    c.rect("mid_landmark", x0 + 146, top - 30, 20, 3.4, "#E6DEC8")
+    for pc in (x0 + 150, x0 + 158):
+        c.rect("mid_landmark", pc, top - 35.5, 4.0, 6.0, "#C46A4A")
+    # Sloped dark slate mansard turret cap w/ shingle flecks!
     c.poly(
         "mid_architecture",
         [(bx0 - 4, top + 14), (bx0 + bw + 4, top + 14), (bx0 + bw - 8, top - 16), (bx0 + 8, top - 16)],
         grad=lin_grad(bx0, top - 16, bx0 + bw, top + 14, "#4C5866", "#2C343E"),
     )
+    for sf in range(18):
+        c.rect("mid_architecture", bx0 + 8 + ((sf * 23) % 52), top - 13 + ((sf * 13) % 23), 6.5, 2.0, "#667484" if sf % 2 == 0 else "#252C34", a=0.42)
     c.rect("mid_architecture", bx0 + 8, top - 18, bw - 16, 3.0, "#7C968C")
-    # Turret windows across 3 flats (center plate + angled side vents)
+    # Turret windows across 3 flats (center plate + angled side vents + drapes!)
     for row in range(3):
         wy = top + 28.0 + row * 46.0
         for wx_o, ww in [(bx0 + 6, 10), (bx0 + 21, 32), (bx0 + 58, 10)]:
+            c.rect("mid_architecture", wx_o - 1.2, wy - 2.6, ww + 2.4, 2.4, "#EAE2D0")
+            c.rect("mid_architecture", wx_o - 1.2, wy + 28, ww + 2.4, 2.0, "#9E9484")
             c.rect("mid_architecture", wx_o, wy, ww, 28, "#2C3640")
             if (row + int(wx_o)) % 3 != 0:
                 c.rect("lit_night", wx_o + 1, wy + 1, ww - 2, 26, "#FFD47E", a=0.76)
+                if ww > 20:
+                    c.rect("lit_night", wx_o + 1.2, wy + 1.2, 4.0, 25.0, "#C4844C", a=0.42)
+                    c.rect("lit_night", wx_o + ww - 5.2, wy + 1.2, 4.0, 25.0, "#C4844C", a=0.42)
             # Crisp dark transom bar preserved in lit_night
             c.rect("mid_architecture", wx_o, wy + 11, ww, 1.8, "#282E34")
             c.rect("lit_night", wx_o, wy + 11, ww, 1.8, "#282E34", a=0.88)
@@ -139,15 +186,15 @@ def _draw_flat_iron_arts_building(c: PlaceSceneCanvas) -> None:
     # Highlighted narrow rounded prow pier catching golden sunset light
     c.rect("mid_architecture", px - 7, top_y - 2, 14, gy - top_y + 2, grad=lin_grad(px - 7, top_y, px + 7, top_y, "#E68E68", "#A44E3C"))
 
-    # Weathered terracotta tonal masonry patches on both wings
-    for i in range(14):
-        bx = left_x + 14 + ((i * 41) % 146)
-        by = top_y + 28 + ((i * 23) % 102)
-        c.rect("mid_architecture", bx, by, 14, 5.5, "#E08A6C" if i % 2 == 0 else "#A84E3A", a=0.26)
-    for i in range(10):
-        bx = px + 14 + ((i * 37) % 104)
-        by = top_y + 34 + ((i * 27) % 98)
-        c.rect("mid_architecture", bx, by, 12, 5.5, "#B05844" if i % 2 == 0 else "#622820", a=0.24)
+    # Weathered terracotta tonal masonry patches on both wings (enriched!)
+    for i in range(36):
+        bx = left_x + 12 + ((i * 41 + i * i * 5) % 150)
+        by = top_y + 28 + ((i * 23 + i * i * 3) % 104)
+        c.rect("mid_architecture", bx, by, 11 + (i % 3) * 3, 4.2, "#E08A6C" if i % 2 == 0 else "#A84E3A", a=0.30)
+    for i in range(28):
+        bx = px + 12 + ((i * 37 + i * i * 7) % 106)
+        by = top_y + 34 + ((i * 27 + i * i * 3) % 100)
+        c.rect("mid_architecture", bx, by, 10 + (i % 3) * 3, 4.2, "#B05844" if i % 2 == 0 else "#622820", a=0.28)
 
     # Ornate patinated verdigris-copper projecting cornice & stepped parapet wrapping prow
     c.poly("mid_architecture", [(left_x - 4, top_y + 12), (px, top_y + 2), (px, top_y + 15), (left_x - 2, top_y + 24)], "#446D66")
@@ -155,27 +202,30 @@ def _draw_flat_iron_arts_building(c: PlaceSceneCanvas) -> None:
     c.poly("mid_architecture", [(px - 10, top_y + 2), (px + 10, top_y + 2), (px + 10, top_y - 12), (px - 10, top_y - 12)], "#3C625B")
     c.rect("mid_architecture", px - 13, top_y - 14, 26, 3.2, "#80ABA0")
 
-    # Classic angled artist-studio windows along sunlit west wing (3 rows x 4 cols)
+    # Classic angled artist-studio windows along sunlit west wing (with sills & lintels!)
     for row in range(3):
-        t = (row + 1) / 4.2
         for ci in range(4):
             u = 0.14 + ci * 0.21
             wx_f = left_x + u * (px - left_x)
             top_edge = (top_y + 24) * (1 - u) + (top_y + 15) * u
             wy_f = top_edge + 12 + row * 38.0
+            c.rect("mid_architecture", wx_f - 1.5, wy_f - 2.6, 27, 2.4, "#E6BCA0")
+            c.rect("mid_architecture", wx_f - 1.5, wy_f + 24, 27, 2.2, "#8C4232")
             c.rect("mid_architecture", wx_f, wy_f, 24, 24, "#2A343E")
             if (row + ci) % 3 != 1:
                 c.rect("lit_night", wx_f + 1.2, wy_f + 1.2, 21.6, 21.6, "#FFCE78" if (ci + row) % 2 == 0 else "#A0D2E0", a=0.78)
             c.rect("mid_architecture", wx_f + 11.2, wy_f, 1.6, 24, "#283038")
             c.rect("lit_night", wx_f + 11.2, wy_f, 1.6, 24, "#283038", a=0.88)
 
-    # Shaded east wing studio windows (perspective-slanted columns)
+    # Shaded east wing studio windows (with sills & lintels!)
     for row in range(3):
         for ci in range(3):
             u = 0.16 + ci * 0.28
             wx_e = px + u * (right_x - px)
             top_edge = (top_y + 15) * (1 - u) + (top_y + 30) * u
             wy_e = top_edge + 12 + row * 37.0
+            c.rect("mid_architecture", wx_e - 1.4, wy_e - 2.4, 22.8, 2.2, "#C4826E")
+            c.rect("mid_architecture", wx_e - 1.4, wy_e + 22, 22.8, 2.0, "#64261E")
             c.rect("mid_architecture", wx_e, wy_e, 20, 22, "#242C36")
             if (row + ci) % 2 == 0:
                 c.rect("lit_night", wx_e + 1.2, wy_e + 1.2, 17.6, 19.6, "#FFCA74", a=0.74)
@@ -187,13 +237,21 @@ def _draw_flat_iron_arts_building(c: PlaceSceneCanvas) -> None:
     c.arch_win("lit_night", px - 11, 187, 22, 43, "#FFE090", a=0.88)
     c.glow_halo(px, 206, 30, "#FFD882", "#E68232", 0.36)
 
-    # Ground-floor West Wing: Indie VINYL RECORD SHOP w/ terracotta striped awning & LP bracket sign!
+    # Ground-floor West Wing: Indie VINYL RECORD SHOP w/ crates, sleeves, peeking discs & pendants!
     c.rect("mid_architecture", left_x + 12, 184, 146, 48, "#2A2C32")
-    c.rect("lit_night", left_x + 16, 188, 138, 42, "#FFD27C", a=0.78)
-    # Stylized colorful vinyl record sleeves displayed inside glowing window!
-    for si, scol in enumerate(["#D4523A", "#3E7A72", "#E0A438", "#62548A", "#C64C64"]):
-        c.rect("mid_architecture", left_x + 28 + si * 24, 206, 16, 16, scol)
-        c.rect("lit_night", left_x + 28 + si * 24, 206, 16, 16, scol, a=0.72)
+    c.rect("lit_night", left_x + 16, 188, 138, 42, "#FFD27C", a=0.80)
+    # Record display shelf + wooden crate + colorful LP sleeves w/ peeking black vinyl discs!
+    for lay, al in (("mid_architecture", 0.90), ("lit_night", 0.88)):
+        c.rect(lay, left_x + 20, 218, 130, 10, "#5C3D28", a=al)  # wooden record bins!
+        for si, scol in enumerate(("#D4523A", "#3E7A72", "#E0A438", "#62548A", "#C64C64", "#2E6A74")):
+            sx_r = left_x + 24 + si * 20
+            c.rect(lay, sx_r, 202, 15, 16, scol, a=al)
+            if si % 2 == 0:
+                c.ellipse(lay, sx_r + 14, 210, 5.2, 5.2, "#1C1C22", a=al)  # peeking vinyl LP!
+                c.ellipse(lay, sx_r + 14, 210, 1.8, 1.8, "#E8823A", a=al)
+    for px_v in (left_x + 48, left_x + 92, left_x + 132):
+        c.rect("lit_night", px_v - 0.5, 188, 1.0, 9.0, "#3A2C22")
+        c.ellipse("lit_night", px_v, 197.5, 2.8, 1.9, "#FFF4C4")
     c.scalloped_awning("mid_architecture", left_x + 8, 176, 154, 11, 12, "#A83E30", "#F6ECE0", "#1E1818")
     # Hanging circular black VINYL LP disc bracket sign cleanly ABOVE awning on west pier!
     for lay, al in [("mid_architecture", 1.0), ("lit_night", 0.94)]:
@@ -237,14 +295,27 @@ def _draw_cafe_row_and_festoons(c: PlaceSceneCanvas) -> None:
             c.rect("mid_architecture", wx + 15.2, wy, 1.6, 22, "#282E34")
             c.rect("lit_night", wx + 15.2, wy, 1.6, 22, "#282E34", a=0.88)
 
-    # Cozy ground-floor Espresso Café storefront + sage/cream striped scalloped awning
+    # Cozy ground-floor Espresso Café storefront + upper flower boxes + sage awning
+    for wi_u in range(3):
+        ux = cx + 22 + wi_u * 52
+        c.rect("mid_architecture", ux - 2, top + 80.5, 36, 4.2, "#282C30", rx=0.5)
+        c.ellipse("mid_architecture", ux + 16, top + 79.2, 14, 2.8, "#345C3C")
+        for fl_o in (6, 16, 26):
+            c.ellipse("mid_architecture", ux + fl_o, top + 78.0, 2.2, 1.6, "#D44834" if fl_o != 16 else "#F6E8CC")
+    # Rich kiln-brick flecks & rooftop chimney on café facade
+    c.rect("mid_landmark", cx + 196, top - 24, 14, 24, "#883E2C")
+    c.rect("mid_landmark", cx + 194, top - 26, 18, 3.0, "#E6DEC8")
+    for bi in range(44):
+        c.rect("mid_architecture", cx + 10 + ((bi * 43 + bi * bi * 5) % 210), top + 16 + ((bi * 29) % 72), 11, 3.6, "#CE8262" if bi % 2 == 0 else "#783B28", a=0.32)
     c.rect("mid_architecture", cx + 14, 182, 138, 50, "#2A2C30")
     c.rect("lit_night", cx + 18, 186, 130, 44, "#FFDC88", a=0.84)
-    # Interior hanging Edison pendant globes preserved in lit_night
+    # Interior hanging Edison pendant globes & window counter stools preserved in lit_night
     for px_l in (cx + 46, cx + 82, cx + 118):
         c.rect("mid_architecture", px_l - 0.6, 186, 1.2, 13, "#2C201C")
         c.ellipse("mid_architecture", px_l, 200, 3.8, 2.4, "#FFF6D2")
         c.rect("lit_night", px_l - 0.6, 186, 1.2, 13, "#2C201C", a=0.88)
+        c.rect("lit_night", px_l - 4, 218, 8, 2.2, "#3E2A20", a=0.72)
+        c.rect("lit_night", px_l - 1, 220, 2, 9, "#2E221E", a=0.72)
     c.scalloped_awning("mid_architecture", cx + 10, 174, 146, 11, 10, "#3C6254", "#F4ECE0", "#1A1618")
 
     # Warm Edison festoon string lights draped cleanly across the Milwaukee Ave vista gap!
@@ -260,10 +331,12 @@ def _draw_cafe_row_and_festoons(c: PlaceSceneCanvas) -> None:
 
 def _draw_street_trees_bikes_and_lane(c: PlaceSceneCanvas) -> None:
     gy = c.ground_y
-    # ===== Wide Brushed-Concrete Chicago Sidewalk + Unmistakable GREEN Milwaukee Ave Bike Lane =====
+    # ===== Wide Brushed-Concrete Chicago Sidewalk + 240+ Aggregate Flecks =====
     c.rect("ground_surface", 0, gy - 2, PLACE_VB_W, 30, grad=lin_grad(0, gy - 2, 0, gy + 28, "#C6BEB0", "#A69E90"))
     for jx in range(0, 960, 56):
         c.rect("ground_surface", jx, gy - 2, 1.3, 29, "#7C7468", a=0.40)
+    for i in range(240):
+        c.rect("ground_surface", 4 + ((i * 83 + i * i * 7) % 952), gy + ((i * 23 + i * i * 5) % 24), 3.4 + (i % 3) * 1.2, 1.4, "#E2DAD0" if i % 2 == 0 else "#867E72", a=0.38)
     c.rect("ground_surface", 0, gy + 26, PLACE_VB_W, 4.0, "#706860")
 
     # Iconic painted EMERALD-GREEN Milwaukee Ave protected bike lane with ivory chevrons!
@@ -271,16 +344,15 @@ def _draw_street_trees_bikes_and_lane(c: PlaceSceneCanvas) -> None:
     c.rect("ground_surface", 0, gy + 30, PLACE_VB_W, 2.4, "#F2ECE0", a=0.82)
     c.rect("ground_surface", 0, gy + 52, PLACE_VB_W, 2.2, "#F2ECE0", a=0.72)
     for ax in (160, 420, 680, 880):
-        c.poly(
-            "ground_surface",
-            [(ax, gy + 42), (ax + 12, gy + 36), (ax + 16, gy + 36), (ax + 6, gy + 42), (ax + 16, gy + 48), (ax + 12, gy + 48)],
-            "#F6F0E4",
-            a=0.78,
-        )
+        c.poly("ground_surface", [(ax, gy + 42), (ax + 12, gy + 36), (ax + 16, gy + 36), (ax + 6, gy + 42), (ax + 16, gy + 48), (ax + 12, gy + 48)], "#F6F0E4", a=0.78)
         c.rect("ground_surface", ax + 10, gy + 40.8, 16, 2.4, "#F6F0E4", a=0.78)
+    for i in range(72):
+        c.rect("ground_surface", 8 + ((i * 97 + i * i * 7) % 944), gy + 33 + ((i * 19) % 16), 4.0, 1.2, "#5E9C7B" if i % 2 == 0 else "#25503A", a=0.32)
 
-    # Dark charcoal asphalt street edge in foreground
+    # Dark charcoal asphalt street edge w/ 240+ subtle aggregate pebble flecks
     c.rect("ground_surface", 0, gy + 54, PLACE_VB_W, 38, grad=lin_grad(0, gy + 54, 0, gy + 92, "#32333B", "#22232A"))
+    for i in range(240):
+        c.rect("ground_surface", 4 + ((i * 91 + i * i * 11) % 952), gy + 56 + ((i * 23 + i * i * 7) % 32), 3.6 + (i % 3) * 1.4, 1.3, "#4A4E5C" if i % 2 == 0 else "#1B1B22", a=0.36)
 
     # Soft feathered radial warm storefront & prow light spills onto the concrete sidewalk!
     for sx, r_s, col, a0 in [(456, 56, "#FFDA82", 0.28), (788, 72, "#FFD278", 0.24), (344, 52, "#FFCA72", 0.20)]:
@@ -319,11 +391,17 @@ def _draw_street_trees_bikes_and_lane(c: PlaceSceneCanvas) -> None:
     )
 
     # Fallen crimson & golden maple leaves scattered organically along sidewalk & green bike lane
-    for i in range(30):
-        lx = 24 + ((i * 83 + i * i * 9) % 912)
-        ly = gy + 2 + ((i * 29 + i * i * 5) % 48)
-        col = "#D4522E" if i % 3 == 0 else ("#E8A638" if i % 3 == 1 else "#A83824")
-        c.ellipse("ground_surface", lx, ly, 2.5 + (i % 2), 1.1, col, a=0.80)
+    for i in range(164):
+        lx = 16 + ((i * 83 + i * i * 9) % 928)
+        ly = gy + 2 + ((i * 29 + i * i * 5) % 82)
+        col = "#D4522E" if i % 4 == 0 else ("#E8A638" if i % 4 == 1 else ("#A83824" if i % 4 == 2 else "#E28430"))
+        c.ellipse("ground_surface", lx, ly, 2.3 + (i % 2) * 0.8, 1.0 + (i % 2) * 0.2, col, a=0.82)
+    # Charming sidewalk terracotta mum planters flanking Flatiron prow & Greystone stoop
+    for px_m in (122.0, 424.0, 488.0):
+        c.poly("ground_surface", [(px_m - 5, gy + 12), (px_m + 5, gy + 12), (px_m + 6.5, gy + 1), (px_m - 6.5, gy + 1)], "#9E4C38")
+        c.ellipse("ground_surface", px_m, gy - 2, 7.0, 4.0, "#355E3D")
+        for fl_m in (-4, 0, 4):
+            c.ellipse("ground_surface", px_m + fl_m, gy - 4.0, 2.2, 1.8, "#E89A34" if fl_m != 0 else "#C84232")
 
     # Sidewalk Espresso Bistro Table & Vintage Chairs + Chalkboard A-Frame (ON TOP of sidewalk!)
     # Redraw crisp silhouettes in lit_night so Blue Hour keeps authentic backlit foreground depth!
@@ -345,26 +423,29 @@ def _draw_street_trees_bikes_and_lane(c: PlaceSceneCanvas) -> None:
         c.rect(lay, 724.5, gy - 5.5, 5.5, 1.2, "#EFE4CE", a=0.75 * al)
         c.rect(lay, 724.5, gy - 2.0, 4.2, 1.0, "#E0A448", a=0.75 * al)
 
-    # Vintage Teal Cruiser Bicycle locked to classic dark-steel Chicago bike loop rack!
-    bx = 858.0
-    c.rect("ground_surface", bx - 10, gy - 6, 20, 18, "#30343A", rx=5.0)
-    c.rect("ground_surface", bx - 7.5, gy - 3.5, 15, 15.5, "#C0B8AA", rx=3.5)
-    for wx_b in (bx - 13, bx + 11):
-        c.ellipse("ground_surface", wx_b, gy + 5, 8.2, 8.2, "#26282C")
-        c.ellipse("ground_surface", wx_b, gy + 5, 5.8, 5.8, "#C6BEB0")
-        c.ellipse("ground_surface", wx_b, gy + 5, 1.6, 1.6, "#5C6066")
-    c.beam("ground_surface", bx - 13, gy + 5, bx - 2, gy - 5, 2.0, "#3C8886")
-    c.beam("ground_surface", bx - 2, gy - 5, bx + 11, gy + 5, 2.0, "#3C8886")
-    c.beam("ground_surface", bx - 2, gy - 5, bx + 1, gy + 5, 2.0, "#3C8886")
-    c.beam("ground_surface", bx + 11, gy + 5, bx + 7, gy - 9, 1.8, "#3C8886")
-    c.rect("ground_surface", bx - 7, gy - 8, 7.0, 2.2, "#6A422C", rx=0.8)  # leather saddle
+    # Iconic Chicago DIVVY Blue Bike-Share Dock w/ 3 cerulean cruiser bikes!
+    c.rect("ground_surface", 812, gy + 12, 92, 4.0, "#343A42", rx=1.0)
+    c.rect("ground_surface", 804, gy - 14, 9.0, 29, "#2A8EC4", rx=1.4)  # payment kiosk tower!
+    c.rect("ground_surface", 806, gy - 10, 5.0, 8.0, "#D8F2FC", rx=0.6)
+    for b_idx, bx in enumerate((826.0, 858.0, 890.0)):
+        c.rect("ground_surface", bx - 6, gy - 1, 12, 14, "#242A30", rx=2.5)
+        for wx_b in (bx - 10, bx + 10):
+            c.ellipse("ground_surface", wx_b, gy + 6, 6.8, 6.8, "#26282C")
+            c.ellipse("ground_surface", wx_b, gy + 6, 4.6, 4.6, "#C6BEB0")
+        c.beam("ground_surface", bx - 10, gy + 6, bx - 1, gy - 3, 1.8, "#34A8DE")
+        c.beam("ground_surface", bx - 1, gy - 3, bx + 10, gy + 6, 1.8, "#34A8DE")
+        c.beam("ground_surface", bx - 1, gy - 3, bx + 1, gy + 6, 1.6, "#34A8DE")
+        c.rect("ground_surface", bx - 5, gy - 5.5, 5.8, 2.0, "#24282C", rx=0.6)
+        c.rect("ground_surface", bx + 5, gy - 6.5, 5.2, 3.8, "#C6E8F6", rx=0.5)
+        _ = b_idx
 
-    # Classic Six Corners vintage dark-iron globe streetlamp framing the vista gap
-    lx = 626.0
-    c.rect("near_street", lx - 2.2, gy - 92, 4.4, 102, "#263632")
-    c.rect("near_street", lx - 5.5, gy + 4, 11.0, 8.0, "#1E2C28", rx=1.4)
-    c.ellipse("near_street", lx, gy - 96, 6.2, 7.2, "#FFF4D0")
-    c.glow_halo(lx, gy - 96, 26, "#FFE498", "#E88232", 0.48)
+    # Classic Six Corners vintage globe streetlamp tucked cleanly left of vista gap (zero train overlap!)
+    lx = 594.0
+    c.rect("ground_surface", lx - 2.2, gy - 92, 4.4, 102, "#263632")
+    c.rect("ground_surface", lx - 5.5, gy + 4, 11.0, 8.0, "#1E2C28", rx=1.4)
+    c.ellipse("ground_surface", lx, gy - 96, 6.2, 7.2, "#FFF4D0")
+    c.glow_halo(lx, gy - 96, 28, "#FFE498", "#E88232", 0.50)
+    c.poly("lit_night", [(lx - 6.0, gy - 90), (lx + 6.0, gy - 90), (lx + 54, gy + 36), (lx - 54, gy + 36)], grad=lin_grad(lx, gy - 90, lx, gy + 36, "#FFD882", "#E88A30", 0.18, 0.0))
 
 
 def build_wicker_park() -> dict[str, Any]:
