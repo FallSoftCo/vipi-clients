@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 16943.4,
-    "canonical_json_sha256": "7b5fbdb4548b09704a3fdbc743ee133474992690d4260981bb4b8373446302ee",
-    "gzip_bytes": 593019,
+    "avg_bytes_per_scene_gz": 17288.8,
+    "canonical_json_sha256": "25335b8136e962c39d7fd538ef0ba41d01133ad2db992630102de563dc898e57",
+    "gzip_bytes": 605108,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3917806,
+    "raw_json_bytes": 4022175,
     "scene_count": 35
   },
   "scenes": [
@@ -352,17 +352,17 @@
     {
       "id": "us/austin/south_congress",
       "layer_counts": {
-        "far_horizon": 1,
-        "ground_surface": 28,
-        "lit_night": 63,
-        "mid_architecture": 210,
-        "mid_landmark": 15,
+        "far_horizon": 54,
+        "ground_surface": 859,
+        "lit_night": 173,
+        "mid_architecture": 532,
+        "mid_landmark": 41,
         "mid_water": 0,
-        "near_street": 63,
-        "sky_haze": 10
+        "near_street": 78,
+        "sky_haze": 17
       },
       "name": "South Congress",
-      "total_primitives": 390
+      "total_primitives": 1754
     },
     {
       "id": "us/boston",

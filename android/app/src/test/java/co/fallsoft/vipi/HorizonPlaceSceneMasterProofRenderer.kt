@@ -190,12 +190,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render023SouthCongress() {
         renderNamed(
             id = "us/austin/south_congress",
-            outName = "biome_023_south_congress_master_proof.png",
-            title = "023 · United States · Austin · South Congress",
+            outName = "biome_023_south_congress_v62_master_proof.png",
+            title = "023 · United States · Austin · South Congress (v6.2)",
             friendsSpec =
-                "corgi:0.22:18:62:true,red_fox:0.50:18:62:true,fennec_fox:0.84:18:60:false",
+                "corgi:0.22:26:62:true,red_fox:0.50:26:62:true,fennec_fox:0.84:26:60:false",
             cropsSpec =
-                "gh:160:60:480:460:Crop A · Retro Cowboy Boot Sign,twi:740:40:440:480:Crop B · Capitol Vista & Oak,twi:1060:120:460:420:Crop C · Airstream Taco Trailer,twi:1260:60:640:500:Crop D · Hotel Marquee & Cacti",
+                "gh:160:100:580:520:Crop A · Cowboy Boot & Guitar Shop,twi:860:40:640:480:Crop B · Capitol Vista & Skyline,twi:1180:220:540:440:Crop C · Airstream & Taco Patio,twi:1520:60:760:520:Crop D · Hotel Marquee & Palms",
         )
     }
 
