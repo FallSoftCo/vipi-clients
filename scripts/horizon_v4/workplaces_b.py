@@ -211,24 +211,97 @@ def _tech_research_lab() -> dict[str, Any]:
 
 def _harbor_warehouse() -> dict[str, Any]:
     b = BuildingCanvas("harbor_warehouse", "Wharf House", "workplace", ["rural", "urban"], "global", "market_bazaar")
-    b.water_pool(100, 165, 86, 9, "#4886A0")
-    # Timber pier pilings over water
-    for px in (36, 68, 100, 132, 162):
-        b.rect(px, 148, 7.0, 20, "#5C4030")
-    b.rect(24, 144, 152, 6, "#8C6848", rx=1.0)
-    # Weathered slate-blue wharf loft
-    b.poly([(30, 78), (82, 46), (132, 78)], lit("#6A8496"))
-    b.poly([(82, 46), (144, 46), (164, 78), (132, 78)], shade("#4C6272"))
-    b.two_plane_wall(36, 78, 96, 30, 66, "#5C788C", texture="wood", plinth=False, seed=77)
-    b.eaves_shadow(36, 78, 126, 6)
-    # Projecting timber hoist gantry beam
-    b.rect(68, 52, 24, 4.5, "#6E4A32")
-    b.rect(78, 56, 2.0, 22, "#382C2E")
-    b.rect(72, 78, 14, 12, "#B88454", rx=1.0)
-    b.cutout_window(46, 94, 18, 22)
-    b.cutout_window(102, 94, 18, 22)
-    b.rect(68, 106, 26, 38, "#4A3A36", rx=2.0)
-    b.brass_sconce(64, 108, 3.4)
+    # Shimmering harbor water beneath pier with warm Blue-Hour lantern reflections
+    b.water_pool(100, 166, 89, 8.6, "#3C7692")
+    for rx, rw in ((64, 18), (94, 12), (124, 16)):
+        b.rect(rx, 163.2, rw, 1.1, "#B8E2EC", a=0.42, rx=0.5)
+    b.rect(58, 165.4, 22, 1.5, "#FFD884", a=0.38, rx=0.6, is_lit=True)
+    b.rect(74, 168.0, 14, 1.2, "#FFC868", a=0.28, rx=0.5, is_lit=True)
+    # Cross-braced creosote timber pier pilings standing in harbor water
+    for px in (34, 66, 98, 130, 160):
+        b.rect(px, 148, 7.2, 18.6, "#543B2C")
+        b.rect(px + 0.8, 148, 1.6, 17.5, "#785640", a=0.45)
+        # Subtle waterline foam ring around piling
+        b.rect(px - 1.2, 164.6, 9.6, 1.4, "#CBEAF0", a=0.50, rx=0.5)
+    b.beam(41.0, 150.0, 66.0, 162.5, 1.8, "#4A3426", a=0.80)
+    b.beam(137.0, 150.0, 160.0, 162.5, 1.8, "#4A3426", a=0.80)
+    # Heavy planked timber pier deck & fascia trim
+    b.rect(20, 143.4, 160, 6.2, "#8C6848", rx=0.8)
+    b.rect(20, 143.0, 160, 1.6, "#BA946C", rx=0.4)
+    for dx in range(28, 176, 14):
+        b.rect(dx, 144.6, 1.0, 4.4, "#5A3F2E", a=0.48)
+    # Rope-wrapped timber mooring bollards on outer pier ends
+    for bx in (26.0, 170.0):
+        b.rect(bx - 2.6, 132.5, 5.2, 11.2, "#634632", rx=0.6)
+        b.rect(bx - 3.0, 131.6, 6.0, 1.6, "#866246", rx=0.4)
+        for ry in (135.8, 137.6):
+            b.rect(bx - 3.1, ry, 6.2, 1.2, "#D2B486", rx=0.4)
+    # Pitched slate-blue shingle gable roof + shaded side slope
+    b.poly([(24, 78), (82, 42), (138, 78)], grad=lin_grad(24, 42, 138, 78, "#586E80", "#3F5160"))
+    b.poly([(82, 42), (144, 42), (168, 78), (138, 78)], "#334350")
+    for t in (0.28, 0.54, 0.78):
+        y0 = 42.0 + 36.0 * t
+        x0 = 82.0 + 56.0 * t
+        x1 = 144.0 + 24.0 * t
+        b.beam(x0, y0, x1, y0, 0.9, "#24303B", a=0.44)
+    b.beam(82.0, 42.0, 144.0, 42.0, 2.2, "#6E8596")
+    # Weathered slate-blue timber wharf loft walls & bargeboards
+    b.two_plane_wall(34, 78, 96, 30, 65.4, "#5A788C", texture="wood", plinth=False, seed=77)
+    b.rect(130, 78, 30, 65.4, "#3A4E5E", a=0.30)
+    b.poly([(34, 78), (82, 46.5), (130, 78)], "#628298")
+    for gx in (50, 66, 82, 98, 114):
+        ty = 46.5 + abs(gx - 82.0) * (31.5 / 48.0)
+        b.rect(gx - 0.5, ty, 1.0, 78.0 - ty, "#3C5668", a=0.38)
+    b.beam(24.0, 78.0, 82.0, 42.0, 3.2, "#EFE8DC")
+    b.beam(82.0, 42.0, 138.0, 78.0, 3.2, "#C8C0B4")
+    b.eaves_shadow(34, 78, 126, 4.6)
+    # Glowing upper cargo loft opening framed in ivory trim
+    b.rect(68.0, 63.0, 28.0, 26.0, "#382820", rx=0.8)
+    b.rect(70.0, 65.0, 24.0, 22.0, grad=lin_grad(70, 65, 70, 87, "#FFEEC0", "#E8983E"), a=0.72, is_lit=True)
+    # Hinged timber loft shutters swung open either side
+    b.rect(58.0, 63.0, 10.0, 26.0, "#4E3A2C", rx=0.5)
+    b.rect(96.0, 63.0, 10.0, 26.0, "#4E3A2C", rx=0.5)
+    # Projecting timber cathead hoist gantry beam, iron pulley & suspended strapped cargo crate
+    # (redrawn cleanly above Blue-Hour loft glow so rope & crate stay razor-sharp)
+    b.rect(80.2, 47.0, 3.6, 8.0, "#5E3F2C")
+    b.rect(74.0, 49.0, 16.0, 4.2, "#7C543A", rx=0.6)
+    b.ellipse(82.0, 56.2, 3.0, 3.0, "#343A40")
+    b.ellipse(82.0, 56.2, 1.2, 1.2, "#7C848C")
+    for is_l in (False, True):
+        b.rect(81.2, 59.0, 1.6, 20.0, "#4E3A2A" if is_l else "#C8B088", is_lit=is_l)
+        b.rect(74.0, 78.4, 16.0, 13.4, "#8E5D36" if is_l else "#BA8654", rx=0.8, is_lit=is_l)
+        b.beam(75.0, 79.4, 89.0, 90.8, 1.6, "#5C3A22" if is_l else "#885B36", is_lit=is_l)
+        b.rect(74.0, 78.4, 16.0, 1.8, "#A87444" if is_l else "#D4A068", is_lit=is_l)
+        b.rect(74.0, 90.0, 16.0, 1.8, "#5C3A22" if is_l else "#885B36", is_lit=is_l)
+    # Flanking crisp white-mullioned harbor loft windows
+    for wx in (42.0, 104.0):
+        b.cutout_window(wx, 97.0, 18.0, 24.0, day_tint="#5C8094", lintel_col="#EFE8DC", sill_col="#EFE8DC")
+    # Heavy lower double wharf cargo doors with iron hinges & glowing transom
+    b.rect(65.0, 104.0, 34.0, 39.4, "#EFE8DC", rx=0.8)
+    b.rect(67.2, 106.2, 29.6, 8.2, "#46687A")
+    b.rect(67.2, 106.2, 29.6, 8.2, "#FFEBA2", a=0.84, is_lit=True)
+    for is_l in (False, True):
+        for mx in (76.6, 86.6):
+            b.rect(mx, 106.2, 1.0, 8.2, "#3A2C28", is_lit=is_l)
+    b.rect(67.2, 115.6, 29.6, 27.8, "#4A3A34")
+    b.rect(81.3, 115.6, 1.4, 27.8, "#2C2220")
+    for hy in (121.0, 136.0):
+        b.rect(67.2, hy, 5.2, 1.4, "#2B2D30")
+        b.rect(91.6, hy, 5.2, 1.4, "#2B2D30")
+    # Classic crimson-and-white maritime life preserver ring on right wall
+    b.ellipse(113.0, 132.0, 5.2, 5.2, "#E84A3E")
+    b.ellipse(113.0, 132.0, 2.5, 2.5, "#5A788C")
+    for px, py, pw, ph in ((111.6, 126.8, 2.8, 2.6), (111.6, 134.6, 2.8, 2.6), (107.8, 130.6, 2.6, 2.8), (115.6, 130.6, 2.6, 2.8)):
+        b.rect(px, py, pw, ph, "#F6F2EA")
+    # Shaded return wall narrow harbor window
+    b.cutout_window(139.0, 98.0, 13.0, 22.0, day_tint="#4A6878", lintel_col="#C8C4BC", sill_col="#C8C4BC")
+    # Pier deck wooden shipping crate & coiled mooring line on left deck
+    b.rect(36.0, 131.0, 14.0, 12.2, "#B48050", rx=0.6)
+    b.beam(37.0, 132.0, 49.0, 142.2, 1.4, "#825634")
+    b.ellipse(55.5, 141.6, 4.4, 1.8, "#D4B686")
+    # Glowing maritime brass cage sconce cleanly clear of window & door trim
+    b.rect(128.8, 78.0, 2.2, 65.4, "#DFE0D8", a=0.72)
+    b.brass_sconce(62.2, 126.5, 2.8)
     return b.to_dict()
 
 
