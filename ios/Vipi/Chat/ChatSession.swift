@@ -42,6 +42,22 @@ struct ChatProfile: Codable, Identifiable, Hashable {
         }
         try c.encode(onboardingState.rawValue, forKey: .onboarding_state)
     }
+
+    static func == (lhs: ChatProfile, rhs: ChatProfile) -> Bool {
+        lhs.id == rhs.id
+            && lhs.username == rhs.username
+            && lhs.display_name == rhs.display_name
+            && lhs.isGuestPeer == rhs.isGuestPeer
+            && lhs.onboardingState == rhs.onboardingState
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(username)
+        hasher.combine(display_name)
+        hasher.combine(isGuestPeer)
+        hasher.combine(onboardingState)
+    }
 }
 
 /// Only an authenticated self-profile response can negotiate the groups protocol.

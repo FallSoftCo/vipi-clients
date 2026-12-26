@@ -19,16 +19,18 @@ struct VipiLivingProfileData: Equatable, Sendable {
 }
 
 /// Footer actions unique to Floor `-1` `"Me"` (`.self`).
-struct VipiProfileSelfActions: Sendable {
-    var onEditDisplayName: @MainActor @Sendable () -> Void = {}
-    var onOpenYourLook: @MainActor @Sendable () -> Void = {}
-    var onOpenRhythmWizard: @MainActor @Sendable () -> Void = {}
-    var onOpenAloneTime: @MainActor @Sendable () -> Void = {}
-    var onOpenSettings: @MainActor @Sendable () -> Void = {}
+@MainActor
+struct VipiProfileSelfActions {
+    var onEditDisplayName: () -> Void = {}
+    var onOpenYourLook: () -> Void = {}
+    var onOpenRhythmWizard: () -> Void = {}
+    var onOpenAloneTime: () -> Void = {}
+    var onOpenSettings: () -> Void = {}
 }
 
 /// Footer actions unique to 1:1 Contact profile (`.contact`).
-struct VipiProfileContactActions: Sendable {
+@MainActor
+struct VipiProfileContactActions {
     var isBlocked: Bool = false
     var isMessageRequest: Bool = false
     var youKnown: String = "en"
@@ -37,18 +39,18 @@ struct VipiProfileContactActions: Sendable {
     var globalSharingEnabled: Bool = true
     var chatSharingEnabled: Bool = true
     var sharedMediaSummary: String? = nil
-    var onCall: (@MainActor @Sendable () -> Void)? = nil
-    var onAskCallBack: (@MainActor @Sendable () -> Void)? = nil
-    var onSearch: (@MainActor @Sendable () -> Void)? = nil
-    var onCustomSound: (@MainActor @Sendable () -> Void)? = nil
-    var onOpenMediaDrawer: (@MainActor @Sendable () -> Void)? = nil
-    var onOpenLanguageBridge: (@MainActor @Sendable () -> Void)? = nil
-    var onMatchLanguage: (@MainActor @Sendable (String) -> Void)? = nil
-    var onToggleChatSharing: @MainActor @Sendable (Bool) -> Void = { _ in }
-    var onVerifyEncryption: @MainActor @Sendable () -> Void = {}
-    var onReport: @MainActor @Sendable () -> Void = {}
-    var onToggleBlock: @MainActor @Sendable () -> Void = {}
-    var onDeleteChat: @MainActor @Sendable () -> Void = {}
+    var onCall: (() -> Void)? = nil
+    var onAskCallBack: (() -> Void)? = nil
+    var onSearch: (() -> Void)? = nil
+    var onCustomSound: (() -> Void)? = nil
+    var onOpenMediaDrawer: (() -> Void)? = nil
+    var onOpenLanguageBridge: (() -> Void)? = nil
+    var onMatchLanguage: ((String) -> Void)? = nil
+    var onToggleChatSharing: (Bool) -> Void = { _ in }
+    var onVerifyEncryption: () -> Void = {}
+    var onReport: () -> Void = {}
+    var onToggleBlock: () -> Void = {}
+    var onDeleteChat: () -> Void = {}
 }
 
 /// Mode discriminator for the single unified `VipiProfileShellView`.
@@ -238,7 +240,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
     }
 
     private func selfChip(
-        title: LocalizedStringKey, systemImage: String, action: @escaping @MainActor () -> Void
+        title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void
     ) -> some View {
         Button {
             VipiHaptics.selectionChanged()
@@ -331,7 +333,9 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 40)
                         }
-                        .buttonStyle(.borderedTinted)
+                        .buttonStyle(.borderedProminent)
+                        .tint(VipiDesign.highlight)
+                        .foregroundStyle(VipiDesign.onHighlight)
                     }
                 }
                 .padding(16)
@@ -403,7 +407,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
     }
 
     private func quickActionTile(
-        title: LocalizedStringKey, systemImage: String, action: @escaping @MainActor () -> Void
+        title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void
     ) -> some View {
         Button {
             VipiHaptics.selectionChanged()
@@ -430,7 +434,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
 
     private func safetyRow(
         title: LocalizedStringKey, systemImage: String, destructive: Bool,
-        action: @escaping @MainActor () -> Void, identifier: String
+        action: @escaping () -> Void, identifier: String
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
