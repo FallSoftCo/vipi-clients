@@ -482,8 +482,9 @@ struct GroupConversationView: View {
                             let hasReactions = messageReactions(candidate).contains { $0.emoji != nil }
                             return allow && !hasReactions
                         }?.id
-                    ForEach(messages) { message in
+                    ForEach(Array(messages.enumerated()), id: \.element.id) { idx, message in
                         let isActionTarget = ui.selectedActions == message.id && message.delivery != .withheld
+                        let startsDay = dayStarts.contains(message.id)
                         VStack(alignment: .leading, spacing: 14) {
                             if let digest = ui.unreadDigest, digest.firstUnreadMessageID == message.id {
                                 UnreadDigestCard(
@@ -498,7 +499,7 @@ struct GroupConversationView: View {
                                     }
                                 )
                             }
-                            if dayStarts.contains(message.id) {
+                            if startsDay {
                                 TimelineDayDivider(
                                     date: Date(timeIntervalSince1970: Double(message.createdAt) / 1000),
                                     targetLanguage: languageSelection.target,
@@ -506,7 +507,8 @@ struct GroupConversationView: View {
                             }
                             messageRow(
                                 message, proxy: proxy,
-                                showRestingCornerHint: message.id == restingCornerHintID)
+                                showRestingCornerHint: message.id == restingCornerHintID,
+                                burst: groupBurst(at: idx, dayStarts: dayStarts))
                         }
                         .zIndex(isActionTarget ? 10 : 0)
                         .vipiMessageInsertionTransition(
@@ -577,6 +579,28 @@ struct GroupConversationView: View {
             }
         }
     }
+    private func groupBurst(at idx: Int, dayStarts: Set<UUID>) -> GroupBurstFlags {
+        let message = messages[idx]
+        let prevBreaks =
+            dayStarts.contains(message.id)
+            || ui.unreadDigest?.firstUnreadMessageID == message.id
+        let nextBreaks: Bool
+        if idx + 1 < messages.count {
+            let nextMsg = messages[idx + 1]
+            nextBreaks =
+                dayStarts.contains(nextMsg.id)
+                || ui.unreadDigest?.firstUnreadMessageID == nextMsg.id
+        } else {
+            nextBreaks = true
+        }
+        return computeGroupBurstFlags(
+            senderID: message.sender,
+            isOutgoing: message.sender == groups.account,
+            previousSenderID: prevBreaks || idx == 0 ? nil : messages[idx - 1].sender,
+            nextSenderID: nextBreaks ? nil : messages[idx + 1].sender
+        )
+    }
+
     private func groupScrollBehavior(proxy: ScrollViewProxy) -> VipiConversationScrollBehavior {
         let isV2OrCompact = group?.isV2 == true || group?.isCompactSummary == true
         return VipiConversationScrollBehavior(

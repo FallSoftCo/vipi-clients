@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -195,6 +196,7 @@ internal fun ConversationMessageRow(
     highlighted: Boolean = false,
     spotlight: Boolean = false,
     cornerOverlayModifier: Modifier = Modifier,
+    topPadding: Dp = 12.dp,
     topOuterBadge: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -203,7 +205,7 @@ internal fun ConversationMessageRow(
         horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start,
     ) {
         if (outgoing) Spacer(Modifier.width(32.dp))
-        Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = 12.dp)) {
+        Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = topPadding)) {
             Box(bubbleModifier) {
                 ChatBubbleFrame(
                     outgoing,
@@ -230,14 +232,12 @@ internal fun ConversationMessageRow(
 @Composable
 internal fun BubbleFooterColumn(
     modifier: Modifier = Modifier,
-    senderHeader: (@Composable () -> Unit)? = null,
     quote: (@Composable () -> Unit)? = null,
     body: @Composable () -> Unit,
     footer: @Composable () -> Unit,
 ) {
     androidx.compose.ui.layout.Layout(
         content = {
-            if (senderHeader != null) senderHeader()
             if (quote != null) quote()
             Column { body() }
             Box { footer() }
@@ -246,35 +246,26 @@ internal fun BubbleFooterColumn(
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0)
         var cursor = 0
-        val headerMeasurable = if (senderHeader != null) measurables[cursor++] else null
         val quoteMeasurable = if (quote != null) measurables[cursor++] else null
         val bodyPlaceable = measurables[cursor++].measure(loose)
         val footerPlaceable = measurables[cursor].measure(loose)
-        val headerDesired =
-            headerMeasurable
-                ?.maxIntrinsicWidth(constraints.maxHeight)
-                ?.coerceAtMost(constraints.maxWidth) ?: 0
         val quoteDesired =
             quoteMeasurable
                 ?.maxIntrinsicWidth(constraints.maxHeight)
                 ?.coerceAtMost(constraints.maxWidth) ?: 0
         val width =
-            maxOf(headerDesired, quoteDesired, bodyPlaceable.width, footerPlaceable.width)
+            maxOf(quoteDesired, bodyPlaceable.width, footerPlaceable.width)
                 .coerceIn(constraints.minWidth, constraints.maxWidth)
-        val headerPlaceable =
-            headerMeasurable?.measure(constraints.copy(minWidth = width, maxWidth = width))
-        val headerHeight = headerPlaceable?.height ?: 0
         val quotePlaceable =
             quoteMeasurable?.measure(constraints.copy(minWidth = width, maxWidth = width))
         val quoteHeight = quotePlaceable?.height ?: 0
-        val height = headerHeight + quoteHeight + bodyPlaceable.height + footerPlaceable.height
+        val height = quoteHeight + bodyPlaceable.height + footerPlaceable.height
         layout(width, height) {
-            headerPlaceable?.placeRelative(0, 0)
-            quotePlaceable?.placeRelative(0, headerHeight)
-            bodyPlaceable.placeRelative(0, headerHeight + quoteHeight)
+            quotePlaceable?.placeRelative(0, 0)
+            bodyPlaceable.placeRelative(0, quoteHeight)
             footerPlaceable.placeRelative(
                 (width - footerPlaceable.width).coerceAtLeast(0),
-                headerHeight + quoteHeight + bodyPlaceable.height,
+                quoteHeight + bodyPlaceable.height,
             )
         }
     }

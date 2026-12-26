@@ -121,6 +121,44 @@ struct UnifiedConversationParityTests {
         #expect(ChatItem.isFileOnlyPlaceholder(text: "doc.pdf", attachments: [file]))
         #expect(!ChatItem.isMediaOnlyPlaceholder(text: "Sunset over the bay!", attachments: [photo]))
     }
+
+    @Test("Group burst flags show outer name only on first and avatar only on last")
+    func groupBurstGroupingFlags() {
+        let maya = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
+        let kenji = UUID(uuidString: "22222222-2222-4222-8222-222222222222")!
+        let me = UUID(uuidString: "33333333-3333-4333-8333-333333333333")!
+
+        #expect(
+            computeGroupBurstFlags(
+                senderID: maya, isOutgoing: false, previousSenderID: nil, nextSenderID: nil)
+                == GroupBurstFlags(showSenderName: true, showSenderAvatar: true)
+        )
+        #expect(
+            computeGroupBurstFlags(
+                senderID: maya, isOutgoing: false, previousSenderID: nil, nextSenderID: maya)
+                == GroupBurstFlags(showSenderName: true, showSenderAvatar: false)
+        )
+        #expect(
+            computeGroupBurstFlags(
+                senderID: maya, isOutgoing: false, previousSenderID: maya, nextSenderID: kenji)
+                == GroupBurstFlags(showSenderName: false, showSenderAvatar: true)
+        )
+        #expect(
+            computeGroupBurstFlags(
+                senderID: maya, isOutgoing: false, previousSenderID: maya, nextSenderID: maya)
+                == GroupBurstFlags(showSenderName: false, showSenderAvatar: false)
+        )
+        #expect(
+            computeGroupBurstFlags(
+                senderID: kenji, isOutgoing: false, previousSenderID: maya, nextSenderID: nil)
+                == GroupBurstFlags(showSenderName: true, showSenderAvatar: true)
+        )
+        #expect(
+            computeGroupBurstFlags(
+                senderID: me, isOutgoing: true, previousSenderID: maya, nextSenderID: kenji)
+                == GroupBurstFlags(showSenderName: false, showSenderAvatar: false)
+        )
+    }
 }
 
 /// Real-hardware iPhone SE side-by-side visual parity snapshot harness using the exact
@@ -225,7 +263,78 @@ private struct ParityConversationPreview: View {
     let isGroup: Bool
     let photo: UIImage
 
+    private let mayaID = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
+    private let kenjiID = UUID(uuidString: "22222222-2222-4222-8222-222222222222")!
+
+    private func incomingTextBubble(_ text: String, time: String) -> some View {
+        MessageBubbleRow(outgoing: false) {
+            BubbleFooterColumnLayout(outgoing: false, spacing: 2) {
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.messageInk(false))
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                VipiMessageMetadataRow(
+                    messageID: UUID(), state: "delivered", outgoing: false,
+                    displayedTime: time, isSaved: false,
+                    showMutedBell: false, etiquetteNote: nil
+                )
+                .foregroundStyle(VipiDesign.messageSecondary(false))
+                .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+            }
+        }
+    }
+
+    private var voiceBubble: some View {
+        MessageBubbleRow(outgoing: false) {
+            BubbleFooterColumnLayout(outgoing: false, spacing: 2) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(VipiDesign.highlight)
+                        .frame(width: 30, height: 30)
+                        .overlay(
+                            Image(systemName: "play.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(VipiDesign.onHighlight)
+                        )
+                    HStack(spacing: 3) {
+                        ForEach(
+                            Array([8, 15, 21, 13, 22, 16, 11, 18, 13, 9].enumerated()),
+                            id: \.offset
+                        ) { idx, barH in
+                            RoundedRectangle(cornerRadius: 1.5)
+                                .fill(
+                                    idx < 4
+                                        ? VipiDesign.highlight
+                                        : VipiDesign.secondary.opacity(0.42)
+                                )
+                                .frame(width: 3, height: CGFloat(barH))
+                        }
+                    }
+                    Text("0:14")
+                        .font(.caption)
+                        .foregroundStyle(VipiDesign.messageSecondary(false))
+                }
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+                VipiMessageMetadataRow(
+                    messageID: UUID(), state: "delivered", outgoing: false,
+                    displayedTime: "12:02 PM", isSaved: false,
+                    showMutedBell: false, etiquetteNote: nil
+                )
+                .foregroundStyle(VipiDesign.messageSecondary(false))
+                .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+            }
+        }
+    }
+
     var body: some View {
+        let burst1 = computeGroupBurstFlags(
+            senderID: mayaID, isOutgoing: false, previousSenderID: nil, nextSenderID: mayaID)
+        let burst2 = computeGroupBurstFlags(
+            senderID: mayaID, isOutgoing: false, previousSenderID: mayaID, nextSenderID: nil)
+        let burstKenji = computeGroupBurstFlags(
+            senderID: kenjiID, isOutgoing: false, previousSenderID: nil, nextSenderID: nil)
         VStack(spacing: 0) {
             // Header
             HStack(spacing: 10) {
@@ -261,28 +370,24 @@ private struct ParityConversationPreview: View {
             // Timeline using real shared MessageBubbleRow + BubbleFooterColumnLayout + VipiMessageMetadataRow
             ZStack {
                 ConversationWaterScene(mode: .incremental, motionEnabled: false)
-                VStack(spacing: 10) {
-                    MessageBubbleRow(outgoing: false) {
-                        BubbleFooterColumnLayout(outgoing: false, spacing: 2) {
-                            if isGroup {
-                                Text("Maya Chen")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .padding(.horizontal, 12)
-                                    .padding(.top, 8)
+                VStack(spacing: 8) {
+                    if isGroup {
+                        VStack(spacing: 3) {
+                            VipiGroupIncomingOuterFrame(
+                                senderID: mayaID, senderName: "Maya Chen", burst: burst1
+                            ) {
+                                incomingTextBubble("Meet at the station café at 9:30?", time: "12:00 PM")
                             }
-                            Text("Meet at the station café around 9:30?")
-                                .font(.body)
-                                .foregroundStyle(VipiDesign.messageInk(false))
-                                .padding(.horizontal, 12)
-                                .padding(.top, isGroup ? 2 : 8)
-                            VipiMessageMetadataRow(
-                                messageID: UUID(), state: "delivered", outgoing: false,
-                                displayedTime: "12:00 PM", isSaved: false,
-                                showMutedBell: false, etiquetteNote: nil
-                            )
-                            .foregroundStyle(VipiDesign.messageSecondary(false))
-                            .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                            VipiGroupIncomingOuterFrame(
+                                senderID: mayaID, senderName: "Maya Chen", burst: burst2
+                            ) {
+                                incomingTextBubble("I grabbed a table by the window.", time: "12:00 PM")
+                            }
+                        }
+                    } else {
+                        VStack(spacing: 3) {
+                            incomingTextBubble("Meet at the station café at 9:30?", time: "12:00 PM")
+                            incomingTextBubble("I grabbed a table by the window.", time: "12:00 PM")
                         }
                     }
 
@@ -292,10 +397,10 @@ private struct ParityConversationPreview: View {
                                 Image(uiImage: photo)
                                     .resizable()
                                     .scaledToFill()
-                                    .frame(width: 224, height: 146)
+                                    .frame(width: 214, height: 128)
                                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 Text("View from the platform!")
-                                    .font(.body)
+                                    .font(.subheadline)
                                     .foregroundStyle(VipiDesign.messageInk(true))
                                     .padding(.horizontal, 6)
                             }
@@ -310,56 +415,20 @@ private struct ParityConversationPreview: View {
                         }
                     }
 
-                    MessageBubbleRow(outgoing: false) {
-                        BubbleFooterColumnLayout(outgoing: false, spacing: 2) {
-                            if isGroup {
-                                Text("Kenji Sato")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .padding(.horizontal, 12)
-                                    .padding(.top, 8)
-                            }
-                            HStack(spacing: 8) {
-                                Circle()
-                                    .fill(VipiDesign.highlight)
-                                    .frame(width: 32, height: 32)
-                                    .overlay(
-                                        Image(systemName: "play.fill")
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(VipiDesign.onHighlight)
-                                    )
-                                HStack(spacing: 3) {
-                                    ForEach(Array([8, 16, 22, 13, 24, 17, 12, 19, 14, 9].enumerated()), id: \.offset) {
-                                        idx, barH in
-                                        RoundedRectangle(cornerRadius: 1.5)
-                                            .fill(
-                                                idx < 4
-                                                    ? VipiDesign.highlight
-                                                    : VipiDesign.secondary.opacity(0.42)
-                                            )
-                                            .frame(width: 3, height: CGFloat(barH))
-                                    }
-                                }
-                                Text("0:14")
-                                    .font(.caption)
-                                    .foregroundStyle(VipiDesign.messageSecondary(false))
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.top, isGroup ? 2 : 8)
-                            VipiMessageMetadataRow(
-                                messageID: UUID(), state: "delivered", outgoing: false,
-                                displayedTime: "12:02 PM", isSaved: false,
-                                showMutedBell: false, etiquetteNote: nil
-                            )
-                            .foregroundStyle(VipiDesign.messageSecondary(false))
-                            .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                    if isGroup {
+                        VipiGroupIncomingOuterFrame(
+                            senderID: kenjiID, senderName: "Kenji Sato", burst: burstKenji
+                        ) {
+                            voiceBubble
                         }
+                    } else {
+                        voiceBubble
                     }
 
                     MessageBubbleRow(outgoing: true) {
                         BubbleFooterColumnLayout(outgoing: true, spacing: 2) {
-                            Text("On my way — grabbed extra matcha lattes!")
-                                .font(.body)
+                            Text("On my way — extra matcha lattes!")
+                                .font(.subheadline)
                                 .foregroundStyle(VipiDesign.messageInk(true))
                                 .padding(.horizontal, 12)
                                 .padding(.top, 8)
@@ -374,8 +443,8 @@ private struct ParityConversationPreview: View {
                     }
                     Spacer()
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, 14)
+                .padding(.top, 10)
             }
 
             // Shared composer dock

@@ -213,7 +213,12 @@ extension GroupConversationView {
         ui.downloadCoordinator.request(pairs: pairs)
     }
 
-    func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy, showRestingCornerHint: Bool = false) -> some View {
+    func messageRow(
+        _ message: GroupMessage,
+        proxy: ScrollViewProxy,
+        showRestingCornerHint: Bool = false,
+        burst: GroupBurstFlags = .single
+    ) -> some View {
         let outgoing = message.sender == groups.account
         let reactionEntries = messageReactions(message)
         let hasReactions = reactionEntries.contains(where: { $0.emoji != nil })
@@ -230,21 +235,15 @@ extension GroupConversationView {
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let bubbleShape = VipiMessageBubbleShape(outgoing: outgoing)
-        return HStack {
+        let bubbleContent = HStack {
             if outgoing { Spacer(minLength: 42) }
             Group {
                 if message.delivery == .withheld {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(sender(message))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(VipiDesign.messageInk(outgoing))
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.horizontal, 12)
-                            .padding(.top, 10)
                         if message.withheldReason == "changed" {
                             Text(
                                 "The people in this group changed before this message arrived. Ask \(sender(message)) to send it again."
-                            ).font(.body).padding(.horizontal, 12)
+                            ).font(.body).padding(.horizontal, 12).padding(.top, 10)
                             Button("Ask sender to resend") {
                                 ui.text = "\(sender(message)), could you send your last message again?"
                                 groups.saveDraft(groupID, ui.text)
@@ -252,23 +251,13 @@ extension GroupConversationView {
                         } else {
                             Text(
                                 "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device."
-                            ).font(.body).padding(.horizontal, 12)
+                            ).font(.body).padding(.horizontal, 12).padding(.top, 10)
                             Button("Review group approval") { ui.showInfo = true }
                                 .padding(.horizontal, 12).padding(.bottom, 10)
                         }
                     }
                 } else {
                     BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
-                        if !outgoing {
-                            Text(sender(message))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(VipiDesign.messageInk(false))
-                                .lineLimit(1)
-                                .accessibilityAddTraits(.isHeader)
-                                .padding(.leading, 12)
-                                .padding(.trailing, canReport ? 44 : 12)
-                                .padding(.top, 10)
-                        }
                         if let reply = message.features?.reply {
                             replyDecoration(message, reply: reply, proxy: proxy)
                                 .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
@@ -294,26 +283,6 @@ extension GroupConversationView {
                         actionMetadata(message)
                             .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
                     }
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if canReport {
-                    GroupMessageOptionsMenu(
-                        messageID: message.id, senderName: sender(message),
-                        onReportMessage: {
-                            ui.reporting = HumanReportSelection(
-                                peer: message.sender, peerName: sender(message), groupMessage: message)
-                        },
-                        onReportPerson: {
-                            ui.reporting = HumanReportSelection(
-                                peer: message.sender, peerName: sender(message), groupMessage: nil)
-                        },
-                        onBlock: {
-                            ui.blockingMember = GroupMemberBlockTarget(id: message.sender, name: sender(message))
-                        }
-                    )
-                    .padding(.top, 2)
-                    .padding(.trailing, 2)
                 }
             }
             .modifier(MessageBubbleSurface(outgoing: outgoing))
@@ -344,7 +313,7 @@ extension GroupConversationView {
                     showRestingCornerHint: showRestingCornerHint && !isActionTarget,
                     isCornerArming: isCornerArming && !isActionTarget)
             )
-            .padding(.top, 10)
+            .padding(.top, (!outgoing && burst.showSenderName) ? 1 : 8)
             .scaleEffect(
                 reduceMotion ? 1.0 : (isActionTarget ? 1.02 : (isCornerArming ? 1.01 : (isPressed ? 0.985 : 1.0))),
                 anchor: isCornerArming ? (outgoing ? .topLeading : .topTrailing) : .center
@@ -394,6 +363,19 @@ extension GroupConversationView {
                 ui.overlayRegistry.items.removeValue(forKey: message.id)
             }
             if !outgoing { Spacer(minLength: 42) }
+        }
+        if outgoing {
+            return AnyView(bubbleContent)
+        } else {
+            return AnyView(
+                VipiGroupIncomingOuterFrame(
+                    senderID: message.sender,
+                    senderName: sender(message),
+                    burst: burst
+                ) {
+                    bubbleContent
+                }
+            )
         }
     }
 

@@ -159,36 +159,100 @@ class UnifiedConversationParityDeviceTest {
                     clock = waterClock,
                 )
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // Incoming text bubble
-                    ConversationMessageRow(outgoing = false) {
-                        BubbleFooterColumn(
-                            senderHeader =
-                                if (isGroup) {
-                                    { VipiGroupSenderHeader(peerA, "Maya Chen") }
-                                } else null,
-                            body = {
-                                Text(
-                                    "Meet at the station café around 9:30?",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier =
-                                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
-                            },
-                            footer = {
-                                Box(Modifier.padding(start = 12.dp, end = 10.dp, bottom = 6.dp)) {
-                                    ChatMessageMetadata(
-                                        state = "delivered",
-                                        createdAt = 1_735_232_400_000L,
-                                        outgoing = false,
-                                        locale = Locale.US,
-                                        identifier = "meta-in-1",
-                                    )
-                                }
-                            },
+                    val burst1 =
+                        computeGroupBurstFlags(
+                            senderId = peerA,
+                            isOutgoing = false,
+                            previousSenderId = null,
+                            nextSenderId = peerA,
                         )
+                    val burst2 =
+                        computeGroupBurstFlags(
+                            senderId = peerA,
+                            isOutgoing = false,
+                            previousSenderId = peerA,
+                            nextSenderId = null,
+                        )
+                    val burstKenji =
+                        computeGroupBurstFlags(
+                            senderId = peerB,
+                            isOutgoing = false,
+                            previousSenderId = null,
+                            nextSenderId = null,
+                        )
+
+                    @Composable
+                    fun incomingTextBubble(
+                        text: String,
+                        createdAt: Long,
+                        id: String,
+                        topPad: androidx.compose.ui.unit.Dp = 4.dp,
+                    ) {
+                        ConversationMessageRow(outgoing = false, topPadding = topPad) {
+                            BubbleFooterColumn(
+                                body = {
+                                    Text(
+                                        text,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier =
+                                            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    )
+                                },
+                                footer = {
+                                    Box(
+                                        Modifier.padding(start = 12.dp, end = 10.dp, bottom = 6.dp)
+                                    ) {
+                                        ChatMessageMetadata(
+                                            state = "delivered",
+                                            createdAt = createdAt,
+                                            outgoing = false,
+                                            locale = Locale.US,
+                                            identifier = id,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    // Incoming burst (2 consecutive messages from Maya Chen)
+                    if (isGroup) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            VipiGroupIncomingOuterFrame(peerA, "Maya Chen", burst1) {
+                                incomingTextBubble(
+                                    "Meet at the station café around 9:30?",
+                                    1_735_232_400_000L,
+                                    "meta-in-1",
+                                    topPad = 2.dp,
+                                )
+                            }
+                            VipiGroupIncomingOuterFrame(peerA, "Maya Chen", burst2) {
+                                incomingTextBubble(
+                                    "I grabbed a table by the window.",
+                                    1_735_232_420_000L,
+                                    "meta-in-2",
+                                    topPad = 2.dp,
+                                )
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            incomingTextBubble(
+                                "Meet at the station café around 9:30?",
+                                1_735_232_400_000L,
+                                "meta-in-1",
+                                topPad = 4.dp,
+                            )
+                            incomingTextBubble(
+                                "I grabbed a table by the window.",
+                                1_735_232_420_000L,
+                                "meta-in-2",
+                                topPad = 2.dp,
+                            )
+                        }
                     }
                     // Outgoing photo bubble
                     ConversationMessageRow(outgoing = true) {
@@ -201,7 +265,7 @@ class UnifiedConversationParityDeviceTest {
                                         contentScale = ContentScale.Crop,
                                         modifier =
                                             Modifier.width(236.dp)
-                                                .height(155.dp)
+                                                .height(146.dp)
                                                 .clip(RoundedCornerShape(14.dp)),
                                     )
                                     Text(
@@ -228,75 +292,83 @@ class UnifiedConversationParityDeviceTest {
                             },
                         )
                     }
-                    // Incoming voice note bubble
-                    ConversationMessageRow(outgoing = false) {
-                        BubbleFooterColumn(
-                            senderHeader =
-                                if (isGroup) {
-                                    { VipiGroupSenderHeader(peerB, "Kenji Sato") }
-                                } else null,
-                            body = {
-                                Row(
-                                    Modifier.padding(
-                                        start = 10.dp,
-                                        end = 14.dp,
-                                        top = 8.dp,
-                                        bottom = 4.dp,
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = palette.action,
-                                        modifier = Modifier.size(34.dp),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                Icons.Outlined.PlayArrow,
-                                                contentDescription = null,
-                                                tint = palette.onAction,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
+                    // Incoming voice note bubble (single-message burst from Kenji Sato)
+                    val voiceBubble: @Composable () -> Unit = {
+                        ConversationMessageRow(outgoing = false, topPadding = 2.dp) {
+                            BubbleFooterColumn(
+                                body = {
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        Modifier.padding(
+                                            start = 10.dp,
+                                            end = 14.dp,
+                                            top = 8.dp,
+                                            bottom = 4.dp,
+                                        ),
                                         verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        val bars =
-                                            listOf(8, 16, 22, 14, 24, 18, 12, 20, 15, 10, 18, 9)
-                                        bars.forEachIndexed { idx, h ->
-                                            Box(
-                                                Modifier.width(3.dp)
-                                                    .height(h.dp)
-                                                    .background(
-                                                        if (idx < 4) palette.action
-                                                        else palette.secondary.copy(alpha = 0.45f),
-                                                        RoundedCornerShape(2.dp),
-                                                    )
-                                            )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = palette.action,
+                                            modifier = Modifier.size(34.dp),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    Icons.Outlined.PlayArrow,
+                                                    contentDescription = null,
+                                                    tint = palette.onAction,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            }
                                         }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            val bars =
+                                                listOf(8, 16, 22, 14, 24, 18, 12, 20, 15, 10, 18, 9)
+                                            bars.forEachIndexed { idx, h ->
+                                                Box(
+                                                    Modifier.width(3.dp)
+                                                        .height(h.dp)
+                                                        .background(
+                                                            if (idx < 4) palette.action
+                                                            else
+                                                                palette.secondary.copy(
+                                                                    alpha = 0.45f
+                                                                ),
+                                                            RoundedCornerShape(2.dp),
+                                                        )
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            "0:14",
+                                            fontSize = 12.sp,
+                                            color = palette.secondary,
+                                        )
                                     }
-                                    Text(
-                                        "0:14",
-                                        fontSize = 12.sp,
-                                        color = palette.secondary,
-                                    )
-                                }
-                            },
-                            footer = {
-                                Box(Modifier.padding(start = 12.dp, end = 10.dp, bottom = 6.dp)) {
-                                    ChatMessageMetadata(
-                                        state = "delivered",
-                                        createdAt = 1_735_232_520_000L,
-                                        outgoing = false,
-                                        locale = Locale.US,
-                                        identifier = "meta-in-voice",
-                                    )
-                                }
-                            },
-                        )
+                                },
+                                footer = {
+                                    Box(
+                                        Modifier.padding(start = 12.dp, end = 10.dp, bottom = 6.dp)
+                                    ) {
+                                        ChatMessageMetadata(
+                                            state = "delivered",
+                                            createdAt = 1_735_232_520_000L,
+                                            outgoing = false,
+                                            locale = Locale.US,
+                                            identifier = "meta-in-voice",
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    if (isGroup) {
+                        VipiGroupIncomingOuterFrame(peerB, "Kenji Sato", burstKenji, voiceBubble)
+                    } else {
+                        voiceBubble()
                     }
                     // Outgoing quiet text bubble
                     ConversationMessageRow(outgoing = true) {

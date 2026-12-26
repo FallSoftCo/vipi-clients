@@ -160,3 +160,100 @@ struct VipiMessageMetadataRow: View {
         .font(.caption.weight(.medium))
     }
 }
+
+/// Burst-grouping flags controlling outer sender name (top) and avatar (bottom-left) visibility.
+struct GroupBurstFlags: Equatable, Sendable {
+    let showSenderName: Bool
+    let showSenderAvatar: Bool
+
+    static let single = GroupBurstFlags(showSenderName: true, showSenderAvatar: true)
+    static let outgoing = GroupBurstFlags(showSenderName: false, showSenderAvatar: false)
+}
+
+/// Pure burst-grouping helper matching Signal / WhatsApp / iMessage group chat conventions:
+/// - Name sits OUTSIDE & ABOVE only on the FIRST incoming message of a consecutive run.
+/// - Avatar sits OUTSIDE bottom-left only on the LAST incoming message of a consecutive run.
+/// - Outgoing messages, day dividers, and digest cards break consecutive runs cleanly.
+func computeGroupBurstFlags(
+    senderID: UUID,
+    isOutgoing: Bool,
+    previousSenderID: UUID?,
+    nextSenderID: UUID?
+) -> GroupBurstFlags {
+    guard !isOutgoing else { return .outgoing }
+    return GroupBurstFlags(
+        showSenderName: previousSenderID != senderID,
+        showSenderAvatar: nextSenderID != senderID
+    )
+}
+
+private func groupSenderInitials(_ name: String) -> String {
+    let parts = name.split(whereSeparator: { $0.isWhitespace })
+    if parts.isEmpty { return "" }
+    if parts.count == 1 { return String(parts[0].prefix(1)).uppercased() }
+    return (String(parts[0].prefix(1)) + String(parts[parts.count - 1].prefix(1))).uppercased()
+}
+
+private func groupSenderSlot(_ id: UUID) -> Int {
+    let bytes = withUnsafeBytes(of: id.uuid) { Array($0) }
+    return Int((bytes[0] ^ bytes[15]) & 3)
+}
+
+private let groupAvatarFills: [Color] = [
+    Color(red: 0.94, green: 0.84, blue: 0.72),
+    Color(red: 0.80, green: 0.88, blue: 0.84),
+    Color(red: 0.84, green: 0.85, blue: 0.94),
+    Color(red: 0.93, green: 0.81, blue: 0.84)
+]
+
+private let groupNameTints: [Color] = [
+    Color(red: 0.56, green: 0.34, blue: 0.16),
+    Color(red: 0.18, green: 0.42, blue: 0.32),
+    Color(red: 0.28, green: 0.31, blue: 0.54),
+    Color(red: 0.54, green: 0.24, blue: 0.34)
+]
+
+/// Wraps an incoming group bubble with Signal / WhatsApp / iMessage outer attribution:
+/// sender name outside & above (first in burst), 28pt circular avatar outside bottom-left
+/// (last in burst, with matching empty spacer earlier in burst), pure 1:1 bubble interior.
+struct VipiGroupIncomingOuterFrame<Bubble: View>: View {
+    let senderID: UUID
+    let senderName: String
+    let burst: GroupBurstFlags
+    @ViewBuilder var bubble: () -> Bubble
+
+    private let avatarSize: CGFloat = 28
+    private let avatarGap: CGFloat = 8
+
+    var body: some View {
+        let slot = groupSenderSlot(senderID)
+        VStack(alignment: .leading, spacing: 3) {
+            if burst.showSenderName {
+                Text(senderName)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(groupNameTints[slot])
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.leading, avatarSize + avatarGap + 4)
+            }
+            HStack(alignment: .bottom, spacing: avatarGap) {
+                if burst.showSenderAvatar {
+                    Circle()
+                        .fill(groupAvatarFills[slot])
+                        .frame(width: avatarSize, height: avatarSize)
+                        .overlay(
+                            Text(groupSenderInitials(senderName))
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(VipiDesign.ink)
+                        )
+                        .accessibilityHidden(true)
+                } else {
+                    Color.clear
+                        .frame(width: avatarSize, height: 1)
+                        .accessibilityHidden(true)
+                }
+                bubble()
+            }
+        }
+    }
+}

@@ -200,4 +200,71 @@ class UnifiedConversationParityTest {
             tempDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun groupBurstFlagsPlaceNameAboveFirstAndAvatarBottomLeftOfLast() {
+        val maya = UUID.fromString("11111111-1111-4111-8111-111111111111")
+        val kenji = UUID.fromString("22222222-2222-4222-8222-222222222222")
+        val self = UUID.fromString("33333333-3333-4333-8333-333333333333")
+
+        // Single incoming message shows both outer name and outer avatar.
+        assertEquals(
+            GroupBurstFlags(showSenderName = true, showSenderAvatar = true),
+            computeGroupBurstFlags(
+                maya,
+                isOutgoing = false,
+                previousSenderId = null,
+                nextSenderId = null,
+            ),
+        )
+        // Two-message consecutive run from Maya: name only on 1st, avatar only on 2nd.
+        assertEquals(
+            GroupBurstFlags(showSenderName = true, showSenderAvatar = false),
+            computeGroupBurstFlags(
+                maya,
+                isOutgoing = false,
+                previousSenderId = null,
+                nextSenderId = maya,
+            ),
+        )
+        assertEquals(
+            GroupBurstFlags(showSenderName = false, showSenderAvatar = true),
+            computeGroupBurstFlags(
+                maya,
+                isOutgoing = false,
+                previousSenderId = maya,
+                nextSenderId = kenji,
+            ),
+        )
+        // Three-message run: middle bubble hides both outer name and outer avatar.
+        assertEquals(
+            GroupBurstFlags(showSenderName = false, showSenderAvatar = false),
+            computeGroupBurstFlags(
+                maya,
+                isOutgoing = false,
+                previousSenderId = maya,
+                nextSenderId = maya,
+            ),
+        )
+        // Sender switch starts a fresh burst.
+        assertEquals(
+            GroupBurstFlags(showSenderName = true, showSenderAvatar = true),
+            computeGroupBurstFlags(
+                kenji,
+                isOutgoing = false,
+                previousSenderId = maya,
+                nextSenderId = null,
+            ),
+        )
+        // Outgoing messages never show outer sender name or avatar even when neighbors differ.
+        assertEquals(
+            GroupBurstFlags(showSenderName = false, showSenderAvatar = false),
+            computeGroupBurstFlags(
+                self,
+                isOutgoing = true,
+                previousSenderId = maya,
+                nextSenderId = kenji,
+            ),
+        )
+    }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +45,7 @@ import co.fallsoft.vipi.chat.UnreadDigestCard
 import co.fallsoft.vipi.chat.VipiEmptyTimelineCard
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.buildTimelineEntries
+import co.fallsoft.vipi.chat.computeGroupBurstFlags
 import co.fallsoft.vipi.chat.latestGroupReactionCornerHintMessageId
 import co.fallsoft.vipi.chat.rememberOverlayBlurModifiers
 import co.fallsoft.vipi.chat.timelineItemIndexForId
@@ -254,7 +256,7 @@ internal fun BoxScope.GroupConversationTimeline(
                         }
                     }
                 }
-                items(timelineEntries, key = { it.stableKey }) { entry ->
+                itemsIndexed(timelineEntries, key = { _, e -> e.stableKey }) { idx, entry ->
                     val itemAnimModifier =
                         Modifier.animateItem(
                             fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
@@ -283,6 +285,7 @@ internal fun BoxScope.GroupConversationTimeline(
                         is TimelineDayEntry.Message -> {
                             val message = entry.item
                             val isSelected = gestures.actions.overlay?.id == message.id.toString()
+                            val burst = groupBurstAt(timelineEntries, idx, message, session.account)
                             GroupMessageRow(
                                 GroupMessageRowContext(
                                     session,
@@ -311,6 +314,7 @@ internal fun BoxScope.GroupConversationTimeline(
                                     isSelected,
                                     message.id == latestReactionHintId,
                                     message.id in savedMessageIds,
+                                    burst,
                                 ),
                                 GroupMessageRowActions(
                                     onHighlight,
@@ -360,6 +364,21 @@ internal fun BoxScope.GroupConversationTimeline(
         motionEnabled = motionEnabled,
     )
 }
+
+private fun groupBurstAt(
+    entries: List<TimelineDayEntry<GroupMessage>>,
+    idx: Int,
+    message: GroupMessage,
+    account: UUID,
+) =
+    computeGroupBurstFlags(
+        senderId = message.sender,
+        isOutgoing = message.sender == account,
+        previousSenderId =
+            (entries.getOrNull(idx - 1) as? TimelineDayEntry.Message<GroupMessage>)?.item?.sender,
+        nextSenderId =
+            (entries.getOrNull(idx + 1) as? TimelineDayEntry.Message<GroupMessage>)?.item?.sender,
+    )
 
 @Composable
 private fun rememberLatestGroupReactionHintId(

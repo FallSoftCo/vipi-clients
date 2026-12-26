@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -37,6 +38,7 @@ import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.ConversationMessageRow
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationTranscriptItem
+import co.fallsoft.vipi.chat.GroupBurstFlags
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
 import co.fallsoft.vipi.chat.MessageTimelineMetadata
@@ -47,7 +49,7 @@ import co.fallsoft.vipi.chat.QuoteStrip
 import co.fallsoft.vipi.chat.RestingReactionPlusBadge
 import co.fallsoft.vipi.chat.SnapshotCard
 import co.fallsoft.vipi.chat.TabSplitSummaryCard
-import co.fallsoft.vipi.chat.VipiGroupSenderHeader
+import co.fallsoft.vipi.chat.VipiGroupIncomingOuterFrame
 import co.fallsoft.vipi.chat.VipiMediaBodyData
 import co.fallsoft.vipi.chat.VipiMediaBodyHandlers
 import co.fallsoft.vipi.chat.VipiMessageMediaBody
@@ -121,6 +123,7 @@ internal data class GroupMessageRowState(
     val spotlight: Boolean = false,
     val showReactionCornerHint: Boolean = false,
     val saved: Boolean = false,
+    val burst: GroupBurstFlags = GroupBurstFlags(showSenderName = true, showSenderAvatar = true),
 )
 
 internal data class GroupMessageRowActions(
@@ -235,94 +238,109 @@ internal fun GroupMessageRow(
         runCatching { ctx.inputFocus.requestFocus() }
         Unit
     }
-    val openGrammar = registerGroupGrammar(ctx.gestures, message, ctx.translation)
-    ConversationTranscriptItem(rowModifier) {
-        Column(Modifier.fillMaxWidth()) {
-            ConversationMessageRow(
-                outgoing = outgoing,
-                bubbleModifier =
-                    Modifier.registerBubblePlayback(ctx.gestures, message.renderID)
-                        .then(
-                            if (message.delivery == GroupDelivery.WITHHELD) Modifier
-                            else
-                                Modifier.messageSwipes(
-                                    ctx.gestures,
-                                    message.id.toString(),
-                                    outgoing = outgoing,
-                                    quote,
-                                ) {
-                                    menu = true
-                                }
-                        )
-                        .testTag("message-row-${message.id}"),
-                highlighted = state.highlight == message.id,
-                spotlight = state.spotlight,
-                cornerOverlayModifier =
-                    if (message.delivery == GroupDelivery.WITHHELD) Modifier
-                    else
-                        Modifier.reactionCornerAffordance(
-                            outgoing = outgoing,
-                            showRestingCue = false,
-                            arming = ctx.gestures.actions.cornerArmingId == message.id.toString(),
-                        ),
-                topOuterBadge =
-                    if (message.delivery == GroupDelivery.WITHHELD) null
-                    else {
-                        {
-                            val arming =
-                                ctx.gestures.actions.cornerArmingId == message.id.toString()
-                            if (reactions.isNotEmpty()) {
-                                AppliedReactionsBadge(
-                                    reactions = reactions,
-                                    author = ctx.author,
-                                    onOpenBar = { menu = true },
-                                )
-                            } else {
-                                RestingReactionPlusBadge(
-                                    visible = state.showReactionCornerHint && !arming
-                                )
+    registerGroupGrammar(ctx.gestures, message, ctx.translation)
+    registerGroupModerationMenu(
+        ctx = ctx,
+        message = message,
+        meta = meta,
+        actions = actions,
+        onDismissMenu = { menu = false },
+    )
+    val bubbleContent: @Composable () -> Unit = {
+        ConversationMessageRow(
+            outgoing = outgoing,
+            bubbleModifier =
+                Modifier.registerBubblePlayback(ctx.gestures, message.renderID)
+                    .then(
+                        if (message.delivery == GroupDelivery.WITHHELD) Modifier
+                        else
+                            Modifier.messageSwipes(
+                                ctx.gestures,
+                                message.id.toString(),
+                                outgoing = outgoing,
+                                quote,
+                            ) {
+                                menu = true
                             }
-                        }
-                    },
-            ) {
-                if (message.delivery == GroupDelivery.WITHHELD) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        VipiGroupSenderHeader(senderId = message.sender, senderName = name)
-                        GroupWithheldBubbleNotice(
-                            withheldReason = message.withheldReason,
-                            senderName = name,
-                            onCopyDraft = actions.onCopyDraft,
-                            onInfo = actions.onInfo,
-                        )
-                    }
-                } else {
-                    BubbleFooterColumn(
-                        senderHeader =
-                            if (!outgoing) {
-                                { GroupMessageHeaderSlot(ctx, state, actions, meta, openGrammar) }
-                            } else null,
-                        quote =
-                            message.features.reply?.let { q ->
-                                { GroupMessageQuoteSlot(ctx, state, actions, q, motionEnabled) }
-                            },
-                        body = {
-                            GroupMessageBodySlot(ctx, message, meta, actions) {
-                                voiceElapsedMs = it
-                            }
-                        },
-                        footer = {
-                            GroupMessageFooterSlot(
-                                ctx = ctx,
-                                state = state,
-                                actions = actions,
-                                meta = meta,
-                                menu = menu,
-                                onMenuChange = { menu = it },
-                                quote = quote,
+                    )
+                    .testTag("message-row-${message.id}"),
+            highlighted = state.highlight == message.id,
+            spotlight = state.spotlight,
+            cornerOverlayModifier =
+                if (message.delivery == GroupDelivery.WITHHELD) Modifier
+                else
+                    Modifier.reactionCornerAffordance(
+                        outgoing = outgoing,
+                        showRestingCue = false,
+                        arming = ctx.gestures.actions.cornerArmingId == message.id.toString(),
+                    ),
+            topPadding = if (!outgoing && state.burst.showSenderName) 2.dp else 10.dp,
+            topOuterBadge =
+                if (message.delivery == GroupDelivery.WITHHELD) null
+                else {
+                    {
+                        val arming = ctx.gestures.actions.cornerArmingId == message.id.toString()
+                        if (reactions.isNotEmpty()) {
+                            AppliedReactionsBadge(
+                                reactions = reactions,
+                                author = ctx.author,
+                                onOpenBar = { menu = true },
                             )
-                        },
+                        } else {
+                            RestingReactionPlusBadge(
+                                visible = state.showReactionCornerHint && !arming
+                            )
+                        }
+                    }
+                },
+        ) {
+            if (message.delivery == GroupDelivery.WITHHELD) {
+                Column(
+                    Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    GroupWithheldBubbleNotice(
+                        withheldReason = message.withheldReason,
+                        senderName = name,
+                        onCopyDraft = actions.onCopyDraft,
+                        onInfo = actions.onInfo,
                     )
                 }
+            } else {
+                BubbleFooterColumn(
+                    quote =
+                        message.features.reply?.let { q ->
+                            { GroupMessageQuoteSlot(ctx, state, actions, q, motionEnabled) }
+                        },
+                    body = {
+                        GroupMessageBodySlot(ctx, message, meta, actions) { voiceElapsedMs = it }
+                    },
+                    footer = {
+                        GroupMessageFooterSlot(
+                            ctx = ctx,
+                            state = state,
+                            actions = actions,
+                            meta = meta,
+                            menu = menu,
+                            onMenuChange = { menu = it },
+                            quote = quote,
+                        )
+                    },
+                )
+            }
+        }
+    }
+    ConversationTranscriptItem(rowModifier) {
+        Column(Modifier.fillMaxWidth()) {
+            if (outgoing) {
+                bubbleContent()
+            } else {
+                VipiGroupIncomingOuterFrame(
+                    senderId = message.sender,
+                    senderName = name,
+                    burst = state.burst,
+                    bubble = bubbleContent,
+                )
             }
             val voiceRepo = ctx.mediaHost.photoRepository
             val activeVoice =
@@ -347,49 +365,6 @@ internal fun GroupMessageRow(
             }
         }
     }
-}
-
-@Composable
-private fun GroupMessageHeaderSlot(
-    ctx: GroupMessageRowContext,
-    state: GroupMessageRowState,
-    actions: GroupMessageRowActions,
-    meta: GroupMessageMetaInfo,
-    openGrammar: (() -> Unit)?,
-) {
-    val message = state.message
-    val reportMessage = actions.onReportMessage
-    val reportPerson = actions.onReportPerson
-    val blockSender = actions.onBlockSender
-    val showMenu =
-        meta.canModerate && reportMessage != null && reportPerson != null && blockSender != null
-    VipiGroupSenderHeader(
-        senderId = message.sender,
-        senderName = meta.name,
-        trailingAction =
-            if (showMenu) {
-                {
-                    GroupMessageOptionsMenu(
-                        messageID = message.id,
-                        senderName = meta.name,
-                        onReportMessage = { reportMessage(message) },
-                        onReportPerson = { reportPerson(message.sender, meta.name) },
-                        onBlock = { blockSender(message.sender, meta.name) },
-                        saved = state.saved,
-                        onToggleSave = actions.onToggleSave?.let { t -> { t(message) } },
-                        onRemindMe = actions.onRemindMe?.let { r -> { r(message) } },
-                        onPinDecision =
-                            if (ctx.plans != null && message.text.isNotBlank()) {
-                                {
-                                    ctx.plans.pinDecisionTarget =
-                                        PinDecisionTarget(message.id.toString(), message.text)
-                                }
-                            } else null,
-                        onOpenGrammar = openGrammar,
-                    )
-                }
-            } else null,
-    )
 }
 
 @Composable
@@ -660,6 +635,50 @@ private fun GroupWithheldBubbleNotice(
         TextButton(onClick = onInfo, modifier = Modifier.padding(horizontal = 4.dp)) {
             Text(stringResource(R.string.group_review_approval_action))
         }
+    }
+}
+
+@Composable
+private fun registerGroupModerationMenu(
+    ctx: GroupMessageRowContext,
+    message: GroupMessage,
+    meta: GroupMessageMetaInfo,
+    actions: GroupMessageRowActions,
+    onDismissMenu: () -> Unit,
+) {
+    val reportMessage = actions.onReportMessage
+    val reportPerson = actions.onReportPerson
+    val blockSender = actions.onBlockSender
+    val showModerationMenu =
+        meta.canModerate && reportMessage != null && reportPerson != null && blockSender != null
+    DisposableEffect(ctx.gestures.actions, message.id, showModerationMenu, meta.name) {
+        val key = message.id.toString()
+        if (showModerationMenu) {
+            ctx.gestures.actions.registerModerationMenu(key) {
+                GroupMessageOptionsMenu(
+                    messageID = message.id,
+                    senderName = meta.name,
+                    onReportMessage = {
+                        onDismissMenu()
+                        ctx.gestures.actions.overlay = null
+                        reportMessage(message)
+                    },
+                    onReportPerson = {
+                        onDismissMenu()
+                        ctx.gestures.actions.overlay = null
+                        reportPerson(message.sender, meta.name)
+                    },
+                    onBlock = {
+                        onDismissMenu()
+                        ctx.gestures.actions.overlay = null
+                        blockSender(message.sender, meta.name)
+                    },
+                )
+            }
+        } else {
+            ctx.gestures.actions.registerModerationMenu(key, null)
+        }
+        onDispose { ctx.gestures.actions.registerModerationMenu(key, null) }
     }
 }
 

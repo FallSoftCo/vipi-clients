@@ -6,8 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
@@ -421,38 +423,88 @@ internal fun VipiEmptyTimelineCard(
     }
 }
 
+/** Burst-grouping flags determining outer sender name (top) and avatar (bottom-left) visibility. */
+internal data class GroupBurstFlags(
+    val showSenderName: Boolean,
+    val showSenderAvatar: Boolean,
+)
+
 /**
- * Compact sender header placed inside incoming group bubbles via
- * `BubbleFooterColumn(senderHeader)`. Gives each group member a consistent avatar + name accent
- * without widening the bubble.
+ * Pure burst-grouping helper for incoming group messages (Signal / WhatsApp / iMessage convention):
+ * - Name appears OUTSIDE & ABOVE only on the FIRST incoming message of a consecutive sender run.
+ * - Avatar appears OUTSIDE bottom-left only on the LAST incoming message of a consecutive sender
+ *   run.
+ * - Day dividers / digest cards / outgoing messages break runs cleanly.
+ */
+internal fun computeGroupBurstFlags(
+    senderId: UUID,
+    isOutgoing: Boolean,
+    previousSenderId: UUID?,
+    nextSenderId: UUID?,
+): GroupBurstFlags {
+    if (isOutgoing) return GroupBurstFlags(showSenderName = false, showSenderAvatar = false)
+    return GroupBurstFlags(
+        showSenderName = previousSenderId != senderId,
+        showSenderAvatar = nextSenderId != senderId,
+    )
+}
+
+internal val GroupGutterAvatarSize = 28.dp
+internal val GroupGutterAvatarGap = 8.dp
+internal val GroupGutterTotalWidth = GroupGutterAvatarSize + GroupGutterAvatarGap
+
+/**
+ * Wraps an incoming group message bubble with Signal / WhatsApp / iMessage outer attribution:
+ * - Sender name sits OUTSIDE & ABOVE the bubble (12sp medium, readable per-sender tint), aligned
+ *   with the bubble leading edge past the avatar gutter, shown only on the first message in a
+ *   burst.
+ * - Sender avatar sits OUTSIDE in the left gutter (28dp circle, bottom-aligned with the bubble),
+ *   shown only on the last message in a burst; earlier messages reserve an empty spacer of the
+ *   exact same width so every incoming bubble's left edge aligns razor-straight.
+ * - The bubble interior itself stays 100% pure and identical to 1:1 Chat.
  */
 @Composable
-internal fun VipiGroupSenderHeader(
+internal fun VipiGroupIncomingOuterFrame(
     senderId: UUID,
     senderName: String,
-    trailingAction: (@Composable () -> Unit)? = null,
+    burst: GroupBurstFlags,
+    bubble: @Composable () -> Unit,
 ) {
     val palette = vipiPalette()
     val slot = ((senderId.mostSignificantBits xor senderId.leastSignificantBits) and 3).toInt()
-    val nameTint = lerp(palette.ink, palette.avatars[slot], 0.35f)
-    Row(
-        Modifier.padding(
-            start = 12.dp,
-            end = if (trailingAction != null) 4.dp else 12.dp,
-            top = if (trailingAction != null) 2.dp else 8.dp,
-            bottom = 2.dp,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        ContactAvatar(name = senderName, peer = senderId, diameter = 20.dp)
-        Text(
-            senderName,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = nameTint,
-            maxLines = 1,
-            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-        )
-        trailingAction?.invoke()
+    val nameTint =
+        lerp(palette.secondary, palette.avatars[slot], 0.45f).let {
+            lerp(palette.ink, it, 0.55f)
+        }
+    Column(Modifier.fillMaxWidth()) {
+        if (burst.showSenderName) {
+            Text(
+                text = senderName,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = nameTint,
+                maxLines = 1,
+                modifier =
+                    Modifier.padding(start = GroupGutterTotalWidth + 4.dp, bottom = 2.dp)
+                        .semantics { heading() },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            if (burst.showSenderAvatar) {
+                ContactAvatar(
+                    name = senderName,
+                    peer = senderId,
+                    diameter = GroupGutterAvatarSize,
+                )
+            } else {
+                Spacer(Modifier.width(GroupGutterAvatarSize))
+            }
+            Spacer(Modifier.width(GroupGutterAvatarGap))
+            Column(Modifier.weight(1f)) { bubble() }
+        }
     }
 }
