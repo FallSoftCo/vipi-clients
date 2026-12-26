@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "bc30d5b63e3ab4dbd5d749a745853b5c80cf78159e0ed2b3203885aff0594ec9",
+  "manifest_sha256": "396a4f775f0000cf7c99d8ba4c02e7cad62ab80d6bdb9eea141e502f57eada61",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2221,6 +2221,21 @@
       },
       "name": "Beyo\u011flu",
       "total_primitives": 1744
+    },
+    {
+      "id": "tr/istanbul/karakoy",
+      "layer_counts": {
+        "far_horizon": 12,
+        "ground_surface": 931,
+        "lit_night": 172,
+        "mid_architecture": 338,
+        "mid_landmark": 87,
+        "mid_water": 177,
+        "near_street": 126,
+        "sky_haze": 16
+      },
+      "name": "Karak\u00f6y",
+      "total_primitives": 1859
     }
   ],
   "shard_count": 4,
@@ -2247,12 +2262,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 182073,
+      "gzipBytes": 195379,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 13,
-      "sha256": "19227f5e6db083a925c7659e1bbd56cfbd99f1fc53270c71474ea49c3205e4b4"
+      "sceneCount": 14,
+      "sha256": "26fc8d13647ec4ce780dc3bb7d484e5fe448d07b148158e25795c0638fcdc1a5"
     }
   },
-  "total_scenes": 148
+  "total_scenes": 149
 }

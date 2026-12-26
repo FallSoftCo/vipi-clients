@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render149Karakoy() =
+        renderNamed(
+            "tr/istanbul/karakoy",
+            "biome_149_karakoy_v62_master_proof.png",
+            "149 · Turkey · Istanbul · Karakoy (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Karakoy Terminal & Lanterns,twi:660:40:1040:560:Crop B · Yeni Cami & Minarets,gh:840:260:720:340:Crop C · Galata Bridge Rods & Samovar,twi:1720:40:680:560:Crop D · Eminonu Wing & Bistro",
+        )
+
+    @Test
     fun render148Beyoglu() =
         renderNamed(
             "tr/istanbul/beyoglu",
