@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "31876a66a1ced12f874bba3b4bf7a5f6689fde713612e62def3a6092158fd129",
+  "manifest_sha256": "9d93c19af70ccd5b440d2d737c72cd87a19b16538ec94ac0ac8fa3924ea3e716",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2701,6 +2701,21 @@
       },
       "name": "Sapporo",
       "total_primitives": 1695
+    },
+    {
+      "id": "jp/kyoto",
+      "layer_counts": {
+        "far_horizon": 45,
+        "ground_surface": 865,
+        "lit_night": 128,
+        "mid_architecture": 46,
+        "mid_landmark": 90,
+        "mid_water": 306,
+        "near_street": 208,
+        "sky_haze": 12
+      },
+      "name": "Kyoto",
+      "total_primitives": 1700
     }
   ],
   "shard_count": 4,
@@ -2727,12 +2742,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 632677,
+      "gzipBytes": 648246,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 45,
-      "sha256": "b67dfc6f19739c42646b326eaa8c2614830339adcc538cf8a600b41397c7fe6d"
+      "sceneCount": 46,
+      "sha256": "373a46eb0c02013a764a8f805e85e20ceb3024dadcb266532267295e9a220406"
     }
   },
-  "total_scenes": 180
+  "total_scenes": 181
 }
