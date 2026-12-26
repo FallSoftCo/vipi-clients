@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 19194.0,
-    "canonical_json_sha256": "ee36cb42f43047a5193be6930bc6bd11a118a07b286b6a4607447b91ddec4e0e",
-    "gzip_bytes": 671790,
+    "avg_bytes_per_scene_gz": 19652.4,
+    "canonical_json_sha256": "3dff7232ecce9dacc86135fde699f609a204b76ec121c689b6e0d0b6a819a0ef",
+    "gzip_bytes": 687834,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 4476296,
+    "raw_json_bytes": 4587249,
     "scene_count": 35
   },
   "scenes": [
@@ -427,17 +427,17 @@
     {
       "id": "us/chicago/lincoln_park",
       "layer_counts": {
-        "far_horizon": 22,
-        "ground_surface": 45,
-        "lit_night": 46,
-        "mid_architecture": 0,
-        "mid_landmark": 44,
-        "mid_water": 30,
-        "near_street": 91,
-        "sky_haze": 9
+        "far_horizon": 108,
+        "ground_surface": 853,
+        "lit_night": 259,
+        "mid_architecture": 123,
+        "mid_landmark": 80,
+        "mid_water": 145,
+        "near_street": 142,
+        "sky_haze": 22
       },
       "name": "Lincoln Park",
-      "total_primitives": 287
+      "total_primitives": 1732
     },
     {
       "id": "us/chicago/loop",
