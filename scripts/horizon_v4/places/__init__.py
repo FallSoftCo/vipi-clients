@@ -96,6 +96,7 @@ from horizon_v4.places.kr_seoul_jongno import build_jongno
 from horizon_v4.places.kr_seoul_jongno_bukchon import build_bukchon
 from horizon_v4.places.kr_seoul_mapo import build_mapo
 from horizon_v4.places.np_kathmandu import build_kathmandu
+from horizon_v4.places.ph_palawan import build_palawan
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -427,4 +428,5 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_bukchon,
     build_mapo,
     build_kathmandu,
+    build_palawan,
 ]

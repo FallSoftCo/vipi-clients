@@ -131,6 +131,7 @@
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
     "pe/sacred_valley/ollantaytambo": "shard-03",
+    "ph/palawan": "shard-05",
     "pt/lisbon": "shard-04",
     "pt/lisbon/alfama": "core",
     "pt/lisbon/bairro_alto": "shard-04",
@@ -235,11 +236,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 233654,
+      "gzipBytes": 253108,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 16,
-      "sha256": "25c59030f6d6c469e578c7baf5736efc6c8f83d6235ba54def713e693eeadc3c"
+      "sceneCount": 17,
+      "sha256": "cd35ab844438ce924480f157a25d585e5c0b0b0da2f5357aeb4586d8f3d0a1dc"
     }
   },
   "version": 1

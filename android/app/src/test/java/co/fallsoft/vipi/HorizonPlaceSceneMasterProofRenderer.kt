@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render203Palawan() =
+        renderNamed(
+            "ph/palawan",
+            "biome_203_palawan_v62_master_proof.png",
+            "203 · Philippines · Palawan (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Bahay Kubo & Surfboard,twi:700:20:980:560:Crop B · El Nido Karsts & Bangka Lagoon,gh:520:40:520:440:Crop C · Coconut Palms & Karst Cliffs,twi:1780:40:620:560:Crop D · East Nipa Hut & Coral Sand",
+        )
+
+    @Test
     fun render202Kathmandu() =
         renderNamed(
             "np/kathmandu",
