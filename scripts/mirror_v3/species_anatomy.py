@@ -777,16 +777,23 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
     t = _build_tail(s)
     if t:
         parts.append(t)
-    if s.species_id == "capybara":
-        from .wardrobe.angles.capybara_master import (
-            capybara_bare_arms,
-            capybara_bare_legs_and_feet,
-            capybara_bare_torso,
-        )
+    if s.species_id in ("capybara", "barn_owl"):
+        if s.species_id == "capybara":
+            from .wardrobe.angles.capybara_master import (
+                capybara_bare_arms as _b_arms,
+                capybara_bare_legs_and_feet as _b_legs,
+                capybara_bare_torso as _b_torso,
+            )
+        else:
+            from .wardrobe.angles.barn_owl_master import (
+                barn_owl_bare_legs_and_feet as _b_legs,
+                barn_owl_bare_torso as _b_torso,
+                barn_owl_bare_wings as _b_arms,
+            )
 
-        legs_f = capybara_bare_legs_and_feet(s, "front")
-        arms_f = capybara_bare_arms(s, "front")
-        parts.append(PartDef(f"torso_{s.species_id}", f"{s.display_name} Torso", "torso", "torso", (128.0, s.chest_y), capybara_bare_torso(s, "front")))
+        legs_f = _b_legs(s, "front")
+        arms_f = _b_arms(s, "front")
+        parts.append(PartDef(f"torso_{s.species_id}", f"{s.display_name} Torso", "torso", "torso", (128.0, s.chest_y), _b_torso(s, "front")))
         parts.append(PartDef(f"leg_l_{s.species_id}", f"{s.display_name} Left Leg", "leg_l", "leg_l", (128 - s.leg_dx, s.leg_top_y), [legs_f[0]]))
         parts.append(PartDef(f"leg_r_{s.species_id}", f"{s.display_name} Right Leg", "leg_r", "leg_r", (128 + s.leg_dx, s.leg_top_y), [legs_f[2]]))
         parts.append(PartDef(f"foot_l_{s.species_id}", f"{s.display_name} Left Foot", "foot_l", "foot_l", (128 - s.leg_dx, s.ankle_y), [legs_f[1]]))
