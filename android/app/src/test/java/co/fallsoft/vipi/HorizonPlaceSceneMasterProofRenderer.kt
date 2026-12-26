@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render136Amsterdam() =
+        renderNamed(
+            "nl/amsterdam",
+            "biome_136_amsterdam_v62_master_proof.png",
+            "136 · Netherlands · Amsterdam (v6.2 · shard-04)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Neck & Step Gable Houses,twi:660:40:1040:560:Crop B · Canal Row Reflections & Windmill,gh:840:260:720:340:Crop C · Brick Bridge Tulips & Bike,twi:1720:40:680:560:Crop D · Bell & Neck Merchant Houses",
+        )
+
+    @Test
     fun render135ValDorcia() =
         renderNamed(
             "it/tuscany/val_dorcia",

@@ -64,6 +64,21 @@ struct HorizonPlaceSceneStoreTests {
         #expect(store.byId("unknown/place") == nil)
     }
 
+    @Test func bundledFourShardsLoadAndEvictLruAtCap() throws {
+        let store = HorizonPlaceSceneStore(
+            manifest: HorizonPlaceSceneStore.shared.manifest,
+            maxShards: 2
+        )
+        #expect(store.byId("us/nyc/bronx")?.name == "The Bronx")
+        #expect(store.byId("us/nyc/bronx/riverdale")?.name == "Riverdale")
+        #expect(store.byId("it/tuscany/val_dorcia")?.name == "Val d'Orcia")
+        #expect(store.cachedShardIds() == ["shard-02", "shard-03"])
+        // Touch shard-02 so shard-03 becomes LRU and is evicted when shard-04 loads.
+        #expect(store.byId("us/nyc/bronx/riverdale")?.name == "Riverdale")
+        #expect(store.byId("nl/amsterdam")?.name == "Amsterdam")
+        #expect(store.cachedShardIds() == ["shard-02", "shard-04"])
+    }
+
     @Test func enforcesShardShaVerificationAndBoundedLruEviction() {
         var payloads: [String: Data] = [:]
         var metas: [String: HorizonPlaceSceneShardEntry] = [:]

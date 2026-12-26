@@ -41,6 +41,19 @@ class HorizonPlaceSceneStoreCoreTest {
     }
 
     @Test
+    fun bundledFourShardsLoadAndEvictLruAtCap() {
+        val store = HorizonPlaceSceneStore(HorizonPlaceSceneStore.DEFAULT.manifest, maxShards = 2)
+        assertEquals("The Bronx", store.byId("us/nyc/bronx")?.name) // core (pinned separately)
+        assertEquals("Riverdale", store.byId("us/nyc/bronx/riverdale")?.name) // shard-02
+        assertEquals("Val d'Orcia", store.byId("it/tuscany/val_dorcia")?.name) // shard-03
+        assertEquals(listOf("shard-02", "shard-03"), store.cachedShardIds())
+        // Touch shard-02 so shard-03 becomes LRU and is evicted when shard-04 loads.
+        assertEquals("Riverdale", store.byId("us/nyc/bronx/riverdale")?.name)
+        assertEquals("Amsterdam", store.byId("nl/amsterdam")?.name) // shard-04
+        assertEquals(listOf("shard-02", "shard-04"), store.cachedShardIds())
+    }
+
+    @Test
     fun enforcesShardShaVerificationAndBoundedLruEviction() {
         val payloads = HashMap<String, ByteArray>()
         val metas = HashMap<String, HorizonPlaceSceneShardEntry>()
