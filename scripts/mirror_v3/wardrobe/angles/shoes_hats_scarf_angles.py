@@ -28,6 +28,7 @@ from .tree_frog_master import frog_beret_fit
 from .snow_leopard_master import snow_leopard_beret_fit
 from .axolotl_master import axolotl_beret_fit
 from .blue_whale_master import bw_beret_fit
+from .brachiosaurus_master import br_beret_fit
 from .highland_cow_master import hcow_beret_fit
 from .sea_turtle_master import turtle_beret_fit
 from .stegosaurus_master import stego_beret_fit
@@ -133,7 +134,7 @@ def _make_shoe_fitter(hi: str, mid: str, lo: str, sole: str, welt: str, boot_h: 
                 *_shoe_back_shape(lx, ly, hi, mid, lo, sole, welt, boot_h=boot_h, style=style),
                 *_shoe_back_shape(rx, ry, hi, mid, lo, sole, welt, boot_h=boot_h, style=style),
             ])
-        sc_b = 1.0 if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "triceratops", "corgi", "red_panda", "shiba_inu", "alpaca", "hedgehog", "raven", "t_rex", "narwhal", "tanuki", "koala", "snow_leopard", "stegosaurus", "sea_turtle", "highland_cow", "fennec_fox", "axolotl", "blue_whale") else (0.94 if ang == "3q" else 0.96)
+        sc_b = 1.0 if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "triceratops", "corgi", "red_panda", "shiba_inu", "alpaca", "hedgehog", "raven", "t_rex", "narwhal", "tanuki", "koala", "snow_leopard", "stegosaurus", "sea_turtle", "highland_cow", "fennec_fox", "axolotl", "blue_whale", "brachiosaurus") else (0.94 if ang == "3q" else 0.96)
         dx_b = 2.0 if ang == "prof" else 0.0
         return SpeciesFit(paths=[
             *_shoe_3q_shape(lx + dx_b, ly, shift_paint(hi, -0.08), shift_paint(mid, -0.10), shift_paint(lo, -0.10), shift_paint(sole, -0.08), welt, boot_h=boot_h, scale=sc_b, style=style),
@@ -200,6 +201,8 @@ def _fit_beret(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return axolotl_beret_fit(s, ang)
     if s.species_id == "blue_whale":
         return bw_beret_fit(s, ang)
+    if s.species_id == "brachiosaurus":
+        return br_beret_fit(s, ang)
     hx, by, hw = head_frame(s, ang)
     if ang == "back":
         return SpeciesFit(z_offset=4, paths=[
