@@ -140,20 +140,19 @@ fun MeSpaceScreen(
                             store.openDirectory()
                         },
                     )
+                    MeSpaceHorizonAnchorPill(
+                        store = store,
+                        colors = colors,
+                        onTap = {
+                            VipiHaptics.selectionTick(view)
+                            val initial =
+                                if (store.horizonRhythm.primaryPlaceId == null)
+                                    MeWizardStep.PLACE_HORIZON
+                                else MeWizardStep.YOUR_RHYTHM
+                            store.openSetupWizard(initialStep = initial)
+                        },
+                    )
                 }
-
-                MeSpaceHorizonAnchorPill(
-                    store = store,
-                    colors = colors,
-                    onTap = {
-                        VipiHaptics.selectionTick(view)
-                        val initial =
-                            if (store.horizonRhythm.primaryPlaceId == null)
-                                MeWizardStep.PLACE_HORIZON
-                            else MeWizardStep.YOUR_RHYTHM
-                        store.openSetupWizard(initialStep = initial)
-                    },
-                )
 
                 MeSpaceTimeline(
                     store = store,

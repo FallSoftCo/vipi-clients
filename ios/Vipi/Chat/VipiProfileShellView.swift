@@ -10,8 +10,8 @@ struct VipiLivingProfileData: Equatable, Sendable {
     let displayName: String
     let username: String?
     var isGuest: Bool = false
-    var biome: HorizonWorldBiome = .suburbanNeighborhood
-    var isNight: Bool = false
+    var placeId: String? = nil
+    var localMinuteOfDay: Int = 540
     var placeLabel: String? = nil
     var rhythmLabel: String? = nil
     var localTimeLabel: String? = nil
@@ -67,43 +67,45 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var copiedHandle = false
 
-    private var livingModules: [(symbol: String, text: String)] {
-        var items: [(String, String)] = []
-        if let place = profile.placeLabel, !place.isEmpty {
-            items.append(("mappin.and.ellipse", place))
+    private var editorialMetaLine: String? {
+        let parts = [profile.placeLabel, profile.localTimeLabel, profile.rhythmLabel, profile.languagesSummary]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var resolvedPlaceId: String {
+        if let placeId = profile.placeId?.trimmingCharacters(in: .whitespacesAndNewlines), !placeId.isEmpty {
+            return placeId
         }
-        if let rhythm = profile.rhythmLabel, !rhythm.isEmpty {
-            items.append(("clock", rhythm))
-        }
-        if let languages = profile.languagesSummary, !languages.isEmpty {
-            items.append(("globe", languages))
-        }
-        return items
+        return "us/ny/nyc/brooklyn/williamsburg"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .bottom) {
-                Canvas { context, size in
-                    HorizonBiomeArtwork.drawBackdrop(
-                        profile.biome,
-                        groundY: size.height * 0.80,
-                        isNight: profile.isNight,
-                        in: &context,
-                        size: size
-                    )
-                }
+                LivingHorizonCanvas(
+                    state: LivingHorizonUiState(
+                        expandFraction: 0.08,
+                        fullFillHeightPt: 160,
+                        localMinuteOfDay: min(max(profile.localMinuteOfDay, 0), 1439),
+                        showInSpaceBroadcastStrip: false,
+                        placeId: resolvedPlaceId
+                    ),
+                    actions: LivingHorizonActions(),
+                    reduceMotionOverride: true
+                )
                 LinearGradient(
                     colors: [
                         .clear,
-                        .black.opacity(colorScheme == .dark ? 0.25 : 0.08),
+                        .clear,
                         VipiDesign.canvas.opacity(0.94)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
             }
-            .frame(height: 116)
+            .frame(height: 148)
             .clipped()
 
             VStack(alignment: .leading, spacing: 4) {
@@ -168,56 +170,20 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
                     }
 
                     if profile.isGuest {
-                        Text("Guest")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(VipiDesign.ink)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 2)
-                            .background(VipiDesign.surface, in: Capsule())
-                            .overlay(Capsule().stroke(VipiDesign.outline, lineWidth: 0.75))
+                        Text("· Guest")
+                            .font(.caption)
+                            .foregroundStyle(VipiDesign.secondary)
                             .accessibilityIdentifier("profile-shell-guest-badge")
-                    }
-
-                    if let localTime = profile.localTimeLabel, !localTime.isEmpty {
-                        HStack(spacing: 4) {
-                            Image(systemName: "clock")
-                                .font(.caption2)
-                                .foregroundStyle(VipiDesign.accent)
-                            Text(verbatim: localTime)
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(VipiDesign.secondary)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(VipiDesign.surface, in: Capsule())
-                        .accessibilityIdentifier("profile-shell-local-time")
                     }
                 }
 
-                if !livingModules.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(livingModules, id: \.text) { item in
-                                HStack(spacing: 5) {
-                                    Image(systemName: item.symbol)
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(VipiDesign.accent)
-                                    Text(verbatim: item.text)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(VipiDesign.ink)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(VipiDesign.outline.opacity(0.7), lineWidth: 0.75)
-                                )
-                            }
-                        }
-                    }
-                    .padding(.top, 8)
-                    .accessibilityIdentifier("profile-shell-living-modules")
+                if let metaLine = editorialMetaLine {
+                    Text(verbatim: metaLine)
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .lineLimit(2)
+                        .padding(.top, 2)
+                        .accessibilityIdentifier("profile-shell-living-modules")
                 }
             }
             .padding(.horizontal, 20)

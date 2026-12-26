@@ -370,11 +370,11 @@ internal fun SpatialFloorMinus1Stage(
                 val ownProfile = chat?.profile
                 val selfLivingData =
                     remember(ownProfile, coordinator.meStore.horizonRhythm) {
-                        val hour = java.time.LocalTime.now().hour
-                        val isNight = hour < 6 || hour >= 20
+                        val nowTime = java.time.LocalTime.now()
+                        val placeId = coordinator.meStore.horizonRhythm.primaryPlaceId
                         val place =
                             if (
-                                coordinator.meStore.horizonRhythm.primaryPlaceId != null ||
+                                placeId != null ||
                                     coordinator.meStore.activeDailyOverride != null
                             ) {
                                 coordinator.meStore.effectiveHorizonPlaceDisplayName()
@@ -386,7 +386,8 @@ internal fun SpatialFloorMinus1Stage(
                                     ?: "You",
                             username = ownProfile?.username,
                             isGuest = ownProfile?.isGuest == true,
-                            isNight = isNight,
+                            placeId = placeId,
+                            localMinuteOfDay = nowTime.hour * 60 + nowTime.minute,
                             placeLabel = place,
                             rhythmLabel =
                                 coordinator.meStore.horizonRhythm.daytimeAnchor.wire

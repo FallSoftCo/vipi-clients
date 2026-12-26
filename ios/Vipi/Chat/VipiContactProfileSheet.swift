@@ -8,8 +8,15 @@ extension FriendConversationView {
         let peerName = chat.name(peer)
         let peerContext =
             (!blocked && !isMessageRequest) ? chat.peerLearningContext(direct: peer) : nil
-        let localTimeText: String? =
-            (!blocked && !isMessageRequest) ? chat.peerLocalTime(direct: peer)?.formattedClock : nil
+        let localTimeSnapshot =
+            (!blocked && !isMessageRequest) ? chat.peerLocalTime(direct: peer) : nil
+        let localMinute: Int = {
+            if let snapshot = localTimeSnapshot {
+                return snapshot.peerHour24 * 60 + snapshot.peerMinute
+            }
+            let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
+            return (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        }()
         let globalSharing = chat.isGlobalLearningSharingEnabled()
         let chatSharing = chat.isChatLearningSharingEnabled(for: conversationRef)
         let profileData = VipiLivingProfileData(
@@ -17,7 +24,8 @@ extension FriendConversationView {
             displayName: peerName,
             username: contactRecord?.username,
             isGuest: contactRecord?.isGuestPeer == true,
-            localTimeLabel: localTimeText,
+            localMinuteOfDay: localMinute,
+            localTimeLabel: localTimeSnapshot?.formattedClock,
             languagesSummary: peerContext?.practice.map { VipiLanguage.named($0).localizedName }
         )
 

@@ -59,8 +59,8 @@ struct MeSpaceView: View {
                         profileHeader
                     } else {
                         editorialTopBar
+                        horizonAnchorPill
                     }
-                    horizonAnchorPill
                     timelineSection
                     floatingPillComposer
                 }

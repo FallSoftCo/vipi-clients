@@ -535,11 +535,11 @@ private struct SpatialFloorMinus1StageView: View {
 
     private func selfLivingProfileData() -> VipiLivingProfileData {
         let profile = chat?.profile
-        let hour = Calendar.current.component(.hour, from: Date())
-        let isNight = hour < 6 || hour >= 20
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        let localMinute = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        let placeId = coordinator.meStore.horizonRhythm.primaryPlaceId
         let place =
-            (coordinator.meStore.horizonRhythm.primaryPlaceId != nil
-                || coordinator.meStore.activeDailyOverride != nil)
+            (placeId != nil || coordinator.meStore.activeDailyOverride != nil)
             ? coordinator.meStore.effectiveHorizonPlaceDisplayName()
             : nil
         let rhythm = coordinator.meStore.horizonRhythm.daytimeAnchor.rawValue
@@ -550,7 +550,8 @@ private struct SpatialFloorMinus1StageView: View {
             displayName: profile?.display_name ?? String(localized: "You"),
             username: profile?.username,
             isGuest: profile?.isGuestPeer == true || chat?.isGuestAccount == true,
-            isNight: isNight,
+            placeId: placeId,
+            localMinuteOfDay: localMinute,
             placeLabel: place,
             rhythmLabel: rhythm
         )
