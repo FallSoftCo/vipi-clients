@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 19652.4,
-    "canonical_json_sha256": "3dff7232ecce9dacc86135fde699f609a204b76ec121c689b6e0d0b6a819a0ef",
-    "gzip_bytes": 687834,
+    "avg_bytes_per_scene_gz": 19787.7,
+    "canonical_json_sha256": "486c4595b4c32e0b475aa88e0cf5430f72243776d967f0483e3eee5edfe929be",
+    "gzip_bytes": 692570,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 4587249,
+    "raw_json_bytes": 4640115,
     "scene_count": 35
   },
   "scenes": [
@@ -442,17 +442,17 @@
     {
       "id": "us/chicago/loop",
       "layer_counts": {
-        "far_horizon": 24,
-        "ground_surface": 43,
-        "lit_night": 338,
-        "mid_architecture": 395,
-        "mid_landmark": 233,
+        "far_horizon": 40,
+        "ground_surface": 680,
+        "lit_night": 368,
+        "mid_architecture": 480,
+        "mid_landmark": 251,
         "mid_water": 0,
-        "near_street": 25,
-        "sky_haze": 8
+        "near_street": 0,
+        "sky_haze": 12
       },
       "name": "The Loop",
-      "total_primitives": 1066
+      "total_primitives": 1831
     },
     {
       "id": "us/chicago/wicker_park",
