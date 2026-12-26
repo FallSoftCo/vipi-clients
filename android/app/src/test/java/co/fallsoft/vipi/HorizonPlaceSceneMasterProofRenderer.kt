@@ -41,7 +41,8 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/la/downtown",
             outName = "biome_035_dtla_master_proof.png",
             title = "035 · United States · Los Angeles · Downtown LA",
-            friendsSpec = "red_fox:0.16:18:62:true,corgi:0.46:18:60:true,tuxedo_cat:0.80:18:60:false",
+            friendsSpec =
+                "red_fox:0.16:18:62:true,corgi:0.46:18:60:true,tuxedo_cat:0.80:18:60:false",
             cropsSpec =
                 "gh:40:140:700:460:Crop A · Disney Concert Hall Sails,twi:960:30:620:420:Crop B · U.S. Bank & Wilshire Grand,gh:820:240:620:380:Crop C · Angels Flight Funicular,twi:1620:140:760:480:Crop D · Grand Central Market Neon",
         )
@@ -53,7 +54,8 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/la",
             outName = "biome_034_la_master_proof.png",
             title = "034 · United States · Los Angeles",
-            friendsSpec = "red_fox:0.18:16:62:true,corgi:0.42:16:60:true,tuxedo_cat:0.84:16:60:false",
+            friendsSpec =
+                "red_fox:0.18:16:62:true,corgi:0.42:16:60:true,tuxedo_cat:0.84:16:60:false",
             cropsSpec =
                 "gh:1040:80:740:380:Crop A · Griffith Observatory,twi:60:110:860:480:Crop B · Googie Diner & Starburst Sign,gh:1140:420:520:320:Crop C · Turquoise Convertible,twi:1840:320:540:420:Crop D · Sunset Stucco & Bougainvillea",
         )
@@ -65,8 +67,7 @@ class HorizonPlaceSceneMasterProofRenderer {
             id = "us/honolulu",
             outName = "biome_033_honolulu_master_proof.png",
             title = "033 · United States · Honolulu",
-            friendsSpec =
-                "capybara:0.18:22:60:true,corgi:0.46:22:60:true,red_fox:0.74:22:62:false",
+            friendsSpec = "capybara:0.18:22:60:true,corgi:0.46:22:60:true,red_fox:0.74:22:62:false",
             cropsSpec =
                 "gh:1260:110:960:440:Crop A · Diamond Head & Lighthouse,twi:20:140:640:440:Crop B · Royal Hawaiian Pink Palace,gh:980:280:520:320:Crop C · Catamaran & Waikiki Surf,twi:1680:360:600:360:Crop D · Surfboards & Tiki Torches",
         )
