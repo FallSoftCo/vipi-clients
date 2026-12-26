@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 14237.9,
-    "canonical_json_sha256": "fdaf33752d375a75e604a923c4247dc1332b3a76c9de0fecd5e6a5eb6f3963e9",
-    "gzip_bytes": 498325,
+    "avg_bytes_per_scene_gz": 14612.4,
+    "canonical_json_sha256": "5b38eb9bd77119b83a460f6c6c5a1307153631b4b77dac977e1501bfd54a3ab0",
+    "gzip_bytes": 511435,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3167640,
+    "raw_json_bytes": 3264883,
     "scene_count": 35
   },
   "scenes": [
@@ -232,17 +232,17 @@
     {
       "id": "ca/vancouver/gastown",
       "layer_counts": {
-        "far_horizon": 1,
-        "ground_surface": 172,
-        "lit_night": 155,
-        "mid_architecture": 580,
-        "mid_landmark": 67,
+        "far_horizon": 5,
+        "ground_surface": 770,
+        "lit_night": 407,
+        "mid_architecture": 765,
+        "mid_landmark": 187,
         "mid_water": 0,
-        "near_street": 28,
-        "sky_haze": 9
+        "near_street": 76,
+        "sky_haze": 24
       },
       "name": "Gastown",
-      "total_primitives": 1012
+      "total_primitives": 2234
     },
     {
       "id": "ca/vancouver/kitsilano",
