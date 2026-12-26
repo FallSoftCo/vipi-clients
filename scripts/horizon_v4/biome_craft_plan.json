@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 107,
-  "studio_crafted_count": 107,
+  "crafted_count": 108,
+  "studio_crafted_count": 108,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1226,8 +1226,8 @@
       "tier": 3,
       "parentId": "fr/paris/montmartre",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Abbesses Montmartre Paris: Hector Guimard Art Nouveau glass-roofed dragonfly Metro canopy with amber bulb stems, red-brick Eglise Saint-Jean de Montmartre, striped carousel canopy, Square Jehan-Rictus trees, cobalt Boulangerie and dusty terracotta Fleuriste with flower buckets."
     },
     {
       "order": 109,

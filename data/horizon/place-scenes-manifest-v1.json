@@ -37,6 +37,7 @@
     "fr/paris/latin_quarter": "shard-03",
     "fr/paris/le_marais": "shard-03",
     "fr/paris/montmartre": "shard-03",
+    "fr/paris/montmartre/abbesses": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -126,11 +127,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 358075,
+      "gzipBytes": 372623,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 22,
-      "sha256": "fe456ff7d036acac73abab525d3b0eddc9d0bdf09e3a4469b75f7f17f936098a"
+      "sceneCount": 23,
+      "sha256": "d68dc016b608dcaaeb44e585146a1cd5a8ea5530d6c4f338f7eeb54b8678b247"
     }
   },
   "version": 1
