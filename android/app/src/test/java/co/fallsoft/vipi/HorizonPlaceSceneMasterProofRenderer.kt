@@ -114,12 +114,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render029Loop() {
         renderNamed(
             id = "us/chicago/loop",
-            outName = "biome_029_loop_master_proof.png",
-            title = "029 · United States · Chicago · The Loop",
+            outName = "biome_029_loop_v62_master_proof.png",
+            title = "029 · United States · Chicago · The Loop (v6.2)",
             friendsSpec =
-                "tuxedo_cat:0.16:14:62:true,corgi:0.50:14:60:true,red_fox:0.78:14:62:false",
+                "tuxedo_cat:0.20:22:62:true,corgi:0.50:22:60:true,red_fox:0.78:22:62:false",
             cropsSpec =
-                "gh:520:240:680:400:Crop A · CTA 'L' Train & Truss,twi:1320:20:540:540:Crop B · CHICAGO Blade Sign,gh:40:280:520:420:Crop C · Sullivan Cast-Iron Arcade,twi:1180:400:860:400:Crop D · Marquee & Wet Reflections",
+                "gh:660:160:640:380:Crop A · 4-Car CTA 'L' & Carbide Gold,twi:1320:20:540:540:Crop B · CHICAGO Blade Sign,gh:40:260:640:400:Crop C · Kiosk Clock & Sullivan Arcade,twi:1180:400:860:400:Crop D · Marquee Subway & Wet Asphalt",
         )
     }
 
