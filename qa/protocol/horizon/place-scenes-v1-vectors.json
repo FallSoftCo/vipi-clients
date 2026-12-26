@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 15497.9,
-    "canonical_json_sha256": "7535b320cde0ea80960ecbd5aeb74fe0ac76dfab3ccdfb3e027531e8a2d912b5",
-    "gzip_bytes": 542426,
+    "avg_bytes_per_scene_gz": 15852.9,
+    "canonical_json_sha256": "9e543c0ad3362ea03edf08144127232d1908b3802f654f09d824f1f88a71af24",
+    "gzip_bytes": 554850,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 3520638,
+    "raw_json_bytes": 3618829,
     "scene_count": 35
   },
   "scenes": [
@@ -293,16 +293,16 @@
       "id": "mx/cdmx/roma_norte",
       "layer_counts": {
         "far_horizon": 6,
-        "ground_surface": 78,
-        "lit_night": 105,
-        "mid_architecture": 385,
-        "mid_landmark": 0,
+        "ground_surface": 745,
+        "lit_night": 160,
+        "mid_architecture": 660,
+        "mid_landmark": 145,
         "mid_water": 0,
-        "near_street": 95,
-        "sky_haze": 9
+        "near_street": 222,
+        "sky_haze": 19
       },
       "name": "Roma Norte",
-      "total_primitives": 678
+      "total_primitives": 1957
     },
     {
       "id": "mx/oaxaca",
