@@ -36,6 +36,106 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render092Interlaken() =
+        renderNamed(
+            "ch/bernese_oberland/interlaken",
+            "biome_092_interlaken_v62_master_proof.png",
+            "092 · Switzerland · Bernese Oberland · Interlaken (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Höheweg Confiserie & Watches,twi:700:20:820:570:Crop B · Paragliders & Grand Hotel,gh:1380:40:440:520:Crop C · Jungfrau & Aare Canal,twi:1780:50:620:550:Crop D · Bootsverleih & Swiss Flag",
+        )
+
+    @Test
+    fun render091Grindelwald() =
+        renderNamed(
+            "ch/bernese_oberland/grindelwald",
+            "biome_091_grindelwald_v62_master_proof.png",
+            "091 · Switzerland · Bernese Oberland · Grindelwald (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ski Chalet & Wooden Skis,twi:660:30:860:560:Crop B · Eiger Nordwand & Gondola,gh:1340:90:480:510:Crop C · Alpine Chapel & Meadows,twi:1780:60:620:540:Crop D · Bäckerei & Bretzels",
+        )
+
+    @Test
+    fun render090BerneseOberland() =
+        renderNamed(
+            "ch/bernese_oberland",
+            "biome_090_bernese_oberland_v62_master_proof.png",
+            "090 · Switzerland · Bernese Oberland (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Swiss Gasthof & Geraniums,twi:660:30:860:560:Crop B · Eiger Mönch & Jungfrau,gh:1220:100:540:490:Crop C · Alpine Viaduct & Red Train,twi:1780:60:620:540:Crop D · Käserei Cheese Shop",
+        )
+
+    @Test
+    fun render089Vienna() =
+        renderNamed(
+            "at/vienna",
+            "biome_089_vienna_v62_master_proof.png",
+            "089 · Austria · Vienna (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Grand Kaffeehaus & Sachertorte,twi:780:20:640:570:Crop B · Stephansdom & Zigzag Roof,gh:1380:60:480:530:Crop C · Wiener Riesenrad Wheel,twi:1780:50:620:550:Crop D · Ringstraße Music House",
+        )
+
+    @Test
+    fun render088Ollantaytambo() =
+        renderNamed(
+            "pe/sacred_valley/ollantaytambo",
+            "biome_088_ollantaytambo_v62_master_proof.png",
+            "088 · Peru · Sacred Valley · Ollantaytambo (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Inca Cancha & Ichu Roof,twi:620:30:860:550:Crop B · Temple Hill & Six Monoliths,gh:1440:40:460:540:Crop C · Pinkuylluna Qollqas,twi:1780:50:620:550:Crop D · Panadería & Acequia Canal",
+        )
+
+    @Test
+    fun render087Cusco() =
+        renderNamed(
+            "pe/sacred_valley/cusco",
+            "biome_087_cusco_v62_master_proof.png",
+            "087 · Peru · Sacred Valley · Cusco (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Hatunrumiyoc & Balcón Cusqueño,twi:740:40:920:550:Crop B · Catedral del Cusco & Belfries,gh:1380:60:520:540:Crop C · Baroque Towers & Rooftops,twi:1760:70:640:530:Crop D · Plaza de Armas Portales",
+        )
+
+    @Test
+    fun render086SacredValley() =
+        renderNamed(
+            "pe/sacred_valley",
+            "biome_086_sacred_valley_v62_master_proof.png",
+            "086 · Peru · Sacred Valley (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Weaving House & Aguayos,twi:680:40:760:550:Crop B · Cordillera & Inca Andenes,gh:1380:80:480:520:Crop C · Eucalyptus & River,twi:1800:70:600:530:Crop D · Inca-Ashlar Chichería",
+        )
+
+    @Test
+    fun render085Medellin() =
+        renderNamed(
+            "co/medellin",
+            "biome_085_medellin_v62_master_proof.png",
+            "085 · Colombia · Medellín (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Comuna 13 Terrace & Flowers,twi:680:40:720:540:Crop B · Metrocable & Aburrá Valley,gh:1340:50:520:540:Crop C · Santo Domingo Station & Cabins,twi:1800:70:600:530:Crop D · Panadería & Guayacán Plaza",
+        )
+
+    @Test
+    fun render084Patagonia() =
+        renderNamed(
+            "cl/patagonia",
+            "biome_084_patagonia_v62_master_proof.png",
+            "084 · Chile · Patagonia (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Estancia Refugio & Chimney,twi:680:40:740:560:Crop B · Torres del Paine & Lago Pehoé,gh:1380:110:480:490:Crop C · Lenga Tree & Pier,twi:1800:50:600:550:Crop D · A-Frame Mirador & Mate Café",
+        )
+
+    @Test
+    fun render083SantaTeresa() =
+        renderNamed(
+            "br/rio/santa_teresa",
+            "biome_083_santa_teresa_v62_master_proof.png",
+            "083 · Brazil · Rio de Janeiro · Santa Teresa (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:640:540:Crop A · Casarão & Bougainvillea,twi:620:60:680:530:Crop B · Arcos da Lapa & Bondinho,gh:1280:60:580:530:Crop C · Aqueduct Arches & Valley,twi:1800:80:600:520:Crop D · Coral Boteco & Azulejos",
+        )
+
+    @Test
     fun render082Ipanema() =
         renderNamed(
             "br/rio/ipanema",

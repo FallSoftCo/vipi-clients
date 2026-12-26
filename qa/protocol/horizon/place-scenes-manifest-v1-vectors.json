@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "3ab36ac2efa7151b20d7e33b8c523b48c2e59d7c9c2934144d0c61a27e71089e",
+  "manifest_sha256": "6f9aa85a137595d531d9c2b65eb6840f968bc556676229ad5dab2f2013c110b7",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1231,9 +1231,159 @@
       },
       "name": "Ipanema",
       "total_primitives": 2109
+    },
+    {
+      "id": "br/rio/santa_teresa",
+      "layer_counts": {
+        "far_horizon": 19,
+        "ground_surface": 853,
+        "lit_night": 127,
+        "mid_architecture": 443,
+        "mid_landmark": 137,
+        "mid_water": 189,
+        "near_street": 57,
+        "sky_haze": 19
+      },
+      "name": "Santa Teresa",
+      "total_primitives": 1844
+    },
+    {
+      "id": "cl/patagonia",
+      "layer_counts": {
+        "far_horizon": 3,
+        "ground_surface": 890,
+        "lit_night": 71,
+        "mid_architecture": 198,
+        "mid_landmark": 241,
+        "mid_water": 399,
+        "near_street": 21,
+        "sky_haze": 16
+      },
+      "name": "Patagonia",
+      "total_primitives": 1839
+    },
+    {
+      "id": "co/medellin",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 789,
+        "lit_night": 146,
+        "mid_architecture": 388,
+        "mid_landmark": 190,
+        "mid_water": 197,
+        "near_street": 77,
+        "sky_haze": 16
+      },
+      "name": "Medell\u00edn",
+      "total_primitives": 1804
+    },
+    {
+      "id": "pe/sacred_valley",
+      "layer_counts": {
+        "far_horizon": 4,
+        "ground_surface": 789,
+        "lit_night": 96,
+        "mid_architecture": 315,
+        "mid_landmark": 183,
+        "mid_water": 295,
+        "near_street": 78,
+        "sky_haze": 16
+      },
+      "name": "Sacred Valley",
+      "total_primitives": 1776
+    },
+    {
+      "id": "pe/sacred_valley/cusco",
+      "layer_counts": {
+        "far_horizon": 97,
+        "ground_surface": 787,
+        "lit_night": 116,
+        "mid_architecture": 315,
+        "mid_landmark": 274,
+        "mid_water": 104,
+        "near_street": 78,
+        "sky_haze": 12
+      },
+      "name": "Cusco",
+      "total_primitives": 1783
+    },
+    {
+      "id": "pe/sacred_valley/ollantaytambo",
+      "layer_counts": {
+        "far_horizon": 132,
+        "ground_surface": 889,
+        "lit_night": 81,
+        "mid_architecture": 321,
+        "mid_landmark": 181,
+        "mid_water": 110,
+        "near_street": 60,
+        "sky_haze": 18
+      },
+      "name": "Ollantaytambo",
+      "total_primitives": 1792
+    },
+    {
+      "id": "at/vienna",
+      "layer_counts": {
+        "far_horizon": 112,
+        "ground_surface": 871,
+        "lit_night": 118,
+        "mid_architecture": 363,
+        "mid_landmark": 261,
+        "mid_water": 21,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Vienna",
+      "total_primitives": 1818
+    },
+    {
+      "id": "ch/bernese_oberland",
+      "layer_counts": {
+        "far_horizon": 5,
+        "ground_surface": 805,
+        "lit_night": 102,
+        "mid_architecture": 232,
+        "mid_landmark": 198,
+        "mid_water": 305,
+        "near_street": 42,
+        "sky_haze": 16
+      },
+      "name": "Bernese Oberland",
+      "total_primitives": 1705
+    },
+    {
+      "id": "ch/bernese_oberland/grindelwald",
+      "layer_counts": {
+        "far_horizon": 204,
+        "ground_surface": 805,
+        "lit_night": 98,
+        "mid_architecture": 278,
+        "mid_landmark": 29,
+        "mid_water": 336,
+        "near_street": 50,
+        "sky_haze": 16
+      },
+      "name": "Grindelwald",
+      "total_primitives": 1816
+    },
+    {
+      "id": "ch/bernese_oberland/interlaken",
+      "layer_counts": {
+        "far_horizon": 3,
+        "ground_surface": 807,
+        "lit_night": 116,
+        "mid_architecture": 329,
+        "mid_landmark": 201,
+        "mid_water": 325,
+        "near_street": 78,
+        "sky_haze": 29
+      },
+      "name": "Interlaken",
+      "total_primitives": 1888
     }
   ],
-  "shard_count": 2,
+  "shard_count": 3,
   "shards": {
     "core": {
       "gzipBytes": 928179,
@@ -1243,12 +1393,19 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 679280,
+      "gzipBytes": 730449,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 38,
-      "sha256": "fd604847950133cafc260d368ab996d6d4080c17a7baabc3a506f40102b66d2a"
+      "sceneCount": 41,
+      "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
+    },
+    "shard-03": {
+      "gzipBytes": 119127,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-03.json.gz",
+      "sceneCount": 7,
+      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
     }
   },
-  "total_scenes": 82
+  "total_scenes": 92
 }

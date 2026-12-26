@@ -20,7 +20,8 @@ let package = Package(
                 .copy("Resources/connectors-pack-v1.json.gz"),
                 .copy("Resources/place-scenes-v1.json.gz"),
                 .copy("Resources/place-scenes-manifest-v1.json"),
-                .copy("Resources/place-scenes-shard-02.json.gz")
+                .copy("Resources/place-scenes-shard-02.json.gz"),
+                .copy("Resources/place-scenes-shard-03.json.gz")
             ],
             swiftSettings: [.treatAllWarnings(as: .error)]
         ),

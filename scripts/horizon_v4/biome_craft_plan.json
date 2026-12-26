@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 82,
-  "studio_crafted_count": 82,
+  "crafted_count": 92,
+  "studio_crafted_count": 92,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -951,8 +951,8 @@
       "tier": 2,
       "parentId": "br/rio",
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,844 prims, shard-02): Arcos da Lapa two-tiered aqueduct with yellow Bondinho tram crossing, Tijuca rainforest ravine, bougainvillea-draped colonial casar\u00e3o & art atelier, coral hillside boteco with azulejo dado, hand-laid paralelep\u00edpedo cobbles."
     },
     {
       "order": 84,
@@ -962,8 +962,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,839 prims, shard-02): Torres del Paine granite spires in alpenglow, continuous glacial snow apron, electric-turquoise Lago Peho\u00e9, sculpted lenticular clouds, estancia refugio lodge, A-frame mirador mate caf\u00e9, wind-bent lenga trees, wild lupines & cedar boardwalk."
     },
     {
       "order": 85,
@@ -973,8 +973,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,804 prims, shard-02): Aburr\u00e1 Valley mountains with climbing brick barrios, soaring diagonal Metrocable with 4 colorful cabins into grounded Santo Domingo station, Comuna 13 cobalt/saffron terrace & flower boxes, Antioquian colonial panader\u00eda, golden guayac\u00e1n amarillo tree & brick plaza."
     },
     {
       "order": 86,
@@ -984,8 +984,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,776 prims, shard-03): Snow-dusted Cordillera Urubamba & condors, curved Inca agricultural stone andenes terraces & trapezoidal gateway, emerald Urubamba River, ochre adobe weaving house with rod-hung Quechua aguayos, Inca-ashlar chicher\u00eda, eucalyptus & polygonal riverstone lane."
     },
     {
       "order": 87,
@@ -995,8 +995,8 @@
       "tier": 2,
       "parentId": "pe/sacred_valley",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,783 prims, shard-03): Catedral del Cusco twin baroque bell towers & triple portals, Sacsayhuam\u00e1n hillside & red barrel-tile roofs, Hatunrumiyoc polygonal Inca masonry (Twelve-Angled Stone) & indigo balc\u00f3n cusque\u00f1o, vaulted Plaza de Armas portales & dark-andesite flagstones."
     },
     {
       "order": 88,
@@ -1006,8 +1006,8 @@
       "tier": 2,
       "parentId": "pe/sacred_valley",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,792 prims, shard-03): Temple Hill 7-tier steep Inca terraces & diagonal stairs to rose-pink Wall of the Six Monoliths, Pinkuylluna Qollqa cliffside storehouses, living Inca cancha with ichu thatch & trapezoidal door, village panader\u00eda & stone-lined running acequia canal."
     },
     {
       "order": 89,
@@ -1017,8 +1017,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,818 prims, shard-03): Stephansdom South Tower Steffl & polychrome diamond-zigzag glazed tile roof, crimson Wiener Riesenrad Ferris wheel, imperial cream-and-gold Kaffeehaus with Sachertorte vitrine, pastel sage Ringstra\u00dfe music house, autumn linden trees & Viennese Granitpflaster."
     },
     {
       "order": 90,
@@ -1028,8 +1028,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,705 prims, shard-03): Eiger, M\u00f6nch & Jungfrau triple alpine wall, curved stone viaduct with crimson Swiss train & catenary, Lake Brienz glints, honey-larch Gasthof chalet with fondue tables, K\u00e4serei cheese shop, alpine spruces, wooden Brunnen trough & Wanderweg signpost."
     },
     {
       "order": 91,
@@ -1039,8 +1039,8 @@
       "tier": 2,
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,816 prims, shard-03): Eiger Nordwand limestone face over emerald meadows, Grindelwald First gondola cableway, white-steepled alpine chapel, weathered larch ski chalet with wooden skis, B\u00e4ckerei & tea room, spruces & hiking bench."
     },
     {
       "order": 92,
@@ -1050,8 +1050,8 @@
       "tier": 2,
       "parentId": "ch/bernese_oberland",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,888 prims, shard-03): 4 colorful paragliders soaring past sunlit Jungfrau, twin-cupola Belle \u00c9poque Grand Hotel, turquoise Aare canal, H\u00f6heweg confiserie & watchmaker, lakeside Bootsverleih pavilion with Swiss cross flag, flower planters & granite promenade."
     },
     {
       "order": 93,

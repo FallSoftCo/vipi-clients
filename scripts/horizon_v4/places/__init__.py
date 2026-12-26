@@ -8,15 +8,22 @@ from typing import Any
 from horizon_v4.places.ar_buenos_aires import build_buenos_aires
 from horizon_v4.places.ar_buenos_aires_palermo import build_palermo
 from horizon_v4.places.ar_buenos_aires_san_telmo import build_san_telmo
+from horizon_v4.places.at_vienna import build_vienna
 from horizon_v4.places.au_sydney_manly_beachfront import build_manly
 from horizon_v4.places.br_rio import build_rio
 from horizon_v4.places.br_rio_ipanema import build_ipanema
+from horizon_v4.places.br_rio_santa_teresa import build_santa_teresa
 from horizon_v4.places.ca_montreal import build_montreal
+from horizon_v4.places.cl_patagonia import build_patagonia
+from horizon_v4.places.co_medellin import build_medellin
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
 from horizon_v4.places.ca_vancouver_gastown import build_gastown
 from horizon_v4.places.ca_vancouver_kitsilano import build_kitsilano
+from horizon_v4.places.ch_bernese_oberland import build_bernese_oberland
+from horizon_v4.places.ch_bernese_oberland_grindelwald import build_grindelwald
+from horizon_v4.places.ch_bernese_oberland_interlaken import build_interlaken
 from horizon_v4.places.ch_bernese_oberland_lauterbrunnen import build_lauterbrunnen
 from horizon_v4.places.id_bali_ubud import build_ubud
 from horizon_v4.places.jp_kyoto_higashiyama_gion import build_gion
@@ -26,6 +33,9 @@ from horizon_v4.places.mx_coyoacan import build_coyoacan
 from horizon_v4.places.mx_roma_norte import build_roma_norte
 from horizon_v4.places.mx_oaxaca import build_oaxaca
 from horizon_v4.places.mx_oaxaca_jalatlaco import build_jalatlaco
+from horizon_v4.places.pe_sacred_valley import build_sacred_valley
+from horizon_v4.places.pe_sacred_valley_cusco import build_cusco
+from horizon_v4.places.pe_sacred_valley_ollantaytambo import build_ollantaytambo
 from horizon_v4.places.pt_lisbon_alfama import build_alfama
 from horizon_v4.places.us_austin import build_austin
 from horizon_v4.places.us_austin_south_congress import build_south_congress
@@ -175,4 +185,18 @@ SHARD_02_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_san_telmo,
     build_rio,
     build_ipanema,
+    build_santa_teresa,
+    build_patagonia,
+    build_medellin,
+]
+
+# Shard 03 opens cleanly once shard-02 sealed at 41 scenes (730,449 B / 819,200 B, 89.2%).
+SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
+    build_sacred_valley,
+    build_cusco,
+    build_ollantaytambo,
+    build_vienna,
+    build_bernese_oberland,
+    build_grindelwald,
+    build_interlaken,
 ]

@@ -5,16 +5,23 @@
     "ar/buenos_aires": "shard-02",
     "ar/buenos_aires/palermo": "shard-02",
     "ar/buenos_aires/san_telmo": "shard-02",
+    "at/vienna": "shard-03",
     "au/sydney/manly/beachfront": "core",
     "br/rio": "shard-02",
     "br/rio/ipanema": "shard-02",
+    "br/rio/santa_teresa": "shard-02",
     "ca/montreal": "core",
     "ca/montreal/mile_end": "core",
     "ca/montreal/old_port": "core",
     "ca/vancouver": "core",
     "ca/vancouver/gastown": "core",
     "ca/vancouver/kitsilano": "core",
+    "ch/bernese_oberland": "shard-03",
+    "ch/bernese_oberland/grindelwald": "shard-03",
+    "ch/bernese_oberland/interlaken": "shard-03",
     "ch/bernese_oberland/lauterbrunnen": "core",
+    "cl/patagonia": "shard-02",
+    "co/medellin": "shard-02",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -23,6 +30,9 @@
     "mx/cdmx/roma_norte": "core",
     "mx/oaxaca": "core",
     "mx/oaxaca/jalatlaco": "core",
+    "pe/sacred_valley": "shard-03",
+    "pe/sacred_valley/cusco": "shard-03",
+    "pe/sacred_valley/ollantaytambo": "shard-03",
     "pt/lisbon/alfama": "core",
     "us/austin": "core",
     "us/austin/south_congress": "core",
@@ -94,11 +104,18 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 679280,
+      "gzipBytes": 730449,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 38,
-      "sha256": "fd604847950133cafc260d368ab996d6d4080c17a7baabc3a506f40102b66d2a"
+      "sceneCount": 41,
+      "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
+    },
+    "shard-03": {
+      "gzipBytes": 119127,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-03.json.gz",
+      "sceneCount": 7,
+      "sha256": "4143608321d4be6712319c0586fefd4a3917a6c1272c556041a0bd5c766fb4f4"
     }
   },
   "version": 1
