@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 47,
-  "studio_crafted_count": 47,
+  "crafted_count": 51,
+  "studio_crafted_count": 51,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -566,8 +566,8 @@
       "tier": 3,
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Iconic Washington St. DUMBO dusk w/ blue-steel Manhattan Bridge arch & twin lattice towers framing Empire State Building spire dead-center over shimmering East River, terracotta-red Empire Stores brick loft (170 flecks, multi-pane arched factory windows, day/night fire escape, double-door loading portal, slate-awning coffee roastery w/ espresso machine, cups, bistro table/chairs & chalk A-frame), ochre Clocktower Loft (backlit clock dial day/night, 160 flecks, arched steel grids, day/night fire escape, sage bookshop/gallery w/ spines & gooseneck lamps), hand-laid Belgian-block granite cobblestones w/ converging iron streetcar rails, 520 granite flecks, puddle reflections, bollards, spoked bike & right plane tree clear of windows (1,816 primitives, 0 strokes, max_layer=691, 340 LOC, 69.4 KiB shard-02 gz)."
     },
     {
       "order": 49,
@@ -577,8 +577,8 @@
       "tier": 3,
       "parentId": "us/nyc/brooklyn",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Rose-amber-lavender sunset across East River w/ Empire State, terraced Chrysler sunburst crown, One Vanderbilt glass spire, NYC Ferry w/ wake & reflections, Transmitter Park weathered cedar wood-plank pier w/ pilings, bollards & raised granite bulkhead coping transition, St. Anthony of Padua Gothic red-brick tower w/ verdigris needle spire, randomized brick flecks, radial rose-window tracery & pointed timber portal, mint Polish Bakery w/ pastries & pendants, terracotta Flower Shop w/ pendants & sharp wooden flower buckets day/night, cream Vinyl Corner w/ peeking LP discs, 580 grain/granite flecks, mint bike & plane tree clear of windows (1,744 primitives, 0 strokes, max_layer=704, 298 LOC, 84.7 KiB shard-02 gz)."
     },
     {
       "order": 50,
@@ -588,8 +588,8 @@
       "tier": 2,
       "parentId": "us/nyc",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02 \u2014 50TH STUDIO SCENE!): Amber-coral-indigo Manhattan autumn dusk across Central Park Lake w/ iconic cast-iron Bow Bridge (granite piers, urn finials, diamond lattice X-braces & reflection), oared wooden rowboat & two S-curved mute swans, The Plaza Hotel (96 marble flecks, copper mansard seams, gilded flagpoles, dormers & transomed glowing windows), Central Park Tower, 111 W 57th tapering needle, 432 Park grid, Empire State w/ setback highlights & lit windows, low black post-and-chain park fence, benches, spoked cruiser bike, 3 sculpted autumn trees clear of landmarks, 720 granite/grass flecks & 96 golden-angle maple leaves (1,927 primitives, 0 strokes, max_layer=870, 260 LOC, 104.0 KiB shard-02 gz)."
     },
     {
       "order": 51,
@@ -599,8 +599,8 @@
       "tier": 3,
       "parentId": "us/nyc/manhattan",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (shard-02): Mott St. & Doyers St. Chinatown vermilion-apricot-plum dusk w/ 14 overhead crimson/gold silk lanterns & tassels, hero Pagoda-Eave building (tiered jade glazed-tile eaves, brass finials, 160 brick flecks, day/night gold balcony railing, lacquered columns, ceramic teapots, glowing interior ruby lanterns & crimson/jade blade signs), iconic pagoda-topped red NYC phone booth, Dim Sum Parlor (steaming bamboo baskets, herbal apothecary drawers, tea table w/ jade cup & stools), Chinese Bakery (mooncakes/egg tarts & pendants), day/night fire escapes, sharp produce crates (bok choy/oranges/dragonfruit), bamboo urns, 620 wet-granite flecks & ruby/gold puddle reflections (1,899 primitives, 0 strokes, max_layer=828, 302 LOC, 117.4 KiB shard-02 gz)."
     },
     {
       "order": 52,

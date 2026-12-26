@@ -36,6 +36,58 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render051Chinatown() {
+        renderNamed(
+            id = "us/nyc/manhattan/chinatown",
+            outName = "biome_051_chinatown_v62_master_proof.png",
+            title = "051 · United States · NYC · Manhattan · Chinatown (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.18:24:62:true,shiba_inu:0.50:24:64:true,tuxedo_cat:0.84:24:60:false",
+            cropsSpec =
+                "gh:0:120:620:500:Crop A · Dim Sum & Phone Booth,twi:740:40:920:520:Crop B · Pagoda Eaves & Lanterns,gh:1560:120:840:500:Crop C · Bakery & Market Crates,twi:620:360:1160:360:Crop D · Lantern Reflections",
+        )
+    }
+
+    @Test
+    fun render050Manhattan() {
+        renderNamed(
+            id = "us/nyc/manhattan",
+            outName = "biome_050_manhattan_v62_master_proof.png",
+            title = "050 · United States · NYC · Manhattan (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.21:24:62:true,alpaca:0.48:24:64:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:660:10:680:520:Crop A · Billionaires' Row & Bow Bridge,twi:1440:40:620:520:Crop B · The Plaza & Empire State,gh:340:340:580:300:Crop C · Rowboat & Autumn Maples,twi:1680:340:640:340:Crop D · Swans & Lamp Reflections",
+        )
+    }
+
+    @Test
+    fun render049Greenpoint() {
+        renderNamed(
+            id = "us/nyc/brooklyn/greenpoint",
+            outName = "biome_049_greenpoint_v62_master_proof.png",
+            title = "049 · United States · NYC · Brooklyn · Greenpoint (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.17:24:62:true,corgi:0.44:24:60:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:260:70:760:480:Crop A · Midtown & East River Ferry,twi:1180:0:460:520:Crop B · St. Anthony's Spire,gh:1500:130:620:480:Crop C · Polish Bakery & Flowers,twi:1840:130:560:480:Crop D · Flower Buckets & Vinyl",
+        )
+    }
+
+    @Test
+    fun render048Dumbo() {
+        renderNamed(
+            id = "us/nyc/brooklyn/dumbo",
+            outName = "biome_048_dumbo_v62_master_proof.png",
+            title = "048 · United States · NYC · Brooklyn · DUMBO (v6.2 · shard-02)",
+            friendsSpec =
+                "red_fox:0.18:24:62:true,shiba_inu:0.50:24:64:true,tuxedo_cat:0.80:24:60:false",
+            cropsSpec =
+                "gh:820:20:760:520:Crop A · Bridge Arch & Empire State,twi:0:120:640:500:Crop B · Empire Stores & Roastery,gh:1640:0:720:460:Crop C · Clocktower Loft & Gallery,twi:720:420:960:380:Crop D · Belgian Blocks & Rails",
+        )
+    }
+
+    @Test
     fun render047Bushwick() {
         renderNamed(
             id = "us/nyc/brooklyn/bushwick",

@@ -45,8 +45,12 @@
     "us/nyc/bronx/riverdale": "shard-02",
     "us/nyc/brooklyn": "shard-02",
     "us/nyc/brooklyn/bushwick": "shard-02",
+    "us/nyc/brooklyn/dumbo": "shard-02",
+    "us/nyc/brooklyn/greenpoint": "shard-02",
     "us/nyc/brooklyn/park_slope": "core",
     "us/nyc/brooklyn/williamsburg": "core",
+    "us/nyc/manhattan": "shard-02",
+    "us/nyc/manhattan/chinatown": "shard-02",
     "us/nyc/manhattan/midtown": "core",
     "us/vermont/stowe": "core"
   },
@@ -59,11 +63,11 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 52306,
+      "gzipBytes": 117392,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 3,
-      "sha256": "524ba6f82289d0dbc65ec6525b77c81ef7febaf31aceb87db54cff2d35b1e536"
+      "sceneCount": 7,
+      "sha256": "19e0c6f2347896a71fabb11040d12366889cd541e8fcf5c21fc40b1e20ae3cbe"
     }
   },
   "version": 1

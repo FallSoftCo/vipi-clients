@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "6daacdda2dd0b37d035241cfba7246e040df3978a2987a58ce8137277305a287",
+  "manifest_sha256": "1a623bcfcdb314c3b98e101e499b53d27c4e3d88919224679cfb53771598c12b",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -706,6 +706,66 @@
       },
       "name": "Bushwick",
       "total_primitives": 1750
+    },
+    {
+      "id": "us/nyc/brooklyn/dumbo",
+      "layer_counts": {
+        "far_horizon": 13,
+        "ground_surface": 691,
+        "lit_night": 333,
+        "mid_architecture": 610,
+        "mid_landmark": 75,
+        "mid_water": 45,
+        "near_street": 32,
+        "sky_haze": 17
+      },
+      "name": "DUMBO",
+      "total_primitives": 1816
+    },
+    {
+      "id": "us/nyc/brooklyn/greenpoint",
+      "layer_counts": {
+        "far_horizon": 35,
+        "ground_surface": 704,
+        "lit_night": 425,
+        "mid_architecture": 271,
+        "mid_landmark": 198,
+        "mid_water": 61,
+        "near_street": 32,
+        "sky_haze": 18
+      },
+      "name": "Greenpoint",
+      "total_primitives": 1744
+    },
+    {
+      "id": "us/nyc/manhattan",
+      "layer_counts": {
+        "far_horizon": 275,
+        "ground_surface": 870,
+        "lit_night": 462,
+        "mid_architecture": 0,
+        "mid_landmark": 93,
+        "mid_water": 83,
+        "near_street": 126,
+        "sky_haze": 18
+      },
+      "name": "Manhattan",
+      "total_primitives": 1927
+    },
+    {
+      "id": "us/nyc/manhattan/chinatown",
+      "layer_counts": {
+        "far_horizon": 48,
+        "ground_surface": 828,
+        "lit_night": 239,
+        "mid_architecture": 408,
+        "mid_landmark": 282,
+        "mid_water": 0,
+        "near_street": 80,
+        "sky_haze": 14
+      },
+      "name": "Chinatown",
+      "total_primitives": 1899
     }
   ],
   "shard_count": 2,
@@ -718,12 +778,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 52306,
+      "gzipBytes": 117392,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 3,
-      "sha256": "524ba6f82289d0dbc65ec6525b77c81ef7febaf31aceb87db54cff2d35b1e536"
+      "sceneCount": 7,
+      "sha256": "19e0c6f2347896a71fabb11040d12366889cd541e8fcf5c21fc40b1e20ae3cbe"
     }
   },
-  "total_scenes": 47
+  "total_scenes": 51
 }
