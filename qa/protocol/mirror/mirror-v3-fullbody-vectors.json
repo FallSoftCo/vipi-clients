@@ -805,15 +805,15 @@
   "format": "vipi-mirror-core-pack-v3",
   "pack_audit": {
     "bone_count": 23,
-    "canonical_json_sha256": "b5e06d485e6ec35be526f8893ee0cea0dd74273ef98ba9c3f9dfa07a5a2d3daf",
+    "canonical_json_sha256": "d823af3efb1c6af9d3b5fe5a50a2da45dc7c42e71ea9564e0db9b9add4f86925",
     "clip_count": 10,
     "full_body_viewbox": [
       256.0,
       340.0
     ],
-    "gzip_bytes": 1773533,
+    "gzip_bytes": 1777587,
     "max_gzip_bytes": 2097152,
-    "part_count": 1812,
+    "part_count": 1829,
     "species_count": 36,
     "species_ids": [
       "alpaca",
@@ -1013,7 +1013,7 @@
         "mouth",
         "shoes"
       ],
-      "expected_layer_count": 21,
+      "expected_layer_count": 23,
       "expected_portrait_crop_size": 186,
       "expected_portrait_crop_y": 116,
       "name": "wardrobe_fit_emperor_penguin",
