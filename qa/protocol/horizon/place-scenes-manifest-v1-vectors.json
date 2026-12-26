@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9bb99fc18492d0d84eb1129233f0bc8aeba9212c7ee7b4ccc6c4fb86afe111bf",
+  "manifest_sha256": "94654ab4c3d42a31005166a5fba37acdba76f5ba518363db0e26d29e154bc0c5",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2596,6 +2596,21 @@
       },
       "name": "Munnar",
       "total_primitives": 1659
+    },
+    {
+      "id": "in/mumbai",
+      "layer_counts": {
+        "far_horizon": 2,
+        "ground_surface": 764,
+        "lit_night": 274,
+        "mid_architecture": 196,
+        "mid_landmark": 42,
+        "mid_water": 344,
+        "near_street": 120,
+        "sky_haze": 18
+      },
+      "name": "Mumbai",
+      "total_primitives": 1760
     }
   ],
   "shard_count": 4,
@@ -2622,12 +2637,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 529744,
+      "gzipBytes": 543732,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 38,
-      "sha256": "99806d4b97089fe41f6bf6d633e0c29367d43fc996a5c53ba1bb7b928fb71cbe"
+      "sceneCount": 39,
+      "sha256": "8d629e33de223d6999411ddeae0ab4f872b1d9ac54ef36d6dae1ecab6280c211"
     }
   },
-  "total_scenes": 173
+  "total_scenes": 174
 }

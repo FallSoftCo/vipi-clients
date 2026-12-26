@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 173,
-  "studio_crafted_count": 173,
+  "crafted_count": 174,
+  "studio_crafted_count": 174,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1952,8 +1952,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Sweeping Marine Drive Queen's Necklace curve overlooking shimmering Back Bay & Nariman Point skyline, cream/peach curved Art Deco oceanfront blocks, concrete coastal tetrapods, twin-arm curved promenade lamps, vintage black-and-yellow kaali-peeli taxi & speckled terrazzo seawall."
     },
     {
       "order": 175,

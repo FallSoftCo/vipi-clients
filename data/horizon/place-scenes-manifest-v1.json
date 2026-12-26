@@ -72,6 +72,7 @@
     "in/kerala": "shard-04",
     "in/kerala/alleppey": "shard-04",
     "in/kerala/munnar": "shard-04",
+    "in/mumbai": "shard-04",
     "is/reykjavik": "shard-03",
     "it/rome": "shard-03",
     "it/rome/centro_storico": "shard-03",
@@ -199,11 +200,11 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 529744,
+      "gzipBytes": 543732,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 38,
-      "sha256": "99806d4b97089fe41f6bf6d633e0c29367d43fc996a5c53ba1bb7b928fb71cbe"
+      "sceneCount": 39,
+      "sha256": "8d629e33de223d6999411ddeae0ab4f872b1d9ac54ef36d6dae1ecab6280c211"
     }
   },
   "version": 1
