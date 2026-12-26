@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render116Greenwich() =
+        renderNamed(
+            "gb/london/greenwich",
+            "biome_116_greenwich_v62_master_proof.png",
+            "116 · United Kingdom · London · Greenwich (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bookshop & Greenwich Tea Room,twi:620:20:940:580:Crop B · Observatory & Twin Naval Domes,gh:1480:100:460:500:Crop C · Cutty Sark Clipper & Masts,twi:1760:40:640:560:Crop D · Clockmaker & Prime Meridian",
+        )
+
+    @Test
     fun render115Camden() =
         renderNamed(
             "gb/london/camden",
