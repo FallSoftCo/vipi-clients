@@ -25,6 +25,7 @@ from .red_panda_master import rp_coffee_cup_fit
 from .sea_otter_master import otter_coffee_cup_fit
 from .shiba_inu_master import shiba_coffee_cup_fit
 from .koala_master import koala_coffee_cup_fit
+from .fennec_fox_master import fennec_coffee_cup_fit
 from .snow_leopard_master import snow_leopard_coffee_cup_fit
 from .highland_cow_master import hcow_coffee_cup_fit
 from .sea_turtle_master import turtle_coffee_cup_fit
@@ -151,6 +152,8 @@ def _fit_coffee_cup(s: SpeciesSpec, ang: str) -> SpeciesFit:
         return koala_coffee_cup_fit(s, ang)
     if s.species_id == "snow_leopard":
         return snow_leopard_coffee_cup_fit(s, ang)
+    if s.species_id == "fennec_fox":
+        return fennec_coffee_cup_fit(s, ang)
     if s.species_id == "stegosaurus":
         return stego_coffee_cup_fit(s, ang)
     if s.species_id == "sea_turtle":

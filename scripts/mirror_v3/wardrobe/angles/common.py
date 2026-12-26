@@ -98,7 +98,7 @@ def leg_pair_xs(s: SpeciesSpec, ang: str) -> tuple[float, float, float, float]:
         if ang == "prof":
             return 122.0, 318.0, 130.0, 318.0
         return cx - 12.5, 318.0, cx + 12.5, 318.0
-    if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog", "tanuki", "koala", "snow_leopard"):
+    if s.species_id in ("red_fox", "capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog", "tanuki", "koala", "snow_leopard", "fennec_fox"):
         if ang == "3q":
             return cx - s.leg_dx + 4.0, 318.0, cx + s.leg_dx + 3.0, 318.0
         if ang == "prof":

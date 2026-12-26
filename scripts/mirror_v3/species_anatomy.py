@@ -330,7 +330,7 @@ def _build_ears(s: SpeciesSpec) -> list[PartDef]:
     parts: list[PartDef] = []
     # Tuck ears slightly behind head (`ears_back`, z=65 -> wait, head is 60, let's set base_z=59 for ears behind head OR 75 for front!)
     # Fox/Cat/Rabbit/Bear/Koala/Panda ears look MUCH cleaner slightly tucked behind the head silhouette!
-    ez = 63 if s.species_id in ("red_fox", "capybara", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog", "tanuki", "koala", "snow_leopard") else (59 if s.ear_style != "owl_tufts" else 75)
+    ez = 63 if s.species_id in ("red_fox", "capybara", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "hedgehog", "tanuki", "koala", "snow_leopard", "fennec_fox") else (59 if s.ear_style != "owl_tufts" else 75)
     if l_prims:
         parts.append(PartDef(f"ear_l_{s.species_id}", f"{s.display_name} Left Ear", "ears_back", "ear_l", (128 - s.ear_base_x, s.ear_base_y), l_prims, base_z=ez))
     if r_prims:
@@ -777,7 +777,7 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
     t = _build_tail(s)
     if t:
         parts.append(t)
-    if s.species_id in ("capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog", "raven", "tanuki", "koala", "snow_leopard"):
+    if s.species_id in ("capybara", "barn_owl", "tuxedo_cat", "cottontail_rabbit", "grizzly_bear", "sea_otter", "corgi", "red_panda", "shiba_inu", "emperor_penguin", "hedgehog", "raven", "tanuki", "koala", "snow_leopard", "fennec_fox"):
         if s.species_id == "capybara":
             from .wardrobe.angles.capybara_master import (
                 capybara_bare_arms as _b_arms,
@@ -861,6 +861,12 @@ def build_species_parts(s: SpeciesSpec) -> list[PartDef]:
                 snow_leopard_bare_arms as _b_arms,
                 snow_leopard_bare_legs_and_feet as _b_legs,
                 snow_leopard_bare_torso as _b_torso,
+            )
+        elif s.species_id == "fennec_fox":
+            from .wardrobe.angles.fennec_fox_master import (
+                fennec_bare_arms as _b_arms,
+                fennec_bare_legs_and_feet as _b_legs,
+                fennec_bare_torso as _b_torso,
             )
         else:
             from .wardrobe.angles.sea_otter_master import (

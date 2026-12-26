@@ -22,6 +22,7 @@ from .angles.red_panda_master import rp_front_trench_fit
 from .angles.sea_otter_master import otter_front_trench_fit
 from .angles.shiba_inu_master import shiba_front_trench_fit
 from .angles.koala_master import koala_front_trench_fit
+from .angles.fennec_fox_master import fennec_front_trench_fit
 from .angles.snow_leopard_master import snow_leopard_front_trench_fit
 from .angles.highland_cow_master import hcow_front_trench_fit
 from .angles.sea_turtle_master import turtle_front_trench_fit
@@ -248,6 +249,8 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return koala_front_trench_fit(s)
     if s.species_id == "snow_leopard":
         return snow_leopard_front_trench_fit(s)
+    if s.species_id == "fennec_fox":
+        return fennec_front_trench_fit(s)
     if s.species_id == "stegosaurus":
         return stego_front_trench_fit(s)
     if s.species_id == "sea_turtle":
@@ -378,6 +381,8 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "snow_leopard":
         mcx, mcy = 181.5, s.shoulder_y + 42.5
+    elif s.species_id == "fennec_fox":
+        mcx, mcy = 177.5, s.shoulder_y + 42.5
     elif s.species_id == "stegosaurus":
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "sea_turtle":
