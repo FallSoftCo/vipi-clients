@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 164,
-  "studio_crafted_count": 164,
+  "crafted_count": 165,
+  "studio_crafted_count": 165,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1853,8 +1853,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-04): Victoria Peak misty ridge behind Central glass canyon, Bank of China Tower diagonal X-brace trusses & IFC Two crown, green-and-white Star Ferry, crimson ribbed-sail Chinese junk boat, glowing Hong Kong vertical neon blade signs & Tsim Sha Tsui promenade."
     },
     {
       "order": 166,

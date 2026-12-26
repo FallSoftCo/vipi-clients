@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "7ddb7d77469fb0d1538ef221b6411be49db4c38024242ccc8fd3158aa135e402",
+  "manifest_sha256": "4605609ef9aa9301493d738be1f6d2461a9902d70d6d76762c092ca6850cdc89",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2461,6 +2461,21 @@
       },
       "name": "Camps Bay",
       "total_primitives": 1729
+    },
+    {
+      "id": "hk/hong_kong",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 871,
+        "lit_night": 380,
+        "mid_architecture": 236,
+        "mid_landmark": 199,
+        "mid_water": 187,
+        "near_street": 112,
+        "sky_haze": 12
+      },
+      "name": "Hong Kong",
+      "total_primitives": 1998
     }
   ],
   "shard_count": 4,
@@ -2487,12 +2502,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 393856,
+      "gzipBytes": 407428,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 29,
-      "sha256": "87a869c2f2401799f2a43d15cdfacf6bf3664b9c68154e6ea67b823e52ec47e4"
+      "sceneCount": 30,
+      "sha256": "1ac5e368bd1ccb5733b95a65882f9fec0e616d2ac18cd2b70377fc0b54acbe08"
     }
   },
-  "total_scenes": 164
+  "total_scenes": 165
 }
