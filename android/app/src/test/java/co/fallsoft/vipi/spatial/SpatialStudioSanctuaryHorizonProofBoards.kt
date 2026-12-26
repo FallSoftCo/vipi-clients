@@ -2,607 +2,691 @@ package co.fallsoft.vipi.spatial
 
 import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
+import co.fallsoft.vipi.mirror.MirrorLookCategory
+import co.fallsoft.vipi.mirror.MirrorPreviewCropZone
+import co.fallsoft.vipi.mirror.MirrorTintChannel
 import co.fallsoft.vipi.mirror.MirrorViewAngle
-import co.fallsoft.vipi.spatial.SpatialStudioProofGraphics.drawCompactPill
+import co.fallsoft.vipi.mirror.updateDraftSlot
 import co.fallsoft.vipi.spatial.SpatialStudioProofGraphics.drawPhoneCardShell
-import co.fallsoft.vipi.spatial.SpatialStudioProofGraphics.drawPill
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
-import java.awt.GradientPaint
 import java.awt.Graphics2D
+import java.awt.LinearGradientPaint
+import java.awt.geom.Path2D
+import java.awt.geom.RoundRectangle2D
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.math.roundToInt
 
 /**
- * High-resolution (`2640×1980` and `2640×2080`) UX evaluation proof board renderers for Floor `-1`
- * Personal Sanctuary (`Mirror Studio` + `"Me"` + `Alone Time`) and Floor `+0.5` Living Horizon.
+ * High-resolution (`2860 × 1620`) UX evaluation proof board renderer for Floor `-1` (`Your Look` ·
+ * `Me` · `Alone Time`), grounded in Snapchat Bitmoji, Reddit Avatar, Duolingo, Insight Timer, and
+ * Waking Up craft — zero stacked text-pill form-soup, zero `"Animal Companion"` copy, true `9:18.5`
+ * modern phone aspect ratio.
  */
 internal object SpatialStudioSanctuaryHorizonProofBoards {
     fun renderFloorMinus1MirrorStudioProof(outFile: File) {
-        val w = 2640
-        val h = 1980
+        val w = 2860
+        val h = 1620
         val (img, g) = SpatialStudioProofGraphics.newBoard(w, h)
         SpatialStudioProofGraphics.drawBoardTitle(
             g = g,
-            title =
-                "Floor -1 · Personal Sanctuary — Leading Mirror Studio · Center \"Me\" · Trailing Alone Time",
+            title = "Floor -1 · Your Look · Me · Alone Time",
             subtitle =
-                "Live core-pack-v3.json.gz (36 species × 7 families · 38 zero-stroke wardrobes · 5-angle turnaround · z=104 per-angle glasses · >= 44dp/pt targets · zero AI-isms)",
+                "Full-bleed Horizon stage · Single icon tab bar & 3-col visual item previews · Insight Timer editorial journal · Waking Up twilight lunar dial",
             width = w,
         )
 
-        val phoneW = 804
-        val phoneH = 980
-        val gap = 46
-        val startX = 68
-        val topY = 148
-        drawMirrorStudioPhoneFrame(g, startX, topY, phoneW, phoneH)
-        drawCenterMePhoneFrame(g, startX + phoneW + gap, topY, phoneW, phoneH)
-        drawTrailingAloneTimePhoneFrame(g, startX + (phoneW + gap) * 2, topY, phoneW, phoneH)
+        val phoneW = 640
+        val phoneH = 1320
+        val gap = 54
+        val startX = 69
+        val topY = 168
 
-        val stripY = topY + phoneH + 38
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 30)
-        g.drawString(
-            "36 × 38 Live Turnaround & z=104 Per-Angle Eyewear Inspection (FRONT · 3/4 RIGHT · PROFILE — Zero Nose Overlap)",
-            startX,
-            stripY + 26,
+        drawYourLookCharacterPhone(g, startX, topY, phoneW, phoneH)
+        drawYourLookWardrobePhone(g, startX + (phoneW + gap), topY, phoneW, phoneH)
+        SpatialStudioMeAloneProofRenderers.drawCenterMePhone(
+            g,
+            startX + (phoneW + gap) * 2,
+            topY,
+            phoneW,
+            phoneH,
+        )
+        SpatialStudioMeAloneProofRenderers.drawTrailingAloneTimePhone(
+            g,
+            startX + (phoneW + gap) * 3,
+            topY,
+            phoneW,
+            phoneH,
         )
 
-        val specs =
+        val captions =
             listOf(
-                Triple(
-                    "Red Fox · Woodland",
-                    "glasses_round + trench_editorial + scarf_knit",
-                    MirrorIdentityDescriptor(
-                        revision = 1L,
-                        speciesId = "red_fox",
-                        parts =
-                            mapOf(
-                                "glasses" to "glasses_round",
-                                "outfit_outer" to "trench_editorial",
-                                "scarf" to "scarf_knit",
-                                "shoes" to "sneakers_canvas",
-                            ),
-                    ),
-                ),
-                Triple(
-                    "Triceratops · Dinosaurs",
-                    "glasses_round + bucket_hat + quilted_vest + film_camera",
-                    MirrorIdentityDescriptor(
-                        revision = 1L,
-                        speciesId = "triceratops",
-                        parts =
-                            mapOf(
-                                "glasses" to "glasses_round",
-                                "headwear" to "bucket_hat",
-                                "outfit_outer" to "quilted_vest",
-                                "prop_hand" to "film_camera",
-                            ),
-                    ),
-                ),
-                Triple(
-                    "Octopus · Sea Creatures",
-                    "cat_eye_glasses + beret_guava + scarf_knit",
-                    MirrorIdentityDescriptor(
-                        revision = 1L,
-                        speciesId = "octopus",
-                        parts =
-                            mapOf(
-                                "glasses" to "cat_eye_glasses",
-                                "headwear" to "beret_guava",
-                                "scarf" to "scarf_knit",
-                            ),
-                    ),
-                ),
-                Triple(
-                    "Barn Owl · Birds",
-                    "glasses_round + turtleneck_blazer + open_book",
-                    MirrorIdentityDescriptor(
-                        revision = 1L,
-                        speciesId = "barn_owl",
-                        parts =
-                            mapOf(
-                                "glasses" to "glasses_round",
-                                "outfit_outer" to "turtleneck_blazer",
-                                "prop_hand" to "open_book",
-                            ),
-                    ),
-                ),
+                "1 · Leading: Your Look (You · 3-Col Characters)",
+                "2 · Leading: Your Look (Visual Tiles + Color Rail)",
+                "3 · Center: Me (Live Portrait + Editorial Margin)",
+                "4 · Trailing: Alone Time (Lunar Ring Dial · 45:00)",
             )
-        val cardW = (w - 136 - 3 * 28) / 4
-        val cardH = 740
-        val cardY = stripY + 46
-        val angles =
-            listOf(
-                MirrorViewAngle.FRONT to "Front",
-                MirrorViewAngle.THREE_QUARTER_RIGHT to "3/4 Right",
-                MirrorViewAngle.PROFILE_RIGHT to "Profile",
-            )
-        specs.forEachIndexed { idx, (title, sub, id) ->
-            val cx = startX + idx * (cardW + 28)
-            g.color = SpatialStudioProofGraphics.PARCHMENT
-            g.fillRoundRect(cx, cardY, cardW, cardH, 32, 32)
-            g.color = SpatialStudioProofGraphics.EDGE
-            g.stroke = BasicStroke(1.6f)
-            g.drawRoundRect(cx, cardY, cardW, cardH, 32, 32)
-
-            g.color = SpatialStudioProofGraphics.INK
-            g.font = Font("Serif", Font.BOLD, 24)
-            g.drawString(title, cx + 22, cardY + 38)
-            g.color = SpatialStudioProofGraphics.SECONDARY
-            g.font = Font("SansSerif", Font.PLAIN, 15)
-            g.drawString(sub, cx + 22, cardY + 62)
-
-            val slotW = (cardW - 36) / 3.0
-            angles.forEachIndexed { aIdx, (ang, angLabel) ->
-                val sx = cx + 18.0 + aIdx * slotW
-                SpatialStudioProofGraphics.drawMirrorScene(
-                    g = g,
-                    identity = id,
-                    x = sx - 8.0,
-                    y = (cardY + 78).toDouble(),
-                    width = slotW + 16.0,
-                    height = 590.0,
-                    framing = MirrorFraming.FULL_BODY,
-                    viewAngle = ang,
-                    clipIds = listOf("idle_alive"),
-                )
-                g.color = SpatialStudioProofGraphics.SECONDARY
-                g.font = Font("SansSerif", Font.BOLD, 16)
-                val lw = g.fontMetrics.stringWidth(angLabel)
-                g.drawString(angLabel, (sx + (slotW - lw) * 0.5).toInt(), cardY + cardH - 22)
-            }
+        g.font = Font("SansSerif", Font.BOLD, 17)
+        g.color = SpatialStudioProofGraphics.SECONDARY
+        captions.forEachIndexed { idx, cap ->
+            val px = startX + idx * (phoneW + gap)
+            val cw = g.fontMetrics.stringWidth(cap)
+            g.drawString(cap, px + (phoneW - cw) / 2, topY + phoneH + 40)
         }
 
         g.dispose()
         ImageIO.write(img, "PNG", outFile)
     }
 
-    private fun drawMirrorStudioPhoneFrame(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
-        drawPhoneCardShell(
-            g,
-            x,
-            y,
-            w,
-            h,
-            SpatialStudioProofGraphics.PARCHMENT,
-        )
-        val pad = 28
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 20)
-        g.drawString("Cancel", x + pad, y + 48)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 26)
-        val title = "Mirror Studio"
-        g.drawString(title, x + (w - g.fontMetrics.stringWidth(title)) / 2, y + 48)
-        drawPill(
-            g,
-            x + w - pad - 110,
-            y + 18,
-            110,
-            48,
-            "Save",
-            active = true,
-        )
-
-        val stageY = y + 80
-        val stageH = 390
-        g.paint =
-            GradientPaint(
-                x.toFloat(),
-                stageY.toFloat(),
-                Color(0xFA, 0xEA, 0xDB),
-                x.toFloat(),
-                (stageY + stageH).toFloat(),
-                SpatialStudioProofGraphics.PARCHMENT,
+    private fun drawYourLookCharacterPhone(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
+        drawPhoneCardShell(g, x, y, w, h, SpatialStudioProofGraphics.PARCHMENT)
+        val cg = g.create() as Graphics2D
+        cg.clip(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                y.toDouble(),
+                w.toDouble(),
+                h.toDouble(),
+                38.0,
+                38.0,
             )
-        g.fillRoundRect(x + 20, stageY, w - 40, stageH, 32, 32)
-        val hero =
-            MirrorIdentityDescriptor(
-                revision = 1L,
-                speciesId = "red_fox",
-                parts =
-                    mapOf(
-                        "headwear" to "beret_guava",
-                        "glasses" to "glasses_round",
-                        "outfit_outer" to "trench_editorial",
-                        "scarf" to "scarf_knit",
-                        "prop_hand" to "coffee_cup",
-                        "shoes" to "sneakers_canvas",
+        )
+        try {
+            val stageH = (h * 0.465).roundToInt()
+            val hero =
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = "red_fox",
+                    parts =
+                        mapOf(
+                            "headwear" to "beret_guava",
+                            "glasses" to "glasses_round",
+                            "outfit_outer" to "trench_editorial",
+                            "scarf" to "scarf_knit",
+                            "prop_hand" to "coffee_cup",
+                            "shoes" to "sneakers_canvas",
+                        ),
+                )
+            drawFullBleedHorizonStage(
+                g = cg,
+                x = x,
+                y = y,
+                w = w,
+                stageH = stageH,
+                hero = hero,
+                angle = MirrorViewAngle.THREE_QUARTER_RIGHT,
+                showColorRail = false,
+            )
+
+            val drawerY = y + stageH - 18
+            val drawerH = h - stageH + 18
+            drawDrawerShellAndIconTabs(
+                g = cg,
+                x = x,
+                y = drawerY,
+                w = w,
+                h = drawerH,
+                activeCategory = MirrorLookCategory.YOU,
+                headerTitle = "You",
+                showRemove = false,
+            )
+
+            val pad = 24
+            val colGap = 14
+            val tileW = (w - pad * 2 - colGap * 2) / 3
+            val tileH = 210
+
+            cg.color = SpatialStudioProofGraphics.SECONDARY
+            cg.font = Font("SansSerif", Font.BOLD, 16)
+            val sec1Y = drawerY + 148
+            cg.drawString("Woodland", x + pad + 4, sec1Y)
+
+            val woodland =
+                listOf(
+                    Triple("red_fox", "Red Fox", true),
+                    Triple("cottontail_rabbit", "Rabbit", false),
+                    Triple("grizzly_bear", "Grizzly Bear", false),
+                )
+            woodland.forEachIndexed { idx, (sid, name, active) ->
+                val tx = x + pad + idx * (tileW + colGap)
+                drawVisualPreviewTile(
+                    g = cg,
+                    x = tx,
+                    y = sec1Y + 14,
+                    w = tileW,
+                    h = tileH,
+                    label = name,
+                    active = active,
+                    identity = MirrorIdentityDescriptor(revision = 1L, speciesId = sid),
+                    cropZone = MirrorPreviewCropZone.FULL_BODY,
+                    showGroundCrescent = true,
+                )
+            }
+
+            val sec2Y = sec1Y + 14 + tileH + 30
+            cg.color = SpatialStudioProofGraphics.SECONDARY
+            cg.font = Font("SansSerif", Font.BOLD, 16)
+            cg.drawString("Dinosaurs & Sea", x + pad + 4, sec2Y)
+
+            val secondRow =
+                listOf(
+                    Triple("triceratops", "Triceratops", false),
+                    Triple("octopus", "Octopus", false),
+                    Triple("sea_otter", "Sea Otter", false),
+                )
+            secondRow.forEachIndexed { idx, (sid, name, active) ->
+                val tx = x + pad + idx * (tileW + colGap)
+                drawVisualPreviewTile(
+                    g = cg,
+                    x = tx,
+                    y = sec2Y + 14,
+                    w = tileW,
+                    h = tileH,
+                    label = name,
+                    active = active,
+                    identity = MirrorIdentityDescriptor(revision = 1L, speciesId = sid),
+                    cropZone = MirrorPreviewCropZone.FULL_BODY,
+                    showGroundCrescent = true,
+                )
+            }
+        } finally {
+            cg.dispose()
+        }
+        g.color = SpatialStudioProofGraphics.EDGE
+        g.stroke = BasicStroke(1.8f)
+        g.drawRoundRect(x, y, w, h, 38, 38)
+    }
+
+    private fun drawYourLookWardrobePhone(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
+        drawPhoneCardShell(g, x, y, w, h, SpatialStudioProofGraphics.PARCHMENT)
+        val cg = g.create() as Graphics2D
+        cg.clip(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                y.toDouble(),
+                w.toDouble(),
+                h.toDouble(),
+                38.0,
+                38.0,
+            )
+        )
+        try {
+            val stageH = (h * 0.465).roundToInt()
+            val hero =
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = "red_fox",
+                    parts =
+                        mapOf(
+                            "glasses" to "cat_eye_glasses",
+                            "outfit_outer" to "turtleneck_blazer",
+                            "shoes" to "chunky_sneakers",
+                        ),
+                    tints = mapOf("accent_primary" to "#64334E"),
+                )
+            drawFullBleedHorizonStage(
+                g = cg,
+                x = x,
+                y = y,
+                w = w,
+                stageH = stageH,
+                hero = hero,
+                angle = MirrorViewAngle.FRONT,
+                showColorRail = true,
+            )
+
+            val drawerY = y + stageH - 18
+            val drawerH = h - stageH + 18
+            drawDrawerShellAndIconTabs(
+                g = cg,
+                x = x,
+                y = drawerY,
+                w = w,
+                h = drawerH,
+                activeCategory = MirrorLookCategory.EYEWEAR,
+                headerTitle = "Eyewear & Outfits",
+                showRemove = true,
+            )
+
+            val pad = 24
+            val colGap = 14
+            val tileW = (w - pad * 2 - colGap * 2) / 3
+            val tileH = 224
+            val gridTop = drawerY + 138
+
+            val wardrobeItems =
+                listOf(
+                    listOf("glasses", "cat_eye_glasses", "Cat-Eye Glasses") to
+                        MirrorPreviewCropZone.FACE,
+                    listOf("glasses", "glasses_round", "Round Glasses") to
+                        MirrorPreviewCropZone.FACE,
+                    listOf("headwear", "beret_guava", "Guava Beret") to MirrorPreviewCropZone.HAT,
+                    listOf("outfit_outer", "turtleneck_blazer", "Blazer") to
+                        MirrorPreviewCropZone.TORSO,
+                    listOf("outfit_outer", "trench_editorial", "Editorial Trench") to
+                        MirrorPreviewCropZone.TORSO,
+                    listOf("outfit_outer", "kimono_haori", "Kimono Haori") to
+                        MirrorPreviewCropZone.TORSO,
+                )
+            wardrobeItems.forEachIndexed { idx, (spec, zone) ->
+                val (slot, partId, label) = spec
+                val col = idx % 3
+                val row = idx / 3
+                val tx = x + pad + col * (tileW + colGap)
+                val ty = gridTop + row * (tileH + 16)
+                val candidate = updateDraftSlot(hero, slot, partId)
+                drawVisualPreviewTile(
+                    g = cg,
+                    x = tx,
+                    y = ty,
+                    w = tileW,
+                    h = tileH,
+                    label = label,
+                    active = partId == "cat_eye_glasses" || partId == "turtleneck_blazer",
+                    identity = candidate,
+                    cropZone = zone,
+                    showGroundCrescent = false,
+                )
+            }
+        } finally {
+            cg.dispose()
+        }
+        g.color = SpatialStudioProofGraphics.EDGE
+        g.stroke = BasicStroke(1.8f)
+        g.drawRoundRect(x, y, w, h, 38, 38)
+    }
+
+    private fun drawFullBleedHorizonStage(
+        g: Graphics2D,
+        x: Int,
+        y: Int,
+        w: Int,
+        stageH: Int,
+        hero: MirrorIdentityDescriptor,
+        angle: MirrorViewAngle,
+        showColorRail: Boolean,
+    ) {
+        val sg = g.create() as Graphics2D
+        sg.clipRect(x, y, w, stageH)
+        try {
+            // Soft warm Horizon sky & neighborhood street vignette behind your character
+            sg.paint =
+                LinearGradientPaint(
+                    x.toFloat(),
+                    y.toFloat(),
+                    x.toFloat(),
+                    (y + stageH).toFloat(),
+                    floatArrayOf(0f, 0.68f, 1f),
+                    arrayOf(
+                        Color(0xF6, 0xD8, 0xC6),
+                        Color(0xFD, 0xEE, 0xE2),
+                        SpatialStudioProofGraphics.PARCHMENT,
                     ),
-            )
-        SpatialStudioProofGraphics.drawMirrorScene(
-            g = g,
-            identity = hero,
-            x = (x + w / 2 - 175).toDouble(),
-            y = (stageY + 12).toDouble(),
-            width = 350.0,
-            height = 356.0,
-            framing = MirrorFraming.FULL_BODY,
-            viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
-            clipIds = listOf("idle_alive", "sip_coffee"),
-        )
-
-        val angles = listOf("3/4 Left", "Front", "3/4 Right", "Profile", "Back")
-        var ax = x + 36
-        val ay = stageY + stageH + 14
-        for (ang in angles) {
-            val pw =
-                drawPill(
-                    g,
-                    ax,
-                    ay,
-                    0,
-                    46,
-                    ang,
-                    active = ang == "3/4 Right",
                 )
-            ax += pw + 10
-        }
+            sg.fillRect(x, y, w, stageH)
 
+            // Sunlit Horizon orb
+            val sunCx = x + (w * 0.73f)
+            val sunCy = y + (stageH * 0.25f)
+            sg.paint =
+                java.awt.RadialGradientPaint(
+                    sunCx,
+                    sunCy,
+                    118f,
+                    floatArrayOf(0f, 0.5f, 1f),
+                    arrayOf(
+                        Color(0xFF, 0xF0, 0xC8, 210),
+                        Color(0xFF, 0xE4, 0xB5, 84),
+                        Color(0xFF, 0xE4, 0xB5, 0),
+                    ),
+                )
+            sg.fillOval((sunCx - 118).roundToInt(), (sunCy - 118).roundToInt(), 236, 236)
+            sg.color = Color(0xFF, 0xF3, 0xD1, 215)
+            sg.fillOval((sunCx - 42).roundToInt(), (sunCy - 42).roundToInt(), 84, 84)
+
+            // Soft distant Williamsburg brownstones & bridge roofline silhouette
+            val hy = (y + stageH * 0.74).toDouble()
+            val skyline =
+                Path2D.Double().apply {
+                    moveTo(x.toDouble(), hy)
+                    lineTo(x.toDouble(), hy - 58)
+                    lineTo((x + 86).toDouble(), hy - 58)
+                    lineTo((x + 86).toDouble(), hy - 92)
+                    lineTo((x + 168).toDouble(), hy - 92)
+                    lineTo((x + 168).toDouble(), hy - 44)
+                    lineTo((x + w - 176).toDouble(), hy - 44)
+                    lineTo((x + w - 156).toDouble(), hy - 86)
+                    lineTo((x + w - 82).toDouble(), hy - 86)
+                    lineTo((x + w - 82).toDouble(), hy - 56)
+                    lineTo((x + w).toDouble(), hy - 56)
+                    lineTo((x + w).toDouble(), hy)
+                    closePath()
+                }
+            sg.color = Color(0x6D, 0x52, 0x63, 24)
+            sg.fill(skyline)
+            sg.color = Color(0xDD, 0xCE, 0xC5, 110)
+            sg.fillRect(x, hy.roundToInt(), w, 2)
+
+            val pedW = (w * 0.36).roundToInt()
+            sg.color = Color(0x35, 0x22, 0x33, 46)
+            sg.fillOval(x + (w - pedW) / 2, y + stageH - 102, pedW, 34)
+
+            SpatialStudioProofGraphics.drawMirrorScene(
+                g = sg,
+                identity = hero,
+                x = (x + w / 2 - 196).toDouble(),
+                y = (y + 52).toDouble(),
+                width = 392.0,
+                height = (stageH - 106).toDouble(),
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = angle,
+                clipIds = listOf("idle_alive"),
+            )
+
+            drawFloatingCircleButton(sg, x + 22, y + 22, 56, false) { cx, cy ->
+                sg.color = SpatialStudioProofGraphics.INK
+                sg.stroke = BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                sg.drawLine(cx - 8, cy - 8, cx + 8, cy + 8)
+                sg.drawLine(cx + 8, cy - 8, cx - 8, cy + 8)
+            }
+            drawFloatingCircleButton(sg, x + w - 22 - 116 - 12 - 56, y + 22, 56, false) { cx, cy ->
+                sg.color = SpatialStudioProofGraphics.INK
+                sg.stroke = BasicStroke(2.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                sg.drawRoundRect(cx - 9, cy - 4, 18, 14, 4, 4)
+                sg.drawLine(cx - 11, cy - 4, cx + 11, cy - 4)
+                sg.drawLine(cx, cy - 8, cx, cy + 10)
+            }
+            sg.color = SpatialStudioProofGraphics.ACTION
+            sg.fillRoundRect(x + w - 22 - 116, y + 22, 116, 56, 56, 56)
+            sg.color = SpatialStudioProofGraphics.ON_ACTION
+            sg.font = Font("SansSerif", Font.BOLD, 18)
+            val saveLabel = "Save"
+            sg.drawString(
+                saveLabel,
+                x + w - 22 - 116 + (116 - sg.fontMetrics.stringWidth(saveLabel)) / 2,
+                y + 57,
+            )
+
+            val leftMidY = y + stageH / 2 - 60
+            drawFloatingCircleButton(sg, x + 22, leftMidY, 56, false) { cx, cy ->
+                sg.color = SpatialStudioProofGraphics.INK
+                sg.stroke = BasicStroke(2.1f)
+                sg.drawRoundRect(cx - 10, cy - 10, 20, 20, 6, 6)
+                for ((dx, dy) in listOf(-5 to -5, 5 to -5, 0 to 0, -5 to 5, 5 to 5)) {
+                    sg.fillOval(cx + dx - 2, cy + dy - 2, 4, 4)
+                }
+            }
+            drawFloatingCircleButton(sg, x + 22, leftMidY + 70, 56, false) { cx, cy ->
+                sg.color = Color(0x35, 0x22, 0x33, 180)
+                sg.stroke = BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                sg.drawArc(cx - 8, cy - 6, 16, 14, 0, 210)
+                sg.drawLine(cx - 8, cy - 1, cx - 12, cy - 6)
+                sg.drawLine(cx - 8, cy - 1, cx - 3, cy - 6)
+            }
+
+            val palY = if (showColorRail) y + 112 else leftMidY + 35
+            drawFloatingCircleButton(sg, x + w - 22 - 56, palY, 56, showColorRail) { cx, cy ->
+                if (showColorRail) {
+                    sg.color = SpatialStudioProofGraphics.ON_ACTION
+                    sg.fillOval(cx - 7, cy - 5, 8, 8)
+                    sg.fillOval(cx + 1, cy - 6, 7, 7)
+                    sg.fillOval(cx - 3, cy + 1, 8, 8)
+                } else {
+                    sg.color = Color(0x87, 0x38, 0x52)
+                    sg.fillOval(cx - 9, cy - 6, 10, 10)
+                    sg.color = Color(0xDF, 0x9A, 0x57)
+                    sg.fillOval(cx, cy - 7, 9, 9)
+                    sg.color = Color(0x3B, 0x5B, 0x6D)
+                    sg.fillOval(cx - 4, cy + 1, 10, 10)
+                }
+            }
+
+            if (showColorRail) {
+                val railX = x + w - 22 - 56
+                val railY = palY + 68
+                val railH = 278
+                sg.color = Color(255, 253, 248, 232)
+                sg.fillRoundRect(railX, railY, 56, railH, 28, 28)
+                sg.color = SpatialStudioProofGraphics.SEPARATOR
+                sg.stroke = BasicStroke(1.2f)
+                sg.drawRoundRect(railX, railY, 56, railH, 28, 28)
+
+                val swatches = MirrorTintChannel.ACCENT_PRIMARY.swatches.take(5)
+                swatches.forEachIndexed { sIdx, hex ->
+                    val sy = railY + 18 + sIdx * 50
+                    sg.color = SpatialStudioProofGraphics.parseHexColor(hex) ?: Color.DARK_GRAY
+                    sg.fillOval(railX + 12, sy, 32, 32)
+                    val selected = hex.equals("#64334E", ignoreCase = true)
+                    sg.color =
+                        if (selected) SpatialStudioProofGraphics.ACTION else Color(0, 0, 0, 45)
+                    sg.stroke = BasicStroke(if (selected) 3f else 1.2f)
+                    sg.drawOval(railX + 12, sy, 32, 32)
+                }
+            }
+
+            sg.color = SpatialStudioProofGraphics.INK
+            sg.font = Font("SansSerif", Font.PLAIN, 15)
+            val cap = "How you appear on friends’ Horizons"
+            sg.drawString(cap, x + (w - sg.fontMetrics.stringWidth(cap)) / 2, y + stageH - 36)
+
+            drawFloatingCircleButton(sg, x + w - 22 - 56, y + stageH - 82, 56, false) { cx, cy ->
+                sg.color = SpatialStudioProofGraphics.INK
+                sg.stroke = BasicStroke(2.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                sg.drawArc(cx - 9, cy - 9, 18, 18, 35, 285)
+                sg.drawLine(cx + 8, cy - 5, cx + 11, cy + 1)
+                sg.drawLine(cx + 8, cy - 5, cx + 3, cy - 2)
+            }
+        } finally {
+            sg.dispose()
+        }
+    }
+
+    private fun drawDrawerShellAndIconTabs(
+        g: Graphics2D,
+        x: Int,
+        y: Int,
+        w: Int,
+        h: Int,
+        activeCategory: MirrorLookCategory,
+        headerTitle: String,
+        showRemove: Boolean,
+    ) {
+        g.color = Color(40, 24, 34, 22)
+        g.fillRoundRect(x, y - 4, w, h, 44, 44)
+        g.color = SpatialStudioProofGraphics.SURFACE
+        g.fillRoundRect(x, y, w, h, 44, 44)
         g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, ay + 60, w - pad * 2, 1)
+        g.fillRoundRect(x + (w - 52) / 2, y + 14, 52, 6, 6, 6)
 
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("SansSerif", Font.BOLD, 18)
-        g.drawString("Animal Companion · 36 Species Across 7 Families", x + pad, ay + 88)
-        val families =
-            listOf(
-                "Woodland",
-                "Felines & Canines",
-                "Birds",
-                "Small & Cozy",
-                "Sea",
-                "Dinosaurs",
-                "Land & Sky",
-            )
-        var fx = x + pad
-        for (fam in families) {
-            val pw =
-                drawCompactPill(
-                    g,
-                    fx,
-                    ay + 102,
-                    44,
-                    fam,
-                    active = fam == "Woodland",
-                )
-            fx += pw + 6
-        }
-
-        val previewSpecies =
-            listOf(
-                "red_fox" to "Red Fox",
-                "triceratops" to "Triceratops",
-                "octopus" to "Octopus",
-                "barn_owl" to "Barn Owl",
-            )
-        val chipW = (w - pad * 2 - 3 * 14) / 4
-        val chipY = ay + 166
-        previewSpecies.forEachIndexed { idx, (sid, label) ->
-            val cx = x + pad + idx * (chipW + 14)
-            val active = idx == 0
-            g.color = if (active) Color(0xF6, 0xE2, 0xDC) else SpatialStudioProofGraphics.SUBDUED
-            g.fillRoundRect(cx, chipY, chipW, 128, 22, 22)
+        val categories = MirrorLookCategory.entries
+        val slotW = (w - 32) / categories.size
+        val iconY = y + 34
+        categories.forEachIndexed { idx, cat ->
+            val cx = x + 16 + idx * slotW + slotW / 2
+            val cy = iconY + 18
+            val active = cat == activeCategory
+            val col =
+                if (active) SpatialStudioProofGraphics.ACTION
+                else SpatialStudioProofGraphics.SECONDARY
+            drawCategoryGlyphAwt(g, cat, cx, cy, col)
             if (active) {
                 g.color = SpatialStudioProofGraphics.ACTION
-                g.stroke = BasicStroke(2.2f)
-                g.drawRoundRect(cx, chipY, chipW, 128, 22, 22)
+                g.fillRoundRect(cx - 16, iconY + 42, 32, 4, 4, 4)
             }
+        }
+
+        g.color = SpatialStudioProofGraphics.SEPARATOR
+        g.fillRect(x, iconY + 48, w, 1)
+
+        val headerY = iconY + 86
+        g.color = SpatialStudioProofGraphics.INK
+        g.font = Font("SansSerif", Font.BOLD, 22)
+        g.drawString(headerTitle, x + 26, headerY)
+
+        if (showRemove) {
+            g.color = SpatialStudioProofGraphics.ACTION
+            g.font = Font("SansSerif", Font.BOLD, 17)
+            val rem = "Remove"
+            g.drawString(rem, x + w - 26 - g.fontMetrics.stringWidth(rem), headerY)
+        }
+    }
+
+    private fun drawVisualPreviewTile(
+        g: Graphics2D,
+        x: Int,
+        y: Int,
+        w: Int,
+        h: Int,
+        label: String,
+        active: Boolean,
+        identity: MirrorIdentityDescriptor,
+        cropZone: MirrorPreviewCropZone,
+        showGroundCrescent: Boolean,
+    ) {
+        g.color = if (active) Color(0xFA, 0xEA, 0xE2) else SpatialStudioProofGraphics.PARCHMENT
+        g.fillRoundRect(x, y, w, h, 26, 26)
+        g.color =
+            if (active) SpatialStudioProofGraphics.ACTION else SpatialStudioProofGraphics.SEPARATOR
+        g.stroke = BasicStroke(if (active) 2.8f else 1.3f)
+        g.drawRoundRect(x, y, w, h, 26, 26)
+
+        val previewX = x + 8
+        val previewY = y + 8
+        val previewW = w - 16
+        val previewH = h - 42
+
+        val tg = g.create() as Graphics2D
+        tg.clip(
+            RoundRectangle2D.Double(
+                previewX.toDouble(),
+                previewY.toDouble(),
+                previewW.toDouble(),
+                previewH.toDouble(),
+                18.0,
+                18.0,
+            )
+        )
+        try {
+            if (showGroundCrescent) {
+                val cw = (previewW * 0.68).roundToInt()
+                val ch = (previewH * 0.14).roundToInt()
+                tg.color = Color(0xDD, 0xCE, 0xC5, 145)
+                tg.fillOval(
+                    previewX + (previewW - cw) / 2,
+                    previewY + (previewH * 0.81).roundToInt(),
+                    cw,
+                    ch,
+                )
+            }
+            val (tx, ty) = cropZone.computeTranslationPx(previewW.toFloat(), previewH.toFloat())
+            val cx = previewX + previewW * 0.5
+            val cy = previewY + previewH * 0.5
+            tg.translate(tx.toDouble(), ty.toDouble())
+            tg.translate(cx, cy)
+            tg.scale(cropZone.zoom.toDouble(), cropZone.zoom.toDouble())
+            tg.translate(-cx, -cy)
             SpatialStudioProofGraphics.drawMirrorScene(
-                g = g,
-                identity =
-                    MirrorIdentityDescriptor(
-                        revision = 1L,
-                        speciesId = sid,
-                        parts = mapOf("glasses" to "glasses_round"),
-                    ),
-                x = (cx + (chipW - 76) / 2).toDouble(),
-                y = (chipY + 10).toDouble(),
-                width = 76.0,
-                height = 76.0,
-                framing = MirrorFraming.PORTRAIT,
+                g = tg,
+                identity = identity,
+                x = previewX.toDouble(),
+                y = previewY.toDouble(),
+                width = previewW.toDouble(),
+                height = previewH.toDouble(),
+                framing = MirrorFraming.FULL_BODY,
                 viewAngle = MirrorViewAngle.FRONT,
-                includeBackdrop = true,
+                clipIds = emptyList(),
             )
-            g.color =
-                if (active) SpatialStudioProofGraphics.ACTION else SpatialStudioProofGraphics.INK
-            g.font = Font("SansSerif", if (active) Font.BOLD else Font.PLAIN, 15)
-            val lw = g.fontMetrics.stringWidth(label)
-            g.drawString(label, cx + (chipW - lw) / 2, chipY + 114)
+        } finally {
+            tg.dispose()
         }
 
-        val tabY = chipY + 144
-        val tabs = listOf("Headwear", "Tops", "Outerwear", "Eyewear", "Props", "Expression")
-        var tx = x + pad
-        for (t in tabs) {
-            val pw =
-                drawPill(
-                    g,
-                    tx,
-                    tabY,
-                    0,
-                    44,
-                    t,
-                    active = t == "Eyewear",
-                )
-            tx += pw + 8
-        }
-        val itemY = tabY + 58
-        val items = listOf("None" to false, "Round Glasses" to true, "Cat-Eye Glasses" to false)
-        var ix = x + pad
-        for ((itLabel, active) in items) {
-            val pw = drawPill(g, ix, itemY, 224, 52, itLabel, active = active)
-            ix += pw + 12
-        }
+        g.color = if (active) SpatialStudioProofGraphics.ACTION else SpatialStudioProofGraphics.INK
+        g.font = Font("SansSerif", if (active) Font.BOLD else Font.PLAIN, 15)
+        val lw = g.fontMetrics.stringWidth(label)
+        g.drawString(label, x + (w - lw) / 2, y + h - 13)
     }
 
-    private fun drawCenterMePhoneFrame(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
-        drawPhoneCardShell(
-            g,
-            x,
-            y,
-            w,
-            h,
-            SpatialStudioProofGraphics.PARCHMENT,
-        )
-        val pad = 28
-        g.paint =
-            GradientPaint(
-                x.toFloat(),
-                y.toFloat(),
-                Color(0xF8, 0xDF, 0xCE, 180),
-                x.toFloat(),
-                (y + 150).toFloat(),
-                Color(0xFF, 0xF8, 0xEF, 0),
-            )
-        g.fillRoundRect(x, y, w, 150, 36, 36)
-
-        drawPill(g, x + pad, y + 20, 134, 48, "← Mirror", active = false)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 28)
-        val meTitle = "Me"
-        g.drawString(meTitle, x + (w - g.fontMetrics.stringWidth(meTitle)) / 2, y + 48)
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 15)
-        val themeSub = "Guava Cream"
-        g.drawString(themeSub, x + (w - g.fontMetrics.stringWidth(themeSub)) / 2, y + 68)
-        drawPill(
-            g,
-            x + w - pad - 170,
-            y + 20,
-            170,
-            48,
-            "Alone Time →",
-            active = false,
-        )
-
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 17)
-        g.drawString("Private offline journal, rhythm & settings", x + pad, y + 114)
-        drawPill(
-            g,
-            x + w - pad - 156,
-            y + 86,
-            156,
-            46,
-            "Hold to reveal",
-            active = false,
-        )
-
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, y + 144, w - pad * 2, 1)
-
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.font = Font("SansSerif", Font.BOLD, 17)
-        val undoLabel = "↩ Undo (1)"
-        g.drawString(undoLabel, x + w - pad - g.fontMetrics.stringWidth(undoLabel), y + 180)
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, y + 196, w - pad * 2, 1)
-
-        val bubbleW = 540
-        val bx = x + w - pad - bubbleW
-        val by = y + 224
-        g.color = Color(0xFA, 0xEB, 0xDE)
-        g.fillRoundRect(bx, by, bubbleW, 118, 34, 34)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.PLAIN, 22)
-        g.drawString("Sketching the autumn Williamsburg pier walk", bx + 24, by + 48)
-        g.drawString("with Maya and Kenji before dinner.", bx + 24, by + 82)
-        drawPill(
-            g,
-            x + w - pad - 324,
-            by + 132,
-            156,
-            46,
-            "Message Maya",
-            active = false,
-        )
-        drawPill(
-            g,
-            x + w - pad - 156,
-            by + 132,
-            156,
-            46,
-            "Quiet at 21:30",
-            active = false,
-        )
-
-        val cy = by + 210
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, cy, w - pad * 2, 1)
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.font = Font("SansSerif", Font.BOLD, 18)
-        g.drawString("Checklist", x + pad, cy + 34)
-        val items =
-            listOf(
-                true to "Pack 35mm film camera & sketchbook",
-                false to "Pick up warm cardamom buns on Bedford Ave",
-                false to "Send Goodnight lantern postcard to Tokyo",
-            )
-        items.forEachIndexed { idx, (done, text) ->
-            val ry = cy + 66 + idx * 54
-            g.color =
-                if (done) SpatialStudioProofGraphics.ACTION
-                else SpatialStudioProofGraphics.SECONDARY
-            g.stroke = BasicStroke(2f)
-            g.drawRoundRect(x + pad, ry - 18, 24, 24, 6, 6)
-            if (done) g.fillRoundRect(x + pad + 4, ry - 14, 16, 16, 4, 4)
-            g.color =
-                if (done) SpatialStudioProofGraphics.SECONDARY else SpatialStudioProofGraphics.INK
-            g.font = Font("Serif", Font.PLAIN, 21)
-            g.drawString(text, x + pad + 40, ry + 1)
-        }
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, cy + 236, w - pad * 2, 1)
-
-        val compY = y + h - 154
-        drawPill(g, x + pad, compY, 98, 46, "Note", active = true)
-        drawPill(
-            g,
-            x + pad + 110,
-            compY,
-            128,
-            46,
-            "Checklist",
-            active = false,
-        )
-        g.color = SpatialStudioProofGraphics.SURFACE
-        g.fillRoundRect(x + pad, compY + 58, w - pad * 2, 68, 34, 34)
-        g.color = SpatialStudioProofGraphics.EDGE
-        g.drawRoundRect(x + pad, compY + 58, w - pad * 2, 68, 34, 34)
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 18)
-        g.drawString("Jot a private thought or checklist…", x + pad + 24, compY + 99)
-        drawPill(
-            g,
-            x + w - pad - 132,
-            compY + 67,
-            122,
-            50,
-            "Capture",
-            active = true,
-        )
+    private fun drawFloatingCircleButton(
+        g: Graphics2D,
+        x: Int,
+        y: Int,
+        size: Int,
+        highlighted: Boolean,
+        drawIcon: (Int, Int) -> Unit,
+    ) {
+        g.color = Color(30, 18, 26, 22)
+        g.fillOval(x, y + 3, size, size)
+        g.color = if (highlighted) SpatialStudioProofGraphics.ACTION else Color(255, 253, 248, 224)
+        g.fillOval(x, y, size, size)
+        drawIcon(x + size / 2, y + size / 2)
     }
 
-    private fun drawTrailingAloneTimePhoneFrame(g: Graphics2D, x: Int, y: Int, w: Int, h: Int) {
-        val sanctuaryBg = Color(0xF5, 0xEF, 0xE8)
-        drawPhoneCardShell(g, x, y, w, h, sanctuaryBg)
-        val pad = 28
-        drawPill(
-            g,
-            x + pad,
-            y + 20,
-            158,
-            48,
-            "← Back to Me",
-            active = false,
-        )
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 25)
-        val title = "Alone Time"
-        g.drawString(title, x + w - pad - g.fontMetrics.stringWidth(title), y + 52)
-
-        val cx = x + w / 2
-        val cy = y + 178
-        g.color = Color(0xE8, 0xC8, 0x9E, 72)
-        g.fillOval(cx - 86, cy - 86, 172, 172)
-        g.color = Color(0x87, 0x38, 0x52, 74)
-        g.stroke = BasicStroke(2f)
-        g.drawOval(cx - 58, cy - 58, 116, 116)
-        g.drawOval(cx - 36, cy - 36, 72, 72)
-        g.color = SpatialStudioProofGraphics.ACTION
-        g.fillOval(cx - 12, cy - 12, 24, 24)
-        g.color = sanctuaryBg
-        g.fillOval(cx - 4, cy - 16, 20, 20)
-
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 17)
-        val sub = "Step off the scroll into quiet stillness. Non-urgent messages wait gently."
-        g.drawString(sub, x + (w - g.fontMetrics.stringWidth(sub)) / 2, y + 292)
-
-        val presets = listOf("25m", "45m", "90m", "Until morning")
-        var px = x + 114
-        for (pr in presets) {
-            val pw =
-                drawPill(
-                    g,
-                    px,
-                    y + 316,
-                    0,
-                    48,
-                    pr,
-                    active = pr == "45m",
-                )
-            px += pw + 12
-        }
-        drawPill(
-            g,
-            x + pad,
-            y + 382,
-            w - pad * 2,
-            56,
-            "Begin Alone Time",
-            active = true,
-        )
-
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, y + 462, w - pad * 2, 1)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 21)
-        g.drawString("VIP Breakthrough (up to 2)", x + pad, y + 498)
-        drawPill(
-            g,
-            x + pad,
-            y + 516,
-            148,
-            48,
-            "✓ Maya Lin",
-            active = true,
-        )
-        drawPill(
-            g,
-            x + pad + 162,
-            y + 516,
-            152,
-            48,
-            "Kenji Sato",
-            active = false,
-        )
-
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, y + 586, w - pad * 2, 1)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 21)
-        g.drawString("Restorative Off-Ramps", x + pad, y + 622)
-        val ramps =
-            listOf(
-                "Queued music & audio" to "15m",
-                "Offline book, tea, or walk" to "25m",
-                "3-min calm language bite" to "3m",
-            )
-        ramps.forEachIndexed { idx, (label, dur) ->
-            val ry = y + 664 + idx * 54
-            g.color = SpatialStudioProofGraphics.INK
-            g.font = Font("SansSerif", Font.PLAIN, 18)
-            g.drawString(label, x + pad, ry)
-            g.color = SpatialStudioProofGraphics.SECONDARY
-            g.drawString(dur, x + w - pad - g.fontMetrics.stringWidth(dur), ry)
-            if (idx < ramps.lastIndex) {
-                g.color = SpatialStudioProofGraphics.SEPARATOR
-                g.fillRect(x + pad, ry + 18, w - pad * 2, 1)
+    private fun drawCategoryGlyphAwt(
+        g: Graphics2D,
+        cat: MirrorLookCategory,
+        cx: Int,
+        cy: Int,
+        col: Color,
+    ) {
+        g.color = col
+        g.stroke = BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        when (cat) {
+            MirrorLookCategory.YOU -> {
+                g.drawOval(cx - 5, cy - 9, 10, 10)
+                g.drawArc(cx - 9, cy + 2, 18, 12, 0, 180)
+            }
+            MirrorLookCategory.OUTFITS -> {
+                val p = Path2D.Double()
+                p.moveTo(cx.toDouble(), (cy - 4).toDouble())
+                p.lineTo((cx - 10).toDouble(), (cy + 5).toDouble())
+                p.lineTo((cx + 10).toDouble(), (cy + 5).toDouble())
+                p.closePath()
+                g.draw(p)
+                g.drawLine(cx, cy - 9, cx, cy - 4)
+            }
+            MirrorLookCategory.TOPS -> {
+                val p = Path2D.Double()
+                p.moveTo((cx - 5).toDouble(), (cy - 8).toDouble())
+                p.lineTo((cx - 10).toDouble(), (cy - 3).toDouble())
+                p.lineTo((cx - 6).toDouble(), (cy + 1).toDouble())
+                p.lineTo((cx - 6).toDouble(), (cy + 9).toDouble())
+                p.lineTo((cx + 6).toDouble(), (cy + 9).toDouble())
+                p.lineTo((cx + 6).toDouble(), (cy + 1).toDouble())
+                p.lineTo((cx + 10).toDouble(), (cy - 3).toDouble())
+                p.lineTo((cx + 5).toDouble(), (cy - 8).toDouble())
+                p.closePath()
+                g.draw(p)
+            }
+            MirrorLookCategory.EYEWEAR -> {
+                g.drawOval(cx - 10, cy - 4, 8, 8)
+                g.drawOval(cx + 2, cy - 4, 8, 8)
+                g.drawLine(cx - 2, cy, cx + 2, cy)
+            }
+            MirrorLookCategory.HATS -> {
+                g.drawArc(cx - 7, cy - 7, 14, 12, 0, 180)
+                g.drawLine(cx - 11, cy - 1, cx + 11, cy - 1)
+            }
+            MirrorLookCategory.SHOES -> {
+                val p = Path2D.Double()
+                p.moveTo((cx - 9).toDouble(), (cy - 4).toDouble())
+                p.lineTo((cx - 2).toDouble(), (cy - 4).toDouble())
+                p.lineTo((cx + 2).toDouble(), (cy + 1).toDouble())
+                p.lineTo((cx + 10).toDouble(), (cy + 2).toDouble())
+                p.lineTo((cx + 10).toDouble(), (cy + 7).toDouble())
+                p.lineTo((cx - 9).toDouble(), (cy + 7).toDouble())
+                p.closePath()
+                g.draw(p)
+            }
+            MirrorLookCategory.PROPS -> {
+                g.drawRoundRect(cx - 7, cy - 5, 11, 12, 3, 3)
+                g.drawArc(cx + 2, cy - 3, 6, 8, -90, 180)
+            }
+            MirrorLookCategory.MOOD -> {
+                g.drawOval(cx - 9, cy - 9, 18, 18)
+                g.drawArc(cx - 5, cy - 3, 10, 8, 200, 140)
             }
         }
-
-        g.color = SpatialStudioProofGraphics.SEPARATOR
-        g.fillRect(x + pad, y + 830, w - pad * 2, 1)
-        g.color = SpatialStudioProofGraphics.INK
-        g.font = Font("Serif", Font.BOLD, 21)
-        g.drawString("Moments Kept", x + pad, y + 866)
-        g.color = SpatialStudioProofGraphics.SECONDARY
-        g.font = Font("SansSerif", Font.PLAIN, 17)
-        g.drawString("12 quiet windows · 9 off-ramps enjoyed · 5 unwind notes", x + pad, y + 900)
     }
 }

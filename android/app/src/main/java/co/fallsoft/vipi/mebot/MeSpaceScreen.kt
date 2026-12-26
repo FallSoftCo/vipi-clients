@@ -1,18 +1,19 @@
 package co.fallsoft.vipi.mebot
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,25 +24,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.NightlightRound
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -53,22 +52,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiHaptics
-import co.fallsoft.vipi.ui.VipiMotion
-import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Navigation & host callbacks for Floor `-1` `"Me"`. */
 data class MeSpaceCallbacks(
@@ -76,11 +79,16 @@ data class MeSpaceCallbacks(
     val onStepTrailingAloneTime: () -> Unit = {},
     val onOpenPeerChat: (String) -> Unit = {},
     val onSelectDirectoryDestination: (MeDirectoryDestination) -> Unit = {},
+    val onReturnToChats: (() -> Unit)? = null,
 )
 
 /**
- * Floor `-1` `"Me"` personal endless-scroll chat, journal & braindump, 15-step Undo, free App
- * Themes switcher, and `⋯` directory fallback.
+ * Floor `-1` `"Me"` personal journal & braindump (modeled on Apple Journal & Insight Timer):
+ * - Clean editorial serif `Me` header on left + 3 circular controls on right (`Your Look` live
+ *   portrait badge slot, `Alone Time` crescent moon, and `⋯` quiet sheet).
+ * - Insight Timer left date-margin (`MMM` + day + vertical hairline) + open unboxed editorial prose
+ *   and inline checkboxes directly on warm paper.
+ * - Single floating pill composer with inline checklist toggle (`☑`) and circular send button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,12 +97,12 @@ fun MeSpaceScreen(
     sanctuaryActive: Boolean = false,
     callbacks: MeSpaceCallbacks = MeSpaceCallbacks(),
     modifier: Modifier = Modifier,
+    portraitBadgeContent: (@Composable () -> Unit)? = null,
 ) {
     val colors =
         remember(store.activeTheme, sanctuaryActive) {
             store.activeTheme.resolveColors(sanctuaryDesaturated = sanctuaryActive)
         }
-    val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
     val density = LocalDensity.current
     val grainBrush =
@@ -106,44 +114,39 @@ fun MeSpaceScreen(
 
     Box(modifier = modifier.fillMaxSize().background(colors.canvas).background(grainBrush)) {
         Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-            MeSpaceHeaderBar(
-                store = store,
+            MeSpaceEditorialTopBar(
                 colors = colors,
-                onStepMirror = {
+                portraitBadgeContent = portraitBadgeContent,
+                onOpenYourLook = {
                     VipiHaptics.selectionTick(view)
                     callbacks.onStepLeadingMirror()
                 },
-                onStepAloneTime = {
+                onOpenAloneTime = {
                     VipiHaptics.selectionTick(view)
                     callbacks.onStepTrailingAloneTime()
                 },
+                onOpenMore = {
+                    VipiHaptics.selectionTick(view)
+                    store.openDirectory()
+                },
             )
-
-            AnimatedVisibility(
-                visible = store.undoDepth > 0,
-                enter = VipiMotion.bannerEnter(motionEnabled),
-                exit = VipiMotion.bannerExit(motionEnabled),
-            ) {
-                MeSpaceUndoBar(
-                    undoDepth = store.undoDepth,
-                    colors = colors,
-                    onUndo = {
-                        VipiHaptics.selectionTick(view)
-                        store.undoLast()
-                    },
-                )
-            }
 
             MeSpaceTimeline(
                 store = store,
                 colors = colors,
-                onOpenPeerChat = callbacks.onOpenPeerChat,
                 modifier = Modifier.weight(1f),
             )
 
-            MeSpaceComposer(
+            MeSpaceFloatingPillComposer(
                 store = store,
                 colors = colors,
+                onToggleMode = {
+                    VipiHaptics.selectionTick(view)
+                    val next =
+                        if (store.composerMode == MeComposerMode.CHECKLIST) MeComposerMode.NOTE
+                        else MeComposerMode.CHECKLIST
+                    store.setComposerModeValue(next)
+                },
                 onCommitted = { VipiHaptics.sendCommit(view) },
             )
         }
@@ -175,6 +178,20 @@ fun MeSpaceScreen(
         ) {
             MeSpaceDirectorySheetContent(
                 colors = colors,
+                undoDepth = store.undoDepth,
+                onUndo = {
+                    VipiHaptics.selectionTick(view)
+                    store.undoLast()
+                    store.dismissDirectory()
+                },
+                onReturnToChats =
+                    callbacks.onReturnToChats?.let { jump ->
+                        {
+                            VipiHaptics.selectionTick(view)
+                            store.dismissDirectory()
+                            jump()
+                        }
+                    },
                 onPick = { dest ->
                     VipiHaptics.selectionTick(view)
                     store.dismissDirectory()
@@ -191,207 +208,118 @@ fun MeSpaceScreen(
 }
 
 @Composable
-private fun MeSpaceHeaderBar(
-    store: MeSpaceStore,
+private fun MeSpaceEditorialTopBar(
     colors: MeThemeResolvedColors,
-    onStepMirror: () -> Unit,
-    onStepAloneTime: () -> Unit,
+    portraitBadgeContent: (@Composable () -> Unit)?,
+    onOpenYourLook: () -> Unit,
+    onOpenAloneTime: () -> Unit,
+    onOpenMore: () -> Unit,
 ) {
-    val mirrorDesc = stringResource(R.string.me_space_step_mirror)
-    val aloneDesc = stringResource(R.string.me_space_step_alone_time)
-    val moreDesc = stringResource(R.string.me_space_more_directory)
-    val themesDesc = stringResource(R.string.me_space_themes_title)
+    val lookA11y = stringResource(R.string.me_open_your_look_a11y)
+    val aloneA11y = stringResource(R.string.me_space_step_alone_time)
+    val moreA11y = stringResource(R.string.me_space_more_directory)
 
-    Column(
+    Row(
         modifier =
             Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            colors.horizonSky.skyTop.copy(alpha = 0.56f),
-                            colors.horizonSky.skyMid.copy(alpha = 0.24f),
-                            colors.canvas.copy(alpha = 0f),
-                        )
-                    )
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(start = 20.dp, end = 18.dp, top = 14.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Surface(
-                color = colors.surface.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(999.dp),
-                shadowElevation = 2.dp,
-                modifier =
-                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                        .clickable(onClick = onStepMirror),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = null,
-                        tint = colors.ink,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        mirrorDesc,
-                        color = colors.ink,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = stringResource(R.string.me_space_title),
-                    color = colors.ink,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.4).sp,
-                )
-                Text(
-                    text = stringResource(store.activeTheme.titleRes),
-                    color = colors.secondaryInk,
-                    fontSize = 12.sp,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Surface(
-                    color = colors.surface.copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(999.dp),
-                    shadowElevation = 2.dp,
-                    modifier =
-                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                            .clickable(onClick = onStepAloneTime),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                    ) {
-                        Text(
-                            aloneDesc,
-                            color = colors.ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowForward,
-                            contentDescription = null,
-                            tint = colors.ink,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = { store.openThemePicker() },
-                    modifier = Modifier.size(44.dp).semantics { contentDescription = themesDesc },
-                ) {
-                    Icon(
-                        Icons.Outlined.Palette,
-                        contentDescription = null,
-                        tint = colors.accentSwatch,
-                    )
-                }
-
-                IconButton(
-                    onClick = { store.openDirectory() },
-                    modifier = Modifier.size(44.dp).semantics { contentDescription = moreDesc },
-                ) {
-                    Icon(Icons.Outlined.MoreHoriz, contentDescription = null, tint = colors.ink)
-                }
-            }
-        }
+        Text(
+            text = stringResource(R.string.me_space_title),
+            color = colors.ink,
+            fontSize = 31.sp,
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.5).sp,
+        )
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = stringResource(R.string.me_space_subtitle),
-                color = colors.secondaryInk,
-                fontSize = 13.sp,
-                modifier = Modifier.weight(1f),
-            )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
-                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            if (store.isHoldingToReveal) colors.actionFill
-                            else colors.surface.copy(alpha = 0.72f)
-                        )
-                        .pointerInput(store) {
-                            detectTapGestures(
-                                onPress = {
-                                    store.setHoldingToRevealValue(true)
-                                    tryAwaitRelease()
-                                    store.setHoldingToRevealValue(false)
-                                }
-                            )
+                    Modifier.size(44.dp)
+                        .clip(CircleShape)
+                        .background(colors.surface, CircleShape)
+                        .border(1.5.dp, colors.accentSwatch.copy(alpha = 0.55f), CircleShape)
+                        .semantics {
+                            contentDescription = lookA11y
+                            role = Role.Button
                         }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .clickable(onClick = onOpenYourLook),
             ) {
-                Text(
-                    text = stringResource(R.string.me_space_hold_to_reveal),
-                    color = if (store.isHoldingToReveal) colors.onAction else colors.ink,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                if (portraitBadgeContent != null) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(40.dp).clip(CircleShape),
+                    ) {
+                        portraitBadgeContent()
+                    }
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.AccountCircle,
+                        contentDescription = null,
+                        tint = colors.ink,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+
+            MeTopCircleIconButton(
+                colors = colors,
+                contentDescription = aloneA11y,
+                onClick = onOpenAloneTime,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.NightlightRound,
+                    contentDescription = null,
+                    tint = colors.ink,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+
+            MeTopCircleIconButton(
+                colors = colors,
+                contentDescription = moreA11y,
+                onClick = onOpenMore,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.MoreHoriz,
+                    contentDescription = null,
+                    tint = colors.ink,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
     }
 }
 
 @Composable
-private fun MeSpaceUndoBar(
-    undoDepth: Int,
+private fun MeTopCircleIconButton(
     colors: MeThemeResolvedColors,
-    onUndo: () -> Unit,
+    contentDescription: String,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
-        ) {
-            TextButton(
-                onClick = onUndo,
-                modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.Undo,
-                    contentDescription = null,
-                    tint = colors.accentSwatch,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = stringResource(R.string.me_space_undo_count, undoDepth),
-                    color = colors.accentSwatch,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.55f))
+    Surface(
+        color = colors.surface.copy(alpha = 0.86f),
+        shape = CircleShape,
+        shadowElevation = 1.dp,
+        modifier =
+            Modifier.size(44.dp)
+                .border(1.dp, colors.separator.copy(alpha = 0.75f), CircleShape)
+                .clip(CircleShape)
+                .semantics {
+                    this.contentDescription = contentDescription
+                    this.role = Role.Button
+                }
+                .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
     }
 }
 
@@ -399,176 +327,173 @@ private fun MeSpaceUndoBar(
 private fun MeSpaceTimeline(
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
-    onOpenPeerChat: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (store.timeline.isEmpty()) {
             item(key = "welcome-empty") {
                 Text(
                     text = stringResource(R.string.me_empty_welcome),
                     color = colors.secondaryInk,
-                    fontSize = 16.sp,
-                    lineHeight = 25.sp,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 20.dp),
+                    fontSize = 17.sp,
+                    fontFamily = FontFamily.Serif,
+                    lineHeight = 26.sp,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                 )
             }
         }
         items(store.timeline, key = { it.id }) { entry ->
-            MeSpaceTimelineRow(
+            MeSpaceEditorialTimelineRow(
                 entry = entry,
                 store = store,
                 colors = colors,
-                onOpenPeerChat = onOpenPeerChat,
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+internal data class MeFormattedMarginDate(
+    val monthUpper: String,
+    val dayNumber: String,
+    val timeText: String,
+)
+
+internal fun formatMeMarginDate(
+    timestampMs: Long,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): MeFormattedMarginDate {
+    val safeMs = if (timestampMs > 0L) timestampMs else 1_766_651_400_000L
+    val zdt = Instant.ofEpochMilli(safeMs).atZone(zoneId)
+    val month = DateTimeFormatter.ofPattern("MMM", locale).format(zdt).uppercase(locale).take(4)
+    val day = DateTimeFormatter.ofPattern("dd", locale).format(zdt)
+    val time = DateTimeFormatter.ofPattern("HH:mm", locale).format(zdt)
+    return MeFormattedMarginDate(monthUpper = month, dayNumber = day, timeText = time)
+}
+
 @Composable
-private fun MeSpaceTimelineRow(
+private fun MeSpaceEditorialTimelineRow(
     entry: MeTimelineEntry,
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
-    onOpenPeerChat: (String) -> Unit,
 ) {
-    when (entry.kind) {
-        MeTimelineEntryKind.JOURNAL_NOTE -> {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalAlignment = Alignment.End,
-            ) {
-                Surface(
-                    color = colors.noteBubbleFill,
-                    shape =
-                        RoundedCornerShape(
-                            topStart = 20.dp,
-                            topEnd = 20.dp,
-                            bottomStart = 20.dp,
-                            bottomEnd = 6.dp,
-                        ),
-                    shadowElevation = 3.dp,
-                ) {
+    val formatted = remember(entry.timestampMs) { formatMeMarginDate(entry.timestampMs) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.width(42.dp).padding(top = 2.dp, end = 10.dp),
+        ) {
+            Text(
+                text = formatted.monthUpper,
+                color = colors.secondaryInk,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.8.sp,
+            )
+            Text(
+                text = formatted.dayNumber,
+                color = colors.ink,
+                fontSize = 19.sp,
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Box(
+            modifier =
+                Modifier.width(1.dp)
+                    .fillMaxHeight()
+                    .background(colors.separator.copy(alpha = 0.85f))
+        )
+
+        Column(
+            modifier = Modifier.weight(1f).padding(start = 14.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = formatted.timeText,
+                color = colors.secondaryInk.copy(alpha = 0.80f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+
+            when (entry.kind) {
+                MeTimelineEntryKind.JOURNAL_NOTE -> {
                     Text(
                         text = entry.text,
                         color = colors.ink,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        fontSize = 17.sp,
+                        fontFamily = FontFamily.Serif,
+                        lineHeight = 26.sp,
                     )
                 }
-                if (entry.cueChips.isNotEmpty()) {
-                    FlowRow(
-                        modifier = Modifier.padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        for (chip in entry.cueChips) {
-                            Surface(
-                                color = colors.surface.copy(alpha = 0.85f),
-                                shape = RoundedCornerShape(999.dp),
-                                shadowElevation = 1.dp,
+                MeTimelineEntryKind.CHECKLIST -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        entry.checklistItems.forEachIndexed { idx, item ->
+                            Row(
                                 modifier =
-                                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                                        .clickable {
-                                            store.activateCueChip(
-                                                entry = entry,
-                                                chip = chip,
-                                                onOpenPeerChat = onOpenPeerChat,
-                                            )
-                                        },
+                                    Modifier.fillMaxWidth()
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .clickable { store.toggleChecklistItem(entry.id, idx) }
+                                        .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = chip.label,
-                                        color = colors.ink,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier =
-                                            Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                                    )
-                                }
+                                Icon(
+                                    imageVector =
+                                        if (item.checked) Icons.Outlined.CheckBox
+                                        else Icons.Outlined.CheckBoxOutlineBlank,
+                                    contentDescription = null,
+                                    tint =
+                                        if (item.checked) colors.accentSwatch
+                                        else colors.secondaryInk,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = item.text,
+                                    color = if (item.checked) colors.secondaryInk else colors.ink,
+                                    textDecoration =
+                                        if (item.checked) TextDecoration.LineThrough
+                                        else TextDecoration.None,
+                                    fontSize = 16.5.sp,
+                                    fontFamily = FontFamily.Serif,
+                                    lineHeight = 24.sp,
+                                )
                             }
                         }
                     }
                 }
-            }
-        }
-        MeTimelineEntryKind.CHECKLIST -> {
-            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.me_composer_mode_checklist),
-                    color = colors.accentSwatch,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                entry.checklistItems.forEachIndexed { idx, item ->
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
-                                .clickable { store.toggleChecklistItem(entry.id, idx) }
-                                .padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector =
-                                if (item.checked) Icons.Outlined.CheckBox
-                                else Icons.Outlined.CheckBoxOutlineBlank,
-                            contentDescription = null,
-                            tint = if (item.checked) colors.accentSwatch else colors.secondaryInk,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = item.text,
-                            color = if (item.checked) colors.secondaryInk else colors.ink,
-                            textDecoration =
-                                if (item.checked) TextDecoration.LineThrough
-                                else TextDecoration.None,
-                            fontSize = 16.sp,
-                        )
-                    }
+                MeTimelineEntryKind.PROMPT_CARD -> {
+                    MeSpacePromptInlineBlock(entry = entry, store = store, colors = colors)
                 }
-                Spacer(Modifier.height(10.dp))
-                HorizontalDivider(thickness = 0.6.dp, color = colors.separator.copy(alpha = 0.55f))
-            }
-        }
-        MeTimelineEntryKind.PROMPT_CARD -> {
-            MeSpacePromptCard(entry = entry, store = store, colors = colors)
-        }
-        MeTimelineEntryKind.COMMAND_RECEIPT -> {
-            val receiptLabel =
-                when (entry.intentWire) {
-                    "app_theme_switch" -> {
-                        val theme = MeSpaceAppTheme.fromWire(entry.text)
-                        stringResource(
-                            R.string.me_receipt_theme_switched,
-                            stringResource(theme.titleRes),
-                        )
-                    }
-                    MeBotIntent.UNDO_LAST.wire -> stringResource(R.string.me_receipt_undone)
-                    else -> stringResource(R.string.me_receipt_action_applied, entry.text)
+                MeTimelineEntryKind.COMMAND_RECEIPT -> {
+                    val receiptLabel =
+                        when (entry.intentWire) {
+                            "app_theme_switch" -> {
+                                val theme = MeSpaceAppTheme.fromWire(entry.text)
+                                stringResource(
+                                    R.string.me_receipt_theme_switched,
+                                    stringResource(theme.titleRes),
+                                )
+                            }
+                            MeBotIntent.UNDO_LAST.wire -> stringResource(R.string.me_receipt_undone)
+                            else -> stringResource(R.string.me_receipt_action_applied, entry.text)
+                        }
+                    Text(
+                        text = receiptLabel,
+                        color = colors.secondaryInk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
-            Box(
-                modifier =
-                    Modifier.clip(RoundedCornerShape(999.dp))
-                        .background(colors.botCardFill.copy(alpha = 0.78f))
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = receiptLabel,
-                    color = colors.secondaryInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                )
             }
         }
     }
@@ -576,176 +501,33 @@ private fun MeSpaceTimelineRow(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MeSpacePromptCard(
+private fun MeSpacePromptInlineBlock(
     entry: MeTimelineEntry,
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
 ) {
-    Surface(
-        color = colors.botCardFill.copy(alpha = 0.72f),
-        shape = RoundedCornerShape(20.dp),
-        shadowElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = entry.text,
-                color = colors.ink,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(12.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val options =
-                    entry.disambiguationOptions.ifEmpty {
-                        listOfNotNull(entry.pendingConfirmIntent)
-                    }
-                for (option in options) {
-                    Button(
-                        onClick = {
-                            store.confirmStructuredIntent(
-                                intent = option,
-                                slotPatch = entry.pendingConfirmSlots ?: MeBotSlots(),
-                            )
-                        },
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = colors.actionFill,
-                                contentColor = colors.onAction,
-                            ),
-                        shape = RoundedCornerShape(999.dp),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.defaultMinSize(minHeight = 44.dp),
-                    ) {
-                        Text(
-                            text =
-                                if (entry.disambiguationOptions.isEmpty()) {
-                                    stringResource(R.string.me_confirm_action)
-                                } else {
-                                    option.wire.replace('_', ' ')
-                                }
-                        )
-                    }
-                }
-                Surface(
-                    color = colors.surface.copy(alpha = 0.88f),
-                    shape = RoundedCornerShape(999.dp),
-                    modifier =
-                        Modifier.defaultMinSize(minHeight = 44.dp).clickable {
-                            store.keepPromptAsJournalNote(entry.id, entry.text)
-                        },
-                ) {
-                    Text(
-                        text = stringResource(R.string.me_keep_as_note_action),
-                        color = colors.ink,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MeSpaceComposer(
-    store: MeSpaceStore,
-    colors: MeThemeResolvedColors,
-    onCommitted: () -> Unit,
-) {
-    var draftText by rememberSaveable { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = entry.text,
+            color = colors.ink,
+            fontSize = 16.sp,
+            fontFamily = FontFamily.Serif,
+            lineHeight = 24.sp,
+        )
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf(
-                    MeComposerMode.NOTE to R.string.me_composer_mode_note,
-                    MeComposerMode.CHECKLIST to R.string.me_composer_mode_checklist,
-                )
-                .forEach { (mode, labelRes) ->
-                    val selected = store.composerMode == mode
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier =
-                            Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    if (selected) colors.actionFill
-                                    else colors.botCardFill.copy(alpha = 0.72f)
-                                )
-                                .clickable { store.setComposerModeValue(mode) }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                    ) {
-                        Text(
-                            text = stringResource(labelRes),
-                            color = if (selected) colors.onAction else colors.ink,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-        }
-        Surface(
-            color = colors.surface.copy(alpha = 0.96f),
-            shape = RoundedCornerShape(24.dp),
-            shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                val placeholderText =
-                    if (store.composerMode == MeComposerMode.CHECKLIST) {
-                        stringResource(R.string.me_composer_add_item)
-                    } else {
-                        store.resolveChrome("composer")
-                    }
-                TextField(
-                    value = draftText,
-                    onValueChange = { draftText = it },
-                    placeholder = { Text(placeholderText, color = colors.secondaryInk) },
-                    modifier = Modifier.weight(1f),
-                    colors =
-                        TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            focusedTextColor = colors.ink,
-                            unfocusedTextColor = colors.ink,
-                        ),
-                    maxLines = 4,
-                )
+            val options =
+                entry.disambiguationOptions.ifEmpty { listOfNotNull(entry.pendingConfirmIntent) }
+            for (option in options) {
                 Button(
                     onClick = {
-                        val current = draftText.trim()
-                        if (current.isNotEmpty()) {
-                            if (store.composerMode == MeComposerMode.CHECKLIST) {
-                                val lines =
-                                    current
-                                        .split(Regex("[,\\n]+"))
-                                        .map { it.removePrefix("-").removePrefix("[ ]").trim() }
-                                        .filter { it.isNotEmpty() }
-                                store.submitChecklist(lines)
-                            } else {
-                                store.processTurn(current)
-                            }
-                            draftText = ""
-                            onCommitted()
-                        }
+                        store.confirmStructuredIntent(
+                            intent = option,
+                            slotPatch = entry.pendingConfirmSlots ?: MeBotSlots(),
+                        )
                     },
-                    enabled = draftText.isNotBlank(),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = colors.actionFill,
@@ -753,13 +535,146 @@ private fun MeSpaceComposer(
                         ),
                     shape = RoundedCornerShape(999.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 46.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 44.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.me_composer_send_action),
-                        fontWeight = FontWeight.SemiBold,
+                        text =
+                            if (entry.disambiguationOptions.isEmpty()) {
+                                stringResource(R.string.me_confirm_action)
+                            } else {
+                                option.wire.replace('_', ' ')
+                            }
                     )
                 }
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.defaultMinSize(minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .border(1.dp, colors.separator, RoundedCornerShape(999.dp))
+                        .clickable { store.keepPromptAsJournalNote(entry.id, entry.text) }
+                        .padding(horizontal = 16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.me_keep_as_note_action),
+                    color = colors.ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeSpaceFloatingPillComposer(
+    store: MeSpaceStore,
+    colors: MeThemeResolvedColors,
+    onToggleMode: () -> Unit,
+    onCommitted: () -> Unit,
+) {
+    var draftText by rememberSaveable { mutableStateOf("") }
+    val isChecklist = store.composerMode == MeComposerMode.CHECKLIST
+    val toggleA11y = stringResource(R.string.me_toggle_checklist_a11y)
+    val sendA11y = stringResource(R.string.me_composer_send_action)
+    val canSend = draftText.isNotBlank()
+
+    Surface(
+        color = colors.surface.copy(alpha = 0.97f),
+        shape = RoundedCornerShape(28.dp),
+        shadowElevation = 6.dp,
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .border(1.dp, colors.separator.copy(alpha = 0.7f), RoundedCornerShape(28.dp)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isChecklist) colors.accentSwatch.copy(alpha = 0.16f)
+                            else Color.Transparent
+                        )
+                        .semantics {
+                            contentDescription = toggleA11y
+                            selected = isChecklist
+                            role = Role.Switch
+                        }
+                        .clickable(onClick = onToggleMode),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Checklist,
+                    contentDescription = null,
+                    tint = if (isChecklist) colors.accentSwatch else colors.secondaryInk,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+
+            val placeholderText =
+                if (isChecklist) stringResource(R.string.me_composer_add_item)
+                else store.resolveChrome("composer")
+
+            TextField(
+                value = draftText,
+                onValueChange = { draftText = it },
+                placeholder = { Text(placeholderText, color = colors.secondaryInk) },
+                modifier = Modifier.weight(1f),
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedTextColor = colors.ink,
+                        unfocusedTextColor = colors.ink,
+                    ),
+                maxLines = 4,
+            )
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (canSend) colors.actionFill else colors.separator.copy(alpha = 0.45f)
+                        )
+                        .semantics {
+                            contentDescription = sendA11y
+                            role = Role.Button
+                        }
+                        .clickable(enabled = canSend) {
+                            val current = draftText.trim()
+                            if (current.isNotEmpty()) {
+                                if (isChecklist) {
+                                    val lines =
+                                        current
+                                            .split(Regex("[,\\n]+"))
+                                            .map { it.removePrefix("-").removePrefix("[ ]").trim() }
+                                            .filter { it.isNotEmpty() }
+                                    store.submitChecklist(lines)
+                                } else {
+                                    store.processTurn(current)
+                                }
+                                draftText = ""
+                                onCommitted()
+                            }
+                        },
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ArrowUpward,
+                    contentDescription = null,
+                    tint = if (canSend) colors.onAction else colors.secondaryInk,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

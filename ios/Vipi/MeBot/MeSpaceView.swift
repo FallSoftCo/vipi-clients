@@ -7,17 +7,21 @@ struct MeSpaceCallbacks: Sendable {
     var onStepTrailingAloneTime: @MainActor @Sendable () -> Void = {}
     var onOpenPeerChat: @MainActor @Sendable (String) -> Void = { _ in }
     var onSelectDirectoryDestination: @MainActor @Sendable (MeDirectoryDestination) -> Void = { _ in }
+    var onReturnToChats: (@MainActor @Sendable () -> Void)?
 }
 
-/// Floor `-1` `"Me"` endless-scroll personal chat, capture-first Journal & Braindump, 15-step Undo,
-/// free App Themes picker synced with Horizon watercolor sky palettes, and `⋯` directory sheet.
+/// Floor `-1` `"Me"` personal journal & braindump (modeled on Apple Journal & Insight Timer):
+/// - Clean editorial serif `Me` header on left + 3 circular controls on right (`Your Look` live
+///   Mirror portrait, `Alone Time` crescent moon, and `⋯` quiet sheet).
+/// - Insight Timer left date-margin (`MMM` + day + vertical hairline) + open unboxed editorial prose
+///   and inline checkboxes directly on warm paper.
+/// - Single floating pill composer with inline checklist toggle (`☑`) and circular send button.
 struct MeSpaceView: View {
     let store: MeSpaceStore
     var sanctuaryActive = false
     var callbacks = MeSpaceCallbacks()
+    var portraitBadge: AnyView?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draftText = ""
     @FocusState private var composerFocused: Bool
 
@@ -27,16 +31,11 @@ struct MeSpaceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerSection
-            if store.undoDepth > 0 {
-                undoBannerSection
-                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-            }
+            editorialTopBar
             timelineSection
-            composerSection
+            floatingPillComposer
         }
         .background(colors.canvas.ignoresSafeArea())
-        .vipiAnimation(VipiMotion.snappy, reduced: VipiMotion.reducedFade, value: store.undoDepth)
         .sheet(
             isPresented: Binding(
                 get: { store.isThemePickerOpen },
@@ -54,6 +53,19 @@ struct MeSpaceView: View {
         ) {
             MeSpaceDirectorySheet(
                 colors: colors,
+                undoDepth: store.undoDepth,
+                onUndo: {
+                    VipiHaptics.selectionChanged()
+                    _ = store.undoLast()
+                    store.dismissDirectory()
+                },
+                onReturnToChats: callbacks.onReturnToChats.map { jump in
+                    {
+                        VipiHaptics.selectionChanged()
+                        store.dismissDirectory()
+                        jump()
+                    }
+                },
                 onSelect: { destination in
                     VipiHaptics.selectionChanged()
                     store.dismissDirectory()
@@ -73,245 +85,157 @@ struct MeSpaceView: View {
         }
     }
 
-    private var headerSection: some View {
-        VStack(spacing: 8) {
+    private var editorialTopBar: some View {
+        HStack(spacing: 12) {
+            Text("Me")
+                .font(.system(size: 31, weight: .bold, design: .serif))
+                .foregroundStyle(colors.ink)
+
+            Spacer()
+
             HStack(spacing: 10) {
                 Button {
                     VipiHaptics.selectionChanged()
                     callbacks.onStepLeadingMirror()
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "arrow.backward")
-                            .font(.subheadline.weight(.semibold))
-                        Text("Mirror")
-                            .font(.subheadline.weight(.medium))
-                    }
-                    .foregroundStyle(colors.ink)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .background(colors.surface.opacity(0.76), in: Capsule())
-                    .shadow(color: colors.ink.opacity(0.08), radius: 4, y: 1)
-                }
-                .buttonStyle(VipiPressStyle())
-
-                Spacer(minLength: 4)
-
-                VStack(spacing: 2) {
-                    Text("Me")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(colors.ink)
-                    Text(verbatim: store.activeTheme.localizedTitle)
-                        .font(.caption)
-                        .foregroundStyle(colors.secondaryInk)
-                }
-
-                Spacer(minLength: 4)
-
-                HStack(spacing: 6) {
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        callbacks.onStepTrailingAloneTime()
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text("Alone Time")
-                                .font(.subheadline.weight(.medium))
-                            Image(systemName: "arrow.forward")
-                                .font(.subheadline.weight(.semibold))
+                    Group {
+                        if let portraitBadge {
+                            portraitBadge
+                                .frame(width: 40, height: 40)
+                                .clipShape(Circle())
+                        } else {
+                            Image(systemName: "person.crop.circle")
+                                .font(.system(size: 22, weight: .regular))
+                                .foregroundStyle(colors.ink)
                         }
-                        .foregroundStyle(colors.ink)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(colors.surface.opacity(0.76), in: Capsule())
-                        .shadow(color: colors.ink.opacity(0.08), radius: 4, y: 1)
                     }
-                    .buttonStyle(VipiPressStyle())
-
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        store.openThemePicker()
-                    } label: {
-                        Image(systemName: "paintpalette")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(colors.accentSwatch)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(Text("App Themes"))
-
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        store.openDirectory()
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(colors.ink)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(Text("More options"))
+                    .frame(width: 44, height: 44)
+                    .background(colors.surface, in: Circle())
+                    .overlay(Circle().stroke(colors.accentSwatch.opacity(0.55), lineWidth: 1.5))
                 }
-            }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Edit your look"))
 
-            HStack(spacing: 8) {
-                Text("Private offline journal, rhythm & settings")
-                    .font(.footnote)
-                    .foregroundStyle(colors.secondaryInk)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                topCircleButton(systemName: "moon", label: String(localized: "Alone Time")) {
+                    VipiHaptics.selectionChanged()
+                    callbacks.onStepTrailingAloneTime()
+                }
 
-                Text("Hold to reveal")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(store.isHoldingToReveal ? colors.onAction : colors.ink)
-                    .padding(.horizontal, 14)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(
-                        store.isHoldingToReveal ? colors.actionFill : colors.surface.opacity(0.72),
-                        in: Capsule()
-                    )
-                    .contentShape(Capsule())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { _ in
-                                if !store.isHoldingToReveal {
-                                    VipiHaptics.immersionRevealHold()
-                                    store.setHoldingToReveal(true)
-                                }
-                            }
-                            .onEnded { _ in
-                                store.setHoldingToReveal(false)
-                            }
-                    )
+                topCircleButton(systemName: "ellipsis", label: String(localized: "More options")) {
+                    VipiHaptics.selectionChanged()
+                    store.openDirectory()
+                }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(
-            LinearGradient(
-                colors: [
-                    colors.horizonSky.skyTop.opacity(0.42),
-                    colors.horizonSky.skyMid.opacity(0.22),
-                    colors.canvas
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .padding(.leading, 20)
+        .padding(.trailing, 18)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
     }
 
-    private var undoBannerSection: some View {
-        HStack {
-            Spacer()
-            Button {
-                VipiHaptics.selectionChanged()
-                _ = store.undoLast()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.uturn.backward")
-                    Text(String(format: String(localized: "Undo (%1$lld)"), Int64(store.undoDepth)))
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(colors.accentSwatch)
-                .padding(.horizontal, 8)
-                .frame(minWidth: 44, minHeight: 44)
-            }
+    private func topCircleButton(
+        systemName: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(colors.ink)
+                .frame(width: 44, height: 44)
+                .background(colors.surface.opacity(0.86), in: Circle())
+                .overlay(Circle().stroke(colors.separator.opacity(0.75), lineWidth: 1))
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 2)
-        .overlay(alignment: .bottom) {
-            Divider().background(colors.separator.opacity(0.55))
-        }
-        .padding(.horizontal, 14)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: label))
     }
 
     private var timelineSection: some View {
         ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: 20) {
                 if store.timeline.isEmpty {
                     Text(
                         "Jot a private thought, make a checklist, or adjust quiet hours—100% offline on this device."
                     )
-                    .font(.body)
-                    .lineSpacing(4)
+                    .font(.system(size: 17, design: .serif))
+                    .lineSpacing(5)
                     .foregroundStyle(colors.secondaryInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 20)
+                    .padding(.vertical, 24)
                 }
 
                 ForEach(store.timeline) { entry in
-                    MeSpaceTimelineEntryView(
+                    MeSpaceEditorialEntryRow(
                         entry: entry,
                         store: store,
-                        colors: colors,
-                        isAccessibilitySize: dynamicTypeSize.isAccessibilitySize,
-                        onOpenPeerChat: callbacks.onOpenPeerChat
+                        colors: colors
                     )
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
         }
     }
 
-    private var composerSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                modeChip(title: String(localized: "Note"), mode: .note)
-                modeChip(title: String(localized: "Checklist"), mode: .checklist)
-            }
+    private var floatingPillComposer: some View {
+        let isChecklist = store.composerMode == .checklist
+        let trimmed = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let canSend = !trimmed.isEmpty
+        let placeholder =
+            isChecklist
+            ? String(localized: "Add checklist item…")
+            : store.resolveChrome("composer")
 
-            HStack(alignment: .bottom, spacing: 8) {
-                let placeholder =
-                    store.composerMode == .checklist
-                    ? String(localized: "Add checklist item…")
-                    : store.resolveChrome("composer")
-
-                TextField(placeholder, text: $draftText, axis: .vertical)
-                    .lineLimit(1...4)
-                    .focused($composerFocused)
-                    .foregroundStyle(colors.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(colors.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .stroke(colors.separator, lineWidth: 1)
+        return HStack(alignment: .center, spacing: 6) {
+            Button {
+                VipiHaptics.selectionChanged()
+                store.setComposerMode(isChecklist ? .note : .checklist)
+            } label: {
+                Image(systemName: "checklist")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(isChecklist ? colors.accentSwatch : colors.secondaryInk)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        isChecklist ? colors.accentSwatch.opacity(0.16) : .clear,
+                        in: Circle()
                     )
-
-                Button {
-                    commitComposerDraft()
-                } label: {
-                    Text("Capture")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(colors.onAction)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .background(colors.actionFill, in: RoundedRectangle(cornerRadius: 14))
-                }
-                .disabled(draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Checklist mode"))
+            .accessibilityAddTraits(isChecklist ? .isSelected : [])
+
+            TextField(placeholder, text: $draftText, axis: .vertical)
+                .lineLimit(1...4)
+                .focused($composerFocused)
+                .foregroundStyle(colors.ink)
+                .padding(.vertical, 10)
+
+            Button {
+                commitComposerDraft()
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(canSend ? colors.onAction : colors.secondaryInk)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        canSend ? colors.actionFill : colors.separator.opacity(0.45),
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSend)
+            .accessibilityLabel(Text("Capture"))
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(colors.surface.opacity(0.97), in: RoundedRectangle(cornerRadius: 28))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(colors.separator.opacity(0.70), lineWidth: 1)
+        )
+        .shadow(color: colors.ink.opacity(0.08), radius: 8, y: 2)
+        .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(colors.surface)
-        .overlay(alignment: .top) {
-            Rectangle().fill(colors.separator).frame(height: 1)
-        }
-    }
-
-    private func modeChip(title: String, mode: MeComposerMode) -> some View {
-        let selected = store.composerMode == mode
-        return Button {
-            VipiHaptics.selectionChanged()
-            store.setComposerMode(mode)
-        } label: {
-            Text(verbatim: title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(selected ? colors.onAction : colors.ink)
-                .padding(.horizontal, 16)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(
-                    selected ? colors.actionFill : colors.botCardFill.opacity(0.72),
-                    in: Capsule()
-                )
-        }
     }
 
     private func commitComposerDraft() {
@@ -340,110 +264,90 @@ struct MeSpaceView: View {
     }
 }
 
-private struct MeSpaceTimelineEntryView: View {
+private struct MeSpaceEditorialEntryRow: View {
     let entry: MeTimelineEntry
     let store: MeSpaceStore
     let colors: MeThemeResolvedColors
-    let isAccessibilitySize: Bool
-    let onOpenPeerChat: @MainActor @Sendable (String) -> Void
+
+    private var dateParts: (month: String, day: String, time: String) {
+        let safeSec = TimeInterval(entry.timestampMs > 0 ? entry.timestampMs : 1_766_651_400_000) / 1_000.0
+        let date = Date(timeIntervalSince1970: safeSec)
+        let month = date.formatted(.dateTime.month(.abbreviated)).uppercased()
+        let day = date.formatted(.dateTime.day(.twoDigits))
+        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        return (String(month.prefix(4)), day, time)
+    }
 
     var body: some View {
-        switch entry.kind {
-        case .journalNote:
-            journalBubble
-        case .checklist:
-            checklistCard
-        case .promptCard:
-            promptCard
-        case .commandReceipt:
-            receiptPill
-        }
-    }
+        let parts = dateParts
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(verbatim: parts.month)
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(colors.secondaryInk)
+                Text(verbatim: parts.day)
+                    .font(.system(size: 19, weight: .bold, design: .serif))
+                    .foregroundStyle(colors.ink)
+            }
+            .frame(width: 42, alignment: .trailing)
+            .padding(.trailing, 10)
+            .padding(.top, 2)
 
-    private var journalBubble: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            Text(verbatim: entry.text)
-                .font(.body)
-                .foregroundStyle(colors.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(
-                    colors.noteBubbleFill,
-                    in: UnevenRoundedRectangle(
-                        topLeadingRadius: 20, bottomLeadingRadius: 20,
-                        bottomTrailingRadius: 6, topTrailingRadius: 20
-                    )
-                )
-                .shadow(color: colors.ink.opacity(0.08), radius: 6, y: 2)
+            Rectangle()
+                .fill(colors.separator.opacity(0.85))
+                .frame(width: 1)
 
-            if !entry.cueChips.isEmpty {
-                let layout =
-                    isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
-                    : AnyLayout(HStackLayout(spacing: 8))
-                layout {
-                    ForEach(Array(entry.cueChips.enumerated()), id: \.offset) { _, chip in
-                        Button {
-                            VipiHaptics.selectionChanged()
-                            store.activateCueChip(
-                                entry: entry,
-                                chip: chip,
-                                onOpenPeerChat: onOpenPeerChat
-                            )
-                        } label: {
-                            Text(verbatim: chip.label)
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(colors.ink)
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 44)
-                                .background(colors.surface, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(colors.separator, lineWidth: 1)
-                                )
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: parts.time)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(colors.secondaryInk.opacity(0.80))
+
+                switch entry.kind {
+                case .journalNote:
+                    Text(verbatim: entry.text)
+                        .font(.system(size: 17, design: .serif))
+                        .lineSpacing(5)
+                        .foregroundStyle(colors.ink)
+                case .checklist:
+                    checklistBody
+                case .promptCard:
+                    promptBody
+                case .commandReceipt:
+                    receiptBody
                 }
             }
+            .padding(.leading, 14)
+            .padding(.bottom, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
-    private var checklistCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Checklist")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(colors.accentSwatch)
-
+    private var checklistBody: some View {
+        VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(entry.checklistItems.enumerated()), id: \.offset) { index, item in
                 Button {
                     VipiHaptics.selectionChanged()
                     store.toggleChecklistItem(entryId: entry.id, itemIndex: index)
                 } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         Image(systemName: item.checked ? "checkmark.square.fill" : "square")
+                            .font(.system(size: 18))
                             .foregroundStyle(item.checked ? colors.accentSwatch : colors.secondaryInk)
                         Text(verbatim: item.text)
-                            .font(.body)
+                            .font(.system(size: 16.5, design: .serif))
                             .strikethrough(item.checked)
                             .foregroundStyle(item.checked ? colors.secondaryInk : colors.ink)
                         Spacer()
                     }
                     .frame(minHeight: 44)
                 }
+                .buttonStyle(.plain)
             }
-        }
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            Divider().background(colors.separator.opacity(0.55))
-        }
-        .overlay(alignment: .bottom) {
-            Divider().background(colors.separator.opacity(0.55))
         }
     }
 
-    private var promptCard: some View {
+    private var promptBody: some View {
         let options =
             entry.disambiguationOptions.isEmpty
             ? [entry.pendingConfirmIntent].compactMap { $0 }
@@ -451,10 +355,10 @@ private struct MeSpaceTimelineEntryView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: entry.text)
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: 16, design: .serif))
                 .foregroundStyle(colors.ink)
 
-            VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 ForEach(options, id: \.rawValue) { option in
                     Button {
                         VipiHaptics.selectionChanged()
@@ -470,10 +374,11 @@ private struct MeSpaceTimelineEntryView: View {
                         )
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(colors.onAction)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(colors.actionFill, in: RoundedRectangle(cornerRadius: 12))
+                        .background(colors.actionFill, in: Capsule())
                     }
+                    .buttonStyle(.plain)
                 }
 
                 Button {
@@ -483,23 +388,16 @@ private struct MeSpaceTimelineEntryView: View {
                     Text("Keep as note")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(colors.ink)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(colors.surface, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(colors.separator, lineWidth: 1)
-                        )
+                        .overlay(Capsule().stroke(colors.separator, lineWidth: 1))
                 }
+                .buttonStyle(.plain)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.botCardFill.opacity(0.72), in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: colors.ink.opacity(0.06), radius: 5, y: 2)
     }
 
-    private var receiptPill: some View {
+    private var receiptBody: some View {
         let label: String
         if entry.intentWire == "app_theme_switch" {
             let theme = MeSpaceAppTheme.fromWire(entry.text)
@@ -511,12 +409,8 @@ private struct MeSpaceTimelineEntryView: View {
         }
 
         return Text(verbatim: label)
-            .font(.footnote.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(colors.secondaryInk)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(colors.botCardFill.opacity(0.78), in: Capsule())
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -590,17 +484,55 @@ private struct MeSpaceThemePickerSheet: View {
 
 private struct MeSpaceDirectorySheet: View {
     let colors: MeThemeResolvedColors
+    let undoDepth: Int
+    let onUndo: () -> Void
+    let onReturnToChats: (() -> Void)?
     let onSelect: (MeDirectoryDestination) -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Me Directory")
                     .font(.title3.weight(.bold))
                     .foregroundStyle(colors.ink)
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 8)
 
-                ForEach(MeDirectoryDestination.allCases) { item in
+                if undoDepth > 0 {
+                    Button(action: onUndo) {
+                        HStack {
+                            Text(String(format: String(localized: "Undo (%1$lld)"), Int64(undoDepth)))
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(colors.accentSwatch)
+                            Spacer()
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(colors.accentSwatch)
+                        }
+                        .frame(minHeight: 48)
+                    }
+                    .buttonStyle(.plain)
+                    Divider().background(colors.separator.opacity(0.55))
+                }
+
+                if let onReturnToChats {
+                    Button(action: onReturnToChats) {
+                        HStack {
+                            Text("Return to Chats")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(colors.ink)
+                            Spacer()
+                            Image(systemName: "arrow.forward")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(colors.secondaryInk)
+                        }
+                        .frame(minHeight: 48)
+                    }
+                    .buttonStyle(.plain)
+                    Divider().background(colors.separator.opacity(0.55))
+                }
+
+                let allItems = Array(MeDirectoryDestination.allCases.enumerated())
+                ForEach(allItems, id: \.element.id) { idx, item in
                     Button {
                         onSelect(item)
                     } label: {
@@ -615,14 +547,16 @@ private struct MeSpaceDirectorySheet: View {
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(colors.secondaryInk)
                         }
-                        .padding(.horizontal, 14)
                         .frame(minHeight: 48)
-                        .background(colors.botCardFill, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(VipiPressStyle())
+                    .buttonStyle(.plain)
+
+                    if idx < allItems.count - 1 {
+                        Divider().background(colors.separator.opacity(0.45))
+                    }
                 }
             }
-            .padding(18)
+            .padding(20)
         }
         .background(colors.surface.ignoresSafeArea())
     }
@@ -632,7 +566,7 @@ private struct MeSpaceDirectorySheet: View {
         case .appThemes:
             return String(localized: "App Themes")
         case .mirror:
-            return String(localized: "Mirror")
+            return String(localized: "Your Look")
         case .aloneTime:
             return String(localized: "Alone Time")
         case .routineAndEtiquette:

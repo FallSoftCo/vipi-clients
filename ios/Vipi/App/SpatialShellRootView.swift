@@ -425,35 +425,46 @@ private struct SpatialFloorMinus1StageView: View {
             )
             .accessibilityIdentifier("spatial-floor-minus1-alone-time")
         case .centerMe:
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        coordinator.jumpToChats()
-                    } label: {
-                        Text("Chats").font(.subheadline.weight(.semibold))
-                            .foregroundStyle(colors.ink).padding(.horizontal, 14).frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 16).padding(.top, 4)
-
-                MeSpaceView(
-                    store: coordinator.meStore, sanctuaryActive: sanctuaryActive,
-                    callbacks: MeSpaceCallbacks(
-                        onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
-                        onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-                        onOpenPeerChat: { rawPeer in
-                            if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
-                                coordinator.returnToChatsForNavigation()
-                                callbacks.onOpenPeer(uuid)
-                            }
-                        },
-                        onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) }
+            let rawIdentity =
+                coordinator.mirrorVault.state.activeIdentity
+                ?? coordinator.mirrorVault.loadOrDefaultIdentity()
+            let avatarPortrait = MirrorIdentityDescriptor(
+                version: rawIdentity.version,
+                revision: rawIdentity.revision,
+                mode: .avatar,
+                speciesId: rawIdentity.speciesId,
+                parts: rawIdentity.parts,
+                tints: rawIdentity.tints,
+                fallbacks: rawIdentity.fallbacks,
+                phaseSeed: rawIdentity.phaseSeed
+            )
+            MeSpaceView(
+                store: coordinator.meStore, sanctuaryActive: sanctuaryActive,
+                callbacks: MeSpaceCallbacks(
+                    onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
+                    onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
+                    onOpenPeerChat: { rawPeer in
+                        if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
+                            coordinator.returnToChatsForNavigation()
+                            callbacks.onOpenPeer(uuid)
+                        }
+                    },
+                    onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
+                    onReturnToChats: { coordinator.jumpToChats() }
+                ),
+                portraitBadge: AnyView(
+                    MirrorAvatarCanvas(
+                        identity: avatarPortrait,
+                        catalog: coordinator.mirrorVault.currentCatalog(),
+                        surface: .mirrorStudio,
+                        activeClips: [],
+                        explicitReduceMotion: true,
+                        showHybridCornerBadge: false,
+                        borderless: false,
+                        framing: .portrait
                     )
                 )
-            }
+            )
             .background(colors.canvas.ignoresSafeArea())
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in

@@ -1,38 +1,98 @@
+import CoreGraphics
 import Foundation
 import VipiCore
 
-enum MirrorWardrobeTab: String, CaseIterable, Identifiable {
-    case headwear
+/// Single horizontal icon category bar for Floor `-1` `Your Look` (modeled on Snapchat Bitmoji,
+/// Reddit Avatar, and Duolingo — zero stacked text-pill rows).
+enum MirrorLookCategory: String, CaseIterable, Identifiable, Sendable {
+    case you
+    case outfits
     case tops
-    case outerwear
-    case bottoms
-    case footwear
     case eyewear
+    case hats
+    case shoes
     case props
-    case expression
+    case mood
 
     var id: String { rawValue }
 
     var localizedTitle: String {
         switch self {
-        case .headwear: return String(localized: "Headwear")
+        case .you: return String(localized: "You")
+        case .outfits: return String(localized: "Outfits")
         case .tops: return String(localized: "Tops")
-        case .outerwear: return String(localized: "Outerwear")
-        case .bottoms: return String(localized: "Bottoms")
-        case .footwear: return String(localized: "Footwear")
         case .eyewear: return String(localized: "Eyewear")
+        case .hats: return String(localized: "Hats")
+        case .shoes: return String(localized: "Shoes")
         case .props: return String(localized: "Props")
-        case .expression: return String(localized: "Expression")
+        case .mood: return String(localized: "Mood")
+        }
+    }
+
+    var systemIconName: String {
+        switch self {
+        case .you: return "person.crop.circle"
+        case .outfits: return "hanger"
+        case .tops: return "tshirt"
+        case .eyewear: return "eyeglasses"
+        case .hats: return "graduationcap"
+        case .shoes: return "shoe"
+        case .props: return "cup.and.saucer"
+        case .mood: return "face.smiling"
         }
     }
 }
 
-enum MirrorTintChannel: String, CaseIterable, Identifiable {
+/// Exact optical zoom crop in `256 × 340` full-body viewBox units so every 3-column wardrobe tile
+/// renders the illustrated item directly on the user's character without modifying `MirrorAvatarCanvas`.
+enum MirrorPreviewCropZone: Sendable {
+    case fullBody
+    case hat
+    case face
+    case torso
+    case lowerBody
+    case prop
+    case feet
+
+    var zoom: CGFloat {
+        switch self {
+        case .fullBody: return 1.06
+        case .hat: return 2.35
+        case .face: return 2.55
+        case .torso: return 2.15
+        case .lowerBody: return 2.45
+        case .prop: return 2.25
+        case .feet: return 3.10
+        }
+    }
+
+    var focusPoint: CGPoint {
+        switch self {
+        case .fullBody: return CGPoint(x: 128, y: 174)
+        case .hat: return CGPoint(x: 128, y: 86)
+        case .face: return CGPoint(x: 128, y: 112)
+        case .torso: return CGPoint(x: 128, y: 206)
+        case .lowerBody: return CGPoint(x: 128, y: 274)
+        case .prop: return CGPoint(x: 148, y: 206)
+        case .feet: return CGPoint(x: 128, y: 296)
+        }
+    }
+
+    func computeTranslation(in size: CGSize) -> CGSize {
+        let unit = min(size.width / 256.0, size.height / 340.0)
+        let pt = focusPoint
+        return CGSize(
+            width: -zoom * (pt.x - 128.0) * unit,
+            height: -zoom * (pt.y - 170.0) * unit
+        )
+    }
+}
+
+enum MirrorTintChannel: String, CaseIterable, Identifiable, Sendable {
     case furPrimary = "fur_primary"
     case furSecondary = "fur_secondary"
     case accentPrimary = "accent_primary"
     case accentSecondary = "accent_secondary"
-    case bg
 
     var id: String { rawValue }
 
@@ -42,7 +102,6 @@ enum MirrorTintChannel: String, CaseIterable, Identifiable {
         case .furSecondary: return String(localized: "Secondary Fur")
         case .accentPrimary: return String(localized: "Outfit")
         case .accentSecondary: return String(localized: "Trim")
-        case .bg: return String(localized: "Backdrop")
         }
     }
 
@@ -56,21 +115,24 @@ enum MirrorTintChannel: String, CaseIterable, Identifiable {
             return ["#873852", "#D95B5B", "#64334E", "#41523B", "#3B5B6D", "#A14A3F"]
         case .accentSecondary:
             return ["#F6DB8D", "#FFF4E9", "#F4BAAA", "#E4D4E6", "#D8DCB4"]
-        case .bg:
-            return ["slot:0", "slot:1", "slot:2", "slot:3"]
         }
     }
 }
 
-struct MirrorSlotGroupSpec: Sendable {
+struct MirrorWardrobeTileItem: Identifiable, Sendable {
     let slot: String
-    let heading: String?
-    let allowNone: Bool
+    let part: MirrorPartDefinition
+    let cropZone: MirrorPreviewCropZone
+
+    var id: String { "\(slot)-\(part.partId)" }
 }
 
-/// Pure domain taxonomy, 5-angle turntable stepper, 36-species × 7-family grouping, and 38-item
-/// zero-stroke wardrobe slot resolver for Floor `-1` `MirrorStudioSheet`.
+/// Pure domain taxonomy, 5-angle turntable stepper, 36-species × 7-family grouping, angle-variant
+/// wardrobe deduplication (`__3q` / `__prof` / `__back`), optical crop zone resolver, and
+/// deterministic look randomizer for Floor `-1` `Your Look`.
 enum MirrorStudioCatalog {
+    static let angleVariantSuffixes: [String] = ["__3q", "__prof", "__back"]
+
     static let orderedFamilies: [MirrorSpeciesFamily] = [
         .woodland, .companion, .bird, .amphibian, .seaCreature, .dinosaur, .wildExotic
     ]
@@ -106,6 +168,12 @@ enum MirrorStudioCatalog {
         "headwear", "outfit_base", "outfit_outer", "scarf", "bottoms", "shoes", "glasses", "prop_hand"
     ]
 
+    /// Filters out internal multi-angle geometry companion parts (`__3q`, `__prof`, `__back`) so the
+    /// visual wardrobe grid never displays duplicate angle-variant tiles.
+    static func isInternalAngleVariantPart(_ partId: String) -> Bool {
+        angleVariantSuffixes.contains { partId.hasSuffix($0) }
+    }
+
     static func speciesInFamily(
         _ family: MirrorSpeciesFamily,
         catalog: MirrorCatalog
@@ -128,20 +196,27 @@ enum MirrorStudioCatalog {
         return turnaroundRing[nextIdx]
     }
 
-    static func slotGroups(for tab: MirrorWardrobeTab) -> [MirrorSlotGroupSpec] {
-        switch tab {
-        case .headwear: return [MirrorSlotGroupSpec(slot: "headwear", heading: nil, allowNone: true)]
-        case .tops: return [MirrorSlotGroupSpec(slot: "outfit_base", heading: nil, allowNone: true)]
-        case .outerwear:
-            return [
-                MirrorSlotGroupSpec(slot: "outfit_outer", heading: nil, allowNone: true),
-                MirrorSlotGroupSpec(slot: "scarf", heading: String(localized: "Scarf"), allowNone: true)
-            ]
-        case .bottoms: return [MirrorSlotGroupSpec(slot: "bottoms", heading: nil, allowNone: true)]
-        case .footwear: return [MirrorSlotGroupSpec(slot: "shoes", heading: nil, allowNone: true)]
-        case .eyewear: return [MirrorSlotGroupSpec(slot: "glasses", heading: nil, allowNone: true)]
-        case .props: return [MirrorSlotGroupSpec(slot: "prop_hand", heading: nil, allowNone: true)]
-        case .expression: return []
+    static func slots(for category: MirrorLookCategory) -> [String] {
+        switch category {
+        case .you, .mood: return []
+        case .outfits: return ["outfit_outer", "scarf", "bottoms"]
+        case .tops: return ["outfit_base"]
+        case .eyewear: return ["glasses"]
+        case .hats: return ["headwear"]
+        case .shoes: return ["shoes"]
+        case .props: return ["prop_hand"]
+        }
+    }
+
+    static func cropZone(forSlot slot: String) -> MirrorPreviewCropZone {
+        switch slot {
+        case "headwear": return .hat
+        case "glasses": return .face
+        case "outfit_base", "outfit_outer", "scarf": return .torso
+        case "bottoms": return .lowerBody
+        case "prop_hand": return .prop
+        case "shoes": return .feet
+        default: return .fullBody
         }
     }
 
@@ -168,19 +243,130 @@ enum MirrorStudioCatalog {
         catalog.parts.values
             .filter { part in
                 part.slot == slot
+                    && !isInternalAngleVariantPart(part.partId)
                     && !isAnatomyDefaultPart(part.partId, slot: slot, catalog: catalog)
                     && (part.speciesCompatibility.isEmpty || part.speciesCompatibility.contains(speciesId))
             }
             .sorted { $0.name < $1.name }
     }
 
+    static func wardrobeTiles(
+        for category: MirrorLookCategory,
+        speciesId: String,
+        catalog: MirrorCatalog
+    ) -> [MirrorWardrobeTileItem] {
+        slots(for: category).flatMap { slot in
+            let zone = cropZone(forSlot: slot)
+            return wardrobeParts(for: slot, speciesId: speciesId, catalog: catalog).map { part in
+                MirrorWardrobeTileItem(slot: slot, part: part, cropZone: zone)
+            }
+        }
+    }
+
     static func countCustomizableWardrobeItems(catalog: MirrorCatalog) -> Int {
         allCustomizableWardrobeSlots.reduce(0) { acc, slot in
             acc
                 + catalog.parts.values.filter { part in
-                    part.slot == slot && !isAnatomyDefaultPart(part.partId, slot: slot, catalog: catalog)
+                    part.slot == slot
+                        && !isInternalAngleVariantPart(part.partId)
+                        && !isAnatomyDefaultPart(part.partId, slot: slot, catalog: catalog)
                 }.count
         }
+    }
+
+    static func equippedPart(
+        for slot: String,
+        identity: MirrorIdentityDescriptor,
+        catalog: MirrorCatalog
+    ) -> String? {
+        let explicit = identity.parts[slot]
+        if explicit == MirrorPolicy.removedPartSentinel { return nil }
+        if let explicit { return explicit }
+        guard let candidate = catalog.species[identity.speciesId]?.defaultParts[slot] else {
+            return nil
+        }
+        return isAnatomyDefaultPart(candidate, slot: slot, catalog: catalog) ? nil : candidate
+    }
+
+    static func hasRemovableSelection(
+        in category: MirrorLookCategory,
+        identity: MirrorIdentityDescriptor,
+        catalog: MirrorCatalog
+    ) -> Bool {
+        switch category {
+        case .you: return false
+        case .mood: return activeExpression(for: identity) != nil
+        default:
+            return slots(for: category).contains { slot in
+                equippedPart(for: slot, identity: identity, catalog: catalog) != nil
+            }
+        }
+    }
+
+    static func clearCategorySelection(
+        _ category: MirrorLookCategory,
+        from current: MirrorIdentityDescriptor
+    ) -> MirrorIdentityDescriptor {
+        switch category {
+        case .you: return current
+        case .mood: return applyExpression(nil, to: current)
+        default:
+            return slots(for: category).reduce(current) { acc, slot in
+                updateSlot(acc, slot: slot, partId: nil)
+            }
+        }
+    }
+
+    static func randomizeLook(
+        from current: MirrorIdentityDescriptor,
+        catalog: MirrorCatalog,
+        seed: Int
+    ) -> MirrorIdentityDescriptor {
+        var state = UInt64(bitPattern: Int64(seed)) &* 0x9E37_79B9_7F4A_7C15 &+ 0x517C_C1B7_2722_0A95
+        func nextIndex(_ bound: Int) -> Int {
+            guard bound > 1 else { return 0 }
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((state >> 33) % UInt64(bound))
+        }
+
+        let allSpecies = catalog.species.keys.sorted()
+        guard !allSpecies.isEmpty else { return current }
+        var pickedSpecies = allSpecies[nextIndex(allSpecies.count)]
+        if pickedSpecies == current.speciesId && allSpecies.count > 1 {
+            let curIdx = allSpecies.firstIndex(of: pickedSpecies) ?? 0
+            pickedSpecies = allSpecies[(curIdx + 1) % allSpecies.count]
+        }
+
+        var next = switchSpecies(current, to: pickedSpecies)
+        func pickOptional(_ slot: String, chance: Int) {
+            let candidates = wardrobeParts(for: slot, speciesId: pickedSpecies, catalog: catalog)
+            if !candidates.isEmpty && nextIndex(100) < chance {
+                next = updateSlot(next, slot: slot, partId: candidates[nextIndex(candidates.count)].partId)
+            } else {
+                next = updateSlot(next, slot: slot, partId: nil)
+            }
+        }
+        pickOptional("outfit_base", chance: 75)
+        pickOptional("outfit_outer", chance: 70)
+        pickOptional("scarf", chance: 30)
+        pickOptional("bottoms", chance: 60)
+        pickOptional("shoes", chance: 80)
+        pickOptional("glasses", chance: 55)
+        pickOptional("headwear", chance: 55)
+        pickOptional("prop_hand", chance: 50)
+
+        let accents = MirrorTintChannel.accentPrimary.swatches
+        let chosenAccent = accents[nextIndex(accents.count)]
+        return MirrorIdentityDescriptor(
+            version: next.version,
+            revision: next.revision,
+            mode: next.mode,
+            speciesId: next.speciesId,
+            parts: next.parts,
+            tints: ["accent_primary": chosenAccent],
+            fallbacks: next.fallbacks,
+            phaseSeed: next.phaseSeed
+        )
     }
 
     static func activeExpression(for identity: MirrorIdentityDescriptor) -> MirrorExpression? {
@@ -267,16 +453,6 @@ enum MirrorStudioCatalog {
         case .seaCreature: return String(localized: "Sea Creatures")
         case .dinosaur: return String(localized: "Dinosaurs")
         case .wildExotic: return String(localized: "Land & Sky")
-        }
-    }
-
-    static func localizedAngleTitle(_ angle: MirrorViewAngle) -> String {
-        switch angle {
-        case .threeQuarterLeft: return String(localized: "3/4 Left")
-        case .front: return String(localized: "Front")
-        case .threeQuarterRight: return String(localized: "3/4 Right")
-        case .profileRight: return String(localized: "Profile")
-        case .back: return String(localized: "Back")
         }
     }
 

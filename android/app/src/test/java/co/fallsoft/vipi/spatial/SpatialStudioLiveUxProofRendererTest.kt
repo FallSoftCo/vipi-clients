@@ -1,11 +1,14 @@
 package co.fallsoft.vipi.spatial
 
+import co.fallsoft.vipi.alonetime.AloneTimeDialGeometry
+import co.fallsoft.vipi.alonetime.AloneTimeDurationPreset
 import co.fallsoft.vipi.horizon.HorizonBuildingPackCodec
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
 import co.fallsoft.vipi.horizon.HorizonPlaceScenePackCodec
 import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.HorizonSceneInput
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.mebot.formatMeMarginDate
 import co.fallsoft.vipi.mirror.MirrorAvatarPackEnvelope
 import co.fallsoft.vipi.mirror.MirrorErasureTrigger
 import co.fallsoft.vipi.mirror.MirrorFraming
@@ -13,9 +16,11 @@ import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.mirror.MirrorIdentityMode
 import co.fallsoft.vipi.mirror.MirrorLayerGraph
 import co.fallsoft.vipi.mirror.MirrorLocalVault
+import co.fallsoft.vipi.mirror.MirrorLookCategory
 import co.fallsoft.vipi.mirror.MirrorPackCodec
 import co.fallsoft.vipi.mirror.MirrorPackKind
 import co.fallsoft.vipi.mirror.MirrorPartDefinition
+import co.fallsoft.vipi.mirror.MirrorPreviewCropZone
 import co.fallsoft.vipi.mirror.MirrorStarterAnimalPack
 import co.fallsoft.vipi.mirror.MirrorStudioCatalog
 import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
@@ -23,8 +28,11 @@ import co.fallsoft.vipi.mirror.MirrorVectorPrimitive
 import co.fallsoft.vipi.mirror.MirrorViewAngle
 import java.io.File
 import java.nio.file.Files
+import java.time.ZoneId
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -183,6 +191,104 @@ class SpatialStudioLiveUxProofRendererTest {
         } finally {
             tempRoot.deleteRecursively()
         }
+    }
+
+    @Test
+    fun yourLookAngleVariantDeduplicationOpticalCropRandomizerMeMarginAndLunarDialInvariants() {
+        val catalog = MirrorV3CatalogCodec.CORE_PACK_V3
+        assertTrue(MirrorStudioCatalog.isInternalAngleVariantPart("glasses_round__3q"))
+        assertTrue(MirrorStudioCatalog.isInternalAngleVariantPart("trench_editorial__prof"))
+        assertTrue(MirrorStudioCatalog.isInternalAngleVariantPart("beret_guava__back"))
+        assertFalse(MirrorStudioCatalog.isInternalAngleVariantPart("glasses_round"))
+
+        val baseGlass = requireNotNull(catalog.parts["glasses_round"])
+        val extraVariants = LinkedHashMap(catalog.parts)
+        for (suffix in listOf("__3q", "__prof", "__back")) {
+            val id = "glasses_round$suffix"
+            extraVariants[id] = baseGlass.copy(partId = id, name = "Round Glasses $suffix")
+        }
+        val augmented = catalog.copy(parts = extraVariants)
+        assertEquals(
+            MirrorStudioCatalog.wardrobePartsForSlot(catalog, "glasses", "red_fox").size,
+            MirrorStudioCatalog.wardrobePartsForSlot(augmented, "glasses", "red_fox").size,
+        )
+        assertEquals(38, MirrorStudioCatalog.countCustomizableWardrobeItems(augmented))
+
+        assertEquals(8, MirrorLookCategory.entries.size)
+        val dressed =
+            MirrorIdentityDescriptor(
+                revision = 1L,
+                speciesId = "red_fox",
+                parts =
+                    mapOf(
+                        "glasses" to "glasses_round",
+                        "outfit_outer" to "trench_editorial",
+                        "scarf" to "scarf_knit",
+                    ),
+            )
+        assertTrue(
+            MirrorStudioCatalog.hasRemovableSelection(dressed, MirrorLookCategory.EYEWEAR, catalog)
+        )
+        val clearedEyewear =
+            MirrorStudioCatalog.clearCategorySelection(dressed, MirrorLookCategory.EYEWEAR)
+        assertFalse(
+            MirrorStudioCatalog.hasRemovableSelection(
+                clearedEyewear,
+                MirrorLookCategory.EYEWEAR,
+                catalog,
+            )
+        )
+        assertTrue(
+            MirrorStudioCatalog.hasRemovableSelection(
+                clearedEyewear,
+                MirrorLookCategory.OUTFITS,
+                catalog,
+            )
+        )
+
+        val randA = MirrorStudioCatalog.randomizeLook(dressed, catalog, seed = 7)
+        val randB = MirrorStudioCatalog.randomizeLook(dressed, catalog, seed = 7)
+        assertEquals(randA, randB)
+        assertNotEquals(dressed.speciesId, randA.speciesId)
+
+        val (faceTx, faceTy) = MirrorPreviewCropZone.FACE.computeTranslationPx(100f, 100f)
+        assertEquals(0f, faceTx, 0.001f)
+        assertTrue("FACE crop must shift head down into tile center", faceTy > 25f)
+        val (_, feetTy) = MirrorPreviewCropZone.FEET.computeTranslationPx(100f, 100f)
+        assertTrue("FEET crop must shift shoes up into tile center", feetTy < -80f)
+
+        val margin = formatMeMarginDate(1_766_686_800_000L, ZoneId.of("UTC"), Locale.US)
+        assertEquals("DEC", margin.monthUpper)
+        assertEquals("25", margin.dayNumber)
+
+        assertEquals(
+            "45:00",
+            AloneTimeDialGeometry.dialDisplayNumerals(AloneTimeDurationPreset.MINUTES_45),
+        )
+        assertEquals(
+            "07:00",
+            AloneTimeDialGeometry.dialDisplayNumerals(AloneTimeDurationPreset.UNTIL_MORNING),
+        )
+        assertEquals(
+            AloneTimeDurationPreset.MINUTES_90,
+            AloneTimeDialGeometry.stepNextPreset(AloneTimeDurationPreset.MINUTES_45),
+        )
+        assertEquals(
+            AloneTimeDurationPreset.MINUTES_25,
+            AloneTimeDialGeometry.presetForClockwiseDegrees(40f),
+        )
+        assertEquals(
+            AloneTimeDurationPreset.MINUTES_45,
+            AloneTimeDialGeometry.presetForClockwiseDegrees(160f),
+        )
+        assertEquals(
+            AloneTimeDurationPreset.MINUTES_90,
+            AloneTimeDialGeometry.presetForClockwiseDegrees(250f),
+        )
+        assertEquals(
+            AloneTimeDurationPreset.UNTIL_MORNING,
+            AloneTimeDialGeometry.presetForClockwiseDegrees(330f),
+        )
     }
 
     @Test

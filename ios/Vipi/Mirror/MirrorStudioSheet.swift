@@ -7,10 +7,12 @@ private struct MirrorGiftSheetItem: Identifiable {
     let rawPackJson: String
 }
 
-/// Floor `-1` Guava & Ink `Mirror` Studio SwiftUI editor wired live to `core-pack-v3.json.gz`
-/// (`36` species across `7` families × `38` zero-stroke wardrobe items + `z=104` per-angle glasses
-/// + 5-perspective turnaround stage). Zero nested cards-in-cards, zero ALL-CAPS eyebrows, zero
-/// sparkle icons, and `>= 44pt` touch targets throughout.
+/// Floor `-1` leading room `Your Look` character editor (modeled on Snapchat Bitmoji, Reddit Avatar,
+/// and Duolingo):
+/// - Top ~47% full-bleed Horizon street vignette stage (zero boxed card) with floating circular edge
+///   tools (Close, Save, Randomize, Undo, Gift, toggleable vertical Color Rail, and 360° turnaround
+///   drag/button).
+/// - Bottom ~53% rounded drawer with single icon category bar and 3-column visual preview grid.
 struct MirrorStudioSheet: View {
     var vault: MirrorLocalVault = .shared
     var profilePhoto: UIImage?
@@ -20,13 +22,15 @@ struct MirrorStudioSheet: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft = MirrorLocalVault.defaultStarterIdentity()
+    @State private var undoStack: [MirrorIdentityDescriptor] = []
+    @State private var randomSeed = 1
     @State private var didSeedInitialState = false
     @State private var viewAngle: MirrorViewAngle = .front
-    @State private var selectedFamily: MirrorSpeciesFamily = .woodland
     @State private var previewClipId = "idle_alive"
     @State private var bounceNonce = 0
-    @State private var selectedTab: MirrorWardrobeTab = .eyewear
+    @State private var selectedCategory: MirrorLookCategory = .you
     @State private var selectedTintChannel: MirrorTintChannel = .accentPrimary
+    @State private var isColorRailOpen = false
     @State private var bannerNotice: String?
     @State private var giftSheetItem: MirrorGiftSheetItem?
     @State private var lastTurnStepIndex = 0
@@ -44,105 +48,76 @@ struct MirrorStudioSheet: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                topBar
-                if let notice = bannerNotice {
-                    noticeBanner(notice)
-                }
-                fullBodyTurnaroundStage
-                hairlineRule
-                speciesFamilySection
-                hairlineRule
-                MirrorWardrobeSectionView(
+        GeometryReader { proxy in
+            let stageHeight = max(250, proxy.size.height * 0.47)
+            VStack(spacing: 0) {
+                fullBleedHorizonStage
+                    .frame(width: proxy.size.width, height: stageHeight)
+
+                MirrorLookDrawerView(
                     draft: draft,
                     catalog: catalog,
-                    selectedTab: selectedTab,
+                    selectedCategory: selectedCategory,
                     previewClipId: previewClipId,
-                    onSelectTab: { selectedTab = $0 },
-                    onEquipPart: { slot, partId in
-                        draft = MirrorStudioCatalog.updateSlot(draft, slot: slot, partId: partId)
+                    onSelectCategory: { category in
+                        selectedCategory = category
+                        VipiHaptics.selectionChanged()
+                    },
+                    onRemoveCategorySelection: {
+                        pushDraftChange(
+                            MirrorStudioCatalog.clearCategorySelection(selectedCategory, from: draft)
+                        )
+                        VipiHaptics.selectionChanged()
+                    },
+                    onSelectSpecies: { speciesId in
+                        pushDraftChange(Self.switchSpecies(draft, to: speciesId))
+                        VipiHaptics.selectionChanged()
+                    },
+                    onTogglePart: { slot, partId in
+                        let equipped = MirrorStudioCatalog.equippedPart(
+                            for: slot,
+                            identity: draft,
+                            catalog: catalog
+                        )
+                        let target: String? = (equipped == partId) ? nil : partId
+                        pushDraftChange(Self.updateSlot(draft, slot: slot, partId: target))
                         VipiHaptics.selectionChanged()
                     },
                     onSelectExpression: { expr in
-                        draft = MirrorStudioCatalog.applyExpression(expr, to: draft)
+                        pushDraftChange(MirrorStudioCatalog.applyExpression(expr, to: draft))
                         VipiHaptics.selectionChanged()
                     },
                     onSelectClip: { clipId in
                         previewClipId = clipId
                         VipiHaptics.selectionChanged()
-                    }
-                )
-                hairlineRule
-                MirrorTintSectionView(
-                    draft: draft,
-                    selectedChannel: selectedTintChannel,
-                    onSelectChannel: { selectedTintChannel = $0 },
-                    onSelectSwatch: { role, token in
-                        var nextTints = draft.tints
-                        nextTints[role] = token
-                        draft = MirrorIdentityDescriptor(
-                            version: draft.version,
-                            revision: draft.revision,
-                            mode: draft.mode,
-                            speciesId: draft.speciesId,
-                            parts: draft.parts,
-                            tints: nextTints,
-                            fallbacks: draft.fallbacks,
-                            phaseSeed: draft.phaseSeed
-                        )
-                        VipiHaptics.selectionChanged()
                     },
-                    onResetTints: {
-                        draft = MirrorIdentityDescriptor(
-                            version: draft.version,
-                            revision: draft.revision,
-                            mode: draft.mode,
-                            speciesId: draft.speciesId,
-                            parts: draft.parts,
-                            tints: [:],
-                            fallbacks: draft.fallbacks,
-                            phaseSeed: draft.phaseSeed
-                        )
-                        VipiHaptics.selectionChanged()
-                    }
-                )
-                hairlineRule
-                MirrorIdentityModeSectionView(
-                    selectedMode: draft.mode,
                     onSelectMode: { mode in
-                        draft = MirrorIdentityDescriptor(
-                            version: draft.version,
-                            revision: draft.revision,
-                            mode: mode,
-                            speciesId: draft.speciesId,
-                            parts: draft.parts,
-                            tints: draft.tints,
-                            fallbacks: draft.fallbacks,
-                            phaseSeed: draft.phaseSeed
+                        pushDraftChange(
+                            MirrorIdentityDescriptor(
+                                version: draft.version,
+                                revision: draft.revision,
+                                mode: mode,
+                                speciesId: draft.speciesId,
+                                parts: draft.parts,
+                                tints: draft.tints,
+                                fallbacks: draft.fallbacks,
+                                phaseSeed: draft.phaseSeed
+                            )
                         )
                         VipiHaptics.selectionChanged()
                     }
                 )
-                hairlineRule
-                MirrorGiftActionsSectionView(
-                    onExportGift: exportGift,
-                    onOpenTryOn: openTryOnPreview
-                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
         }
         .background(VipiDesign.canvas.ignoresSafeArea())
         .onAppear {
             guard !didSeedInitialState else { return }
             didSeedInitialState = true
-            let current = MirrorV3CatalogCodec.upgradeLegacyIdentity(
+            draft = MirrorV3CatalogCodec.upgradeLegacyIdentity(
                 vault.loadOrDefaultIdentity(),
                 catalog: catalog
             )
-            draft = current
-            selectedFamily = catalog.species[current.speciesId]?.family ?? .woodland
             if let incoming = incomingGiftPackJson {
                 giftSheetItem = MirrorGiftSheetItem(rawPackJson: incoming)
             }
@@ -153,9 +128,8 @@ struct MirrorStudioSheet: View {
                 baseCatalog: catalog,
                 onDismiss: { giftSheetItem = nil },
                 onPreviewOnStage: { giftedIdentity in
-                    draft = MirrorV3CatalogCodec.upgradeLegacyIdentity(
-                        giftedIdentity,
-                        catalog: catalog
+                    pushDraftChange(
+                        MirrorV3CatalogCodec.upgradeLegacyIdentity(giftedIdentity, catalog: catalog)
                     )
                     giftSheetItem = nil
                 },
@@ -167,51 +141,7 @@ struct MirrorStudioSheet: View {
         }
     }
 
-    private var hairlineRule: some View {
-        Divider().background(VipiDesign.separator.opacity(0.65))
-    }
-
-    private var topBar: some View {
-        HStack(spacing: 12) {
-            Button(action: onClose) {
-                Image(systemName: "arrow.left")
-                    .flipsForRightToLeftLayoutDirection(true)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(VipiDesign.ink)
-                    .frame(width: 44, height: 44)
-                    .background(VipiDesign.surface, in: Circle())
-                    .overlay(Circle().stroke(VipiDesign.separator, lineWidth: 1))
-            }
-            .accessibilityLabel(Text("Back to Me"))
-
-            Text("Mirror")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(VipiDesign.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button(action: saveCharacter) {
-                Text("Save character")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.onHighlight)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 14))
-            }
-            .buttonStyle(VipiPressStyle())
-        }
-    }
-
-    private func noticeBanner(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.subheadline)
-            .foregroundStyle(VipiDesign.practiceInk)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(VipiDesign.practiceFill, in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    private var fullBodyTurnaroundStage: some View {
+    private var fullBleedHorizonStage: some View {
         let speciesName = MirrorStudioCatalog.localizedSpeciesName(draft.speciesId, catalog: catalog)
         let poseName = MirrorStudioCatalog.localizedClipName(previewClipId)
         let stageA11y = String(
@@ -221,7 +151,9 @@ struct MirrorStudioSheet: View {
         )
         let isFullBody = catalog.species[draft.speciesId]?.fullBody == true
 
-        return VStack(spacing: 12) {
+        return ZStack {
+            horizonStreetStageBackdrop
+
             Button {
                 if !reduceMotion {
                     bounceNonce += 1
@@ -240,47 +172,167 @@ struct MirrorStudioSheet: View {
                     viewAngle: viewAngle,
                     accessibilityLabelText: stageA11y
                 )
-                .frame(width: 236, height: 286)
-                .background(
-                    RadialGradient(
-                        colors: [
-                            VipiDesign.surface.opacity(0.92),
-                            VipiDesign.outgoingBubble.opacity(0.24),
-                            .clear
-                        ],
-                        center: .center,
-                        startRadius: 12,
-                        endRadius: 148
-                    )
-                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 34)
+                .padding(.bottom, 26)
             }
             .buttonStyle(.plain)
 
-            if reduceMotion {
-                Text("Calm pose (Reduce Motion)")
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
+            // Top floating close + gift + save controls
+            VStack {
+                HStack(spacing: 8) {
+                    stageCircleButton(
+                        systemName: "xmark",
+                        label: String(localized: "Back to Me"),
+                        action: onClose
+                    )
+                    Spacer()
+                    stageCircleButton(
+                        systemName: "gift",
+                        label: String(localized: "Gift or try on look"),
+                        action: exportGift
+                    )
+                    Button(action: saveCharacter) {
+                        Text("Save")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VipiDesign.onHighlight)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 44)
+                            .background(VipiDesign.highlight, in: Capsule())
+                    }
+                    .buttonStyle(VipiPressStyle())
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                Spacer()
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(MirrorStudioCatalog.turnaroundRing, id: \.rawValue) { angle in
-                        MirrorSelectablePillView(
-                            title: MirrorStudioCatalog.localizedAngleTitle(angle),
-                            isSelected: viewAngle == angle
-                        ) {
-                            viewAngle = angle
+            // Left floating edge tools: Randomize (dice) + Undo
+            HStack {
+                VStack(spacing: 10) {
+                    stageCircleButton(
+                        systemName: "dice",
+                        label: String(localized: "Randomize look")
+                    ) {
+                        randomSeed += 1
+                        pushDraftChange(
+                            MirrorStudioCatalog.randomizeLook(
+                                from: draft,
+                                catalog: catalog,
+                                seed: randomSeed
+                            )
+                        )
+                        VipiHaptics.selectionChanged()
+                    }
+                    stageCircleButton(
+                        systemName: "arrow.uturn.backward",
+                        label: String(localized: "Undo look change"),
+                        enabled: !undoStack.isEmpty
+                    ) {
+                        if let prev = undoStack.popLast() {
+                            draft = prev
                             VipiHaptics.selectionChanged()
                         }
                     }
                 }
+                .padding(.leading, 16)
+                Spacer()
+            }
+
+            // Right floating edge tool: Color Palette toggle + vertical swatch rail
+            HStack {
+                Spacer()
+                VStack(alignment: .trailing, spacing: 8) {
+                    stageCircleButton(
+                        systemName: "paintpalette",
+                        label: String(localized: "Colors"),
+                        highlighted: isColorRailOpen
+                    ) {
+                        isColorRailOpen.toggle()
+                        VipiHaptics.selectionChanged()
+                    }
+                    if isColorRailOpen {
+                        MirrorFloatingColorRailView(
+                            draft: draft,
+                            selectedChannel: selectedTintChannel,
+                            onCycleChannel: {
+                                let all = MirrorTintChannel.allCases
+                                let idx = all.firstIndex(of: selectedTintChannel) ?? 0
+                                selectedTintChannel = all[(idx + 1) % all.count]
+                                VipiHaptics.selectionChanged()
+                            },
+                            onSelectSwatch: { role, token in
+                                var nextTints = draft.tints
+                                nextTints[role] = token
+                                pushDraftChange(
+                                    MirrorIdentityDescriptor(
+                                        version: draft.version,
+                                        revision: draft.revision,
+                                        mode: draft.mode,
+                                        speciesId: draft.speciesId,
+                                        parts: draft.parts,
+                                        tints: nextTints,
+                                        fallbacks: draft.fallbacks,
+                                        phaseSeed: draft.phaseSeed
+                                    )
+                                )
+                                VipiHaptics.selectionChanged()
+                            },
+                            onResetTints: {
+                                pushDraftChange(
+                                    MirrorIdentityDescriptor(
+                                        version: draft.version,
+                                        revision: draft.revision,
+                                        mode: draft.mode,
+                                        speciesId: draft.speciesId,
+                                        parts: draft.parts,
+                                        tints: [:],
+                                        fallbacks: draft.fallbacks,
+                                        phaseSeed: draft.phaseSeed
+                                    )
+                                )
+                                VipiHaptics.selectionChanged()
+                            }
+                        )
+                    }
+                }
+                .padding(.trailing, 16)
+                .padding(.vertical, 44)
+            }
+
+            // Bottom Horizon identity caption + single turnaround rotate icon
+            VStack {
+                Spacer()
+                ZStack {
+                    Text(
+                        verbatim: bannerNotice
+                            ?? String(localized: "How you appear on friends’ Horizons")
+                    )
+                    .font(.caption.weight(bannerNotice != nil ? .semibold : .medium))
+                    .foregroundStyle(
+                        bannerNotice != nil ? VipiDesign.highlight : VipiDesign.secondary.opacity(0.88)
+                    )
+
+                    HStack {
+                        Spacer()
+                        stageCircleButton(
+                            systemName: "arrow.triangle.2.circlepath",
+                            label: String(localized: "Turn around")
+                        ) {
+                            viewAngle = MirrorStudioCatalog.stepTurnaroundAngle(viewAngle, delta: 1)
+                            VipiHaptics.selectionChanged()
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .padding(.bottom, 10)
             }
         }
-        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
         .highPriorityGesture(
             DragGesture(minimumDistance: 12)
                 .onChanged { value in
-                    let step = Int(value.translation.width / 42.0)
+                    let step = Int(value.translation.width / 38.0)
                     let delta = step - lastTurnStepIndex
                     if delta != 0 {
                         lastTurnStepIndex = step
@@ -294,86 +346,113 @@ struct MirrorStudioSheet: View {
         )
     }
 
-    private var speciesFamilySection: some View {
-        let familySpecies = MirrorStudioCatalog.speciesInFamily(selectedFamily, catalog: catalog)
-        return VStack(alignment: .leading, spacing: 10) {
-            Text("Species")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(VipiDesign.ink)
+    private var horizonStreetStageBackdrop: some View {
+        Canvas { ctx, size in
+            let skyRect = CGRect(origin: .zero, size: size)
+            ctx.fill(
+                Path(skyRect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: VipiDesign.outgoingBubble.opacity(0.42), location: 0.0),
+                        .init(color: VipiDesign.surface.opacity(0.85), location: 0.68),
+                        .init(color: VipiDesign.canvas, location: 1.0)
+                    ]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: 0, y: size.height)
+                )
+            )
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(MirrorStudioCatalog.orderedFamilies, id: \.rawValue) { family in
-                        MirrorSelectablePillView(
-                            title: MirrorStudioCatalog.localizedFamilyTitle(family),
-                            isSelected: selectedFamily == family
-                        ) {
-                            selectedFamily = family
-                            VipiHaptics.selectionChanged()
-                        }
-                    }
-                }
-            }
+            let orbCenter = CGPoint(x: size.width * 0.74, y: size.height * 0.28)
+            let orbRadius = min(size.width, size.height) * 0.44
+            ctx.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: orbCenter.x - orbRadius,
+                        y: orbCenter.y - orbRadius,
+                        width: orbRadius * 2,
+                        height: orbRadius * 2
+                    )
+                ),
+                with: .radialGradient(
+                    Gradient(colors: [Color(red: 1.0, green: 0.90, blue: 0.72).opacity(0.42), .clear]),
+                    center: orbCenter,
+                    startRadius: 0,
+                    endRadius: orbRadius
+                )
+            )
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(familySpecies, id: \.speciesId) { species in
-                        speciesCard(for: species.speciesId)
-                    }
-                }
-            }
+            let hy = size.height * 0.73
+            var skyline = Path()
+            skyline.move(to: CGPoint(x: 0, y: hy))
+            skyline.addLine(to: CGPoint(x: 0, y: hy - size.height * 0.10))
+            skyline.addLine(to: CGPoint(x: size.width * 0.14, y: hy - size.height * 0.10))
+            skyline.addLine(to: CGPoint(x: size.width * 0.18, y: hy - size.height * 0.17))
+            skyline.addLine(to: CGPoint(x: size.width * 0.28, y: hy - size.height * 0.17))
+            skyline.addLine(to: CGPoint(x: size.width * 0.28, y: hy - size.height * 0.08))
+            skyline.addLine(to: CGPoint(x: size.width * 0.72, y: hy - size.height * 0.08))
+            skyline.addLine(to: CGPoint(x: size.width * 0.75, y: hy - size.height * 0.15))
+            skyline.addLine(to: CGPoint(x: size.width * 0.88, y: hy - size.height * 0.15))
+            skyline.addLine(to: CGPoint(x: size.width, y: hy - size.height * 0.09))
+            skyline.addLine(to: CGPoint(x: size.width, y: hy))
+            skyline.closeSubpath()
+            ctx.fill(skyline, with: .color(VipiDesign.ink.opacity(0.075)))
+
+            let pedW = size.width * 0.36
+            let pedH = size.height * 0.065
+            ctx.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: (size.width - pedW) * 0.5,
+                        y: size.height * 0.825,
+                        width: pedW,
+                        height: pedH
+                    )
+                ),
+                with: .color(VipiDesign.ink.opacity(0.14))
+            )
         }
+        .ignoresSafeArea(edges: .top)
     }
 
-    private func speciesCard(for speciesId: String) -> some View {
-        let isSelected = draft.speciesId == speciesId
-        let previewIdentity = MirrorIdentityDescriptor(
-            revision: 1,
-            mode: .avatar,
-            speciesId: speciesId
-        )
-        return Button {
-            draft = Self.switchSpecies(draft, to: speciesId)
-            VipiHaptics.selectionChanged()
-        } label: {
-            VStack(spacing: 6) {
-                MirrorAvatarCanvas(
-                    identity: previewIdentity,
-                    catalog: catalog,
-                    surface: .mirrorStudio,
-                    activeClips: [],
-                    explicitReduceMotion: true,
-                    showHybridCornerBadge: false
+    private func stageCircleButton(
+        systemName: String,
+        label: String,
+        enabled: Bool = true,
+        highlighted: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(
+                    highlighted
+                        ? VipiDesign.onHighlight
+                        : VipiDesign.ink.opacity(enabled ? 1.0 : 0.36)
                 )
-                .frame(width: 54, height: 54)
-
-                Text(verbatim: MirrorStudioCatalog.localizedSpeciesName(speciesId, catalog: catalog))
-                    .font(.caption.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(VipiDesign.ink)
-                    .lineLimit(1)
-            }
-            .frame(minWidth: 96, minHeight: 96)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 8)
-            .background(
-                isSelected ? VipiDesign.outgoingBubble : VipiDesign.surface.opacity(0.72),
-                in: RoundedRectangle(cornerRadius: 18)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18).stroke(
-                    isSelected ? VipiDesign.highlight : VipiDesign.separator,
-                    lineWidth: isSelected ? 2 : 1
+                .frame(width: 44, height: 44)
+                .background(
+                    highlighted ? VipiDesign.highlight : VipiDesign.surface.opacity(0.84),
+                    in: Circle()
                 )
-            )
+                .shadow(color: VipiDesign.ink.opacity(0.10), radius: 5, y: 2)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .disabled(!enabled)
+        .accessibilityLabel(Text(verbatim: label))
+    }
+
+    private func pushDraftChange(_ next: MirrorIdentityDescriptor) {
+        guard next != draft else { return }
+        if undoStack.count >= 20 { undoStack.removeFirst() }
+        undoStack.append(draft)
+        draft = next
+        bannerNotice = nil
     }
 
     private func saveCharacter() {
         if let saved = try? vault.saveActiveIdentity(draft) {
             draft = saved
-            bannerNotice = String(localized: "Character saved to your private device vault.")
+            bannerNotice = String(localized: "Look saved.")
             VipiHaptics.swipeThresholdArm()
         }
     }
@@ -389,22 +468,7 @@ struct MirrorStudioSheet: View {
         else { return }
         giftSheetItem = MirrorGiftSheetItem(rawPackJson: exported.canonicalJson)
         onExportGiftPack?(exported)
-        bannerNotice = String(
-            format: String(localized: "Gift pack ready (%1$@)."),
-            exported.packFileURL.lastPathComponent
-        )
-        VipiHaptics.swipeThresholdArm()
-    }
-
-    private func openTryOnPreview() {
-        let speciesTitle = MirrorStudioCatalog.localizedSpeciesName(draft.speciesId, catalog: catalog)
-        if let exported = try? vault.exportFullAvatarGiftPack(
-            identity: draft,
-            title: speciesTitle,
-            previewClipId: previewClipId
-        ) {
-            giftSheetItem = MirrorGiftSheetItem(rawPackJson: exported.canonicalJson)
-        }
+        VipiHaptics.selectionChanged()
     }
 
     private func applyWearGift(rawPackJson: String) {
@@ -416,7 +480,6 @@ struct MirrorStudioSheet: View {
                 vault.loadOrDefaultIdentity(),
                 catalog: catalog
             )
-            selectedFamily = catalog.species[draft.speciesId]?.family ?? selectedFamily
             bannerNotice = String(format: String(localized: "Now wearing %1$@."), env.title)
             VipiHaptics.swipeThresholdArm()
         } else {

@@ -1705,7 +1705,7 @@
     <string name="quota_trend_see_unlimited">無制限を見る</string>
     <string name="quota_trend_dont_ask_again">今後は表示しない</string>
 
-    <string name="mirror_studio_title">ミラー</string>
+    <string name="mirror_studio_title">あなたの姿</string>
     <string name="mirror_studio_subtitle">キャラクターを仕立てたり、友だちへのギフトを包んだりできます</string>
     <string name="mirror_studio_back_action">自分へ戻る</string>
     <string name="mirror_studio_stage_description">ステージ上の%1$sアバター、ポーズ：%2$s。タップして弾みます。</string>
@@ -1716,7 +1716,7 @@
     <string name="mirror_mode_avatar_hint">Vipiのすべての場面でアニメーションキャラクターを表示します。</string>
     <string name="mirror_mode_photo_hint">チャット、通話、共有スペースでプロフィール写真を表示します。</string>
     <string name="mirror_mode_hybrid_hint">チャットと通話は写真・ホライゾンとVipiTownではアバターを表示します。</string>
-    <string name="mirror_species_section_title">どうぶつ</string>
+    <string name="mirror_species_section_title">あなた</string>
     <string name="mirror_species_red_fox">アカギツネ</string>
     <string name="mirror_species_moon_bear">ツキノワグマ</string>
     <string name="mirror_species_calico_cat">三毛猫</string>
@@ -1792,7 +1792,7 @@
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">自分</string>
     <string name="me_space_subtitle">オフラインの個人ノート・リズム・設定</string>
-    <string name="me_space_step_mirror">ミラー</string>
+    <string name="me_space_step_mirror">あなたの姿</string>
     <string name="me_space_step_alone_time">ひとりの時間</string>
     <string name="me_space_more_directory">その他のオプション</string>
     <string name="me_space_hold_to_reveal">長押しで表示</string>
@@ -2045,4 +2045,26 @@
     <string name="mirror_clip_celebrate">お祝い</string>
     <string name="mirror_clip_stargaze">星空</string>
     <string name="mirror_clip_idle_breathe">深呼吸</string>
+    <string name="mirror_horizon_identity_caption">友だちのホライズンに映るあなたの姿</string>
+    <string name="mirror_save_short">保存</string>
+    <string name="mirror_saved_short_notice">保存しました。</string>
+    <string name="mirror_remove_item">外す</string>
+    <string name="mirror_tab_you">あなた</string>
+    <string name="mirror_tab_outfits">コーデ</string>
+    <string name="mirror_tab_hats">帽子</string>
+    <string name="mirror_tab_shoes">靴</string>
+    <string name="mirror_tab_mood">表情</string>
+    <string name="mirror_randomize_a11y">ランダムにする</string>
+    <string name="mirror_undo_a11y">変更を元に戻す</string>
+    <string name="mirror_rotate_a11y">向きを変える</string>
+    <string name="mirror_colors_a11y">カラー</string>
+    <string name="mirror_share_gift_a11y">ギフトと試着</string>
+    <string name="me_open_your_look_a11y">あなたの姿を編集</string>
+    <string name="me_toggle_checklist_a11y">チェックリスト切替</string>
+    <string name="me_return_to_chats">チャットに戻る</string>
+    <string name="alone_time_begin_short">はじめる</string>
+    <string name="alone_time_leave_short">終える</string>
+    <string name="alone_time_allow_through_count">通知を許可 · %1$d</string>
+    <string name="alone_time_quiet_ideas">静かな過ごし方</string>
+    <string name="alone_time_dial_a11y">静かなタイマー、%1$s。タップまたはドラッグで調整</string>
 </resources>

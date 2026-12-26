@@ -445,5 +445,77 @@ final class MirrorStudioHardwareTests: XCTestCase {
         XCTAssertEqual(upgraded.speciesId, "tuxedo_cat")
         XCTAssertEqual(upgraded.parts["headwear"], "beret_guava")
         XCTAssertEqual(upgraded.parts["prop_hand"], "coffee_cup")
+
+        // Verify forward-compatible angle-variant deduplication (__3q, __prof, __back),
+        // 8-icon MirrorLookCategory taxonomy, optical crop zones, removable clearing,
+        // deterministic randomizeLook, and AloneTimeDialGeometry parity.
+        XCTAssertTrue(MirrorStudioCatalog.isInternalAngleVariantPart("glasses_round__3q"))
+        XCTAssertTrue(MirrorStudioCatalog.isInternalAngleVariantPart("trench_editorial__prof"))
+        XCTAssertTrue(MirrorStudioCatalog.isInternalAngleVariantPart("beret_guava__back"))
+        XCTAssertFalse(MirrorStudioCatalog.isInternalAngleVariantPart("glasses_round"))
+
+        var partsWithAngleVariants = catalog.parts
+        let baseGlass = try XCTUnwrap(catalog.parts["glasses_round"])
+        for suffix in ["__3q", "__prof", "__back"] {
+            let variantId = "glasses_round\(suffix)"
+            partsWithAngleVariants[variantId] = MirrorPartDefinition(
+                partId: variantId,
+                name: "Round Glasses \(suffix)",
+                slot: "glasses",
+                boneId: baseGlass.boneId,
+                paths: baseGlass.paths
+            )
+        }
+        let augmentedCatalog = MirrorCatalog(
+            species: catalog.species,
+            parts: partsWithAngleVariants,
+            clips: catalog.clips,
+            skeleton: catalog.skeleton,
+            clipMasks: catalog.clipMasks
+        )
+        XCTAssertEqual(
+            MirrorStudioCatalog.wardrobeParts(for: "glasses", speciesId: "red_fox", catalog: augmentedCatalog).count,
+            MirrorStudioCatalog.wardrobeParts(for: "glasses", speciesId: "red_fox", catalog: catalog).count
+        )
+        XCTAssertEqual(
+            MirrorStudioCatalog.countCustomizableWardrobeItems(catalog: augmentedCatalog),
+            38
+        )
+
+        XCTAssertEqual(MirrorLookCategory.allCases.count, 8)
+        let outfitted = MirrorIdentityDescriptor(
+            revision: 1,
+            speciesId: "red_fox",
+            parts: ["glasses": "glasses_round", "outfit_outer": "trench_editorial", "scarf": "scarf_knit"]
+        )
+        XCTAssertTrue(
+            MirrorStudioCatalog.hasRemovableSelection(in: .eyewear, identity: outfitted, catalog: catalog)
+        )
+        let clearedEyes = MirrorStudioCatalog.clearCategorySelection(.eyewear, from: outfitted)
+        XCTAssertFalse(
+            MirrorStudioCatalog.hasRemovableSelection(in: .eyewear, identity: clearedEyes, catalog: catalog)
+        )
+        XCTAssertTrue(
+            MirrorStudioCatalog.hasRemovableSelection(in: .outfits, identity: clearedEyes, catalog: catalog)
+        )
+
+        let randA = MirrorStudioCatalog.randomizeLook(from: outfitted, catalog: catalog, seed: 7)
+        let randB = MirrorStudioCatalog.randomizeLook(from: outfitted, catalog: catalog, seed: 7)
+        XCTAssertEqual(randA, randB)
+        XCTAssertNotEqual(randA.speciesId, outfitted.speciesId)
+
+        let faceOffset = MirrorPreviewCropZone.face.computeTranslation(in: CGSize(width: 100, height: 100))
+        XCTAssertEqual(faceOffset.width, 0, accuracy: 0.001)
+        XCTAssertGreaterThan(faceOffset.height, 25.0)
+        let feetOffset = MirrorPreviewCropZone.feet.computeTranslation(in: CGSize(width: 100, height: 100))
+        XCTAssertLessThan(feetOffset.height, -80.0)
+
+        XCTAssertEqual(AloneTimeDialGeometry.dialDisplayNumerals(for: .minutes45), "45:00")
+        XCTAssertEqual(AloneTimeDialGeometry.dialDisplayNumerals(for: .untilMorning), "07:00")
+        XCTAssertEqual(AloneTimeDialGeometry.stepNextPreset(.minutes45), .minutes90)
+        XCTAssertEqual(AloneTimeDialGeometry.preset(forClockwiseDegrees: 40), .minutes25)
+        XCTAssertEqual(AloneTimeDialGeometry.preset(forClockwiseDegrees: 160), .minutes45)
+        XCTAssertEqual(AloneTimeDialGeometry.preset(forClockwiseDegrees: 250), .minutes90)
+        XCTAssertEqual(AloneTimeDialGeometry.preset(forClockwiseDegrees: 330), .untilMorning)
     }
 }

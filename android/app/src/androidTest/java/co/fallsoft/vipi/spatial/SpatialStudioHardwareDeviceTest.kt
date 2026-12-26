@@ -4,10 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -16,6 +18,10 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import co.fallsoft.vipi.alonetime.AloneTimeDialGeometry
+import co.fallsoft.vipi.alonetime.AloneTimeDurationPreset
+import co.fallsoft.vipi.alonetime.AloneTimeLocalStore
+import co.fallsoft.vipi.alonetime.AloneTimeSanctuarySheet
 import co.fallsoft.vipi.broadcasts.BroadcastDeckResult
 import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
 import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
@@ -35,11 +41,17 @@ import co.fallsoft.vipi.horizon.HorizonPresenceZone
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.mebot.MeSpaceScreen
+import co.fallsoft.vipi.mebot.MeSpaceStore
+import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
+import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
 import co.fallsoft.vipi.mirror.MirrorErasureTrigger
 import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.mirror.MirrorLayerGraph
 import co.fallsoft.vipi.mirror.MirrorLocalVault
+import co.fallsoft.vipi.mirror.MirrorLookCategory
+import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioCatalog
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
 import co.fallsoft.vipi.mirror.MirrorViewAngle
@@ -84,10 +96,27 @@ class SpatialStudioHardwareDeviceTest {
                 )
 
             // 1. Verify live MirrorLocalVault -> core-pack-v3.json.gz (36 species × 38 wardrobes +
-            // z=104 glasses)
+            // z=104 glasses + __3q/__prof/__back variant deduplication)
             val catalog = vault.currentCatalog()
             assertEquals(36, catalog.species.size)
             assertEquals(38, MirrorStudioCatalog.countCustomizableWardrobeItems(catalog))
+            val baseGlass = requireNotNull(catalog.parts["glasses_round"])
+            val augmentedParts = LinkedHashMap(catalog.parts)
+            for (suffix in listOf("__3q", "__prof", "__back")) {
+                val vid = "glasses_round$suffix"
+                augmentedParts[vid] = baseGlass.copy(partId = vid)
+            }
+            assertEquals(
+                38,
+                MirrorStudioCatalog.countCustomizableWardrobeItems(
+                    catalog.copy(parts = augmentedParts)
+                ),
+            )
+            assertEquals(8, MirrorLookCategory.entries.size)
+            assertEquals(
+                "45:00",
+                AloneTimeDialGeometry.dialDisplayNumerals(AloneTimeDurationPreset.MINUTES_45),
+            )
             for (sid in listOf("red_fox", "triceratops", "octopus", "barn_owl")) {
                 val id =
                     MirrorIdentityDescriptor(
@@ -225,6 +254,22 @@ class SpatialStudioHardwareDeviceTest {
                     selfUserId = "11111111-1111-4111-8111-111111111111",
                 )
 
+            val meStore =
+                MeSpaceStore(
+                        noBackupFilesDir = File(tempRoot, "me_hw"),
+                        prefs = null,
+                        knownLanguage = "en",
+                        targetLanguage = "en",
+                    )
+                    .also {
+                        it.processTurn("Golden light along the Williamsburg pier before dinner.")
+                    }
+            val aloneStore =
+                AloneTimeLocalStore(
+                    noBackupFilesDir = File(tempRoot, "alone_hw"),
+                    prefs = null,
+                )
+
             var activeStage by mutableIntStateOf(0)
             compose.mainClock.autoAdvance = false
             compose.setContent {
@@ -255,7 +300,7 @@ class SpatialStudioHardwareDeviceTest {
                                     reduceMotionOverride = true,
                                 )
                             }
-                        else ->
+                        3 ->
                             Box(
                                 modifier =
                                     Modifier.size(390.dp, 680.dp).testTag("hw-floor1-broadcasts")
@@ -269,6 +314,32 @@ class SpatialStudioHardwareDeviceTest {
                                         ),
                                     actions = Floor1BroadcastsActions(),
                                 )
+                            }
+                        4 ->
+                            Box(modifier = Modifier.size(390.dp, 760.dp).testTag("hw-me-space")) {
+                                MeSpaceScreen(
+                                    store = meStore,
+                                    portraitBadgeContent = {
+                                        MirrorAvatarCanvas(
+                                            identity = vault.loadOrDefaultIdentity(),
+                                            catalog = catalog,
+                                            surface = MirrorRenderSurface.MIRROR_STUDIO,
+                                            activeClips = emptyList(),
+                                            reduceMotion = true,
+                                            showHybridCornerBadge = false,
+                                            stageOptions =
+                                                MirrorAvatarStageOptions(
+                                                    borderless = false,
+                                                    framing = MirrorFraming.PORTRAIT,
+                                                ),
+                                            modifier = Modifier.size(40.dp).clip(CircleShape),
+                                        )
+                                    },
+                                )
+                            }
+                        else ->
+                            Box(modifier = Modifier.size(390.dp, 760.dp).testTag("hw-alone-time")) {
+                                AloneTimeSanctuarySheet(store = aloneStore)
                             }
                     }
                 }
@@ -309,6 +380,26 @@ class SpatialStudioHardwareDeviceTest {
             val floor1Stats =
                 analyzeBitmap(compose.onNodeWithTag("hw-floor1-broadcasts").captureToImage())
             assertTrue(floor1Stats.distinctQuantizedColors >= 18)
+
+            compose.runOnUiThread { activeStage = 4 }
+            compose.mainClock.advanceTimeBy(64L)
+            val meStats = analyzeBitmap(compose.onNodeWithTag("hw-me-space").captureToImage())
+            assertTrue(
+                "MeSpaceScreen with live Mirror portrait must rasterize cleanly (${meStats.distinctQuantizedColors})",
+                meStats.distinctQuantizedColors >= 12,
+            )
+
+            compose.runOnUiThread { activeStage = 5 }
+            compose.mainClock.advanceTimeBy(64L)
+            val aloneStats = analyzeBitmap(compose.onNodeWithTag("hw-alone-time").captureToImage())
+            assertTrue(
+                "AloneTime twilight lunar dial must rasterize rich twilight gradient (${aloneStats.distinctQuantizedColors})",
+                aloneStats.distinctQuantizedColors >= 12,
+            )
+            assertTrue(
+                "AloneTime twilight sky (${aloneStats.meanLuma}) must be darker than warm paper Me (${meStats.meanLuma})",
+                aloneStats.meanLuma < meStats.meanLuma,
+            )
 
             // 6. Atomic account-erasure wiping mirror_vault_v1 completely
             val receipt = vault.eraseForTrigger(MirrorErasureTrigger.ACCOUNT_DELETION)
