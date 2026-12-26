@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render187Setagaya() =
+        renderNamed(
+            "jp/tokyo/setagaya",
+            "biome_187_setagaya_v62_master_proof.png",
+            "187 · Japan · Tokyo · Setagaya (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Setagaya House & Vending,twi:780:160:840:440:Crop B · Setagaya Line & Fumikiri,gh:540:60:520:420:Crop C · Denchu Pole & Sparrows,twi:1780:40:620:560:Crop D · East House, Bike & Hydrangeas",
+        )
+
+    @Test
     fun render186Minato() =
         renderNamed(
             "jp/tokyo/minato",

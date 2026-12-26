@@ -77,6 +77,10 @@ struct HorizonPlaceSceneStoreTests {
         #expect(store.byId("us/nyc/bronx/riverdale")?.name == "Riverdale")
         #expect(store.byId("nl/amsterdam")?.name == "Amsterdam")
         #expect(store.cachedShardIds() == ["shard-02", "shard-04"])
+        // Touch shard-04 so shard-02 becomes LRU and is evicted when shard-05 loads.
+        #expect(store.byId("nl/amsterdam")?.name == "Amsterdam")
+        #expect(store.byId("jp/tokyo/setagaya")?.name == "Setagaya")
+        #expect(store.cachedShardIds() == ["shard-04", "shard-05"])
     }
 
     @Test func enforcesShardShaVerificationAndBoundedLruEviction() {

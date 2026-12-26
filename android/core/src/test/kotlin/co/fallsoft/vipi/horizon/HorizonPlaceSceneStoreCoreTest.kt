@@ -51,6 +51,10 @@ class HorizonPlaceSceneStoreCoreTest {
         assertEquals("Riverdale", store.byId("us/nyc/bronx/riverdale")?.name)
         assertEquals("Amsterdam", store.byId("nl/amsterdam")?.name) // shard-04
         assertEquals(listOf("shard-02", "shard-04"), store.cachedShardIds())
+        // Touch shard-04 so shard-02 becomes LRU and is evicted when shard-05 loads.
+        assertEquals("Amsterdam", store.byId("nl/amsterdam")?.name)
+        assertEquals("Setagaya", store.byId("jp/tokyo/setagaya")?.name) // shard-05
+        assertEquals(listOf("shard-04", "shard-05"), store.cachedShardIds())
     }
 
     @Test

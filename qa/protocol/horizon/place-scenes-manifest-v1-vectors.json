@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "55230290e818a01d5ed623b2d54181c167e2d7b4e11f88ec8f8406f174a7a120",
+  "manifest_sha256": "b02e1f40ab95a01f1af178cb16992c99ff7c3fe6e899b644ef979ecf25a2fd97",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2791,9 +2791,24 @@
       },
       "name": "Minato",
       "total_primitives": 1866
+    },
+    {
+      "id": "jp/tokyo/setagaya",
+      "layer_counts": {
+        "far_horizon": 177,
+        "ground_surface": 896,
+        "lit_night": 144,
+        "mid_architecture": 438,
+        "mid_landmark": 103,
+        "mid_water": 0,
+        "near_street": 115,
+        "sky_haze": 12
+      },
+      "name": "Setagaya",
+      "total_primitives": 1885
     }
   ],
-  "shard_count": 4,
+  "shard_count": 5,
   "shards": {
     "core": {
       "gzipBytes": 928179,
@@ -2822,7 +2837,14 @@
       "resource": "place-scenes-shard-04.json.gz",
       "sceneCount": 51,
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
+    },
+    "shard-05": {
+      "gzipBytes": 15181,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-05.json.gz",
+      "sceneCount": 1,
+      "sha256": "376250cd46a0e34a4863715698638f66a971fed39ed48554b9c97bc57714c7a1"
     }
   },
-  "total_scenes": 186
+  "total_scenes": 187
 }

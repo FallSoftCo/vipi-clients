@@ -95,6 +95,7 @@
     "jp/kyoto/nakagyo": "shard-04",
     "jp/tokyo": "shard-04",
     "jp/tokyo/minato": "shard-04",
+    "jp/tokyo/setagaya": "shard-05",
     "ke/nairobi_rift": "shard-04",
     "ke/nairobi_rift/nairobi": "shard-04",
     "ma/marrakech": "shard-04",
@@ -217,6 +218,13 @@
       "resource": "place-scenes-shard-04.json.gz",
       "sceneCount": 51,
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
+    },
+    "shard-05": {
+      "gzipBytes": 15181,
+      "maxGzipBytes": 819200,
+      "resource": "place-scenes-shard-05.json.gz",
+      "sceneCount": 1,
+      "sha256": "376250cd46a0e34a4863715698638f66a971fed39ed48554b9c97bc57714c7a1"
     }
   },
   "version": 1
