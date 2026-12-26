@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render074NorthBeach() =
+        renderNamed(
+            "us/sf/north_beach",
+            "biome_074_north_beach_v62_master_proof.png",
+            "074 · United States · California · SF · North Beach (v6.2 · shard-02)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:90:800:510:Crop A · Bookshop & Italian Caffè,twi:860:60:340:500:Crop B · Coit Tower & Telegraph Hill,gh:1160:20:420:540:Crop C · Sts Peter & Paul Church,twi:1580:110:820:500:Crop D · Trattoria & Pasticceria",
+        )
+
+    @Test
     fun render073Valencia() =
         renderNamed(
             "us/sf/mission/valencia",

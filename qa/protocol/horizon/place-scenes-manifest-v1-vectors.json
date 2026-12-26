@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "61cc148b7beef48791bec160716e86f27be15d463bb85e1c8ffbb8c2d18431ad",
+  "manifest_sha256": "4edcdbdd808e852d1ce3c9e385215e6f9373d428a2db3664c72c9ea3f0136b99",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1096,6 +1096,21 @@
       },
       "name": "Valencia Street",
       "total_primitives": 1786
+    },
+    {
+      "id": "us/sf/north_beach",
+      "layer_counts": {
+        "far_horizon": 19,
+        "ground_surface": 833,
+        "lit_night": 181,
+        "mid_architecture": 543,
+        "mid_landmark": 105,
+        "mid_water": 0,
+        "near_street": 69,
+        "sky_haze": 19
+      },
+      "name": "North Beach",
+      "total_primitives": 1769
     }
   ],
   "shard_count": 2,
@@ -1108,12 +1123,12 @@
       "sha256": "d07d2caed21cd31b9e10771b020efd863fc33bb523ec3e27648c5de46157fcbf"
     },
     "shard-02": {
-      "gzipBytes": 518834,
+      "gzipBytes": 535163,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-02.json.gz",
-      "sceneCount": 29,
-      "sha256": "3575f140b56712c0642076e3ef3a44ac6a77503c80e152c019ddbb99dbbe1628"
+      "sceneCount": 30,
+      "sha256": "31464658c4f1a443f280239a2c82c0b842129be29700e92e2f48fa4161c280b2"
     }
   },
-  "total_scenes": 73
+  "total_scenes": 74
 }

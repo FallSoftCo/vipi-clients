@@ -85,7 +85,7 @@ Each of the **221 real-world places** in `data/horizon/world-geo-biomes-v1.json.
 | 071 | `us/sf/marina` | Marina | T2 | `studio_crafted` | v6.2 master-craft (1,910 prims, shard-02): Palace of Fine Arts, Golden Gate, Yacht Harbor, boathouse, Mission Revival rowhouses. |
 | 072 | `us/sf/mission` | Mission District | T2 | `studio_crafted` | v6.2 master-craft (1,730 prims, shard-02): Mission Dolores, Clarion mural, Dolores palms, Panadería, Taquería, Bookshop. |
 | 073 | `us/sf/mission/valencia` | Valencia Street | T3 | `studio_crafted` | v6.2 master-craft (1,786 prims, shard-02): Sutro Tower, Twin Peaks, Valencia bike lane, parklet, roaster, bookshop, bike shop. |
-| 074 | `us/sf/north_beach` | North Beach | T2 | `queued` | Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
+| 074 | `us/sf/north_beach` | North Beach | T2 | `studio_crafted` | v6.2 master-craft (1,769 prims, shard-02): Coit Tower, Telegraph Hill, Sts. Peter & Paul, bookshop, Italian caffè, trattoria, pasticceria. |
 | 075 | `us/sf/sunset` | Outer Sunset | T2 | `queued` | Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 076 | `us/vermont` | Vermont | T1 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
 | 077 | `us/vermont/woodstock` | Woodstock | T2 | `queued` | Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain. |
