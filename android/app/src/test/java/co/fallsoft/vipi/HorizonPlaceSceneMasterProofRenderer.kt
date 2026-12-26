@@ -356,12 +356,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render010Ubud() {
         renderNamed(
             id = "id/bali/ubud",
-            outName = "biome_010_ubud_master_proof.png",
-            title = "010 · Indonesia · Bali · Ubud",
+            outName = "biome_010_ubud_v62_master_proof.png",
+            title = "010 · Indonesia · Bali · Ubud (v6.2)",
             friendsSpec =
                 "capybara:0.24:18:62:true,red_panda:0.52:18:60:true,snow_leopard:0.82:18:62:false",
             cropsSpec =
-                "gh:900:20:680:520:Crop A · Candi Bentar & Meru,twi:20:140:640:520:Crop B · Bale & Rattan Lamps,gh:1420:140:760:520:Crop C · Rice Terraces & Jungle,twi:620:300:960:440:Crop D · Lotus Pond & Fireflies",
+                "gh:860:10:760:520:Crop A · Candi Bentar & Meru,twi:20:120:640:520:Crop B · Bale & Poleng Pillars,gh:1380:100:780:520:Crop C · Rice Terraces & Palms,twi:620:300:960:440:Crop D · Lotus Pond & Fireflies",
         )
     }
 
