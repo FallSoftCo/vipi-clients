@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render096Mitte() =
+        renderNamed(
+            "de/berlin/mitte",
+            "biome_096_mitte_v62_master_proof.png",
+            "096 · Germany · Berlin · Mitte (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Hackesche Höfe Café,twi:780:10:840:580:Crop B · Berliner Dom & Copper Dome,gh:1380:60:460:520:Crop C · Museum Island Colonnade,twi:1780:50:620:550:Crop D · Auguststraße Bauhaus Gallery",
+        )
+
+    @Test
     fun render095Kreuzberg() =
         renderNamed(
             "de/berlin/kreuzberg",

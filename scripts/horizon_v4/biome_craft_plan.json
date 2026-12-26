@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 95,
-  "studio_crafted_count": 95,
+  "crafted_count": 96,
+  "studio_crafted_count": 96,
   "waves": {
     "1": "Wave 1 \u2014 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 \u2014 North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1094,8 +1094,8 @@
       "tier": 2,
       "parentId": "de/berlin",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master-craft lineless gouache (1,756 prims, shard-03): Berliner Dom verdigris-copper dome & 4 corner cupolas, Museum Island colonnade over the Spree, Hackesche H\u00f6fe glazed-brick caf\u00e9 arcade, Bauhaus limestone art gallery & Unter den Linden trees."
     },
     {
       "order": 97,

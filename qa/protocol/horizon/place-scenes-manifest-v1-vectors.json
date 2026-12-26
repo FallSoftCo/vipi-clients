@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "a28c7fe77e141de1099ffee592c47e15f47cb1781f0ae43129feb78fd3f94ca0",
+  "manifest_sha256": "fec645cc6aa7ce4774ec7f451cd8a0e21f8165dc49a6907b5a5a87026b290c78",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1426,6 +1426,21 @@
       },
       "name": "Kreuzberg",
       "total_primitives": 1831
+    },
+    {
+      "id": "de/berlin/mitte",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 789,
+        "lit_night": 106,
+        "mid_architecture": 315,
+        "mid_landmark": 131,
+        "mid_water": 325,
+        "near_street": 60,
+        "sky_haze": 12
+      },
+      "name": "Mitte",
+      "total_primitives": 1756
     }
   ],
   "shard_count": 3,
@@ -1445,12 +1460,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 175267,
+      "gzipBytes": 193660,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 10,
-      "sha256": "d48c4d8a23b75b68057f27af098a09850f534c56a2a88c45981378f64f855273"
+      "sceneCount": 11,
+      "sha256": "0125e091c1341cd9f84aa939ab6e11670e346b79057a7ff7e13606d1661d0731"
     }
   },
-  "total_scenes": 95
+  "total_scenes": 96
 }
