@@ -127,11 +127,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render028LincolnPark() {
         renderNamed(
             id = "us/chicago/lincoln_park",
-            outName = "biome_028_lincoln_park_master_proof.png",
-            title = "028 · United States · Chicago · Lincoln Park",
-            friendsSpec = "corgi:0.24:18:62:true,red_fox:0.54:18:62:true,capybara:0.82:18:62:false",
+            outName = "biome_028_lincoln_park_v62_master_proof.png",
+            title = "028 · United States · Chicago · Lincoln Park (v6.2)",
+            friendsSpec = "corgi:0.28:28:62:true,red_fox:0.53:28:62:true,capybara:0.78:28:62:false",
             cropsSpec =
-                "gh:260:120:460:420:Crop A · Glass Conservatory Dome,twi:740:140:440:400:Crop B · Honeycomb Pavilion,gh:1140:20:480:480:Crop C · John Hancock Skyline,twi:260:320:960:420:Crop D · Lily Pond & Timber Deck",
+                "twi:360:140:540:420:Crop A · Conservatory Palm House,gh:980:160:520:400:Crop B · Honeycomb Pavilion & Ducks,twi:1300:20:540:460:Crop C · Hancock & Gold Coast,gh:260:440:920:320:Crop D · Boardwalk Planks & Leaves",
         )
     }
 
