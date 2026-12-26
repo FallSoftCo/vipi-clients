@@ -20,6 +20,7 @@ from .common import (
 )
 from .alpaca_master import alpaca_trench_fit
 from .barn_owl_master import barn_owl_trench_fit
+from .blazer_tailored import build_blazer_fit
 from .capybara_master import capybara_trench_fit
 from .cottontail_rabbit_master import rabbit_trench_fit
 from .corgi_master import corgi_trench_fit
@@ -241,31 +242,7 @@ def _fit_rain_slicker(s: SpeciesSpec, ang: str) -> SpeciesFit:
 
 
 def _fit_blazer(s: SpeciesSpec, ang: str) -> SpeciesFit:
-    lx, rx, ny, cx = torso_bounds(s, ang, extra_w=4.0)
-    hem_y = _hem_mid(s) + 12.0
-    hi, mid, lo, dk = "#695A7A", "#4D405C", "#342B40", "#251D2E"
-    prims = [
-        *sleeve_prims(s, ang, hi, mid, lo, dk),
-        Prim(d=torso_shell_d(s, ang, hem_y, extra_w=4.0), grad=lin_grad(lx, ny, rx, hem_y, hi, mid, lo), bone_id="torso"),
-        neck_shadow_prim(s, ang),
-    ]
-    if ang == "back":
-        prims.extend(back_vent_and_yoke(cx, ny, s.shoulder_hw + 2.5, (rx - lx) * 0.5, hem_y, dk))
-    elif ang == "prof":
-        prims.extend([
-            Prim(d=rounded_rect_d(122, ny - 1, 24, 15, 5.5), fill="#F2E7D5", bone_id="torso"),
-            Prim(d=f"{move(134, ny + 2)} {line(146, ny + 2)} {line(156, ny + 26)} {line(142, ny + 38)} Z", fill=hi, bone_id="torso"),
-            *button_dots([(148, ny + 48)], 2.6, "#D4AE6A", CREAM_HI),
-        ])
-    else:
-        prims.extend([
-            Prim(d=f"{move(cx - 8, ny)} {line(cx + 12, ny)} {line(cx + 4, ny + 42)} Z", fill="#F2E7D5", bone_id="torso"),
-            Prim(d=f"{move(cx - 14, ny + 1)} {line(cx - 9, ny + 28)} {line(cx + 3, ny + 44)} {line(cx - 2, ny + 1)} Z", fill=hi, bone_id="torso"),
-            Prim(d=f"{move(cx + 14, ny + 1)} {line(cx + 19, ny + 28)} {line(cx + 8, ny + 44)} {line(cx + 9, ny + 1)} Z", fill=lo, bone_id="torso"),
-            Prim(d=rounded_rect_d(cx + 14, ny + 24, 9.0, 2.8, 1.0), fill="#E58E72", bone_id="torso"),
-            *button_dots([(cx + 6, ny + 50)], 2.6, "#D4AE6A", CREAM_HI),
-        ])
-    return SpeciesFit(paths=prims)
+    return build_blazer_fit(s, ang)
 
 
 def _fit_quilted_vest(s: SpeciesSpec, ang: str) -> SpeciesFit:

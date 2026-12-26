@@ -41,6 +41,7 @@ from scripts.mirror_v3.v4_anatomy import build_v4_species_parts
 from scripts.mirror_v3.v4_wardrobe import build_v4_biome_wardrobe
 from scripts.mirror_v3.wardrobe.angles import build_all_angle_wardrobe_parts
 from scripts.mirror_v3.wardrobe_fitter import build_all_wardrobe_parts
+from scripts.mirror_v3.wardrobe_invariants import validate_blazer_invariants
 
 
 def build_catalog_dict() -> dict[str, Any]:
@@ -860,6 +861,7 @@ def write_pack() -> tuple[Path, int, int, str]:
     validate_narwhal_invariants(catalog)
     validate_highland_cow_invariants(catalog)
     validate_tree_frog_invariants(catalog)
+    validate_blazer_invariants(catalog)
     text = canonical_json(catalog)
     digest = sha256_hex(text)
     raw_bytes = len(text.encode("utf-8"))
