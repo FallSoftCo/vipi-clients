@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 13339.0,
-    "canonical_json_sha256": "0ac2c8c3d6df14c6d07e070aac3b3457713f07ea288872460f44b492474adf61",
-    "gzip_bytes": 466866,
+    "avg_bytes_per_scene_gz": 13831.7,
+    "canonical_json_sha256": "2cc251dec1328a9d8539530072e226bb75581190d44520063e522d4d744d91a0",
+    "gzip_bytes": 484111,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2951948,
+    "raw_json_bytes": 3071796,
     "scene_count": 35
   },
   "scenes": [
@@ -202,17 +202,17 @@
     {
       "id": "ca/montreal/old_port",
       "layer_counts": {
-        "far_horizon": 1,
-        "ground_surface": 160,
-        "lit_night": 110,
-        "mid_architecture": 534,
-        "mid_landmark": 79,
-        "mid_water": 13,
-        "near_street": 56,
-        "sky_haze": 9
+        "far_horizon": 104,
+        "ground_surface": 869,
+        "lit_night": 297,
+        "mid_architecture": 753,
+        "mid_landmark": 230,
+        "mid_water": 62,
+        "near_street": 152,
+        "sky_haze": 31
       },
       "name": "Old Montreal",
-      "total_primitives": 962
+      "total_primitives": 2498
     },
     {
       "id": "ca/vancouver",

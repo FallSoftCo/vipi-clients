@@ -318,11 +318,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render013OldPort() {
         renderNamed(
             id = "ca/montreal/old_port",
-            outName = "biome_013_old_port_master_proof.png",
-            title = "013 · Canada · Montreal · Old Port",
+            outName = "biome_013_old_port_v62_master_proof.png",
+            title = "013 · Canada · Montreal · Old Port (v6.2)",
             friendsSpec = "red_fox:0.20:18:62:true,corgi:0.38:18:62:true,barn_owl:0.84:18:60:false",
             cropsSpec =
-                "gh:880:30:740:520:Crop A · Notre-Dame & Clock Tower,twi:20:140:640:520:Crop B · Place Jacques-Cartier,gh:600:80:460:460:Crop C · Grande Roue & Ferry,twi:700:320:880:420:Crop D · Cobblestones & Twin Lamps",
+                "gh:820:20:820:520:Crop A · Bonsecours & Clock Tower,twi:20:120:640:520:Crop B · Rue Saint-Paul Greystones,gh:540:60:640:480:Crop C · Grande Roue & Habitat 67,twi:700:300:880:440:Crop D · Granite Pavés & Bollards",
         )
     }
 
