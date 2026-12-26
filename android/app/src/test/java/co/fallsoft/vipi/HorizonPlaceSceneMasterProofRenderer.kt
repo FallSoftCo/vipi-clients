@@ -254,12 +254,12 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render018Coyoacan() {
         renderNamed(
             id = "mx/cdmx/coyoacan",
-            outName = "biome_018_coyoacan_master_proof.png",
-            title = "018 · Mexico · Mexico City · Coyoacán",
+            outName = "biome_018_coyoacan_v62_master_proof.png",
+            title = "018 · Mexico · Mexico City · Coyoacán (v6.2)",
             friendsSpec =
                 "axolotl:0.20:18:62:true,capybara:0.50:18:62:true,fennec_fox:0.84:18:60:false",
             cropsSpec =
-                "gh:10:120:640:520:Crop A · Casa Azul & Bougainvillea,twi:660:120:540:500:Crop B · Fountain & Papel Picado,gh:1160:120:720:520:Crop C · Colonial Arcade & Cart,twi:280:320:960:420:Crop D · Adoquín Cobbles & Lanterns",
+                "gh:10:120:640:520:Crop A · Casa Azul & Bougainvillea,twi:660:100:560:520:Crop B · Kiosco Coyotes & Papel Picado,gh:1160:120:720:520:Crop C · Colonial Arcade & Elote Cart,twi:280:320:960:420:Crop D · Empedrado River Cobbles & Lamps",
         )
     }
 
