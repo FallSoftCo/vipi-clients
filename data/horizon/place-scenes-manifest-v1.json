@@ -138,6 +138,7 @@
     "pt/lisbon/baixa": "shard-04",
     "pt/lisbon/belem": "shard-04",
     "se/stockholm": "shard-04",
+    "sg/singapore": "shard-05",
     "tr/istanbul": "shard-04",
     "tr/istanbul/beyoglu": "shard-04",
     "tr/istanbul/karakoy": "shard-04",
@@ -236,11 +237,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 253108,
+      "gzipBytes": 270029,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 17,
-      "sha256": "cd35ab844438ce924480f157a25d585e5c0b0b0da2f5357aeb4586d8f3d0a1dc"
+      "sceneCount": 18,
+      "sha256": "768950fa351477f01759def69f8d325bdb8fcec96d8d4cb7be46ebf5cd0c671d"
     }
   },
   "version": 1

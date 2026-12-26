@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "a0e917f8de3e2513089d68c60b7f116fb5afeeea4d985be5c51dee82703d7308",
+  "manifest_sha256": "ef561b6efd5945b1dc8112e356fadb1468402aa37e4f876e835b4b32757ab5ff",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3046,6 +3046,21 @@
       },
       "name": "Palawan",
       "total_primitives": 1701
+    },
+    {
+      "id": "sg/singapore",
+      "layer_counts": {
+        "far_horizon": 49,
+        "ground_surface": 795,
+        "lit_night": 402,
+        "mid_architecture": 154,
+        "mid_landmark": 114,
+        "mid_water": 46,
+        "near_street": 218,
+        "sky_haze": 12
+      },
+      "name": "Singapore",
+      "total_primitives": 1790
     }
   ],
   "shard_count": 5,
@@ -3079,12 +3094,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 253108,
+      "gzipBytes": 270029,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 17,
-      "sha256": "cd35ab844438ce924480f157a25d585e5c0b0b0da2f5357aeb4586d8f3d0a1dc"
+      "sceneCount": 18,
+      "sha256": "768950fa351477f01759def69f8d325bdb8fcec96d8d4cb7be46ebf5cd0c671d"
     }
   },
-  "total_scenes": 203
+  "total_scenes": 204
 }
