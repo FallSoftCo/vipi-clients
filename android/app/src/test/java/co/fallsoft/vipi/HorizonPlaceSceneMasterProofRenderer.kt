@@ -36,6 +36,126 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render116Greenwich() =
+        renderNamed(
+            "gb/london/greenwich",
+            "biome_116_greenwich_v62_master_proof.png",
+            "116 · United Kingdom · London · Greenwich (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Bookshop & Greenwich Tea Room,twi:620:20:940:580:Crop B · Observatory & Twin Naval Domes,gh:1480:100:460:500:Crop C · Cutty Sark Clipper & Masts,twi:1760:40:640:560:Crop D · Clockmaker & Prime Meridian",
+        )
+
+    @Test
+    fun render115Camden() =
+        renderNamed(
+            "gb/london/camden",
+            "biome_115_camden_v62_master_proof.png",
+            "115 · United Kingdom · London · Camden (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Vinyl LP & Vintage Boot Shops,twi:620:80:1140:520:Crop B · Camden Lock Bridge & Viaduct,gh:920:280:660:320:Crop C · Regent's Canal Narrowboat,twi:1760:40:640:560:Crop D · Music Venue & Market Stalls",
+        )
+
+    @Test
+    fun render114London() =
+        renderNamed(
+            "gb/london",
+            "biome_114_london_v62_master_proof.png",
+            "114 · United Kingdom · London (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Victorian Pub & K6 Phone Box,twi:620:0:980:580:Crop B · Big Ben & Parliament,gh:920:260:720:340:Crop C · Westminster Bridge Bus & Eye,twi:1760:40:640:560:Crop D · Bookshop & Royal Mail Box",
+        )
+
+    @Test
+    fun render113Bibury() =
+        renderNamed(
+            "gb/cotswolds/bibury",
+            "biome_113_bibury_v62_master_proof.png",
+            "113 · United Kingdom · The Cotswolds · Bibury (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Swan Inn & Tea Room,twi:660:40:1080:560:Crop B · Arlington Row Gables,gh:980:200:560:400:Crop C · River Coln Bridge & Swans,twi:1780:60:620:540:Crop D · Cottage Row & Oaks",
+        )
+
+    @Test
+    fun render112Cotswolds() =
+        renderNamed(
+            "gb/cotswolds",
+            "biome_112_cotswolds_v62_master_proof.png",
+            "112 · United Kingdom · The Cotswolds (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Tea Room & Red Postbox,twi:780:20:820:580:Crop B · Cotswold Manor & Spire,gh:1380:160:520:440:Crop C · Sheep Pasture & Dry-Stone Wall,twi:1780:60:620:540:Crop D · Rose Cottage & Oaks",
+        )
+
+    @Test
+    fun render111Gordes() =
+        renderNamed(
+            "fr/provence/gordes",
+            "biome_111_gordes_v62_master_proof.png",
+            "111 · France · Provence · Gordes (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Olive-Oil Atelier & Cypress,twi:740:0:920:580:Crop B · Gordes Cliff & Château Summit,gh:1380:140:520:460:Crop C · Tiered Stone Houses & Calade,twi:1780:60:620:540:Crop D · Savonnerie Café & Olive Tree",
+        )
+
+    @Test
+    fun render110Provence() =
+        renderNamed(
+            "fr/provence",
+            "biome_110_provence_v62_master_proof.png",
+            "110 · France · Provence (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:660:540:Crop A · Dry-Stone Borie & Lavender Baskets,twi:780:40:840:560:Crop B · Mas Provençal & Cypresses,gh:1380:180:520:420:Crop C · Purple Lavender Rows & Lane,twi:1780:60:620:540:Crop D · Savonnerie Atelier & Olive Tree",
+        )
+
+    @Test
+    fun render109SaintGermain() =
+        renderNamed(
+            "fr/paris/saint_germain",
+            "biome_109_saint_germain_v62_master_proof.png",
+            "109 · France · Paris · Saint-Germain (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Emerald Literary Café,twi:820:0:760:580:Crop B · Romanesque Abbey & Spire,gh:1380:60:460:520:Crop C · Boulevard Row & Bistros,twi:1780:40:620:560:Crop D · Burgundy Bookshop Café",
+        )
+
+    @Test
+    fun render108Abbesses() =
+        renderNamed(
+            "fr/paris/montmartre/abbesses",
+            "biome_108_abbesses_v62_master_proof.png",
+            "108 · France · Paris · Montmartre · Abbesses (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Boulangerie & Mansard,twi:820:0:760:580:Crop B · Guimard Métro & St-Jean,gh:1380:140:460:460:Crop C · Striped Carousel & Park,twi:1780:40:620:560:Crop D · Fleuriste & Flower Buckets",
+        )
+
+    @Test
+    fun render107Montmartre() =
+        renderNamed(
+            "fr/paris/montmartre",
+            "biome_107_montmartre_v62_master_proof.png",
+            "107 · France · Paris · Montmartre (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · La Maison Rose Café,twi:800:0:820:580:Crop B · Sacré-Cœur Domes & Stairs,gh:1380:140:460:460:Crop C · Artist Easel & Moulin,twi:1780:40:620:560:Crop D · Montmartre Atelier & Lampadaires",
+        )
+
+    @Test
+    fun render106LeMarais() =
+        renderNamed(
+            "fr/paris/le_marais",
+            "biome_106_le_marais_v62_master_proof.png",
+            "106 · France · Paris · Le Marais (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Red-Brick Boulangerie Arcade,twi:820:0:760:580:Crop B · Pavillon du Roi & Fountain,gh:1380:60:460:520:Crop C · Quoining & Parterre Hedge,twi:1780:40:620:560:Crop D · Marais Art Gallery & Mansard",
+        )
+
+    @Test
+    fun render105LatinQuarter() =
+        renderNamed(
+            "fr/paris/latin_quarter",
+            "biome_105_latin_quarter_v62_master_proof.png",
+            "105 · France · Paris · Latin Quarter (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:20:640:580:Crop A · Green Bookshop & Crates,twi:820:0:760:580:Crop B · Panthéon Dome & Colonnade,gh:1380:60:460:520:Crop C · Sorbonne Row & Lampadaires,twi:1780:40:620:560:Crop D · Corner Café & Terrace",
+        )
+
+    @Test
     fun render104CanalSaintMartin() =
         renderNamed(
             "fr/paris/canal_saint_martin",

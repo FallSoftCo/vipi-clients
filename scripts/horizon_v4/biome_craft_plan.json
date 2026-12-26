@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 104,
-  "studio_crafted_count": 104,
+  "crafted_count": 116,
+  "studio_crafted_count": 116,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1193,8 +1193,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Latin Quarter Paris: Pantheon neoclassical colonnaded drum dome, fluted Corinthian portico, ashlar stone weathering and pediment; green Shakespeare & Co. bookshop with outdoor wooden book crates, Sorbonne Haussmann corner cafe with mansard dormers and crimson awning, park bench, chestnut trees, and lampadaires."
     },
     {
       "order": 106,
@@ -1204,8 +1204,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Le Marais Paris: symmetrical Henri IV Place des Vosges Pavillon du Roi in rose-terracotta brick with cream limestone quoining, blue-slate mansards, gilded finials, lucarne dormers and vaulted royal arcades; Boulangerie & Art Gallery flanking galleries, parterre boxwood hedges, central limestone fountain, linden trees, benches, and lampadaires."
     },
     {
       "order": 107,
@@ -1215,8 +1215,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Montmartre Paris: Basilique du Sacre-Coeur white travertine Byzantine domes, balustrade terrace, campanile belltower and stairs over emerald hillside with red Funiculaire cable car; La Maison Rose coral cafe, Montmartre Atelier, peeking Moulin windmill sails, hilltop cottages, artist easel, chestnut trees, and lampadaires."
     },
     {
       "order": 108,
@@ -1226,8 +1226,8 @@
       "tier": 3,
       "parentId": "fr/paris/montmartre",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Abbesses Montmartre Paris: Hector Guimard Art Nouveau glass-roofed dragonfly Metro canopy with amber bulb stems, red-brick Eglise Saint-Jean de Montmartre, striped carousel canopy, Square Jehan-Rictus trees, cobalt Boulangerie and dusty terracotta Fleuriste with flower buckets."
     },
     {
       "order": 109,
@@ -1237,8 +1237,8 @@
       "tier": 2,
       "parentId": "fr/paris",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Saint-Germain-des-Pres Paris: Romanesque abbey belltower with double-belfry arches, glowing clock face (crisp hands day and night) and slate conical spire, weathered stone nave wings; emerald Cafe de Flore-style and burgundy Les Deux Magots-style cafes with brass fascia, geranium balconies, bistro chairs, chestnut trees, and lampadaires."
     },
     {
       "order": 110,
@@ -1248,8 +1248,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Provence France: sweeping converging purple lavender rows across Luberon ridges with hilltop villages, golden limestone Mas Provencal with Roman barrel-tile roof, lavender-blue shutters and sentinel cypresses; dry-stone borie hut, wicker harvest baskets, Savonnerie Atelier, silvery olive trees, and ochre gravel lane."
     },
     {
       "order": 111,
@@ -1259,8 +1259,8 @@
       "tier": 2,
       "parentId": "fr/provence",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Gordes Provence: iconic Luberon hilltop limestone village cascading up a cliff escarpment to Renaissance Chateau de Gordes & Eglise Saint-Firmin belltower; flanking golden-stone Provençal shops, cypresses, olive trees, lavender planters, and hillside calade pavers."
     },
     {
       "order": 112,
@@ -1270,8 +1270,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "The Cotswolds England: rolling sage/emerald hedgerow hills with grazing woolly sheep and dry-stone wall; honey-limestone Cotswold manor with mossy stone-slate gables, mullioned windows, tall chimneys and parish church spire; rose-clad Tea Room & Village Bakery, red Royal Mail pillar box, English oaks, and buttercup country lane."
     },
     {
       "order": 113,
@@ -1281,8 +1281,8 @@
       "tier": 2,
       "parentId": "gb/cotswolds",
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Bibury Cotswolds: continuous 6-cottage steeply gabled 14th-century honey-limestone Arlington Row with mossy slate roofs, leaded mullioned windows and ivy; River Coln chalk stream with gliding white swans and humped stone footbridge; flanking inns, English oaks, and buttercup country lane."
     },
     {
       "order": 114,
@@ -1292,8 +1292,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Palace of Westminster (Victoria Tower, Gothic lancet arcades & copper roofs), Elizabeth Tower (Big Ben) with corbeled clock dial & Ayrton Light beacon, distant London Eye, sage-green Westminster Bridge with crossing red double-decker bus, shimmering Thames reflections, Victorian red-brick pub & Georgian bookshop, red K6 phone box, Royal Mail pillar box, London Plane trees, Dolphin lamps & Yorkstone promenade."
     },
     {
       "order": 115,
@@ -1303,8 +1303,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Camden Lock iron-and-brick canal bridge with wooden lock beams, emerald-and-crimson Regent's Canal narrowboat with glowing portholes & roof geraniums, Victorian brick railway viaduct & gasometer, eccentric Camden High Street vinyl LP/boot/music-hall/bookshop facades with 3D rooftop signage, fairy-lit market stalls, iron bollards & wet blue-granite setts."
     },
     {
       "order": 116,
@@ -1314,8 +1314,8 @@
       "tier": 2,
       "parentId": "gb/london",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Rolling Greenwich Park hillside crowned by Royal Observatory (Flamsteed House, telescope dome, red Time Ball & green Prime Meridian beam), Old Royal Naval College twin baroque domes framing Queen's House, 3-masted Cutty Sark tea clipper on illuminated glass cradle, Georgian bookshop & maritime clockmaker, engraved brass Prime Meridian strip & Yorkstone Thames promenade."
     },
     {
       "order": 117,

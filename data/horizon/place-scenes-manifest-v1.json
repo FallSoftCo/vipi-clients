@@ -34,6 +34,18 @@
     "es/barcelona/gracia": "shard-03",
     "fr/paris": "shard-03",
     "fr/paris/canal_saint_martin": "shard-03",
+    "fr/paris/latin_quarter": "shard-03",
+    "fr/paris/le_marais": "shard-03",
+    "fr/paris/montmartre": "shard-03",
+    "fr/paris/montmartre/abbesses": "shard-03",
+    "fr/paris/saint_germain": "shard-03",
+    "fr/provence": "shard-03",
+    "fr/provence/gordes": "shard-03",
+    "gb/cotswolds": "shard-03",
+    "gb/cotswolds/bibury": "shard-03",
+    "gb/london": "shard-03",
+    "gb/london/camden": "shard-03",
+    "gb/london/greenwich": "shard-03",
     "id/bali/ubud": "core",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
@@ -123,11 +135,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 313910,
+      "gzipBytes": 490932,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 19,
-      "sha256": "e6743dbb4b1d9da2ce11bb13b14693e7c42e7fc8252124fc39ec6cf55d48a2d8"
+      "sceneCount": 31,
+      "sha256": "f25bbf5cad9c22d30ecc5268c1f64bdf9a753d5dc537ca9a882e2881a884557d"
     }
   },
   "version": 1

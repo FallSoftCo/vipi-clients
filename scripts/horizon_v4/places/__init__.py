@@ -28,6 +28,18 @@ from horizon_v4.places.es_barcelona_gothic import build_gothic
 from horizon_v4.places.es_barcelona_gracia import build_gracia
 from horizon_v4.places.fr_paris import build_paris
 from horizon_v4.places.fr_paris_canal_saint_martin import build_canal_saint_martin
+from horizon_v4.places.fr_paris_latin_quarter import build_latin_quarter
+from horizon_v4.places.fr_paris_le_marais import build_le_marais
+from horizon_v4.places.fr_paris_montmartre import build_montmartre
+from horizon_v4.places.fr_paris_montmartre_abbesses import build_abbesses
+from horizon_v4.places.fr_paris_saint_germain import build_saint_germain
+from horizon_v4.places.fr_provence import build_provence
+from horizon_v4.places.fr_provence_gordes import build_gordes
+from horizon_v4.places.gb_cotswolds import build_cotswolds
+from horizon_v4.places.gb_cotswolds_bibury import build_bibury
+from horizon_v4.places.gb_london import build_london
+from horizon_v4.places.gb_london_camden import build_camden
+from horizon_v4.places.gb_london_greenwich import build_greenwich
 from horizon_v4.places.ca_montreal_mile_end import build_mile_end
 from horizon_v4.places.ca_montreal_old_port import build_old_port
 from horizon_v4.places.ca_vancouver import build_vancouver
@@ -223,4 +235,16 @@ SHARD_03_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_gracia,
     build_paris,
     build_canal_saint_martin,
+    build_latin_quarter,
+    build_le_marais,
+    build_montmartre,
+    build_abbesses,
+    build_saint_germain,
+    build_provence,
+    build_gordes,
+    build_cotswolds,
+    build_bibury,
+    build_london,
+    build_camden,
+    build_greenwich,
 ]

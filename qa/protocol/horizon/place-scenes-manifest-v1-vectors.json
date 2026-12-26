@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "3fdd93efc426cb775c8267148357e30f900875bdd69a1643fb04f4f89da73d0a",
+  "manifest_sha256": "9dcb1b62b7191e2eb9f2646d86805ba897f8c6fd8bed4e630c053b1e0a0d3c2d",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1561,6 +1561,186 @@
       },
       "name": "Canal Saint-Martin",
       "total_primitives": 1705
+    },
+    {
+      "id": "fr/paris/latin_quarter",
+      "layer_counts": {
+        "far_horizon": 132,
+        "ground_surface": 769,
+        "lit_night": 127,
+        "mid_architecture": 449,
+        "mid_landmark": 137,
+        "mid_water": 0,
+        "near_street": 89,
+        "sky_haze": 12
+      },
+      "name": "Latin Quarter",
+      "total_primitives": 1715
+    },
+    {
+      "id": "fr/paris/le_marais",
+      "layer_counts": {
+        "far_horizon": 122,
+        "ground_surface": 769,
+        "lit_night": 135,
+        "mid_architecture": 478,
+        "mid_landmark": 149,
+        "mid_water": 4,
+        "near_street": 78,
+        "sky_haze": 12
+      },
+      "name": "Le Marais",
+      "total_primitives": 1747
+    },
+    {
+      "id": "fr/paris/montmartre",
+      "layer_counts": {
+        "far_horizon": 18,
+        "ground_surface": 769,
+        "lit_night": 109,
+        "mid_architecture": 446,
+        "mid_landmark": 130,
+        "mid_water": 227,
+        "near_street": 73,
+        "sky_haze": 12
+      },
+      "name": "Montmartre",
+      "total_primitives": 1784
+    },
+    {
+      "id": "fr/paris/montmartre/abbesses",
+      "layer_counts": {
+        "far_horizon": 84,
+        "ground_surface": 769,
+        "lit_night": 133,
+        "mid_architecture": 433,
+        "mid_landmark": 86,
+        "mid_water": 61,
+        "near_street": 101,
+        "sky_haze": 12
+      },
+      "name": "Abbesses",
+      "total_primitives": 1679
+    },
+    {
+      "id": "fr/paris/saint_germain",
+      "layer_counts": {
+        "far_horizon": 84,
+        "ground_surface": 769,
+        "lit_night": 139,
+        "mid_architecture": 465,
+        "mid_landmark": 146,
+        "mid_water": 2,
+        "near_street": 92,
+        "sky_haze": 12
+      },
+      "name": "Saint-Germain",
+      "total_primitives": 1709
+    },
+    {
+      "id": "fr/provence",
+      "layer_counts": {
+        "far_horizon": 14,
+        "ground_surface": 767,
+        "lit_night": 64,
+        "mid_architecture": 157,
+        "mid_landmark": 123,
+        "mid_water": 547,
+        "near_street": 66,
+        "sky_haze": 12
+      },
+      "name": "Provence",
+      "total_primitives": 1750
+    },
+    {
+      "id": "fr/provence/gordes",
+      "layer_counts": {
+        "far_horizon": 38,
+        "ground_surface": 769,
+        "lit_night": 139,
+        "mid_architecture": 264,
+        "mid_landmark": 171,
+        "mid_water": 207,
+        "near_street": 76,
+        "sky_haze": 12
+      },
+      "name": "Gordes",
+      "total_primitives": 1676
+    },
+    {
+      "id": "gb/cotswolds",
+      "layer_counts": {
+        "far_horizon": 44,
+        "ground_surface": 767,
+        "lit_night": 88,
+        "mid_architecture": 320,
+        "mid_landmark": 139,
+        "mid_water": 301,
+        "near_street": 64,
+        "sky_haze": 12
+      },
+      "name": "The Cotswolds",
+      "total_primitives": 1735
+    },
+    {
+      "id": "gb/cotswolds/bibury",
+      "layer_counts": {
+        "far_horizon": 46,
+        "ground_surface": 697,
+        "lit_night": 153,
+        "mid_architecture": 200,
+        "mid_landmark": 396,
+        "mid_water": 91,
+        "near_street": 63,
+        "sky_haze": 12
+      },
+      "name": "Bibury",
+      "total_primitives": 1658
+    },
+    {
+      "id": "gb/london",
+      "layer_counts": {
+        "far_horizon": 67,
+        "ground_surface": 707,
+        "lit_night": 305,
+        "mid_architecture": 355,
+        "mid_landmark": 179,
+        "mid_water": 61,
+        "near_street": 139,
+        "sky_haze": 12
+      },
+      "name": "London",
+      "total_primitives": 1825
+    },
+    {
+      "id": "gb/london/camden",
+      "layer_counts": {
+        "far_horizon": 29,
+        "ground_surface": 795,
+        "lit_night": 282,
+        "mid_architecture": 434,
+        "mid_landmark": 62,
+        "mid_water": 57,
+        "near_street": 174,
+        "sky_haze": 12
+      },
+      "name": "Camden",
+      "total_primitives": 1845
+    },
+    {
+      "id": "gb/london/greenwich",
+      "layer_counts": {
+        "far_horizon": 85,
+        "ground_surface": 769,
+        "lit_night": 219,
+        "mid_architecture": 346,
+        "mid_landmark": 149,
+        "mid_water": 57,
+        "near_street": 125,
+        "sky_haze": 12
+      },
+      "name": "Greenwich",
+      "total_primitives": 1762
     }
   ],
   "shard_count": 3,
@@ -1580,12 +1760,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 313910,
+      "gzipBytes": 490932,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 19,
-      "sha256": "e6743dbb4b1d9da2ce11bb13b14693e7c42e7fc8252124fc39ec6cf55d48a2d8"
+      "sceneCount": 31,
+      "sha256": "f25bbf5cad9c22d30ecc5268c1f64bdf9a753d5dc537ca9a882e2881a884557d"
     }
   },
-  "total_scenes": 104
+  "total_scenes": 116
 }
