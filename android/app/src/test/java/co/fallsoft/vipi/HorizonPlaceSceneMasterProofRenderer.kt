@@ -395,11 +395,11 @@ class HorizonPlaceSceneMasterProofRenderer {
     fun render007Manly() {
         renderNamed(
             id = "au/sydney/manly/beachfront",
-            outName = "biome_007_manly_master_proof.png",
-            title = "007 · Australia · Sydney · Manly Beachfront",
+            outName = "biome_007_manly_v62_master_proof.png",
+            title = "007 · Australia · Sydney · Manly Beachfront (v6.2)",
             friendsSpec = "capybara:0.24:22:62:true,corgi:0.54:20:60:true,red_fox:0.82:22:62:false",
             cropsSpec =
-                "gh:560:80:1040:440:Crop A · Harbour Bridge & Opera,twi:20:140:640:500:Crop B · Boatshed & Surf Shop,gh:1480:110:700:460:Crop C · Lighthouse & Headland,twi:720:320:860:420:Crop D · Pier Pilings & Reflections",
+                "gh:560:70:1040:460:Crop A · Harbour Bridge & Opera,twi:20:120:680:520:Crop B · Boatshed & Surfboards,gh:1480:100:720:480:Crop C · Lighthouse & Gelato,twi:720:320:860:420:Crop D · Pier Pilings & Reflections",
         )
     }
 

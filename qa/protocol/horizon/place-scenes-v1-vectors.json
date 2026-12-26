@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 11441.1,
-    "canonical_json_sha256": "4010740e5f597b6ecc03207c6c241cbe20ac01291f8307860023a9cfc181a606",
-    "gzip_bytes": 400440,
+    "avg_bytes_per_scene_gz": 11696.9,
+    "canonical_json_sha256": "7b8368a7ab71441939bf54fae8a4b7fd47ee130c7aba2667136e176291f06794",
+    "gzip_bytes": 409392,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,7 +15,7 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 2477287,
+    "raw_json_bytes": 2553030,
     "scene_count": 35
   },
   "scenes": [
@@ -112,17 +112,17 @@
     {
       "id": "au/sydney/manly/beachfront",
       "layer_counts": {
-        "far_horizon": 10,
-        "ground_surface": 217,
-        "lit_night": 123,
-        "mid_architecture": 237,
-        "mid_landmark": 76,
-        "mid_water": 47,
-        "near_street": 131,
-        "sky_haze": 16
+        "far_horizon": 13,
+        "ground_surface": 791,
+        "lit_night": 171,
+        "mid_architecture": 341,
+        "mid_landmark": 120,
+        "mid_water": 64,
+        "near_street": 307,
+        "sky_haze": 28
       },
       "name": "Manly Beachfront",
-      "total_primitives": 857
+      "total_primitives": 1835
     },
     {
       "id": "us/vermont/stowe",
