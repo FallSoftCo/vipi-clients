@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 42,
-  "studio_crafted_count": 42,
+  "crafted_count": 43,
+  "studio_crafted_count": 43,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -511,8 +511,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 Master Craft (1,740 primitives, 0 strokes, max_layer=603, 271 LOC): golden-copper-violet NYC dusk over shimmering East River w/ misty Statue of Liberty glowing torch & orange Staten Island Ferry, Lower Manhattan skyline (One WTC faceted glass spire + beacon, Woolworth neo-Gothic crown, 40 Wall St. copper spire & 17 varied FiDi towers w/ lit office windows & river reflections), hero Brooklyn Bridge (twin granite neo-Gothic towers w/ pointed lancet arches, waving flag pennants, weathered ashlar blocks, catenary cables, diagonal stay-cables & Blue Hour amber cable lights), granite DUMBO promenade w/ 520 mica flecks, wrought-iron balustrade, green park benches, globe lamps, striped pretzel cart (handlebar, steamer & lamp), 2 autumn London plane trees & fallen leaves."
     },
     {
       "order": 44,

@@ -1,9 +1,9 @@
 {
   "format": "vipi-horizon-place-scenes-v1-vectors",
   "pack_audit": {
-    "avg_bytes_per_scene_gz": 21323.8,
-    "canonical_json_sha256": "585b582543882bbdbcd89f4f2d8a587d331b50eeb81b1cd250567cd07a00df9e",
-    "gzip_bytes": 895598,
+    "avg_bytes_per_scene_gz": 21214.3,
+    "canonical_json_sha256": "9926de4c78b84e3bf38c3d73b35924f483115bb27bd25285d62448435ee29740",
+    "gzip_bytes": 912213,
     "layer_order": [
       "sky_haze",
       "far_horizon",
@@ -15,8 +15,8 @@
       "lit_night"
     ],
     "max_gzip_bytes": 1048576,
-    "raw_json_bytes": 6178187,
-    "scene_count": 42
+    "raw_json_bytes": 6308302,
+    "scene_count": 43
   },
   "scenes": [
     {
@@ -648,6 +648,21 @@
       },
       "name": "Napa Valley",
       "total_primitives": 1733
+    },
+    {
+      "id": "us/nyc",
+      "layer_counts": {
+        "far_horizon": 49,
+        "ground_surface": 603,
+        "lit_night": 570,
+        "mid_architecture": 0,
+        "mid_landmark": 284,
+        "mid_water": 78,
+        "near_street": 138,
+        "sky_haze": 18
+      },
+      "name": "New York City",
+      "total_primitives": 1740
     }
   ]
 }

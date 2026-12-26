@@ -36,6 +36,19 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val pack by lazy { HorizonPlaceScenePackCodec.PLACE_SCENES_V1 }
 
     @Test
+    fun render043Nyc() {
+        renderNamed(
+            id = "us/nyc",
+            outName = "biome_043_nyc_v62_master_proof.png",
+            title = "043 · United States · New York City (v6.2)",
+            friendsSpec =
+                "tuxedo_cat:0.15:24:60:true,red_fox:0.48:24:62:true,corgi:0.79:24:60:false",
+            cropsSpec =
+                "gh:0:180:660:460:Crop A · Liberty & Staten Island Ferry,twi:500:40:680:520:Crop B · One WTC & West Bridge Tower,gh:1040:40:720:520:Crop C · Woolworth & East Tower,twi:1840:180:560:500:Crop D · Pretzel Cart & Autumn Plane",
+        )
+    }
+
+    @Test
     fun render042NapaValley() {
         renderNamed(
             id = "us/napa_valley",
