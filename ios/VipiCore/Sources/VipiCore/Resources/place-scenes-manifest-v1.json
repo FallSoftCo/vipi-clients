@@ -61,6 +61,7 @@
     "is/reykjavik": "shard-03",
     "it/rome": "shard-03",
     "it/rome/centro_storico": "shard-03",
+    "it/rome/trastevere": "shard-03",
     "jp/kyoto/higashiyama/gion": "core",
     "ma/marrakech/medina/jemaa": "core",
     "mx/cdmx": "core",
@@ -149,11 +150,11 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 665938,
+      "gzipBytes": 678358,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 45,
-      "sha256": "c04718722fc849c52fd23b6aca4c63cad063e732d093ba81e673d2183ee5d5a1"
+      "sceneCount": 46,
+      "sha256": "859404565d5a0d774fdff46d32244e8bf444aa979dc3c32fe8261fbc4d6787ce"
     }
   },
   "version": 1

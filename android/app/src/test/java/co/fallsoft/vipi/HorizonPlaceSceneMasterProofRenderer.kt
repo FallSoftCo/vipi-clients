@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render131Trastevere() =
+        renderNamed(
+            "it/rome/trastevere",
+            "biome_131_trastevere_v62_master_proof.png",
+            "131 · Italy · Rome · Trastevere (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Ivy Terracotta Palazzo,twi:660:40:1040:560:Crop B · Santa Maria Belltower & Mosaic,gh:840:260:720:340:Crop C · Fountain & Trattoria Lights,twi:1760:40:640:560:Crop D · Ochre Palazzo & Laundry",
+        )
+
+    @Test
     fun render130CentroStorico() =
         renderNamed(
             "it/rome/centro_storico",

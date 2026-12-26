@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 130,
-  "studio_crafted_count": 130,
+  "crafted_count": 131,
+  "studio_crafted_count": 131,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1479,8 +1479,8 @@
       "tier": 2,
       "parentId": "it/rome",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-03): Santa Maria in Trastevere golden mosaic frieze & Romanesque brick campanile, central octagonal fountain, ivy-draped terracotta & ochre townhouses, fluttering laundry line, overhead trattoria festoon bulbs, checkered bistro tables & sampietrini cobbles."
     },
     {
       "order": 132,
