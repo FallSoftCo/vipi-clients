@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render120NottingHill() =
+        renderNamed(
+            "gb/london/kensington/notting_hill",
+            "biome_120_notting_hill_v62_master_proof.png",
+            "120 · United Kingdom · London · Kensington · Notting Hill (v6.2 · shard-03)",
+            "red_fox:0.18:24:62:true,alpaca:0.49:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:640:560:Crop A · Blush Pink & Duck-Egg Houses,twi:620:40:800:560:Crop B · Yellow Lavender & Mint Terrace,gh:620:260:720:340:Crop C · Portobello Antique Stalls,twi:1740:40:660:560:Crop D · Coral Bookshop & Florist",
+        )
+
+    @Test
     fun render119Kensington() =
         renderNamed(
             "gb/london/kensington",
