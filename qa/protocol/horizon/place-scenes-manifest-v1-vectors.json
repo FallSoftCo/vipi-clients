@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "c46f84325d5ee8e222e4a058db37bf28fb1844b1cf14096bf153cd31aba9bce0",
+  "manifest_sha256": "bc00aee06d1db60be65aafa4f404b43669357a4933a7263202e18ab320d6df1a",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -2371,6 +2371,21 @@
       },
       "name": "Nairobi",
       "total_primitives": 1763
+    },
+    {
+      "id": "ma/marrakech",
+      "layer_counts": {
+        "far_horizon": 83,
+        "ground_surface": 931,
+        "lit_night": 101,
+        "mid_architecture": 228,
+        "mid_landmark": 296,
+        "mid_water": 0,
+        "near_street": 73,
+        "sky_haze": 16
+      },
+      "name": "Marrakech",
+      "total_primitives": 1728
     }
   ],
   "shard_count": 4,
@@ -2397,12 +2412,12 @@
       "sha256": "3ebb04655c2e63bdd8655421203e873a93c3fda373375b8f7350c7395e102401"
     },
     "shard-04": {
-      "gzipBytes": 317502,
+      "gzipBytes": 330679,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-04.json.gz",
-      "sceneCount": 23,
-      "sha256": "f0522e3f738111e50ba3f08ca0f3cb860a1de1ca4d73d0f511b4db0c1495c4f0"
+      "sceneCount": 24,
+      "sha256": "bc5636b0e452574535497fc95f873e5ce6bb49892464e1cca239e1db0d77ec08"
     }
   },
-  "total_scenes": 158
+  "total_scenes": 159
 }
