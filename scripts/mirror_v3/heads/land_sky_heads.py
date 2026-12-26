@@ -228,14 +228,21 @@ def add_land_sky_head_layers(
 
     elif sid == "raccoon":
         # Wide furry cheek tufts + cream-rimmed round ears + crisp brow crescents + synced bandit mask!
+        # True 3D ear split: FRONT both in front(68); 3/4 near(68)/far(58); PROF near(68); BACK both behind(58).
+        front_ears: list[Prim] = []
         for side in (-1, 1):
             if is_p and side > 0:
                 continue
             sc = 0.76 if (is_3q and side > 0) else 1.0
             ex = cx + side * (28.0 if (is_f or is_b) else (22.0 if side > 0 else 24.0))
-            back.append(Prim(d=ellipse_d(ex, 77, 12.2 * sc, 14.2 * sc), fill="#EFE9DE"))
-            back.append(Prim(d=ellipse_d(ex, 78, 10.6 * sc, 12.6 * sc), fill=shift_hex(s.fur_primary, -0.14)))
-            back.append(Prim(d=ellipse_d(ex, 79, 6.2 * sc, 7.6 * sc), fill=s.inner_ear))
+            is_front_ear = is_f or ((is_3q or is_p) and side < 0)
+            target = front_ears if is_front_ear else back
+            target.append(Prim(d=ellipse_d(ex, 77, 12.2 * sc, 14.2 * sc), fill="#EFE9DE"))
+            target.append(Prim(d=ellipse_d(ex, 78, 10.6 * sc, 12.6 * sc), fill=shift_hex(s.fur_primary, -0.14)))
+            target.append(Prim(d=ellipse_d(ex, 79, 6.2 * sc, 7.6 * sc), fill=s.inner_ear))
+        if front_ears:
+            for ep in front_ears:
+                mark.append(Prim(d=ep.d, fill=ep.fill, grad=ep.grad, opacity=ep.opacity, bone_id="__raccoon_front_ear__"))
         if is_f or is_b:
             head.append(Prim(d=f"{move(cx, 70)} {cubic(cx + 30, 70, cx + 44, 96, cx + 56, 124)} {cubic(cx + 48, 146, cx + 26, 158, cx, 158)} {cubic(cx - 26, 158, cx - 48, 146, cx - 56, 124)} {cubic(cx - 44, 96, cx - 30, 70, cx, 70)} Z", grad=_head_grad(s, cx - 54, 70, cx + 54, 158)))
             if is_b:

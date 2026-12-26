@@ -22,7 +22,13 @@ from .angles.red_panda_master import rp_front_trench_fit
 from .angles.sea_otter_master import otter_front_trench_fit
 from .angles.shiba_inu_master import shiba_front_trench_fit
 from .angles.koala_master import koala_front_trench_fit
+from .angles.fennec_fox_master import fennec_front_trench_fit
+from .angles.tree_frog_master import frog_front_trench_fit
 from .angles.snow_leopard_master import snow_leopard_front_trench_fit
+from .angles.axolotl_master import axolotl_front_trench_fit
+from .angles.blue_whale_master import bw_front_trench_fit
+from .angles.brachiosaurus_master import br_front_trench_fit
+from .angles.raccoon_master import rc_front_trench_fit
 from .angles.highland_cow_master import hcow_front_trench_fit
 from .angles.sea_turtle_master import turtle_front_trench_fit
 from .angles.stegosaurus_master import stego_front_trench_fit
@@ -248,12 +254,24 @@ def fit_trench_editorial(s: SpeciesSpec) -> SpeciesFit:
         return koala_front_trench_fit(s)
     if s.species_id == "snow_leopard":
         return snow_leopard_front_trench_fit(s)
+    if s.species_id == "fennec_fox":
+        return fennec_front_trench_fit(s)
+    if s.species_id == "tree_frog":
+        return frog_front_trench_fit(s)
     if s.species_id == "stegosaurus":
         return stego_front_trench_fit(s)
     if s.species_id == "sea_turtle":
         return turtle_front_trench_fit(s)
     if s.species_id == "highland_cow":
         return hcow_front_trench_fit(s)
+    if s.species_id == "axolotl":
+        return axolotl_front_trench_fit(s)
+    if s.species_id == "blue_whale":
+        return bw_front_trench_fit(s)
+    if s.species_id == "brachiosaurus":
+        return br_front_trench_fit(s)
+    if s.species_id == "raccoon":
+        return rc_front_trench_fit(s)
     cx, ny = 128.0, s.neck_y
     is_v4 = s.species_id in V4_IDS
     sh = s.shoulder_hw + 5.0
@@ -378,12 +396,24 @@ def fit_coffee_cup(s: SpeciesSpec) -> SpeciesFit:
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "snow_leopard":
         mcx, mcy = 181.5, s.shoulder_y + 42.5
+    elif s.species_id == "fennec_fox":
+        mcx, mcy = 177.5, s.shoulder_y + 42.5
+    elif s.species_id == "tree_frog":
+        mcx, mcy = 181.5, s.shoulder_y + 42.5
     elif s.species_id == "stegosaurus":
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "sea_turtle":
         mcx, mcy = 183.5, s.shoulder_y + 42.5
     elif s.species_id == "highland_cow":
         mcx, mcy = 185.5, s.shoulder_y + 42.5
+    elif s.species_id == "axolotl":
+        mcx, mcy = 183.5, s.shoulder_y + 42.5
+    elif s.species_id == "blue_whale":
+        mcx, mcy = 187.5, s.shoulder_y + 42.5
+    elif s.species_id == "brachiosaurus":
+        mcx, mcy = 184.5, s.shoulder_y + 42.5
+    elif s.species_id == "raccoon":
+        mcx, mcy = 184.5, s.shoulder_y + 42.5
     else:
         mcx = hx - (4.5 if is_v4 else 0.5)
         mcy = hy - (4.0 if is_v4 else 2.0)
