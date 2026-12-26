@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e35710cca872e20eec2c029b532ee7945e31151d177b98487698a5a2d6facd59",
+  "manifest_sha256": "540b74df8d5e68fdc377b52ebe27a905c88f5de2b37fa11a3b4a4cd95411dfbe",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -1516,6 +1516,21 @@
       },
       "name": "Gothic Quarter",
       "total_primitives": 1668
+    },
+    {
+      "id": "es/barcelona/gracia",
+      "layer_counts": {
+        "far_horizon": 264,
+        "ground_surface": 769,
+        "lit_night": 155,
+        "mid_architecture": 351,
+        "mid_landmark": 66,
+        "mid_water": 0,
+        "near_street": 116,
+        "sky_haze": 12
+      },
+      "name": "Gr\u00e0cia",
+      "total_primitives": 1733
     }
   ],
   "shard_count": 3,
@@ -1535,12 +1550,12 @@
       "sha256": "5290e141410d2f2be79cf6ed59d28bf8ea4d37ca3fb4440ec05be4ae19ea9d7e"
     },
     "shard-03": {
-      "gzipBytes": 269955,
+      "gzipBytes": 284940,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-03.json.gz",
-      "sceneCount": 16,
-      "sha256": "8d8ecc350f37ce10572e55db2a5fa7577864ec12d6c00655afd694568531ae1e"
+      "sceneCount": 17,
+      "sha256": "592265f751056f477fac521c667c8c63da5a18551286bc1d7fd8ee5a52536f8f"
     }
   },
-  "total_scenes": 101
+  "total_scenes": 102
 }

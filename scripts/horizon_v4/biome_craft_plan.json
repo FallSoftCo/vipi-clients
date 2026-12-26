@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 101,
-  "studio_crafted_count": 101,
+  "crafted_count": 102,
+  "studio_crafted_count": 102,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -1160,8 +1160,8 @@
       "tier": 2,
       "parentId": "es/barcelona",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "Vila de Gracia Barcelona: Torre del Rellotge octagonal clock tower with luminous four-sided clock (crisp dark hands day and night) and wrought-iron bell-cage cupola; colorful Festes de Gracia pennant garlands and fairy bulbs; butter-yellow Vermuteria and sage Llibreria townhouses, terracotta parasol, benches, London plane trees, and twin-globe plaza lamps."
     },
     {
       "order": 103,
