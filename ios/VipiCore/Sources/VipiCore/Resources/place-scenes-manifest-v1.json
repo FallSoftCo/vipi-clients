@@ -10,6 +10,7 @@
     "au/sydney": "shard-05",
     "au/sydney/bondi": "shard-05",
     "au/sydney/circular_quay": "shard-05",
+    "au/sydney/manly": "shard-05",
     "au/sydney/manly/beachfront": "core",
     "br/rio": "shard-02",
     "br/rio/ipanema": "shard-02",
@@ -248,11 +249,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 423499,
+      "gzipBytes": 435703,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 29,
-      "sha256": "9292703387b3ccc6e767cbaf376f4337e15c13a9cf04f428c526531503e07f86"
+      "sceneCount": 30,
+      "sha256": "4c0ffa34f0f2187b8dd09c9dd34e559b00cb9cb6052c0a320b1fd7505e6c2290"
     }
   },
   "version": 1

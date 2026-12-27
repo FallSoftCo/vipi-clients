@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 215,
-  "studio_crafted_count": 215,
+  "crafted_count": 216,
+  "studio_crafted_count": 216,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2414,8 +2414,8 @@
       "tier": 2,
       "parentId": "au/sydney",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): The Corso pedestrian mall flanked by terracotta Federation surf-shop/gelato terraces, tall tiered Norfolk Island pines, Manly Surf Club pavilion, festoon catenary & turquoise Manly Cove vista."
     },
     {
       "order": 217,

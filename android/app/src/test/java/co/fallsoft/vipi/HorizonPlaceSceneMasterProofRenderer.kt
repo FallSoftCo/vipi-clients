@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render216Manly() =
+        renderNamed(
+            "au/sydney/manly",
+            "biome_216_manly_v62_master_proof.png",
+            "216 · Australia · Sydney · Manly (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Corso Surf Shop & Board,twi:660:40:1080:520:Crop B · Norfolk Pines & Surf Club,gh:540:120:520:420:Crop C · Norfolk Pine & Festoons,twi:1780:40:620:560:Crop D · East Gelato Terrace & Mall",
+        )
+
+    @Test
     fun render215CircularQuay() =
         renderNamed(
             "au/sydney/circular_quay",
