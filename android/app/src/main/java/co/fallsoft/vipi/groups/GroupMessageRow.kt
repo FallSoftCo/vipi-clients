@@ -1,0 +1,697 @@
+package co.fallsoft.vipi.groups
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ActionFooter
+import co.fallsoft.vipi.chat.AppliedReactionsBadge
+import co.fallsoft.vipi.chat.BubbleFooterColumn
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ChatMessageMetadata
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CollabKind
+import co.fallsoft.vipi.chat.CollabPlanInlineCard
+import co.fallsoft.vipi.chat.CollabPlanSheetState
+import co.fallsoft.vipi.chat.ConversationMessageRow
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.ConversationTranscriptItem
+import co.fallsoft.vipi.chat.GroupBurstFlags
+import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.MessageQuote
+import co.fallsoft.vipi.chat.MessageTimelineMetadata
+import co.fallsoft.vipi.chat.ParsedReceipt
+import co.fallsoft.vipi.chat.PinDecisionTarget
+import co.fallsoft.vipi.chat.PlacesLinkAddToTripPill
+import co.fallsoft.vipi.chat.QuoteStrip
+import co.fallsoft.vipi.chat.RestingReactionPlusBadge
+import co.fallsoft.vipi.chat.SnapshotCard
+import co.fallsoft.vipi.chat.TabSplitSummaryCard
+import co.fallsoft.vipi.chat.VipiGroupIncomingOuterFrame
+import co.fallsoft.vipi.chat.VipiMediaBodyData
+import co.fallsoft.vipi.chat.VipiMediaBodyHandlers
+import co.fallsoft.vipi.chat.VipiMessageMediaBody
+import co.fallsoft.vipi.chat.VipiVoiceNoteCaptionHost
+import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.formatQuotedReplySnippet
+import co.fallsoft.vipi.chat.messageSwipes
+import co.fallsoft.vipi.chat.reactionCornerAffordance
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.mediaLabel
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Maps group delivery states to the shared compact `ChatMessageMetadata` icon vocabulary. */
+internal fun groupDeliveryToMetadataState(delivery: GroupDelivery): String =
+    when (delivery) {
+        GroupDelivery.QUEUED -> "queued"
+        GroupDelivery.ACCEPTED -> "accepted"
+        GroupDelivery.FAILED -> "failed"
+        GroupDelivery.EXPIRED -> "expired"
+        GroupDelivery.MEMBERSHIP_CHANGED -> "failed"
+        GroupDelivery.IDENTITY_CHANGED -> "failed"
+        GroupDelivery.WITHHELD -> "queued"
+        GroupDelivery.RECEIVED -> "delivered"
+    }
+
+internal data class GroupMessageMediaHost(
+    val photoRepository: AttachmentRepository? = null,
+    val autoPlayVoiceTrigger: Int = 0,
+    val onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
+    val onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
+)
+
+internal data class GroupMessageRowContext(
+    val session: GroupsSession,
+    val groupID: UUID,
+    val group: GroupSnapshot?,
+    val messages: List<GroupMessage>,
+    val people: List<ChatProfile>,
+    val revision: Int,
+    val ref: ConversationRef.Group,
+    val translation: ConversationTranslation,
+    val gestures: FullMessageGestures,
+    val audio: ConversationAutoplay,
+    val draftActions: MessageActionDraft,
+    val inputFocus: FocusRequester,
+    val list: LazyListState,
+    val scope: CoroutineScope,
+    val author: (UUID) -> String,
+    val chat: ChatSession? = null,
+    val plans: CollabPlanSheetState? = null,
+    val mediaHost: GroupMessageMediaHost = GroupMessageMediaHost(),
+)
+
+internal data class GroupMessageRowState(
+    val message: GroupMessage,
+    val highlight: UUID?,
+    val heldCount: Int = 0,
+    val spotlight: Boolean = false,
+    val showReactionCornerHint: Boolean = false,
+    val saved: Boolean = false,
+    val burst: GroupBurstFlags = GroupBurstFlags(showSenderName = true, showSenderAvatar = true),
+)
+
+internal data class GroupMessageRowActions(
+    val onHighlight: (UUID?) -> Unit,
+    val onCopyDraft: (String) -> Unit,
+    val onInfo: () -> Unit,
+    val onActionError: (Boolean) -> Unit,
+    val quoteJumpIndex: (UUID) -> Int,
+    val onReportMessage: ((GroupMessage) -> Unit)? = null,
+    val onReportPerson: ((UUID, String) -> Unit)? = null,
+    val onBlockSender: ((UUID, String) -> Unit)? = null,
+    val onToggleSave: ((GroupMessage) -> Unit)? = null,
+    val onRemindMe: ((GroupMessage) -> Unit)? = null,
+    val onJumpToQuote: ((UUID) -> Unit)? = null,
+)
+
+private data class GroupMessageMetaInfo(
+    val name: String,
+    val exactTime: String,
+    val status: String,
+    val metaState: String,
+    val locale: Locale,
+    val outgoing: Boolean,
+    val canModerate: Boolean,
+    val mediaEnabled: Boolean,
+    val reactions: Map<UUID, String>,
+)
+
+@Composable
+internal fun GroupMessageRow(
+    ctx: GroupMessageRowContext,
+    state: GroupMessageRowState,
+    actions: GroupMessageRowActions,
+    rowModifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val motionEnabled = rememberVipiMotionEnabled()
+    val message = state.message
+    val knownMemberName =
+        ctx.group?.members?.firstOrNull { it.id == message.sender }?.name
+            ?: ctx.people.firstOrNull { it.id == message.sender }?.displayName
+    var savedSenderName by
+        remember(ctx.session, ctx.groupID, message.sender) { mutableStateOf<String?>(null) }
+    LaunchedEffect(ctx.session, ctx.groupID, message.sender, knownMemberName, ctx.revision) {
+        if (message.sender != ctx.session.account && knownMemberName == null) {
+            savedSenderName =
+                withContext(Dispatchers.IO) {
+                    ctx.session.savedSenderName(ctx.groupID, message.sender)
+                }
+        }
+    }
+    val name =
+        if (message.sender == ctx.session.account) stringResource(R.string.message_self)
+        else knownMemberName ?: savedSenderName ?: stringResource(R.string.group_member_fallback)
+    val outgoing = message.sender == ctx.session.account
+    val mediaEnabled =
+        ctx.chat != null &&
+            ctx.chat.ready &&
+            !ctx.chat.needsReauthentication &&
+            message.sender !in ctx.chat.blockedPeers &&
+            ctx.session.isActive(ctx.groupID)
+    var menu by remember(message.id) { mutableStateOf(false) }
+    var voiceElapsedMs by remember(message.id) { mutableLongStateOf(0L) }
+    var reactions by
+        remember(ctx.session.store.vault, ctx.ref, message.id, message.sender) {
+            mutableStateOf<Map<UUID, String>>(emptyMap())
+        }
+    LaunchedEffect(ctx.session.store.vault, ctx.ref, ctx.revision, message.id, message.sender) {
+        reactions =
+            withContext(Dispatchers.IO) {
+                ConversationReactions(ctx.session.store.vault)
+                    .visible(ctx.ref, message.id, message.sender)
+            }
+    }
+    LaunchedEffect(ctx.list.isScrollInProgress) {
+        if (ctx.list.isScrollInProgress) {
+            ctx.gestures.actions.cornerArmingId = null
+            ctx.gestures.actions.overlay = null
+            menu = false
+        }
+    }
+    val meta =
+        GroupMessageMetaInfo(
+            name = name,
+            exactTime = MessageTimelineMetadata.exactTime(message.createdAt, locale),
+            status = groupDelivery(message),
+            metaState = groupDeliveryToMetadataState(message.delivery),
+            locale = locale,
+            outgoing = outgoing,
+            canModerate =
+                !outgoing &&
+                    message.delivery == GroupDelivery.RECEIVED &&
+                    message.text.isNotBlank(),
+            mediaEnabled = mediaEnabled,
+            reactions = reactions,
+        )
+    val quote = {
+        val media = message.attachments.firstOrNull()?.kind
+        val excerpt =
+            if (media != null && message.hasMediaOnlyPlaceholder)
+                context.getString(media.mediaLabel())
+            else message.text
+        ctx.draftActions.quote(
+            MessageQuote(
+                message.id,
+                message.sender,
+                media?.name?.lowercase() ?: "text",
+                ChatFeatures.snippet(excerpt),
+            )
+        )
+        runCatching { ctx.inputFocus.requestFocus() }
+        Unit
+    }
+    registerGroupGrammar(ctx.gestures, message, ctx.translation)
+    registerGroupModerationMenu(
+        ctx = ctx,
+        message = message,
+        meta = meta,
+        actions = actions,
+        onDismissMenu = { menu = false },
+    )
+    val bubbleContent: @Composable () -> Unit = {
+        ConversationMessageRow(
+            outgoing = outgoing,
+            bubbleModifier =
+                Modifier.registerBubblePlayback(ctx.gestures, message.renderID)
+                    .then(
+                        if (message.delivery == GroupDelivery.WITHHELD) Modifier
+                        else
+                            Modifier.messageSwipes(
+                                ctx.gestures,
+                                message.id.toString(),
+                                outgoing = outgoing,
+                                quote,
+                            ) {
+                                menu = true
+                            }
+                    )
+                    .testTag("message-row-${message.id}"),
+            highlighted = state.highlight == message.id,
+            spotlight = state.spotlight,
+            cornerOverlayModifier =
+                if (message.delivery == GroupDelivery.WITHHELD) Modifier
+                else
+                    Modifier.reactionCornerAffordance(
+                        outgoing = outgoing,
+                        showRestingCue = false,
+                        arming = ctx.gestures.actions.cornerArmingId == message.id.toString(),
+                    ),
+            topPadding = if (!outgoing && state.burst.showSenderName) 2.dp else 10.dp,
+            topOuterBadge =
+                if (message.delivery == GroupDelivery.WITHHELD) null
+                else {
+                    {
+                        val arming = ctx.gestures.actions.cornerArmingId == message.id.toString()
+                        if (reactions.isNotEmpty()) {
+                            AppliedReactionsBadge(
+                                reactions = reactions,
+                                author = ctx.author,
+                                onOpenBar = { menu = true },
+                            )
+                        } else {
+                            RestingReactionPlusBadge(
+                                visible = state.showReactionCornerHint && !arming
+                            )
+                        }
+                    }
+                },
+        ) {
+            if (message.delivery == GroupDelivery.WITHHELD) {
+                Column(
+                    Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    GroupWithheldBubbleNotice(
+                        withheldReason = message.withheldReason,
+                        senderName = name,
+                        onCopyDraft = actions.onCopyDraft,
+                        onInfo = actions.onInfo,
+                    )
+                }
+            } else {
+                BubbleFooterColumn(
+                    quote =
+                        message.features.reply?.let { q ->
+                            { GroupMessageQuoteSlot(ctx, state, actions, q, motionEnabled) }
+                        },
+                    body = {
+                        GroupMessageBodySlot(ctx, message, meta, actions) { voiceElapsedMs = it }
+                    },
+                    footer = {
+                        GroupMessageFooterSlot(
+                            ctx = ctx,
+                            state = state,
+                            actions = actions,
+                            meta = meta,
+                            menu = menu,
+                            onMenuChange = { menu = it },
+                            quote = quote,
+                        )
+                    },
+                )
+            }
+        }
+    }
+    ConversationTranscriptItem(rowModifier) {
+        Column(Modifier.fillMaxWidth()) {
+            if (outgoing) {
+                bubbleContent()
+            } else {
+                VipiGroupIncomingOuterFrame(
+                    senderId = message.sender,
+                    senderName = name,
+                    burst = state.burst,
+                    bubble = bubbleContent,
+                )
+            }
+            val voiceRepo = ctx.mediaHost.photoRepository
+            val activeVoice =
+                if (voiceRepo != null && mediaEnabled) {
+                    message.attachments.firstOrNull { it.kind == AttachmentKind.VOICE }
+                } else null
+            if (activeVoice != null && voiceRepo != null && ctx.chat != null) {
+                VipiVoiceNoteCaptionHost(
+                    cacheOwnerKey = Triple(ctx.session, ctx.groupID, message.sender),
+                    attachment = activeVoice,
+                    vault = ctx.session.store.vault,
+                    outgoing = outgoing,
+                    elapsedMs = voiceElapsedMs,
+                    practiceLanguage = ctx.translation.target,
+                    nativeLanguage = ctx.translation.source,
+                    translation = ctx.translation,
+                    globalShowingMeaning = ctx.gestures.meaning,
+                    isTrusted = { ctx.session.isActive(ctx.groupID) },
+                ) {
+                    ctx.chat.openGroupMedia(ctx.groupID, message.sender, activeVoice, voiceRepo)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupMessageQuoteSlot(
+    ctx: GroupMessageRowContext,
+    state: GroupMessageRowState,
+    actions: GroupMessageRowActions,
+    reply: MessageQuote,
+    motionEnabled: Boolean,
+) {
+    val original =
+        ctx.messages.find {
+            it.id == reply.message &&
+                it.sender == reply.sender &&
+                it.delivery != GroupDelivery.WITHHELD
+        }
+    val translated = original?.let { ctx.translation.state(it.renderID, it.text)?.value }
+    val display = formatQuotedReplySnippet(translated, original?.text, reply.excerpt)
+    val quoteJump: (() -> Unit)? = original?.let { row ->
+        {
+            val jump = actions.onJumpToQuote
+            if (jump != null) {
+                jump(row.id)
+            } else {
+                actions.onHighlight(row.id)
+                ctx.scope.launch {
+                    val targetIndex = actions.quoteJumpIndex(row.id)
+                    if (targetIndex >= 0) {
+                        ctx.list.animateOrJumpToItem(targetIndex, motionEnabled = motionEnabled)
+                    }
+                }
+            }
+        }
+    }
+    QuoteStrip(
+        ctx.author(reply.sender),
+        display,
+        onBounds = { ctx.gestures.registerQuote(state.message.renderID, it, quoteJump) },
+        jump = quoteJump,
+        dominantLanguage = translated?.inputLanguage,
+    )
+}
+
+@Composable
+private fun GroupMessageBodySlot(
+    ctx: GroupMessageRowContext,
+    message: GroupMessage,
+    meta: GroupMessageMetaInfo,
+    actions: GroupMessageRowActions,
+    onVoiceElapsedChanged: (Long) -> Unit,
+) {
+    message.features.preview?.let {
+        SnapshotCard(
+            value = it,
+            translation = ctx.translation,
+            showingMeaning = ctx.gestures.meaning,
+        )
+    }
+    ctx.plans?.let { plans ->
+        PlacesLinkAddToTripPill(
+            vault = ctx.session.store.vault,
+            ref = ctx.ref,
+            revision = ctx.revision,
+            text = message.text,
+            preview = message.features.preview,
+            onAddPlace = { plans.quickAddPlaceDraft = it },
+        )
+    }
+    val collab = message.features.collabObj
+    if (ctx.chat != null && collab != null && collab.kind == CollabKind.TAB_SPLIT) {
+        TabSplitSummaryCard(
+            chat = ctx.chat,
+            ref = ctx.ref,
+            wireObj = collab,
+            author = ctx.author,
+            scope = ctx.scope,
+            groupsSession = ctx.session,
+            group = ctx.group,
+        )
+    } else if (collab != null && collab.kind != CollabKind.TAB_SPLIT) {
+        CollabPlanInlineCard(
+            vault = ctx.session.store.vault,
+            ref = ctx.ref,
+            revision = ctx.revision,
+            wireObj = collab,
+            onOpenPlan = { ctx.plans?.openExisting(it) },
+        )
+    }
+    val resolvedRepo = ctx.mediaHost.photoRepository
+    VipiMessageMediaBody(
+        data =
+            VipiMediaBodyData(
+                messageId = message.id,
+                renderId = message.renderID,
+                text = message.text,
+                hasMediaOnlyPlaceholder = message.hasMediaOnlyPlaceholder,
+                hasPhotoOnlyPlaceholder = message.hasPhotoOnlyPlaceholder,
+                attachments = message.attachments,
+                senderName = meta.name,
+                timestampLabel = meta.exactTime,
+                accessibleContext = "${meta.name}. ${meta.exactTime} · ${meta.status}",
+                hasReply = message.features.reply != null,
+                mediaEnabled = meta.mediaEnabled,
+                autoPlayVoiceTrigger = ctx.mediaHost.autoPlayVoiceTrigger,
+                targetLanguage = ctx.translation.target,
+                knownLanguage = ctx.translation.source,
+            ),
+        vault = ctx.session.store.vault,
+        cacheOwnerKey = Triple(ctx.session, ctx.groupID, message.sender),
+        photoRepository = resolvedRepo,
+        translation = ctx.translation,
+        gestures = ctx.gestures,
+        audio = ctx.audio,
+        handlers =
+            VipiMediaBodyHandlers(
+                loadThumbnail = { attachment ->
+                    requireNotNull(ctx.chat)
+                        .loadGroupPhotoThumbnail(
+                            ctx.groupID,
+                            message.sender,
+                            attachment,
+                            requireNotNull(resolvedRepo),
+                        )
+                },
+                openPhoto = { attachment ->
+                    requireNotNull(ctx.chat)
+                        .viewGroupPhoto(
+                            ctx.groupID,
+                            message.sender,
+                            attachment,
+                            requireNotNull(resolvedRepo),
+                        )
+                },
+                openMedia = { attachment ->
+                    requireNotNull(ctx.chat)
+                        .openGroupMedia(
+                            ctx.groupID,
+                            message.sender,
+                            attachment,
+                            requireNotNull(resolvedRepo),
+                        )
+                },
+                onVoiceNoteCompleted = ctx.mediaHost.onVoiceNoteCompleted,
+                onPlaybackPositionChanged = onVoiceElapsedChanged,
+                onSplitReceipt = ctx.mediaHost.onSplitReceipt,
+                onError = { actions.onActionError(true) },
+            ),
+    )
+    if (
+        message.delivery in setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
+    ) {
+        Text(
+            stringResource(R.string.group_unsent_copy_detail),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+        TextButton(
+            onClick = { actions.onCopyDraft(message.text) },
+            modifier = Modifier.padding(horizontal = 4.dp),
+        ) {
+            Text(stringResource(R.string.group_copy_to_draft))
+        }
+    }
+}
+
+@Composable
+private fun GroupMessageFooterSlot(
+    ctx: GroupMessageRowContext,
+    state: GroupMessageRowState,
+    actions: GroupMessageRowActions,
+    meta: GroupMessageMetaInfo,
+    menu: Boolean,
+    onMenuChange: (Boolean) -> Unit,
+    quote: () -> Unit,
+) {
+    val message = state.message
+    Box(Modifier.padding(start = 12.dp, end = 10.dp, top = 1.dp, bottom = 6.dp)) {
+        ActionFooter(
+            id = message.id.toString(),
+            outgoing = meta.outgoing,
+            open = menu,
+            openChange = onMenuChange,
+            actions = ctx.gestures.actions,
+            reactions = meta.reactions,
+            me = ctx.session.account,
+            author = ctx.author,
+            copyText = message.text,
+            report =
+                if (meta.canModerate && actions.onReportMessage != null) {
+                    { actions.onReportMessage.invoke(message) }
+                } else null,
+            saved = state.saved,
+            onToggleSave = actions.onToggleSave?.let { t -> { t(message) } },
+            onRemindMe = actions.onRemindMe?.let { r -> { r(message) } },
+            onPinDecision =
+                if (ctx.plans != null && message.text.isNotBlank()) {
+                    {
+                        ctx.plans.pinDecisionTarget =
+                            PinDecisionTarget(message.id.toString(), message.text)
+                    }
+                } else null,
+            reply = quote,
+            react = { emoji ->
+                ctx.scope.launch {
+                    try {
+                        ctx.session.react(
+                            requireNotNull(ctx.group),
+                            message.id,
+                            message.sender,
+                            emoji,
+                        )
+                        actions.onActionError(false)
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        actions.onActionError(true)
+                    }
+                }
+            },
+        ) {
+            ChatMessageMetadata(
+                state = meta.metaState,
+                createdAt = message.createdAt,
+                outgoing = meta.outgoing,
+                locale = meta.locale,
+                identifier = "message-meta-${message.id}",
+                silent = message.silent,
+                saved = state.saved,
+                onRetry =
+                    if (
+                        meta.outgoing &&
+                            message.delivery in setOf(GroupDelivery.QUEUED, GroupDelivery.FAILED)
+                    ) {
+                        { ctx.scope.launch { ctx.session.retry(message) } }
+                    } else null,
+                etiquette = message.features.etiquette,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupWithheldBubbleNotice(
+    withheldReason: String?,
+    senderName: String,
+    onCopyDraft: (String) -> Unit,
+    onInfo: () -> Unit,
+) {
+    if (withheldReason == "changed") {
+        val resendDraft = stringResource(R.string.group_withheld_ask_resend_draft, senderName)
+        Text(
+            stringResource(R.string.group_withheld_changed_detail, senderName),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        TextButton(
+            onClick = { onCopyDraft(resendDraft) },
+            modifier = Modifier.padding(horizontal = 4.dp),
+        ) {
+            Text(stringResource(R.string.group_ask_sender_resend))
+        }
+    } else {
+        Text(
+            stringResource(R.string.group_withheld_admin_confirm_detail),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        TextButton(onClick = onInfo, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Text(stringResource(R.string.group_review_approval_action))
+        }
+    }
+}
+
+@Composable
+private fun registerGroupModerationMenu(
+    ctx: GroupMessageRowContext,
+    message: GroupMessage,
+    meta: GroupMessageMetaInfo,
+    actions: GroupMessageRowActions,
+    onDismissMenu: () -> Unit,
+) {
+    val reportMessage = actions.onReportMessage
+    val reportPerson = actions.onReportPerson
+    val blockSender = actions.onBlockSender
+    val showModerationMenu =
+        meta.canModerate && reportMessage != null && reportPerson != null && blockSender != null
+    DisposableEffect(ctx.gestures.actions, message.id, showModerationMenu, meta.name) {
+        val key = message.id.toString()
+        if (showModerationMenu) {
+            ctx.gestures.actions.registerModerationMenu(key) {
+                GroupMessageOptionsMenu(
+                    messageID = message.id,
+                    senderName = meta.name,
+                    onReportMessage = {
+                        onDismissMenu()
+                        ctx.gestures.actions.overlay = null
+                        reportMessage(message)
+                    },
+                    onReportPerson = {
+                        onDismissMenu()
+                        ctx.gestures.actions.overlay = null
+                        reportPerson(message.sender, meta.name)
+                    },
+                    onBlock = {
+                        onDismissMenu()
+                        ctx.gestures.actions.overlay = null
+                        blockSender(message.sender, meta.name)
+                    },
+                )
+            }
+        } else {
+            ctx.gestures.actions.registerModerationMenu(key, null)
+        }
+        onDispose { ctx.gestures.actions.registerModerationMenu(key, null) }
+    }
+}
+
+@Composable
+private fun registerGroupGrammar(
+    gestures: FullMessageGestures,
+    message: GroupMessage,
+    translation: ConversationTranslation,
+): (() -> Unit)? =
+    gestures.actions.RegisterGrammarTarget(
+        message.id.toString(),
+        message.delivery != GroupDelivery.WITHHELD,
+        message.text,
+        translation,
+        message.renderID,
+    )

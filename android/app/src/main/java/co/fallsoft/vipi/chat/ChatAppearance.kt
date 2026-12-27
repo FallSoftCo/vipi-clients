@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -195,6 +196,7 @@ internal fun ConversationMessageRow(
     highlighted: Boolean = false,
     spotlight: Boolean = false,
     cornerOverlayModifier: Modifier = Modifier,
+    topPadding: Dp = 12.dp,
     topOuterBadge: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -203,7 +205,7 @@ internal fun ConversationMessageRow(
         horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start,
     ) {
         if (outgoing) Spacer(Modifier.width(32.dp))
-        Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = 12.dp)) {
+        Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = topPadding)) {
             Box(bubbleModifier) {
                 ChatBubbleFrame(
                     outgoing,

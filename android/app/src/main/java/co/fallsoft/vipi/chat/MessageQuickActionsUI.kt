@@ -63,10 +63,15 @@ internal fun MessageOverlayQuickActionsBar(
     onRemindMe: (() -> Unit)?,
     onPinDecision: (() -> Unit)? = null,
     onOpenGrammar: (() -> Unit)? = null,
+    moderationMenu: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (
-        onToggleSave == null && onRemindMe == null && onPinDecision == null && onOpenGrammar == null
+        onToggleSave == null &&
+            onRemindMe == null &&
+            onPinDecision == null &&
+            onOpenGrammar == null &&
+            moderationMenu == null
     ) {
         return
     }
@@ -123,6 +128,9 @@ internal fun MessageOverlayQuickActionsBar(
                     tag = "message-action-grammar",
                     onClick = onOpenGrammar,
                 )
+            }
+            if (moderationMenu != null) {
+                moderationMenu()
             }
         }
     }

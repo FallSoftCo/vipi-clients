@@ -445,38 +445,14 @@ extension FriendConversationView {
             ? EtiquetteTimeCopy.senderMicroLabel(etiquette: item.etiquette, silent: item.silent)
             : EtiquetteTimeCopy.receiverEarlyHeldLabel(
                 etiquette: item.etiquette, heldUntilMs: item.heldUntilMs, nowMs: chat.now)
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(spacing: 4))
-        layout {
-            HStack(spacing: 3) {
-                if isSaved {
-                    Image(systemName: "bookmark.fill")
-                        .font(.caption.weight(.semibold))
-                        .accessibilityLabel("Saved")
-                }
-                if showMutedBell {
-                    Image(systemName: "bell.slash")
-                        .font(.caption.weight(.semibold))
-                        .accessibilityLabel("Sent quietly")
-                        .accessibilityIdentifier("message-silent-" + item.id.uuidString)
-                }
-                Text(displayedTime).monospacedDigit()
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-                    .accessibilityRespondsToUserInteraction(false)
-                    .accessibilityIdentifier("message-time-" + item.id.uuidString)
-                if let etiquetteNote {
-                    Text(verbatim: "· \(etiquetteNote)")
-                        .lineLimit(1)
-                        .accessibilityIdentifier("message-etiquette-" + item.id.uuidString)
-                }
-            }
-            if item.state == "imported" {
-                Text("Saved history")
-            } else if item.outgoing {
-                MessageDeliveryMark(state: item.state)
-            }
-        }.font(.caption.weight(.medium))
+        VipiMessageMetadataRow(
+            messageID: item.id,
+            state: item.state,
+            outgoing: item.outgoing,
+            displayedTime: displayedTime,
+            isSaved: isSaved,
+            showMutedBell: showMutedBell,
+            etiquetteNote: etiquetteNote
+        )
     }
 }

@@ -79,6 +79,7 @@ internal class TranscriptActions {
     val hits = mutableMapOf<String, Hit>()
     private val actionCallbacks = mutableStateMapOf<String, () -> Unit>()
     private val grammarCallbacks = mutableStateMapOf<String, () -> Unit>()
+    private val moderationMenus = mutableStateMapOf<String, @Composable () -> Unit>()
     var active by mutableStateOf<String?>(null)
     var travel by mutableFloatStateOf(0f)
     var armed by mutableStateOf(false)
@@ -96,11 +97,18 @@ internal class TranscriptActions {
         if (callback == null) grammarCallbacks.remove(id) else grammarCallbacks[id] = callback
     }
 
+    fun registerModerationMenu(id: String, menu: (@Composable () -> Unit)?) {
+        if (menu == null) moderationMenus.remove(id) else moderationMenus[id] = menu
+    }
+
     fun unregisterAction(id: String) {
         hits.remove(id)
         actionCallbacks.remove(id)
         grammarCallbacks.remove(id)
+        moderationMenus.remove(id)
     }
+
+    fun moderationMenuFor(messageId: String): (@Composable () -> Unit)? = moderationMenus[messageId]
 
     fun grammarActionFor(messageId: String): (() -> Unit)? {
         grammarCallbacks[messageId]?.let {

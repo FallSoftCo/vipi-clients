@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -373,6 +374,19 @@ class HighRiskScreensUiDeviceTest {
                             compose
                                 .onNodeWithText("Amina", useUnmergedTree = true)
                                 .assertIsDisplayed()
+                            // Bubble interior is pure 1:1 — moderation menu lives in the overlay.
+                            val rowNode =
+                                compose.onNodeWithTag(
+                                    "message-row-$seededMsgId",
+                                    useUnmergedTree = true,
+                                )
+                            val reactAction =
+                                rowNode
+                                    .fetchSemanticsNode()
+                                    .config[SemanticsActions.CustomActions]
+                                    .first { it.label == "React" }
+                            compose.runOnIdle { reactAction.action() }
+                            compose.waitForIdle()
                             compose
                                 .onNodeWithTag(
                                     "group-message-options-$seededMsgId",

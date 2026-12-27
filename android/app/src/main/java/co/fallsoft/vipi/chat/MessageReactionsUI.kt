@@ -682,6 +682,7 @@ private fun RenderOverlayQuickActions(
         onRemindMe = currentActive.onRemindMe,
         onPinDecision = currentActive.onPinDecision,
         onOpenGrammar = resolveOverlayGrammarAction(gestures, currentActive),
+        moderationMenu = gestures.actions.moderationMenuFor(currentActive.id),
     )
 }
 

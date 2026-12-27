@@ -96,14 +96,6 @@ extension FriendConversationView {
         .padding(.horizontal, 14)
     }
 
-    @ViewBuilder var recordingHint: some View {
-        Text("Hold to record. Release to send.").font(.footnote).foregroundStyle(VipiDesign.secondary)
-        Button("Record hands-free") {
-            ui.composing = false
-            ui.speech.stop()
-            ui.voice.begin(lock: true)
-        }.font(.footnote.weight(.semibold)).frame(minHeight: 44).accessibilityIdentifier("voice-hands-free")
-    }
     private var isCompactScreenHeight: Bool {
         ComposerLayoutPolicy.isCompactHeight(ComposerLayoutPolicy.currentWindowHeight())
     }
@@ -163,17 +155,9 @@ extension FriendConversationView {
                             busy: PushNotifications.shared.busy, prompt: prompt,
                             notify: enableReplyNotifications, dismiss: dismissReplyNotifications)
                     }
-                    if ui.rejectedDraftEdit || messageTooLong {
-                        Text(
-                            LocalizedStringKey(
-                                ui.rejectedDraftEdit
-                                    ? "That text is too long. Your previous draft is still here."
-                                    : "This message is too long. Send a shorter message.")
-                        )
-                        .font(.subheadline).foregroundStyle(VipiDesign.destructiveText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 14).accessibilityIdentifier("message-length-notice")
-                    }
+                    VipiComposerLengthNotice(
+                        rejectedDraftEdit: ui.rejectedDraftEdit,
+                        messageTooLong: messageTooLong)
                     if let notice = ui.autoplay.voiceNotice {
                         HStack(alignment: .top) {
                             Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
@@ -245,91 +229,75 @@ extension FriendConversationView {
                     ui.openGuestClaimSheet()
                 }
             } else {
-                if ui.voice.showHandsFree {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) { recordingHint }
-                        VStack(alignment: .leading, spacing: 2) { recordingHint }
-                    }.padding(.horizontal, 14)
-                }
-                if let notice = ui.voice.notice {
-                    voiceNoticeRow(notice)
-                }
-                if let cameraNotice = ui.cameraNotice {
-                    HStack {
-                        Text(cameraNotice.message).font(.footnote).foregroundStyle(VipiDesign.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if cameraNotice.showSettings {
-                            Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-                                .font(.footnote.weight(.semibold))
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .accessibilityIdentifier("camera-permission-notice")
-                }
+                VipiVoiceComposerHints(
+                    voice: ui.voice,
+                    cameraNotice: ui.cameraNotice,
+                    onStartHandsFree: {
+                        ui.composing = false
+                        ui.speech.stop()
+                        ui.voice.begin(lock: true)
+                    })
                 if !ui.voice.active {
                     etiquetteComposerWhisperRow
                 }
                 directFooterModeBar
-                HStack(alignment: .bottom, spacing: 6) {
-                    if ui.voice.active {
-                        InlineVoiceStatus(voice: ui.voice)
-                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
-                    } else {
-                        if chat.isGuestAccount {
-                            Button {
-                                ui.composing = false
-                                ui.openGuestClaimSheet()
-                            } label: {
-                                Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)
-                            }
-                            .accessibilityLabel("Camera and photo library")
-                            .accessibilityIdentifier("chat-attach")
-                        } else {
-                            AttachmentComposeButton(
-                                chat: chat, peer: peer, immersion: ui.immersion, speech: ui.speech,
-                                onOpen: {
-                                    ui.cameraNotice = nil
-                                    ui.composing = false
-                                    ui.composerLens.pause()
-                                    ui.speech.stop()
-                                },
-                                onCommitted: {
-                                    ui.cameraNotice = nil
-                                    ui.followingLatest = true
-                                    refresh()
-                                    offerReplyNotificationsAfterSend()
-                                    Task { await chat.synchronize() }
-                                },
-                                onPlanTrip: { ui.collab.showNewTripSheet = true },
-                                onSharedList: { ui.collab.showNewChecklistSheet = true },
-                                onFindTime: { ui.collab.showNewAvailabilitySheet = true },
-                                onSplitTab: {
-                                    ui.collab.receiptSplitSeed = nil
-                                    ui.collab.showTabSplitSheet = true
-                                },
-                                onCameraDenied: { message, showSettings in
-                                    ui.cameraNotice = (message, showSettings)
-                                })
-                        }
-                        LiveComposerLensInput(
-                            text: editableDraft,
-                            placeholder: state.immersionMode == .fullMessages
-                                ? AmbientChromeLocale.composerPlaceholder(
-                                    for: languageSelection.target,
-                                    fallback: String(localized: "Message")
-                                )
-                                : String(localized: "Message"),
-                            focus: Bindable(ui).composing,
-                            maximumBytes: ConversationHistory.maximumDraftBytes,
-                            rejected: { ui.rejectedDraftEdit = true },
-                            controller: ui.composerLens,
-                            immersion: ui.immersion,
-                            speech: ui.speech,
-                            speechScopeID: peer.uuidString.lowercased(),
-                            enabled: ui.loaded,
-                            accessibilityIdentifier: "message-input"
+                VipiConversationComposerDock(
+                    voiceActive: ui.voice.active,
+                    voice: ui.voice,
+                    text: editableDraft,
+                    placeholder: state.immersionMode == .fullMessages
+                        ? AmbientChromeLocale.composerPlaceholder(
+                            for: languageSelection.target,
+                            fallback: String(localized: "Message")
                         )
+                        : String(localized: "Message"),
+                    focus: Bindable(ui).composing,
+                    maximumBytes: ConversationHistory.maximumDraftBytes,
+                    onRejected: { ui.rejectedDraftEdit = true },
+                    controller: ui.composerLens,
+                    immersion: ui.immersion,
+                    speech: ui.speech,
+                    speechScopeID: peer.uuidString.lowercased(),
+                    enabled: ui.loaded,
+                    accessibilityIdentifier: "message-input"
+                ) {
+                    if chat.isGuestAccount {
+                        Button {
+                            ui.composing = false
+                            ui.openGuestClaimSheet()
+                        } label: {
+                            Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)
+                        }
+                        .accessibilityLabel("Camera and photo library")
+                        .accessibilityIdentifier("chat-attach")
+                    } else {
+                        AttachmentComposeButton(
+                            chat: chat, peer: peer, immersion: ui.immersion, speech: ui.speech,
+                            onOpen: {
+                                ui.cameraNotice = nil
+                                ui.composing = false
+                                ui.composerLens.pause()
+                                ui.speech.stop()
+                            },
+                            onCommitted: {
+                                ui.cameraNotice = nil
+                                ui.followingLatest = true
+                                refresh()
+                                offerReplyNotificationsAfterSend()
+                                Task { await chat.synchronize() }
+                            },
+                            onPlanTrip: { ui.collab.showNewTripSheet = true },
+                            onSharedList: { ui.collab.showNewChecklistSheet = true },
+                            onFindTime: { ui.collab.showNewAvailabilitySheet = true },
+                            onSplitTab: {
+                                ui.collab.receiptSplitSeed = nil
+                                ui.collab.showTabSplitSheet = true
+                            },
+                            onCameraDenied: { message, showSettings in
+                                ui.cameraNotice = (message, showSettings)
+                            })
                     }
+                } trailingAction: {
                     if chat.isGuestAccount && !showsSendButton {
                         Button {
                             ui.composing = false
@@ -367,8 +335,6 @@ extension FriendConversationView {
                         )
                     }
                 }
-                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: ui.voice.active)
-                .padding(.horizontal, 14).padding(.bottom, 10)
             }
         }
         .padding(.top, 9)
@@ -422,18 +388,5 @@ extension FriendConversationView {
                 ui.cameraNotice = nil
             }
         }
-    }
-
-    private func voiceNoticeRow(_ notice: String) -> some View {
-        HStack {
-            Text(notice)
-                .font(.footnote)
-                .foregroundStyle(VipiDesign.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if ui.voice.denied {
-                Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-            }
-        }
-        .padding(.horizontal, 14)
     }
 }

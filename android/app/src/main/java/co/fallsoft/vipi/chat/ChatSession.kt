@@ -1297,6 +1297,63 @@ internal class ChatSession(
         return file
     }
 
+    suspend fun requireGroupMedia(groupId: UUID) {
+        ensureSessionOpen()
+        if (sessionMediaTransport == null) throw ServiceFailure(0, "media_not_enabled")
+        if (groups?.isActive(groupId) != true) throw CancellationException("Group changed")
+        eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
+    }
+
+    suspend fun viewGroupPhoto(
+        groupId: UUID,
+        senderId: UUID,
+        manifest: AttachmentManifest,
+        repository: AttachmentRepository,
+    ): Bitmap {
+        fun currentDevice(): DeviceCredential {
+            ensureSessionOpen()
+            require(
+                profile?.id == repository.account &&
+                    senderId !in blockedPeers &&
+                    groups?.isActive(groupId) == true
+            )
+            return eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
+        }
+        val device = currentDevice()
+        val image =
+            repository.viewPhoto(
+                manifest,
+                sessionMediaTransport ?: throw ServiceFailure(0, "media_not_enabled"),
+                device,
+            )
+        check(currentDevice() == device)
+        return image
+    }
+
+    suspend fun loadGroupPhotoThumbnail(
+        groupId: UUID,
+        senderId: UUID,
+        manifest: AttachmentManifest,
+        repository: AttachmentRepository,
+    ): Bitmap? {
+        if (isSessionClosed || senderId in blockedPeers || groups?.isActive(groupId) != true) {
+            return null
+        }
+        if (profile?.id != repository.account) return null
+        val device = eventDevice() ?: return null
+        val transport = sessionMediaTransport ?: return null
+        val image = repository.fetchPhotoThumbnail(manifest, transport, device)
+        if (
+            isSessionClosed ||
+                senderId in blockedPeers ||
+                groups?.isActive(groupId) != true ||
+                eventDevice() != device
+        ) {
+            return null
+        }
+        return image
+    }
+
     suspend fun viewPhoto(
         peer: UUID,
         manifest: AttachmentManifest,

@@ -71,6 +71,8 @@ import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -120,6 +122,10 @@ internal fun GroupConversationScreen(
     var savedMessageIds by remember(session, groupID) { mutableStateOf<Set<UUID>>(emptySet()) }
     var text by remember(session.account, groupID) { mutableStateOf("") }
     var draftLoaded by remember(session.account, groupID) { mutableStateOf(false) }
+    GroupDraftLifecycleEffect(session, groupID, draftLoaded) { loaded ->
+        if (text.isEmpty() && loaded.isNotEmpty()) text = loaded
+        draftLoaded = true
+    }
     fun updateDraftText(next: String) {
         text = next
         if (draftLoaded) session.scheduleDraft(groupID, next)
@@ -132,33 +138,15 @@ internal fun GroupConversationScreen(
         remember(session, groupID) { mutableStateOf<Map<UUID, String>>(emptyMap()) }
     val ref = remember(groupID) { ConversationRef.Group(groupID) }
     val qol = remember(groupID) { GroupConversationQolState() }
-
-    LaunchedEffect(session, groupID) {
-        val loadedDraft =
-            withContext(Dispatchers.IO) {
-                suspendRunCatching { session.draft(groupID) }.getOrDefault("")
-            }
-        if (!draftLoaded) {
-            if (text.isEmpty() && loadedDraft.isNotEmpty()) text = loadedDraft
-            draftLoaded = true
-        }
-    }
-    DisposableEffect(session, groupID) {
-        onDispose {
-            if (draftLoaded) {
-                session.flushDraft(groupID)
-            }
-        }
-    }
     LaunchedEffect(session, groupID, revision) {
         try {
             val loaded =
                 loadGroupTimelineBatch(
-                    session = session,
-                    groupID = groupID,
-                    ref = ref,
-                    existingSenderIds = pagedEntries.mapTo(HashSet()) { it.second.sender },
-                    needPreferences = !qol.initialCaptured,
+                    session,
+                    groupID,
+                    ref,
+                    pagedEntries.mapTo(HashSet()) { it.second.sender },
+                    !qol.initialCaptured,
                 )
             val newestChrono = loaded.newestDesc.asReversed()
             val merged =
@@ -167,17 +155,18 @@ internal fun GroupConversationScreen(
                     newestChrono
                 } else {
                     val newestById = newestChrono.associateBy { it.second.id }
-                    val olderKept = pagedEntries.filter { it.second.id !in newestById }
-                    GroupMessage.sortedEntries(olderKept + newestChrono)
+                    GroupMessage.sortedEntries(
+                        pagedEntries.filter { it.second.id !in newestById } + newestChrono
+                    )
                 }
             pagedEntries = merged
             heldMessagesRaw = loaded.held
             savedMessageIds = loaded.savedIds
             savedSenderNames = loaded.senderNames
-            loaded.preferences?.let { prefs ->
+            loaded.preferences?.let {
                 qol.captureUnreadIfNeeded(
                     GroupSafetyFilter.visibleMessages(merged.map { it.second }, blockedPeers),
-                    prefs,
+                    it,
                     session.account,
                 )
             }
@@ -230,6 +219,7 @@ internal fun GroupConversationScreen(
     var revealCueVisible by remember { mutableStateOf(false) }
     val holdEducation = remember(session) { HoldEducation(session.store.vault) }
     val context = LocalContext.current
+    val (groupPhotoRepository, groupVoiceDrafts) = rememberGroupMediaSession(session)
     val speech =
         remember(session, groupID, source, target, downloadsEnabled) {
             SpeechPlayback(
@@ -542,6 +532,7 @@ internal fun GroupConversationScreen(
                                         scope,
                                         chat,
                                         qol.plans,
+                                        groupPhotoRepository,
                                         ::author,
                                     ),
                                     GroupTimelineActions(
@@ -633,20 +624,20 @@ internal fun GroupConversationScreen(
                                 )
                             },
                             mediaContent = {
-                                ChatInlineMediaPane(
-                                    vault = session.store.vault,
+                                GroupArtifactMediaPane(
+                                    chat = chat,
+                                    session = session,
+                                    groupID = groupID,
                                     ref = ref,
-                                    isGroup = true,
                                     revision = revision,
-                                    blockedSenders = blockedPeers,
-                                    photoRepository = null,
+                                    blockedPeers = blockedPeers,
+                                    messages = messages,
+                                    photoRepository = groupPhotoRepository,
                                     translation = translation,
                                     author = ::author,
-                                    openPhoto = null,
                                     onJumpToMessage = { targetId ->
                                         jumpFromArtifact(targetId, JumpBackSource.MEDIA_DRAWER)
                                     },
-                                    onSavedChanged = { session.revision++ },
                                 )
                             },
                         )
@@ -704,6 +695,12 @@ internal fun GroupConversationScreen(
                             )
                         }
                         GroupConversationComposer(
+                            mediaHost =
+                                GroupComposerMediaHost(
+                                    chat,
+                                    groupPhotoRepository,
+                                    groupVoiceDrafts,
+                                ),
                             session = session,
                             groupID = groupID,
                             group = group,
@@ -716,23 +713,26 @@ internal fun GroupConversationScreen(
                             inputFocus = inputFocus,
                             composerFocused = composerFocused,
                             onFocusChange = { composerFocused = it },
-                            speech = speech,
-                            target = target,
-                            downloadsEnabled = downloadsEnabled,
-                            voiceHelp = voiceHelp,
-                            warmups = warmups,
-                            actionError = actionError,
+                            chrome =
+                                GroupComposerChromeState(
+                                    speech,
+                                    target,
+                                    downloadsEnabled,
+                                    voiceHelp,
+                                    warmups,
+                                    actionError,
+                                    notificationPrompts,
+                                    notificationPreviews,
+                                    onNotificationPermission,
+                                    {
+                                        if (audio.enabled || audio.manualMessage != null)
+                                            audio.stopPlayback()
+                                    },
+                                    { qol.showTabSplitSheet = true },
+                                    qol.plans,
+                                ),
                             author = ::author,
                             scope = scope,
-                            notificationPrompts = notificationPrompts,
-                            notificationPreviews = notificationPreviews,
-                            onNotificationPermission = onNotificationPermission,
-                            onBeforeSpeak = {
-                                if (audio.enabled || audio.manualMessage != null)
-                                    audio.stopPlayback()
-                            },
-                            onOpenTabSplit = { qol.showTabSplitSheet = true },
-                            plans = qol.plans,
                         )
                     } else {
                         ChatArtifactFooterOnly(
@@ -785,6 +785,76 @@ internal fun GroupConversationScreen(
             )
         }
     }
+}
+
+@Composable
+private fun GroupDraftLifecycleEffect(
+    session: GroupsSession,
+    groupID: UUID,
+    draftLoaded: Boolean,
+    onLoaded: (String) -> Unit,
+) {
+    LaunchedEffect(session, groupID) {
+        val loaded =
+            withContext(Dispatchers.IO) {
+                suspendRunCatching { session.draft(groupID) }.getOrDefault("")
+            }
+        if (!draftLoaded) onLoaded(loaded)
+    }
+    DisposableEffect(session, groupID) {
+        onDispose { if (draftLoaded) session.flushDraft(groupID) }
+    }
+}
+
+@Composable
+private fun rememberGroupMediaSession(
+    session: GroupsSession
+): Pair<AttachmentRepository, VoiceDrafts> {
+    val context = LocalContext.current
+    val repo =
+        remember(context, session.account) {
+            AttachmentRepository(context.applicationContext, session.account)
+        }
+    val drafts =
+        remember(session.store.vault, repo) {
+            VoiceDrafts(session.store.vault, repo, scopePrefix = "group")
+        }
+    DisposableEffect(drafts) { onDispose { drafts.close() } }
+    return repo to drafts
+}
+
+@Composable
+private fun GroupArtifactMediaPane(
+    chat: ChatSession,
+    session: GroupsSession,
+    groupID: UUID,
+    ref: ConversationRef.Group,
+    revision: Int,
+    blockedPeers: Set<UUID>,
+    messages: List<GroupMessage>,
+    photoRepository: AttachmentRepository,
+    translation: ConversationTranslation,
+    author: (UUID) -> String,
+    onJumpToMessage: (UUID) -> Unit,
+) {
+    ChatInlineMediaPane(
+        vault = session.store.vault,
+        ref = ref,
+        isGroup = true,
+        revision = revision,
+        blockedSenders = blockedPeers,
+        photoRepository = photoRepository,
+        translation = translation,
+        author = author,
+        openPhoto = { manifest ->
+            val sender =
+                messages.firstOrNull { m -> m.attachments.any { it.id == manifest.id } }?.sender
+                    ?: session.account
+            chat.viewGroupPhoto(groupID, sender, manifest, photoRepository)
+        },
+        onJumpToMessage = onJumpToMessage,
+        onSavedChanged = { session.revision++ },
+    )
 }
 
 @Composable

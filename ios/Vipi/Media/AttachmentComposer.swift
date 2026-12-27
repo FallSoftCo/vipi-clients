@@ -4,9 +4,21 @@ import ImageIO
 import SwiftUI
 import UIKit
 
+struct AttachmentGroupTarget {
+    let groupID: UUID
+    let canSend: @MainActor () -> Bool
+    let send:
+        @MainActor (
+            _ caption: String,
+            _ manifest: AttachmentManifest,
+            _ onEnqueued: @escaping (String) -> Void
+        ) async -> Bool
+}
+
 struct AttachmentComposeButton: View {
     let chat: ChatSession
     let peer: UUID
+    var groupTarget: AttachmentGroupTarget? = nil
     var immersion: ConversationImmersion? = nil
     var speech: SpeechPlayback? = nil
     let onOpen: () -> Void
@@ -16,6 +28,12 @@ struct AttachmentComposeButton: View {
     var onFindTime: (() -> Void)? = nil
     var onSplitTab: (() -> Void)? = nil
     var onCameraDenied: ((String, Bool) -> Void)? = nil
+    private var mediaAvailable: Bool {
+        if let groupTarget {
+            return groupTarget.canSend()
+        }
+        return chat.canViewPhoto(peer: peer)
+    }
     private enum Sheet: String, Identifiable {
         case library, camera
         var id: Self { self }
@@ -70,7 +88,7 @@ struct AttachmentComposeButton: View {
         } label: {
             Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)
         }.accessibilityLabel("Camera and photo library").accessibilityIdentifier("chat-attach")
-            .disabled(busy || !chat.canViewPhoto(peer: peer))
+            .disabled(busy || !mediaAvailable)
             .sheet(
                 item: $sheet,
                 onDismiss: {
@@ -202,11 +220,17 @@ struct AttachmentComposeButton: View {
         work = Task { @MainActor in
             defer { busy = false }
             do {
-                guard chat.canOpenMediaPickerOffline(peer) else {
-                    throw ServiceFailure(status: 0, code: "device_not_ready")
+                if groupTarget == nil {
+                    guard chat.canOpenMediaPickerOffline(peer) else {
+                        throw ServiceFailure(status: 0, code: "device_not_ready")
+                    }
+                    // Warm capability cache without blocking Camera/Photo Library offline.
+                    Task { @MainActor in try? await chat.confirmMediaCapability(peer) }
+                } else {
+                    guard mediaAvailable else {
+                        throw ServiceFailure(status: 0, code: "device_not_ready")
+                    }
                 }
-                // Warm capability cache without blocking Camera/Photo Library offline.
-                Task { @MainActor in try? await chat.confirmMediaCapability(peer) }
                 try Task.checkCancellation()
                 if target == .camera {
                     guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
@@ -264,13 +288,19 @@ struct AttachmentComposeButton: View {
         work = Task { @MainActor in
             defer { busy = false }
             do {
-                let hasCached = await chat.hasCachedMediaCapabilityAsync(peer)
-                if !hasCached {
-                    try await chat.confirmMediaCapability(peer)
-                }
-                try Task.checkCancellation()
-                guard chat.canViewPhoto(peer: peer) else {
-                    throw ServiceFailure(status: 0, code: "device_not_ready")
+                if groupTarget != nil {
+                    guard mediaAvailable else {
+                        throw ServiceFailure(status: 0, code: "device_not_ready")
+                    }
+                } else {
+                    let hasCached = await chat.hasCachedMediaCapabilityAsync(peer)
+                    if !hasCached {
+                        try await chat.confirmMediaCapability(peer)
+                    }
+                    try Task.checkCancellation()
+                    guard chat.canViewPhoto(peer: peer) else {
+                        throw ServiceFailure(status: 0, code: "device_not_ready")
+                    }
                 }
                 let repository = try AttachmentRepository(account: account)
                 let manifest = try await repository.prepare(
@@ -292,9 +322,18 @@ struct AttachmentComposeButton: View {
                     default: captionText = String(localized: "Voice message")
                     }
                 }
-                _ = try chat.sendAttachments(captionText, peer: peer, attachments: [manifest]) { messageID in
-                    if let prepared {
-                        immersion?.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
+                if let groupTarget {
+                    let sent = await groupTarget.send(captionText, manifest) { renderID in
+                        if let prepared {
+                            immersion?.seedOutgoingTranslation(prepared, messageID: renderID)
+                        }
+                    }
+                    guard sent else { throw ServiceFailure(status: 0, code: "send_failed") }
+                } else {
+                    _ = try chat.sendAttachments(captionText, peer: peer, attachments: [manifest]) { messageID in
+                        if let prepared {
+                            immersion?.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
+                        }
                     }
                 }
                 captionLens.didSend()
