@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -56,6 +57,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -599,6 +601,18 @@ private fun rememberInboxSearchState(
 }
 
 @Composable
+private fun rememberShowFallbackHeader(spatialActive: Boolean, searchActive: Boolean): Boolean {
+    val compactLandscape = LocalConfiguration.current.screenHeightDp < 480
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    return HomeHorizonHeaderPolicy.shouldShowFallbackHeader(
+        spatialActive,
+        searchActive,
+        compactLandscape,
+        imeVisible,
+    )
+}
+
+@Composable
 private fun ClearRevealOnScroll(listState: LazyListState, mgmt: InboxManagementUiState) {
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) mgmt.revealedKey = null
@@ -751,6 +765,7 @@ internal fun ChatsInbox(
             searchActive,
             mgmt.selectMode,
         )
+    val showFallbackHeader = rememberShowFallbackHeader(spatialHooks.active, searchActive)
     val scaffoldInsets =
         if (fullBleedHorizon) WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         else WindowInsets.safeDrawing
@@ -820,7 +835,7 @@ internal fun ChatsInbox(
                         searchActive,
                         devChat.error,
                     )
-                InboxHeaderSlot(fullBleedHorizon, spatialHooks, searchActive, mgmt.selectMode) {
+                InboxHeaderSlot(fullBleedHorizon, showFallbackHeader, spatialHooks, searchActive, mgmt.selectMode) {
                     InboxHeaderWithSearch(
                         model,
                         canCompose,
@@ -840,17 +855,9 @@ internal fun ChatsInbox(
                         .horizontalSafeDrawingIf(fullBleedHorizon)
                 ) {
                     InboxTopBannersRow(
-                        canCompose,
-                        model,
-                        chat,
-                        showingFeedbackSurvey,
-                        motionEnabled,
-                        needsRecovery,
-                        needsSignIn,
-                        fullBleedHorizon,
-                    ) {
-                        showingFeedbackSurvey = it
-                    }
+                        canCompose, model, chat, showingFeedbackSurvey, motionEnabled,
+                        needsRecovery, needsSignIn, fullBleedHorizon, showFallbackHeader,
+                    ) { showingFeedbackSurvey = it }
                     InboxControlStripHost(
                         isGuest,
                         baseRows,
@@ -1146,6 +1153,7 @@ private fun InboxTopBannersRow(
     needsRecovery: Boolean,
     needsSignIn: Boolean,
     fullBleedHorizon: Boolean,
+    showFallbackHeader: Boolean,
     onFeedbackVisibilityChanged: (Boolean) -> Unit,
 ) {
     if (canCompose && chat != null)
@@ -1157,7 +1165,7 @@ private fun InboxTopBannersRow(
             onFeedbackVisibilityChanged,
         )
     GuestInboxMeterSlot(model, chat, needsRecovery, needsSignIn)
-    if (!fullBleedHorizon) {
+    if (!fullBleedHorizon && showFallbackHeader) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))
     }
 }
@@ -1165,6 +1173,7 @@ private fun InboxTopBannersRow(
 @Composable
 private fun InboxHeaderSlot(
     fullBleedHorizon: Boolean,
+    showFallbackHeader: Boolean,
     spatialHooks: ChatsInboxSpatialHooks,
     searchActive: Boolean,
     selectMode: Boolean,
@@ -1172,7 +1181,7 @@ private fun InboxHeaderSlot(
 ) {
     if (fullBleedHorizon) {
         InboxSpatialHorizonSlot(spatialHooks, searchActive, selectMode)
-    } else {
+    } else if (showFallbackHeader) {
         Box(Modifier.widthIn(max = 680.dp).fillMaxWidth()) { fallbackHeader() }
     }
 }

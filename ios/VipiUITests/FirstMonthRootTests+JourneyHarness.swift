@@ -931,7 +931,7 @@ extension FirstMonthRootTests {
                 ).firstMatch
                 XCTAssertTrue(row.waitForExistence(timeout: 8))
                 XCTAssertFalse(picker.exists)
-                let mark = app.buttons["inbox-wordmark"].firstMatch
+                let mark = app.descendants(matching: .any)["inbox-wordmark"].firstMatch
                 let profile = app.buttons["Your profile and settings"].firstMatch
                 XCTAssertTrue(mark.exists && profile.exists)
                 let image = XCTAttachment(screenshot: app.screenshot())

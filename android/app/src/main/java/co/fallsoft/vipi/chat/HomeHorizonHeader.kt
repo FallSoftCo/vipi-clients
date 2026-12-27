@@ -92,6 +92,18 @@ internal object HomeHorizonHeaderPolicy {
     ): Boolean = spatialActive && !searchActive && !selectMode
 
     /**
+     * Suppresses the `64dp` fallback [ChatsHeader] while typing in the spatial Omnibar on compact
+     * landscape phones (`screenHeightDp < 480`) with the IME visible, preventing `Scaffold` from
+     * slicing the wordmark and profile pill to a `~17px` sliver behind `Save to Me` + Omnibar.
+     */
+    fun shouldShowFallbackHeader(
+        spatialActive: Boolean,
+        searchActive: Boolean,
+        compactLandscape: Boolean,
+        imeVisible: Boolean,
+    ): Boolean = !(spatialActive && searchActive && compactLandscape && imeVisible)
+
+    /**
      * In spatial Omnibar mode (`suppressTopSearchButton = true`), there is no top close button, so
      * search activity MUST track [searchQuery] alone — preventing `searchOpen` from getting
      * permanently stuck `true` after navigating away and clearing the Omnibar.
