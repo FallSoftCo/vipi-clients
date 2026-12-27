@@ -533,7 +533,7 @@ internal fun FriendConversationScreen(
                                     blocked,
                                     drawerAllowed,
                                 ),
-                                onOpenLanguageBridge = { showLanguageBridge = true },
+                                onOpenLanguageBridge = { dialogs.showContactProfile = true },
                                 menuOption = ::menuOption,
                             ),
                             FriendTopBarActions(
@@ -767,6 +767,7 @@ internal fun FriendConversationScreen(
                 scope,
                 { selectArtifactPage(ChatArtifactPage.CHAT) },
             )
+            if (dialogs.showContactProfile) DirectContactProfileHost(DirectContactProfileParams(chat, peer, conversation, messages, source, target, blocked, isMessageRequest, drawerAllowed, dialogs, requestDialogs, qol, translation, switcher, onConversationLanguage, { showLanguageBridge = true }, { error = it }, { dialogs.showContactProfile = false }))
             ChatGrammarOverlayHost(gestures, speech, target, audio)
         }
     }

@@ -21,6 +21,7 @@ public struct LivingHorizonUiState: Equatable, Sendable {
     public var placeId: String
     public var peerPlaceIds: [String]
     public var timezoneStops: [HorizonTimezoneStop]
+    public var forcePlaceScene: Bool
 
     public init(
         expandFraction: CGFloat = 0,
@@ -39,7 +40,8 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         parcelSession: HorizonParcelSessionState = HorizonParcelSessionState(),
         placeId: String = "us/ny/nyc/brooklyn/williamsburg",
         peerPlaceIds: [String] = [],
-        timezoneStops: [HorizonTimezoneStop] = []
+        timezoneStops: [HorizonTimezoneStop] = [],
+        forcePlaceScene: Bool = false
     ) {
         self.expandFraction = expandFraction
         self.fullFillHeightPt = fullFillHeightPt
@@ -58,6 +60,7 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         self.placeId = placeId
         self.peerPlaceIds = peerPlaceIds
         self.timezoneStops = timezoneStops
+        self.forcePlaceScene = forcePlaceScene
     }
 }
 
@@ -146,7 +149,7 @@ public struct LivingHorizonCanvas: View {
                 ? HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
                 : nil
             let activeStudioScene =
-                !layout.isCalmEmptyDaySky
+                (!layout.isCalmEmptyDaySky || state.forcePlaceScene)
                 && (distinctPlaces.count >= 2 || resolvedPlaceScene != nil || resolvedGeoBiome != nil)
             let placeViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
                 canvasWidthPt: width,

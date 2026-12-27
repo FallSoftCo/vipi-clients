@@ -320,6 +320,20 @@ internal constructor(
         }
     }
 
+    internal fun finishIdentityOnboarding() {
+        val preservePeer = pendingClaimPreservePeer
+        if (preservePeer != null && !authentication.isGuest) {
+            pendingClaimPreservePeer = null
+            selectedPeer = preservePeer
+            inboxGroup = null
+            pendingJumpMessageId = null
+            chat?.activateConversation(ConversationRef.Direct(preservePeer))
+            navigate(Screen.CONVERSATION)
+        } else {
+            navigate(Screen.HOME)
+        }
+    }
+
     private fun routeOpenedAccount(openingAccount: Boolean, preserveRestored: Boolean) {
         val guestInitialPeer = pendingGuestInitialPeer
         val claimPreservePeer = pendingClaimPreservePeer
@@ -333,12 +347,8 @@ internal constructor(
                 navigate(Screen.CONVERSATION)
             }
             claimPreservePeer != null && openingAccount && !authentication.isGuest -> {
-                pendingClaimPreservePeer = null
-                selectedPeer = claimPreservePeer
-                inboxGroup = null
-                pendingJumpMessageId = null
-                chat?.activateConversation(ConversationRef.Direct(claimPreservePeer))
-                navigate(Screen.CONVERSATION)
+                // Defer opening the preserved thread until after start() resolves onboarding_state.
+                Unit
             }
             openingAccount && !preserveRestored -> {
                 selectedPeer = null
@@ -702,8 +712,13 @@ internal constructor(
                 immersionMode,
             )
             chat!!.start()
-            if (!deletion.active && chat?.needsProfile == true) navigate(Screen.PROFILE)
-            else if (chat?.ready == true && screen == Screen.ACCOUNT) navigate(Screen.HOME)
+            if (!deletion.active && (chat?.needsProfile == true || chat?.needsIdentitySetup == true)) {
+                navigate(Screen.PROFILE)
+            } else if (pendingClaimPreservePeer != null && !authentication.isGuest) {
+                finishIdentityOnboarding()
+            } else if (chat?.ready == true && screen == Screen.ACCOUNT) {
+                navigate(Screen.HOME)
+            }
             if (chat?.ready == true) {
                 ensurePushRegistered()
                 if (invitationUsername != null) navigate(Screen.NEW_CHAT)
@@ -973,7 +988,7 @@ internal constructor(
         resolveAccountDeletionTarget(
             chatUserId = chat?.userID,
             chatProfileId = chat?.profile?.id,
-            chatNeedsProfile = chat?.needsProfile == true,
+            chatNeedsProfile = chat?.needsProfile == true || chat?.needsIdentitySetup == true,
             chatIsGuest = chat?.isGuest == true,
             authIsGuest = authentication.isGuest,
             authUserId = authentication.userID,

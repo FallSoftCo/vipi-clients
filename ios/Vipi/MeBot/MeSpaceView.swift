@@ -22,6 +22,7 @@ struct MeSpaceView: View {
     var callbacks = MeSpaceCallbacks()
     var wizardView: AnyView?
     var portraitBadge: AnyView?
+    var profileHeader: AnyView? = nil
 
     @State private var draftText = ""
     @FocusState private var composerFocused: Bool
@@ -54,8 +55,12 @@ struct MeSpaceView: View {
                 wizardView
             } else {
                 VStack(spacing: 0) {
-                    editorialTopBar
-                    horizonAnchorPill
+                    if let profileHeader {
+                        profileHeader
+                    } else {
+                        editorialTopBar
+                        horizonAnchorPill
+                    }
                     timelineSection
                     floatingPillComposer
                 }

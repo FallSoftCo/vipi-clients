@@ -14,6 +14,17 @@
     "invite",
     "organic"
   ],
+  "onboarding_states": [
+    "GUEST",
+    "IDENTITY_REQUIRED",
+    "ACTIVE"
+  ],
+  "username_availability_reasons": [
+    "ok",
+    "invalid",
+    "reserved",
+    "taken"
+  ],
   "attestation_modes": [
     "off",
     "monitor",
@@ -35,11 +46,27 @@
       "method": "POST",
       "path": "/v1/guest/claim",
       "status": 200
+    },
+    "complete_identity": {
+      "method": "POST",
+      "path": "/v1/me/complete-identity",
+      "status": 200
+    },
+    "username_availability": {
+      "method": "GET",
+      "path": "/v1/me/username-availability",
+      "status": 200
+    },
+    "update_profile": {
+      "method": "PATCH",
+      "path": "/v1/me",
+      "status": 200
     }
   },
   "me_fields": {
     "always": [
-      "is_guest"
+      "is_guest",
+      "onboarding_state"
     ],
     "when_guest": [
       "guest_origin",
@@ -54,6 +81,7 @@
     "username",
     "display_name",
     "is_guest",
+    "onboarding_state",
     "prompt_add_developer",
     "claimed_in_place"
   ],

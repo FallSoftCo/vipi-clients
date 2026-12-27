@@ -135,6 +135,7 @@ private data class PreparedAccountVault(
     val translationOverrides: Map<String, String>,
     val ready: Boolean,
     val contacts: Map<UUID, ChatProfile>,
+    val contactFetchedAt: Map<UUID, Long>,
     val blockedPeers: Set<UUID>,
     val peersNeedingRecovery: Set<UUID>,
     val snapshot: ChatSession.ReloadedSessionSnapshot,
@@ -183,6 +184,7 @@ private fun prepareAccountVaultData(
                 contact.id to contact
             }
         }
+        val loadedContactFetchedAt = store.transaction { loadContactFetchedAtInTransaction(store) }
         val loadedBlocked = store.transaction { store.ids("blocked").map(UUID::fromString).toSet() }
         val loadedRecovery = store.transaction {
             store.ids("peer-recovery-needed").map(UUID::fromString).toSet()
@@ -209,6 +211,7 @@ private fun prepareAccountVaultData(
             translationOverrides = overrides,
             ready = isReady,
             contacts = loadedContacts,
+            contactFetchedAt = loadedContactFetchedAt,
             blockedPeers = loadedBlocked,
             peersNeedingRecovery = loadedRecovery,
             snapshot = snapshot,
@@ -262,6 +265,8 @@ private fun attachPreparedAccountVault(
         session.sessionActivity = session.createActivityEvents(store, prepared.core)
         session.ready = prepared.ready
         session.contacts = prepared.contacts
+        session.contactFetchedAtMs.clear()
+        session.contactFetchedAtMs.putAll(prepared.contactFetchedAt)
         session.blockedPeers = prepared.blockedPeers
         session.peersNeedingRecovery = prepared.peersNeedingRecovery
         if (prepared.tzChangedWithQuietEnabled) {
@@ -474,6 +479,8 @@ private fun parseOptionalInstant(raw: String): java.time.Instant? =
 
 internal suspend fun ChatSession.applyServerProfile(response: JSONObject) {
     val account = ChatProfile.parse(response)
+    onboardingState = account.onboardingState
+    needsIdentitySetup = account.onboardingState.requiresIdentitySetup
     openVaultMutex.withLock { openAccountVaultOffMain(this, account) }
     nextUsernameChangeAt = parseOptionalInstant(response.optString("next_username_change_at", ""))
     if (response.has("is_guest")) {
@@ -735,6 +742,142 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
     if (ready) {
         reconcileTimezoneTravelAsync()
         synchronize()
+    }
+}
+
+internal suspend fun completeProfileIdentity(
+    session: ChatSession,
+    username: String,
+    displayName: String,
+): Boolean {
+    if (session.busy || session.isSessionClosed) return false
+    val trimmedName = displayName.trim()
+    val normalizedUsername = username.trim().lowercase()
+    session.busy = true
+    session.notice = null
+    session.lastProfileErrorCode = null
+    var saved = false
+    return try {
+        val response =
+            session.sessionRequest(
+                "POST",
+                co.fallsoft.vipi.auth.GuestProtocol.PATH_COMPLETE_IDENTITY,
+                JSONObject().put("username", normalizedUsername).put("display_name", trimmedName),
+            )
+        saved = true
+        session.applyServerProfile(response)
+        if (!session.ready) session.provisionDeviceAndKeys()
+        true
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        if (
+            !saved &&
+                error is ServiceFailure &&
+                error.status == 409 &&
+                error.code == "identity_already_completed"
+        ) {
+            return try {
+                val refreshed =
+                    session.sessionRequest("GET", "/v1/me", device = session.sessionCore?.device)
+                saved = true
+                session.applyServerProfile(refreshed)
+                if (!session.ready) session.provisionDeviceAndKeys()
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (refreshError: Exception) {
+                session.lastProfileErrorCode = (refreshError as? ServiceFailure)?.code
+                session.notice = ChatSession.explanation(session.appContext, refreshError)
+                false
+            }
+        }
+        val normalizedFailure =
+            if (!saved && error is ServiceFailure) {
+                when {
+                    error.code == "username_taken" ||
+                        (error.status == 409 && error.code == "service_unavailable") ->
+                        ServiceFailure(error.status, "username_unavailable")
+                    error.status == 422 && error.code == "service_unavailable" ->
+                        ServiceFailure(error.status, "invalid_username")
+                    else -> error
+                }
+            } else error
+        session.lastProfileErrorCode = (normalizedFailure as? ServiceFailure)?.code
+        session.notice = ChatSession.explanation(session.appContext, normalizedFailure)
+        false
+    } finally {
+        session.busy = false
+        if (saved && session.ready) {
+            session.reconcileTimezoneTravelAsync()
+            session.synchronize()
+        }
+    }
+}
+
+internal suspend fun fetchUsernameAvailability(
+    session: ChatSession,
+    username: String,
+): co.fallsoft.vipi.auth.UsernameAvailabilityResult? {
+    if (session.isSessionClosed) return null
+    val normalized = username.trim().lowercase().removePrefix("@")
+    if (normalized.isEmpty()) return null
+    return try {
+        val response =
+            session.sessionRequest(
+                "GET",
+                co.fallsoft.vipi.auth.GuestProtocol.PATH_USERNAME_AVAILABILITY,
+                query = mapOf("username" to normalized),
+            )
+        val available = response.optBoolean("available", false)
+        val reason =
+            co.fallsoft.vipi.auth.UsernameAvailabilityReason.fromWire(
+                response.optString("reason", if (available) "ok" else "invalid")
+            )
+        co.fallsoft.vipi.auth.UsernameAvailabilityResult(available, reason)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
+    }
+}
+
+internal suspend fun changeProfileDisplayName(
+    session: ChatSession,
+    displayName: String,
+): Boolean {
+    if (session.busy || session.isSessionClosed) return false
+    val validation = co.fallsoft.vipi.auth.IdentityOnboardingPolicy.validateDisplayName(displayName)
+    if (validation !is co.fallsoft.vipi.auth.DisplayNameValidation.Valid) {
+        session.lastProfileErrorCode = "invalid_display_name"
+        session.notice =
+            ChatSession.explanation(session.appContext, ServiceFailure(422, "invalid_display_name"))
+        return false
+    }
+    session.busy = true
+    session.notice = null
+    session.lastProfileErrorCode = null
+    return try {
+        val response =
+            session.sessionRequest(
+                "PATCH",
+                co.fallsoft.vipi.auth.GuestProtocol.PATH_UPDATE_PROFILE,
+                JSONObject().put("display_name", validation.normalized),
+            )
+        val updated = ChatProfile.parse(response)
+        session.profile = updated
+        session.onboardingState = updated.onboardingState
+        session.needsIdentitySetup = updated.onboardingState.requiresIdentitySetup
+        session.vaultWork.run { session.sessionRecords.write(session.profileCacheKey, updated.json()) }
+        true
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        session.lastProfileErrorCode = (error as? ServiceFailure)?.code
+        session.notice = ChatSession.explanation(session.appContext, error)
+        false
+    } finally {
+        session.busy = false
     }
 }
 

@@ -2171,4 +2171,19 @@
     <string name="notification_callback_request_body">Rückruf angefordert.</string>
     <string name="notification_broadcast_moment_body">Neuer Moment geteilt.</string>
     <string name="groups_invited_by_label">Eingeladen von %1$s</string>
+    <string name="profile_username_available" formatted="false">Benutzername ist verfügbar</string>
+    <string name="profile_username_taken_error" formatted="false">Dieser Benutzername ist bereits vergeben.</string>
+    <string name="profile_username_reserved_error" formatted="false">Dieser Benutzername ist reserviert. Wähle einen anderen.</string>
+    <string name="edit_display_name_title" formatted="false">Namen bearbeiten</string>
+    <string name="edit_display_name_detail" formatted="false">Diesen Namen sehen deine Freunde in Chats. Du kannst ihn jederzeit ändern.</string>
+    <string name="profile_handle_copied" formatted="false">Benutzername kopiert</string>
+    <string name="profile_copy_handle" formatted="false">Benutzernamen kopieren</string>
+    <string name="profile_guest_badge" formatted="false">Gast</string>
+    <string name="profile_self_your_look" formatted="false">Dein Look</string>
+    <string name="profile_action_call" formatted="false">Anruf</string>
+    <string name="profile_action_call_back" formatted="false">Rückruf</string>
+    <string name="profile_action_search" formatted="false">Suchen</string>
+    <string name="profile_action_sound" formatted="false">Ton</string>
+    <string name="profile_section_privacy_safety" formatted="false">Datenschutz &amp; Sicherheit</string>
+    <string name="contact_profile_open_desc" formatted="false">Profil öffnen</string>
 </resources>

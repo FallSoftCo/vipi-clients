@@ -2171,4 +2171,19 @@
     <string name="notification_callback_request_body">Ombi la kupigiwa simu tena.</string>
     <string name="notification_broadcast_moment_body">Tukio jipya limeshirikiwa.</string>
     <string name="groups_invited_by_label">Umealikwa na %1$s</string>
+    <string name="profile_username_available" formatted="false">Jina la mtumiaji linapatikana</string>
+    <string name="profile_username_taken_error" formatted="false">Jina hilo la mtumiaji tayari linatumika.</string>
+    <string name="profile_username_reserved_error" formatted="false">Jina hilo la mtumiaji limehifadhiwa. Jaribu lingine.</string>
+    <string name="edit_display_name_title" formatted="false">Hariri jina</string>
+    <string name="edit_display_name_detail" formatted="false">Hili ndilo jina ambalo marafiki wanaona kwenye mazungumzo. Unaweza kulibadilisha wakati wowote.</string>
+    <string name="profile_handle_copied" formatted="false">Jina la mtumiaji limenakiliwa</string>
+    <string name="profile_copy_handle" formatted="false">Nakili jina la mtumiaji</string>
+    <string name="profile_guest_badge" formatted="false">Mgeni</string>
+    <string name="profile_self_your_look" formatted="false">Muonekano wako</string>
+    <string name="profile_action_call" formatted="false">Piga simu</string>
+    <string name="profile_action_call_back" formatted="false">Piga tena</string>
+    <string name="profile_action_search" formatted="false">Tafuta</string>
+    <string name="profile_action_sound" formatted="false">Sauti</string>
+    <string name="profile_section_privacy_safety" formatted="false">Faragha na Usalama</string>
+    <string name="contact_profile_open_desc" formatted="false">Fungua wasifu</string>
 </resources>

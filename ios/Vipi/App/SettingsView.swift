@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var inviteFailed = false
     @State private var showingPrivacy = false
     @State private var showingTour = false
+    @State private var editingDisplayName = false
     @State private var editingUsername = false
     @State private var showingGuestClaimSheet = false
     @State private var confirmingGuestSignOut = false
@@ -21,17 +22,23 @@ struct SettingsView: View {
         Form {
             if let profile = chat?.profile {
                 Section {
-                    HStack(spacing: 14) {
-                        ContactAvatar(
-                            peer: profile.id, name: profile.display_name, size: 52,
-                            jpeg: chat?.cachedAvatar(profile.id))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(profile.display_name).font(.headline)
-                            Text("@" + profile.username).font(.subheadline).foregroundStyle(VipiDesign.secondary)
-                                .textSelection(.enabled)
+                    Group {
+                        if let chat, !authentication.isGuest {
+                            Button {
+                                editingDisplayName = true
+                            } label: {
+                                identityHeader(profile: profile, chat: chat, showEditAffordance: true)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Edit display name"))
+                            .accessibilityIdentifier("settings-edit-display-name-header")
+                            .sheet(isPresented: $editingDisplayName) { EditDisplayNameSheet(chat: chat) }
+                        } else {
+                            identityHeader(profile: profile, chat: chat, showEditAffordance: false)
                         }
-                    }.padding(.vertical, 5)
-                        .modifier(ScreenSpot(asset: "SpotSettings"))
+                    }
+                    .padding(.vertical, 5)
+                    .modifier(ScreenSpot(asset: "SpotSettings"))
                     if let chat, !authentication.isGuest {
                         AvatarEditor(chat: chat, account: profile.id)
                         Button {
@@ -206,6 +213,28 @@ struct SettingsView: View {
             }
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func identityHeader(profile: ChatProfile, chat: ChatSession?, showEditAffordance: Bool) -> some View {
+        HStack(spacing: 14) {
+            ContactAvatar(
+                peer: profile.id, name: profile.display_name, size: 52,
+                jpeg: chat?.cachedAvatar(profile.id))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(profile.display_name).font(.headline).foregroundStyle(VipiDesign.ink)
+                    if showEditAffordance {
+                        Image(systemName: "pencil")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(VipiDesign.secondary)
+                    }
+                }
+                Text("@" + profile.username).font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
     }
 
     private func fullAccountSection(chat: ChatSession) -> some View {

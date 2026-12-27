@@ -2171,4 +2171,19 @@
     <string name="notification_callback_request_body">Chamada de retorno solicitada.</string>
     <string name="notification_broadcast_moment_body">Novo momento partilhado.</string>
     <string name="groups_invited_by_label">Convidado por %1$s</string>
+    <string name="profile_username_available" formatted="false">O nome de utilizador está disponível</string>
+    <string name="profile_username_taken_error" formatted="false">Esse nome de utilizador já está em uso.</string>
+    <string name="profile_username_reserved_error" formatted="false">Esse nome de utilizador está reservado. Tente outro.</string>
+    <string name="edit_display_name_title" formatted="false">Editar nome</string>
+    <string name="edit_display_name_detail" formatted="false">Este é o nome que os seus amigos veem nas conversas. Pode alterá-lo a qualquer momento.</string>
+    <string name="profile_handle_copied" formatted="false">Nome de utilizador copiado</string>
+    <string name="profile_copy_handle" formatted="false">Copiar nome de utilizador</string>
+    <string name="profile_guest_badge" formatted="false">Convidado</string>
+    <string name="profile_self_your_look" formatted="false">O seu visual</string>
+    <string name="profile_action_call" formatted="false">Ligar</string>
+    <string name="profile_action_call_back" formatted="false">Devolver chamada</string>
+    <string name="profile_action_search" formatted="false">Pesquisar</string>
+    <string name="profile_action_sound" formatted="false">Som</string>
+    <string name="profile_section_privacy_safety" formatted="false">Privacidade e segurança</string>
+    <string name="contact_profile_open_desc" formatted="false">Abrir perfil</string>
 </resources>

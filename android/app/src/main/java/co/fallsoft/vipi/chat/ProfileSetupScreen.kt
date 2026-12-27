@@ -55,13 +55,17 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.HandleGenerator
+import co.fallsoft.vipi.auth.IdentityOnboardingPolicy
 import co.fallsoft.vipi.auth.ReauthenticationCard
+import co.fallsoft.vipi.auth.UsernameAvailabilityReason
+import co.fallsoft.vipi.auth.UsernameAvailabilityResult
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPressScale
 import co.fallsoft.vipi.ui.vipiPrimaryBusyButtonColors
 import co.fallsoft.vipi.ui.vipiTextFieldColors
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val PROFILE_NAME_MAX_LENGTH = 80
@@ -106,6 +110,7 @@ private fun rememberProfileUsernameFeedback(
     username: String,
     blurred: Boolean,
     serverErrorForSubmitted: Pair<String?, String?>,
+    availability: UsernameAvailabilityResult? = null,
 ): ProfileFieldFeedback {
     val (serverCode, serverNotice) = serverErrorForSubmitted
     val isUsernameServerError =
@@ -174,14 +179,32 @@ private fun rememberProfileUsernameFeedback(
                         PROFILE_USERNAME_MAX_LENGTH,
                     )
             )
+        PROFILE_USERNAME_REGEX.matches(username) && availability != null && !availability.available ->
+            ProfileFieldFeedback(
+                message =
+                    when (availability.reason) {
+                        UsernameAvailabilityReason.TAKEN ->
+                            stringResource(R.string.profile_username_taken_error)
+                        UsernameAvailabilityReason.RESERVED ->
+                            stringResource(R.string.profile_username_reserved_error)
+                        UsernameAvailabilityReason.INVALID,
+                        UsernameAvailabilityReason.OK ->
+                            stringResource(R.string.profile_username_chars_error)
+                    },
+                isError = true,
+                isServerError = true,
+            )
         PROFILE_USERNAME_REGEX.matches(username) ->
             ProfileFieldFeedback(
                 message =
-                    stringResource(
-                        R.string.profile_username_valid,
-                        username.length,
-                        PROFILE_USERNAME_MAX_LENGTH,
-                    ),
+                    if (availability?.available == true)
+                        stringResource(R.string.profile_username_available)
+                    else
+                        stringResource(
+                            R.string.profile_username_valid,
+                            username.length,
+                            PROFILE_USERNAME_MAX_LENGTH,
+                        ),
                 isValid = true,
             )
         else -> ProfileFieldFeedback()
@@ -195,8 +218,10 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         ProfileSetupUnavailableState(model)
         return
     }
-    var name by rememberSaveable { mutableStateOf(initialSuggestedName(model)) }
-    var username by rememberSaveable { mutableStateOf(HandleGenerator.generate()) }
+    val initialHandle = rememberSaveable { HandleGenerator.generate() }
+    var username by rememberSaveable { mutableStateOf(initialHandle) }
+    var name by rememberSaveable { mutableStateOf(initialSuggestedName(model, initialHandle)) }
+    var availability by remember { mutableStateOf<UsernameAvailabilityResult?>(null) }
     var nameFocusedOnce by remember { mutableStateOf(false) }
     var nameBlurred by rememberSaveable { mutableStateOf(false) }
     var usernameFocusedOnce by remember { mutableStateOf(false) }
@@ -205,6 +230,8 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
+    val isIdentityCompletion = chat.needsIdentitySetup
+    ProfileUsernameAvailabilityEffect(chat = chat, username = username) { availability = it }
     val serverCode = chat.lastProfileErrorCode
     val serverNotice = chat.notice
     val serverAppliesToCurrentUsername =
@@ -222,6 +249,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             blurred = usernameBlurred,
             serverErrorForSubmitted =
                 if (serverAppliesToCurrentUsername) serverCode to serverNotice else null to null,
+            availability = availability,
         )
     val serverErrorBanner =
         if (
@@ -237,7 +265,8 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     val formValid =
         name.isNotBlank() &&
             name.length <= PROFILE_NAME_MAX_LENGTH &&
-            PROFILE_USERNAME_REGEX.matches(username)
+            PROFILE_USERNAME_REGEX.matches(username) &&
+            availability?.available != false
 
     var lastNameError by remember { mutableStateOf(nameError) }
     if (nameError != null) lastNameError = nameError
@@ -464,8 +493,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             usernameBlurred = true
             submittedUsername = username.trim().lowercase()
             scope.launch {
-                chat.createProfile(username, name)
-                if (chat.ready) model.navigate(Screen.HOME)
+                submitProfileIdentity(chat, model, isIdentityCompletion, username, name)
             }
         },
         enabled = submitEnabled,
@@ -522,8 +550,48 @@ private fun ProfileSetupUnavailableState(model: VipiModel) {
     }
 }
 
-private fun initialSuggestedName(model: VipiModel): String =
-    model.authentication.suggestedDisplayName.orEmpty().trim().take(PROFILE_NAME_MAX_LENGTH)
+private fun initialSuggestedName(model: VipiModel, suggestedHandle: String): String =
+    IdentityOnboardingPolicy.resolveIdentitySetupDisplayName(
+        providerSuggestedName = model.authentication.suggestedDisplayName,
+        suggestedHandle = suggestedHandle,
+    )
+
+private suspend fun submitProfileIdentity(
+    chat: ChatSession,
+    model: VipiModel,
+    isIdentityCompletion: Boolean,
+    username: String,
+    name: String,
+) {
+    if (isIdentityCompletion) {
+        val ok = chat.completeIdentity(username, name)
+        if (ok && !chat.needsIdentitySetup && chat.ready) model.finishIdentityOnboarding()
+    } else {
+        chat.createProfile(username, name)
+        if (chat.ready && !chat.needsIdentitySetup) model.finishIdentityOnboarding()
+    }
+}
+
+@Composable
+private fun ProfileUsernameAvailabilityEffect(
+    chat: ChatSession,
+    username: String,
+    onResult: (UsernameAvailabilityResult?) -> Unit,
+) {
+    LaunchedEffect(username, chat) {
+        val candidate = username.trim().lowercase()
+        if (!PROFILE_USERNAME_REGEX.matches(candidate)) {
+            onResult(null)
+            return@LaunchedEffect
+        }
+        onResult(null)
+        delay(300)
+        val result = chat.checkUsernameAvailability(candidate)
+        if (username.trim().lowercase() == candidate) {
+            onResult(result)
+        }
+    }
+}
 
 @Composable
 private fun ProfileNameSupportingText(

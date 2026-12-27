@@ -2171,4 +2171,19 @@
     <string name="notification_callback_request_body">Rappel demandé.</string>
     <string name="notification_broadcast_moment_body">Nouveau moment partagé.</string>
     <string name="groups_invited_by_label">Invité par %1$s</string>
+    <string name="profile_username_available" formatted="false">Ce nom d’utilisateur est disponible</string>
+    <string name="profile_username_taken_error" formatted="false">Ce nom d’utilisateur est déjà pris.</string>
+    <string name="profile_username_reserved_error" formatted="false">Ce nom d’utilisateur est réservé. Essayez-en un autre.</string>
+    <string name="edit_display_name_title" formatted="false">Modifier le nom</string>
+    <string name="edit_display_name_detail" formatted="false">C’est le nom affiché à vos amis dans vos discussions. Vous pouvez le modifier à tout moment.</string>
+    <string name="profile_handle_copied" formatted="false">Nom d’utilisateur copié</string>
+    <string name="profile_copy_handle" formatted="false">Copier le nom d’utilisateur</string>
+    <string name="profile_guest_badge" formatted="false">Invité</string>
+    <string name="profile_self_your_look" formatted="false">Votre look</string>
+    <string name="profile_action_call" formatted="false">Appeler</string>
+    <string name="profile_action_call_back" formatted="false">Rappeler</string>
+    <string name="profile_action_search" formatted="false">Rechercher</string>
+    <string name="profile_action_sound" formatted="false">Son</string>
+    <string name="profile_section_privacy_safety" formatted="false">Confidentialité et sécurité</string>
+    <string name="contact_profile_open_desc" formatted="false">Ouvrir le profil</string>
 </resources>

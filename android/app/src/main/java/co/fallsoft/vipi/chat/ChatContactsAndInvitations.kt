@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.auth.IdentityOnboardingPolicy
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.core.suspendRunCatching
@@ -16,7 +17,88 @@ import co.fallsoft.vipi.sounds.CustomSoundGcTrigger
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+
+internal const val CONTACT_FETCHED_AT_BUCKET = "contact-fetched-at"
+
+internal fun persistContactFetchedAtInTransaction(
+    store: co.fallsoft.vipi.crypto.VaultStore,
+    peer: UUID,
+    fetchedAtMs: Long,
+) {
+    store.put(
+        CONTACT_FETCHED_AT_BUCKET,
+        peer.toString(),
+        fetchedAtMs.toString().toByteArray(Charsets.UTF_8),
+    )
+}
+
+internal fun loadContactFetchedAtInTransaction(
+    store: co.fallsoft.vipi.crypto.VaultStore
+): Map<UUID, Long> =
+    store.ids(CONTACT_FETCHED_AT_BUCKET).mapNotNull { key ->
+        val peer = runCatching { UUID.fromString(key) }.getOrNull() ?: return@mapNotNull null
+        val ts =
+            store.get(CONTACT_FETCHED_AT_BUCKET, key)?.toString(Charsets.UTF_8)?.toLongOrNull()
+                ?: return@mapNotNull null
+        peer to ts
+    }.toMap()
+
+internal suspend fun refreshPeerProfileById(
+    session: ChatSession,
+    peer: UUID,
+    force: Boolean = false,
+): ChatProfile? {
+    if (session.isSessionClosed || peer == session.profile?.id || peer in session.blockedPeers) {
+        return session.contacts[peer]
+    }
+    val activeCore = session.sessionCore ?: return session.contacts[peer]
+    val store = session.sessionVault ?: return session.contacts[peer]
+    val nowMs = System.currentTimeMillis()
+    val lastFetched = session.contactFetchedAtMs[peer]
+    if (
+        !force &&
+            session.contacts[peer] != null &&
+            !IdentityOnboardingPolicy.isPeerContactStale(lastFetched, nowMs)
+    ) {
+        return session.contacts[peer]
+    }
+    return try {
+        val fetched =
+            ChatProfile.parse(
+                session.sessionRequest("GET", "/v1/people/by-id/$peer", device = activeCore.device)
+            )
+        if (
+            fetched.id != peer ||
+                fetched.id == session.profile?.id ||
+                !IdentityOnboardingPolicy.isValidPeerProfile(fetched.username, fetched.displayName)
+        ) {
+            return session.contacts[peer]
+        }
+        val stampedAt = System.currentTimeMillis()
+        withContext(Dispatchers.IO) {
+            store.transaction {
+                store.put(
+                    "contact",
+                    peer.toString(),
+                    fetched.json().toString().toByteArray(Charsets.UTF_8),
+                )
+                persistContactFetchedAtInTransaction(store, peer, stampedAt)
+            }
+        }
+        if (!session.isSessionClosed) {
+            session.contactFetchedAtMs[peer] = stampedAt
+            session.contacts = session.contacts + (peer to fetched)
+        }
+        fetched
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        session.contacts[peer]
+    }
+}
 
 internal suspend fun ChatSession.lookupPerson(input: String): ChatProfile {
     val activeCore = sessionCore

@@ -2154,4 +2154,19 @@
     <string name="notification_callback_request_body">有人请求回电。</string>
     <string name="notification_broadcast_moment_body">分享了新动态。</string>
     <string name="groups_invited_by_label">由 %1$s 邀请</string>
+    <string name="profile_username_available" formatted="false">此用户名可用</string>
+    <string name="profile_username_taken_error" formatted="false">该用户名已被占用。</string>
+    <string name="profile_username_reserved_error" formatted="false">该用户名已被保留，请换一个。</string>
+    <string name="edit_display_name_title" formatted="false">编辑名称</string>
+    <string name="edit_display_name_detail" formatted="false">这是朋友在聊天中看到的名称，您可以随时修改。</string>
+    <string name="profile_handle_copied" formatted="false">已复制用户名</string>
+    <string name="profile_copy_handle" formatted="false">复制用户名</string>
+    <string name="profile_guest_badge" formatted="false">访客</string>
+    <string name="profile_self_your_look" formatted="false">你的形象</string>
+    <string name="profile_action_call" formatted="false">通话</string>
+    <string name="profile_action_call_back" formatted="false">回电</string>
+    <string name="profile_action_search" formatted="false">搜索</string>
+    <string name="profile_action_sound" formatted="false">提示音</string>
+    <string name="profile_section_privacy_safety" formatted="false">隐私与安全</string>
+    <string name="contact_profile_open_desc" formatted="false">打开个人资料</string>
 </resources>

@@ -157,8 +157,8 @@ struct ConnectedChatRoot: View {
     private var rootPhase: RootPhase {
         guard let chat else { return error != nil ? .openFailure : .loading }
         let id = ObjectIdentifier(chat)
-        if chat.profile != nil { return .home(id) }
-        return chat.needsProfile ? .profileSetup(id) : .reconnect(id)
+        if chat.profile != nil && !chat.needsIdentitySetup { return .home(id) }
+        return (chat.needsProfile || chat.needsIdentitySetup) ? .profileSetup(id) : .reconnect(id)
     }
 
     @ViewBuilder private func openFailureView(message: String) -> some View {
@@ -342,48 +342,7 @@ struct ConnectedChatRoot: View {
             {
                 guestRecoveryView.transition(.opacity)
             } else if let chat {
-                if chat.profile != nil {
-                    let paused = !chat.ready && !chat.needsReauthentication
-                    VStack(spacing: 0) {
-                        VStack(spacing: 0) {
-                            if paused {
-                                pausedBanner(chat: chat)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                        .background(paused ? VipiDesign.surface : Color.clear, ignoresSafeAreaEdges: .top)
-                        .vipiBannerAnimation(isPresented: paused, value: paused)
-
-                        HomeView(
-                            chat: chat,
-                            reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
-                            authenticationBusy: authentication.busy,
-                            authenticationError: authentication.errorMessage,
-                            showsPausedBannerInRoot: paused
-                        )
-                    }
-                    .transition(.opacity)
-                } else if chat.needsProfile {
-                    ProfileSetupView(chat: chat).transition(.opacity)
-                } else {
-                    ContentUnavailableView {
-                        Label(
-                            LocalizedStringKey(chat.busy ? "Connecting to your chats" : "Reconnect to your chats"),
-                            systemImage: "bubble.left.and.bubble.right")
-                    } description: {
-                        Text(chat.notice ?? "Your conversations stay on your device.")
-                    } actions: {
-                        if chat.busy {
-                            ProgressView()
-                        } else {
-                            Button("Try again") { Task { await chat.start() } }.buttonStyle(.borderedProminent)
-                                .foregroundStyle(VipiDesign.onHighlight)
-                            Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
-                        }
-                    }
-                    .transition(.opacity)
-                }
+                activeChatContent(chat)
             } else if let error {
                 openFailureView(message: error).transition(.opacity)
             } else {
@@ -517,6 +476,50 @@ struct ConnectedChatRoot: View {
         }
     }
 
+    @ViewBuilder
+    private func activeChatContent(_ chat: ChatSession) -> some View {
+        if chat.profile != nil && !chat.needsIdentitySetup {
+            let paused = !chat.ready && !chat.needsReauthentication
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    if paused { pausedBanner(chat: chat) }
+                }
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .background(paused ? VipiDesign.surface : Color.clear, ignoresSafeAreaEdges: .top)
+                .vipiBannerAnimation(isPresented: paused, value: paused)
+
+                HomeView(
+                    chat: chat,
+                    reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
+                    authenticationBusy: authentication.busy,
+                    authenticationError: authentication.errorMessage,
+                    showsPausedBannerInRoot: paused
+                )
+            }
+            .transition(.opacity)
+        } else if chat.needsProfile || chat.needsIdentitySetup {
+            ProfileSetupView(chat: chat).transition(.opacity)
+        } else {
+            ContentUnavailableView {
+                Label(
+                    LocalizedStringKey(chat.busy ? "Connecting to your chats" : "Reconnect to your chats"),
+                    systemImage: "bubble.left.and.bubble.right")
+            } description: {
+                Text(chat.notice ?? "Your conversations stay on your device.")
+            } actions: {
+                if chat.busy {
+                    ProgressView()
+                } else {
+                    Button("Try again") { Task { await chat.start() } }.buttonStyle(.borderedProminent)
+                        .foregroundStyle(VipiDesign.onHighlight)
+                    Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
+                }
+            }
+            .transition(.opacity)
+        }
+    }
+
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         chat?.setForeground(phase == .active)
         if phase == .background {
@@ -527,7 +530,8 @@ struct ConnectedChatRoot: View {
                 var ranStart = false
                 if let chat, !chat.closed {
                     let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement
-                    if !chat.ready, !chat.needsProfile, !needsDeviceRecovery, !chat.needsReauthentication,
+                    if !chat.ready, !chat.needsProfile, !chat.needsIdentitySetup, !needsDeviceRecovery,
+                        !chat.needsReauthentication,
                         !chat.guestExpired, authentication.guestFlowState != .expired,
                         authentication.guestFlowState != .accountDeleted
                     {
@@ -573,6 +577,7 @@ struct ProfileSetupView: View {
     @Environment(AuthenticationManager.self) private var authentication
     @State private var name: String
     @State private var username: String
+    @State private var availability: UsernameAvailabilityResult?
     @State private var nameBlurred = false
     @State private var usernameBlurred = false
     @State private var submittedUsername: String?
@@ -581,8 +586,14 @@ struct ProfileSetupView: View {
 
     init(chat: ChatSession) {
         self.chat = chat
-        _name = State(initialValue: chat.suggestedDisplayName ?? "")
-        _username = State(initialValue: HandleGenerator.generate())
+        let initialHandle = HandleGenerator.generate()
+        _username = State(initialValue: initialHandle)
+        _name = State(
+            initialValue: IdentityOnboardingPolicy.resolveIdentitySetupDisplayName(
+                providerSuggestedName: chat.suggestedDisplayName,
+                suggestedHandle: initialHandle
+            )
+        )
     }
 
     private var nameScalarCount: Int { name.unicodeScalars.count }
@@ -592,7 +603,9 @@ struct ProfileSetupView: View {
     private var usernameValid: Bool {
         username.range(of: Self.usernamePattern, options: .regularExpression) != nil
     }
-    private var valid: Bool { nameValid && usernameValid }
+    private var valid: Bool {
+        nameValid && usernameValid && availability?.available != false
+    }
 
     private var nameError: String? {
         if nameScalarCount > Self.maximumNameLength {
@@ -657,7 +670,22 @@ struct ProfileSetupView: View {
                         "Keep typing — at least \(Self.minimumUsernameLength) characters (\(username.count)/\(Self.maximumUsernameLength))"
                 ))
         }
+        if usernameValid, let availability, !availability.available {
+            let message: String
+            switch availability.reason {
+            case .taken:
+                message = String(localized: "That username is already taken.")
+            case .reserved:
+                message = String(localized: "That username is reserved. Try another.")
+            case .invalid, .ok:
+                message = String(localized: "Use only English letters (A–Z), numbers, and underscores (_).")
+            }
+            return .init(message: message, isError: true, isServerError: true)
+        }
         if usernameValid {
+            if availability?.available == true {
+                return .init(message: String(localized: "Username is available"), isValid: true)
+            }
             return .init(
                 message: String(localized: "Username looks good (\(username.count)/\(Self.maximumUsernameLength))"),
                 isValid: true)
@@ -820,8 +848,23 @@ struct ProfileSetupView: View {
                     }
                 }
                 .onChange(of: username) { _, _ in
+                    availability = nil
                     if let code = chat.lastProfileErrorCode, Self.usernameServerCodes.contains(code) {
                         chat.clearProfileNotice()
+                    }
+                }
+                .task(id: username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) {
+                    let candidate = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    guard candidate.range(of: Self.usernamePattern, options: .regularExpression) != nil else {
+                        availability = nil
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard !Task.isCancelled else { return }
+                    let result = await chat.checkUsernameAvailability(candidate)
+                    guard !Task.isCancelled else { return }
+                    if username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == candidate {
+                        availability = result
                     }
                 }
                 Text(
@@ -829,25 +872,7 @@ struct ProfileSetupView: View {
                 )
                 .font(.subheadline).foregroundStyle(VipiDesign.secondary)
                 VStack(spacing: 0) {
-                    if let notice = serverErrorBanner {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(VipiDesign.destructive)
-                            Text(notice)
-                                .font(.subheadline)
-                                .foregroundStyle(VipiDesign.destructive)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("profile-error")
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(VipiDesign.destructive.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14).strokeBorder(
-                                VipiDesign.destructive.opacity(0.4), lineWidth: 1)
-                        )
-                        .vipiValidationErrorTransition()
-                    }
+                    serverErrorBannerSection
                 }
                 .vipiValidationErrorAnimation(hasError: serverErrorBanner != nil, value: serverErrorBanner)
                 .vipiValidationErrorFeedback(trigger: serverErrorBanner) { $0 != nil }
@@ -859,33 +884,8 @@ struct ProfileSetupView: View {
                     )
                     .accessibilityIdentifier("profile-reauthenticate-card")
                 }
-                Button {
-                    nameBlurred = true
-                    usernameBlurred = true
-                    submittedUsername = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    Task { await chat.createProfile(username: username, name: name) }
-                } label: {
-                    HStack {
-                        Spacer()
-                        if chat.busy {
-                            ProgressView().tint(VipiDesign.onHighlight)
-                        } else {
-                            Text("Start chatting").fontWeight(.semibold)
-                        }
-                        Spacer()
-                    }.padding(.vertical, 4)
-                }.buttonStyle(VipiProminentButtonStyle()).disabled(!valid || chat.busy || chat.needsReauthentication)
-                    .accessibilityIdentifier("profile-submit")
-                HStack(spacing: 16) {
-                    Button("Sign out") { signOutFromProfileSetup() }
-                        .foregroundStyle(VipiDesign.secondary)
-                        .disabled(chat.busy || authentication.busy)
-                        .accessibilityIdentifier("profile-sign-out")
-                    Spacer()
-                    Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
-                        VipiDesign.destructiveText
-                    ).disabled(chat.busy)
-                }
+                submitButtonSection
+                profileFooterSection
             }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }.clipped().background(VipiDesign.canvas).scrollDismissesKeyboard(.interactively)
             .sheet(isPresented: $showDelete) {
@@ -896,6 +896,67 @@ struct ProfileSetupView: View {
                         }
                 }
             }
+    }
+
+    @ViewBuilder private var serverErrorBannerSection: some View {
+        if let notice = serverErrorBanner {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(VipiDesign.destructive)
+                Text(notice)
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("profile-error")
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(VipiDesign.destructive.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14).strokeBorder(
+                    VipiDesign.destructive.opacity(0.4), lineWidth: 1)
+            )
+            .vipiValidationErrorTransition()
+        }
+    }
+
+    private var submitButtonSection: some View {
+        Button {
+            nameBlurred = true
+            usernameBlurred = true
+            submittedUsername = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            Task {
+                if chat.needsIdentitySetup {
+                    _ = await chat.completeIdentity(username: username, name: name)
+                } else {
+                    await chat.createProfile(username: username, name: name)
+                }
+            }
+        } label: {
+            HStack {
+                Spacer()
+                if chat.busy {
+                    ProgressView().tint(VipiDesign.onHighlight)
+                } else {
+                    Text("Continue").fontWeight(.semibold)
+                }
+                Spacer()
+            }.padding(.vertical, 4)
+        }.buttonStyle(VipiProminentButtonStyle()).disabled(!valid || chat.busy || chat.needsReauthentication)
+            .accessibilityIdentifier("profile-submit")
+    }
+
+    private var profileFooterSection: some View {
+        HStack(spacing: 16) {
+            Button("Sign out") { signOutFromProfileSetup() }
+                .foregroundStyle(VipiDesign.secondary)
+                .disabled(chat.busy || authentication.busy)
+                .accessibilityIdentifier("profile-sign-out")
+            Spacer()
+            Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
+                VipiDesign.destructiveText
+            ).disabled(chat.busy)
+        }
     }
 
     private func signOutFromProfileSetup() {

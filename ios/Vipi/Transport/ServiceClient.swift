@@ -7,6 +7,10 @@ struct MagicAuthSessionResponse: Decodable, Sendable {
     let access_token: String
     let refresh_token: String
     let client_id: String
+    var first_name: String? = nil
+    var last_name: String? = nil
+    var name: String? = nil
+    var display_name: String? = nil
 }
 
 /// ICE/TURN server entry returned by `POST /v1/calls/turn-credentials`.

@@ -2239,4 +2239,19 @@
     <string name="notification_callback_request_body">طُلب معاودة الاتصال.</string>
     <string name="notification_broadcast_moment_body">تمت مشاركة لحظة جديدة.</string>
     <string name="groups_invited_by_label">دعاك %1$s</string>
+    <string name="profile_username_available" formatted="false">اسم المستخدم متاح</string>
+    <string name="profile_username_taken_error" formatted="false">اسم المستخدم هذا مستخدم بالفعل.</string>
+    <string name="profile_username_reserved_error" formatted="false">اسم المستخدم هذا محجوز. جرّب اسماً آخر.</string>
+    <string name="edit_display_name_title" formatted="false">تعديل الاسم</string>
+    <string name="edit_display_name_detail" formatted="false">هذا هو الاسم الذي يراه أصدقاؤك في الدردشات. يمكنك تغييره في أي وقت.</string>
+    <string name="profile_handle_copied" formatted="false">تم نسخ اسم المستخدم</string>
+    <string name="profile_copy_handle" formatted="false">نسخ اسم المستخدم</string>
+    <string name="profile_guest_badge" formatted="false">ضيف</string>
+    <string name="profile_self_your_look" formatted="false">مظهرك</string>
+    <string name="profile_action_call" formatted="false">اتصال</string>
+    <string name="profile_action_call_back" formatted="false">معاودة الاتصال</string>
+    <string name="profile_action_search" formatted="false">بحث</string>
+    <string name="profile_action_sound" formatted="false">الصوت</string>
+    <string name="profile_section_privacy_safety" formatted="false">الخصوصية والأمان</string>
+    <string name="contact_profile_open_desc" formatted="false">فتح الملف الشخصي</string>
 </resources>

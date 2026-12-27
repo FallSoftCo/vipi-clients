@@ -229,6 +229,12 @@ internal class ChatSession(
     var needsProfile by mutableStateOf(false)
         internal set
 
+    var onboardingState by mutableStateOf(co.fallsoft.vipi.auth.OnboardingState.ACTIVE)
+        internal set
+
+    var needsIdentitySetup by mutableStateOf(false)
+        internal set
+
     var busy by mutableStateOf(false)
         internal set
 
@@ -487,6 +493,7 @@ internal class ChatSession(
     internal val blockVersions = mutableMapOf<UUID, Int>()
     internal val changingBlocks = mutableSetOf<UUID>()
     internal val nameLookupAfterMs = ConcurrentHashMap<UUID, Long>()
+    internal val contactFetchedAtMs = ConcurrentHashMap<UUID, Long>()
 
     internal val profileCacheKey
         get() =
@@ -879,7 +886,21 @@ internal class ChatSession(
 
     suspend fun createProfile(username: String, name: String) = createProfileAccount(username, name)
 
+    suspend fun completeIdentity(username: String, displayName: String): Boolean =
+        completeProfileIdentity(this, username, displayName)
+
+    suspend fun checkUsernameAvailability(
+        username: String
+    ): co.fallsoft.vipi.auth.UsernameAvailabilityResult? =
+        fetchUsernameAvailability(this, username)
+
+    suspend fun changeDisplayName(displayName: String): Boolean =
+        changeProfileDisplayName(this, displayName)
+
     suspend fun changeUsername(username: String): Boolean = changeProfileUsername(username)
+
+    suspend fun refreshPeerProfile(peer: UUID, force: Boolean = false): ChatProfile? =
+        refreshPeerProfileById(this, peer, force)
 
     suspend fun confirmDeviceReplacement() {
         // Run on session-lived sessionMediaScope so removing DeviceRecoveryCard from composition
@@ -1590,6 +1611,7 @@ internal class ChatSession(
         threads = emptyList()
         contacts = emptyMap()
         nameLookupAfterMs.clear()
+        contactFetchedAtMs.clear()
         blockedPeers = emptySet()
         pendingRequestPeers = emptySet()
         acceptedPeers = emptySet()

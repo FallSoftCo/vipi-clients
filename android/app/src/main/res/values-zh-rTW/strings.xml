@@ -2154,4 +2154,19 @@
     <string name="notification_callback_request_body">有人請求回電。</string>
     <string name="notification_broadcast_moment_body">分享了新動態。</string>
     <string name="groups_invited_by_label">由 %1$s 邀請</string>
+    <string name="profile_username_available" formatted="false">此使用者名稱可使用</string>
+    <string name="profile_username_taken_error" formatted="false">該使用者名稱已被使用。</string>
+    <string name="profile_username_reserved_error" formatted="false">該使用者名稱已被保留，請換一個。</string>
+    <string name="edit_display_name_title" formatted="false">編輯名稱</string>
+    <string name="edit_display_name_detail" formatted="false">這是朋友在聊天中看到的名稱，您可以隨時修改。</string>
+    <string name="profile_handle_copied" formatted="false">已複製使用者名稱</string>
+    <string name="profile_copy_handle" formatted="false">複製使用者名稱</string>
+    <string name="profile_guest_badge" formatted="false">訪客</string>
+    <string name="profile_self_your_look" formatted="false">你的形象</string>
+    <string name="profile_action_call" formatted="false">通話</string>
+    <string name="profile_action_call_back" formatted="false">回電</string>
+    <string name="profile_action_search" formatted="false">搜尋</string>
+    <string name="profile_action_sound" formatted="false">提示音</string>
+    <string name="profile_section_privacy_safety" formatted="false">隱私與安全</string>
+    <string name="contact_profile_open_desc" formatted="false">開啟個人資料</string>
 </resources>

@@ -39,13 +39,17 @@ internal object GuestProtocol {
     const val USERNAME_PREFIX = "g_"
 
     val ORIGINS: Set<String> = setOf("invite", "organic")
+    val ONBOARDING_STATES: Set<String> = setOf("GUEST", "IDENTITY_REQUIRED", "ACTIVE")
     val ATTESTATION_MODES: Set<String> = setOf("off", "monitor", "enforce")
 
     const val PATH_CREATE_SESSION = "/v1/guest/sessions"
     const val PATH_REFRESH_SESSION = "/v1/guest/sessions/refresh"
     const val PATH_CLAIM_ACCOUNT = "/v1/guest/claim"
+    const val PATH_COMPLETE_IDENTITY = "/v1/me/complete-identity"
+    const val PATH_USERNAME_AVAILABILITY = "/v1/me/username-availability"
+    const val PATH_UPDATE_PROFILE = "/v1/me"
 
-    val ME_FIELDS_ALWAYS: Set<String> = setOf("is_guest")
+    val ME_FIELDS_ALWAYS: Set<String> = setOf("is_guest", "onboarding_state")
     val ME_FIELDS_WHEN_GUEST: Set<String> =
         setOf(
             "guest_origin",
@@ -60,6 +64,7 @@ internal object GuestProtocol {
             "username",
             "display_name",
             "is_guest",
+            "onboarding_state",
             "prompt_add_developer",
             "claimed_in_place",
         )
