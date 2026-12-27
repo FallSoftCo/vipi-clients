@@ -49,7 +49,6 @@ import co.fallsoft.vipi.chat.computeGroupBurstFlags
 import co.fallsoft.vipi.chat.latestGroupReactionCornerHintMessageId
 import co.fallsoft.vipi.chat.rememberOverlayBlurModifiers
 import co.fallsoft.vipi.chat.timelineItemIndexForId
-import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -202,17 +201,6 @@ internal fun BoxScope.GroupConversationTimeline(
     val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
     GroupTimelineWaterBackdrop(translation.mode, motionEnabled, blur.backgroundModifier)
     Column(Modifier.fillMaxSize()) {
-        ChatGesturesFloatingBanner(
-            dismissed = gesturesGuideDismissed,
-            composing = composerFocused,
-            deferred = deferGesturesBanner,
-            onOpenGuide = onOpenGesturesGuide,
-            onDismiss = {
-                ChatGesturesGuideStore.dismiss(session.store.vault)
-                onDismissGesturesGuide()
-            },
-            modifier = Modifier.align(Alignment.CenterHorizontally).then(rowBlurModifier),
-        )
         BottomAnchoredTimeline(
             list = list,
             followingLatest = followingLatest,

@@ -97,13 +97,6 @@ extension FriendConversationView {
                     }
                     if !isMessageRequest && !blocked {
                         ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: ui.composing)
-                        ChatGesturesFloatingBanner(
-                            reading: state.chatReading, composing: ui.composing, dismissed: ui.gesturesGuideDismissed,
-                            onOpenGuide: { ui.showGesturesGuide = true },
-                            onDismiss: {
-                                ui.gesturesGuideDismissed = true
-                                ChatGesturesGuideStore.dismiss(chat.feedbackVault)
-                            })
                     }
                 }
             }

@@ -129,13 +129,6 @@ extension GroupConversationView {
                     ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
                         .padding(.horizontal, 18)
                     ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: ui.composing)
-                    ChatGesturesFloatingBanner(
-                        reading: state.chatReading, composing: ui.composing, dismissed: ui.gesturesGuideDismissed,
-                        onOpenGuide: { ui.showGesturesGuide = true },
-                        onDismiss: {
-                            ui.gesturesGuideDismissed = true
-                            ChatGesturesGuideStore.dismiss(groups.store.vault)
-                        })
                 }
             }
         }

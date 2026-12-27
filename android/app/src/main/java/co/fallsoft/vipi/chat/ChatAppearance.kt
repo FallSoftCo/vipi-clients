@@ -292,6 +292,11 @@ internal fun ChatMessageMetadata(
     )
 }
 
+internal fun shouldShowMessageStatusText(state: String, outgoing: Boolean, error: Boolean): Boolean =
+    error ||
+        state == "imported" ||
+        (outgoing && state !in setOf("queued", "pending", "accepted", "delivered", "read"))
+
 @Composable
 internal fun ChatMessageMetadata(
     state: String,
@@ -336,11 +341,7 @@ internal fun ChatMessageMetadata(
                 modifier = Modifier.testTag("$identifier-retry"),
             )
             Spacer(Modifier.width(8.dp))
-        } else if (
-            error ||
-                state == "imported" ||
-                state !in setOf("queued", "pending", "accepted", "delivered", "read")
-        ) {
+        } else if (shouldShowMessageStatusText(state, outgoing, error)) {
             Text(status, fontSize = 12.sp, lineHeight = 16.sp, color = ink)
             Spacer(Modifier.width(8.dp))
         }

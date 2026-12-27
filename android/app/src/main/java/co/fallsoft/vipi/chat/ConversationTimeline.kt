@@ -338,20 +338,22 @@ internal fun DirectTimelineScrollObservers(
 
 @Composable
 internal fun deliveryLabel(state: String, outgoing: Boolean = true) =
-    stringResource(
-        when (state) {
-            "read" -> if (outgoing) R.string.delivery_read else R.string.delivery_received
-            "delivered" -> if (outgoing) R.string.delivery_delivered else R.string.delivery_received
-            "accepted" -> R.string.delivery_sent
-            "expired" -> R.string.delivery_expired
-            "failed" -> R.string.delivery_failed
-            "cancelled" -> R.string.delivery_stopped
-            "imported" -> R.string.delivery_imported
-            "queued",
-            "pending" -> R.string.delivery_waiting
-            else -> R.string.delivery_unknown
-        }
-    )
+    stringResource(deliveryLabelRes(state, outgoing))
+
+internal fun deliveryLabelRes(state: String, outgoing: Boolean = true): Int =
+    when (state) {
+        "read" -> if (outgoing) R.string.delivery_read else R.string.delivery_received
+        "delivered",
+        "received" -> if (outgoing) R.string.delivery_delivered else R.string.delivery_received
+        "accepted" -> R.string.delivery_sent
+        "expired" -> R.string.delivery_expired
+        "failed" -> R.string.delivery_failed
+        "cancelled" -> R.string.delivery_stopped
+        "imported" -> R.string.delivery_imported
+        "queued",
+        "pending" -> R.string.delivery_waiting
+        else -> if (outgoing) R.string.delivery_unknown else R.string.delivery_received
+    }
 
 internal suspend fun jumpToQuotedTimelineMessage(
     chat: ChatSession,

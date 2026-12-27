@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -656,17 +655,6 @@ internal fun BoxScope.FriendConversationTimeline(
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(ConversationWindowInsets.horizontalContent())
     ) {
-        ChatGesturesFloatingBanner(
-            dismissed = gesturesGuideDismissed,
-            composing = composing,
-            deferred = deferGesturesBanner,
-            onOpenGuide = onOpenGesturesGuide,
-            onDismiss = {
-                ChatGesturesGuideStore.dismiss(chat.streakVault)
-                onDismissGesturesGuide()
-            },
-            modifier = Modifier.align(Alignment.CenterHorizontally).then(rowBlurModifier),
-        )
         LazyColumn(
             state = list,
             modifier =
