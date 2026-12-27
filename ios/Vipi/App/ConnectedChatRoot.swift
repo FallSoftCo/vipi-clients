@@ -191,6 +191,7 @@ struct ConnectedChatRoot: View {
                     openAttempt += 1
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(VipiDesign.onHighlight)
                 Button("Sign out", role: .destructive) {
                     confirmingSignOut = true
                 }
@@ -201,6 +202,7 @@ struct ConnectedChatRoot: View {
                     Self.recoverOpenFailureSignOut(authentication: authentication)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(VipiDesign.onHighlight)
             }
         }
         .confirmationDialog(
