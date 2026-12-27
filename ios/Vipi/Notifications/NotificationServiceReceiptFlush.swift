@@ -208,7 +208,7 @@ enum NotificationServiceReceiptFlush {
         baseEndpoint: URL,
         session: URLSession
     ) async -> SealedPostResult {
-        var req = URLRequest(url: apiURL(for: baseEndpoint, path: "/v1/messages"))
+        var req = URLRequest(url: apiURL(for: baseEndpoint, path: "/v1/notifications/sealed-receipt"))
         req.httpMethod = "POST"
         req.httpBody = item.body
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -243,7 +243,7 @@ enum NotificationServiceReceiptFlush {
         let chunk = Array(ids.prefix(maxBatchReceiptIDs))
         struct BatchBody: Encodable { let message_ids: [String] }
         struct BatchReply: Decodable { let acknowledged_ids: [UUID]? }
-        var req = URLRequest(url: apiURL(for: baseEndpoint, path: "/v1/messages/receipts"))
+        var req = URLRequest(url: apiURL(for: baseEndpoint, path: "/v1/notifications/receipts"))
         req.httpMethod = "POST"
         req.httpBody = try? JSONEncoder().encode(
             BatchBody(message_ids: chunk.map { $0.uuidString.lowercased() }))
@@ -319,6 +319,7 @@ enum NotificationServiceReceiptFlush {
             invitationID: entityID,
             decryptedTitle: false
         )
+        guard let targetID = entityID else { return fallback }
         // Phase 1: Read device credential and CLOSE SQLite.
         let device: DeviceCredential
         do {
@@ -330,7 +331,7 @@ enum NotificationServiceReceiptFlush {
         } catch {
             return fallback
         }
-        // Phase 2: Fetch pending invitations with ZERO SQLite open.
+        // Phase 2: Fetch single pending invitation via device-secret NSE endpoint with ZERO SQLite open.
         onBeforeNetworkRequest?()
         struct InviteWire: Decodable {
             let id: UUID
@@ -340,10 +341,10 @@ enum NotificationServiceReceiptFlush {
             let encrypted_title: Data?
             let group_encrypted_title: Data?
         }
-        struct ListingWire: Decodable {
-            let invitations: [InviteWire]
-        }
-        var req = URLRequest(url: apiURL(for: baseEndpoint, path: "/v1/groups"))
+        var req = URLRequest(
+            url: apiURL(
+                for: baseEndpoint,
+                path: "/v1/notifications/group-invite/\(targetID.uuidString.lowercased())"))
         req.httpMethod = "GET"
         req.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         req.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
@@ -354,13 +355,8 @@ enum NotificationServiceReceiptFlush {
             let (data, response) = try await BoundedHTTPClient.data(
                 for: req, using: session, maxBytes: maxResponseBytes)
             guard response.statusCode == 200 else { return fallback }
-            let listing = try JSONDecoder().decode(ListingWire.self, from: data)
-            guard
-                let target =
-                    entityID.flatMap({ targetID in listing.invitations.first(where: { $0.id == targetID }) })
-                    ?? listing.invitations.first
-            else { return fallback }
-            matched = target
+            matched = try JSONDecoder().decode(InviteWire.self, from: data)
+            guard matched.id == targetID else { return fallback }
         } catch {
             return fallback
         }

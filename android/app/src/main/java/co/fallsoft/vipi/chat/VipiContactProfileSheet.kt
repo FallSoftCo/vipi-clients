@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.translationCodes
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
+import java.time.DateTimeException
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
@@ -75,9 +77,7 @@ internal fun VipiContactProfileSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = null,
     ) {
-        VipiProfileShell(
-            mode = VipiProfileShellMode.Contact(profile = profile, actions = actions),
-        )
+        VipiProfileShell(mode = VipiProfileShellMode.Contact(profile = profile, actions = actions))
     }
 }
 
@@ -357,7 +357,12 @@ private fun ContactQuickActionTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = palette.action, modifier = Modifier.size(20.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = palette.action,
+                modifier = Modifier.size(20.dp),
+            )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -440,8 +445,17 @@ internal fun DirectContactProfileHost(params: DirectContactProfileParams) {
     val peerLocalMinute =
         remember(peerLocalTime?.peerZoneId) {
             val zone =
-                peerLocalTime?.peerZoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() }
-                    ?: ZoneId.systemDefault()
+                peerLocalTime?.peerZoneId?.let { rawZoneId ->
+                    try {
+                        ZoneId.of(rawZoneId)
+                    } catch (error: DateTimeException) {
+                        Log.w(
+                            "VipiContactProfile",
+                            "Invalid peer timezone id: ${error.javaClass.simpleName}",
+                        )
+                        null
+                    }
+                } ?: ZoneId.systemDefault()
             val now = ZonedDateTime.now(zone)
             now.hour * 60 + now.minute
         }
@@ -450,8 +464,22 @@ internal fun DirectContactProfileHost(params: DirectContactProfileParams) {
         remember(chat.revision, conversation) { chat.isChatLanguageSharingEnabled(conversation) }
     val mediaCounts =
         remember(chat.revision, peer) {
-            chat.streakVault?.let {
-                runCatching { ChatMediaDrawerStore.readCounts(it, conversation) }.getOrNull()
+            chat.streakVault?.let { vault ->
+                try {
+                    ChatMediaDrawerStore.readCounts(vault, conversation)
+                } catch (error: IllegalStateException) {
+                    Log.w(
+                        "VipiContactProfile",
+                        "Failed reading media drawer counts: ${error.javaClass.simpleName}",
+                    )
+                    null
+                } catch (error: IllegalArgumentException) {
+                    Log.w(
+                        "VipiContactProfile",
+                        "Malformed media drawer counts: ${error.javaClass.simpleName}",
+                    )
+                    null
+                }
             }
         }
     val livingData =
@@ -530,7 +558,9 @@ internal fun DirectContactProfileHost(params: DirectContactProfileParams) {
                 onMatchPeerLanguage = { selected ->
                     val apply =
                         params.onConversationLanguage
-                            ?: { chat.setConversationLanguage(conversation, it) }
+                            ?: {
+                                chat.setConversationLanguage(conversation, it)
+                            }
                     params.switcher.switchLanguage(selected, params.messages.map { it.text }) {
                         apply(selected)
                     }

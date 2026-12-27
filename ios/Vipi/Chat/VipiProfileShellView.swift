@@ -21,7 +21,7 @@ struct VipiLivingProfileData: Equatable, Sendable {
 /// Footer actions unique to Floor `-1` `"Me"` (`.self`).
 @MainActor
 struct VipiProfileSelfActions {
-    var onEditDisplayName: () -> Void = {}
+    var onEditDisplayName: @MainActor @Sendable () -> Void = {}
     var onOpenYourLook: () -> Void = {}
     var onOpenRhythmWizard: () -> Void = {}
     var onOpenAloneTime: () -> Void = {}
@@ -64,7 +64,7 @@ enum VipiProfileShellMode {
 struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
     let profile: VipiLivingProfileData
     let editableDisplayName: Bool
-    var onEditDisplayName: (@MainActor () -> Void)? = nil
+    var onEditDisplayName: (@MainActor @Sendable () -> Void)? = nil
     @ViewBuilder var avatarHero: () -> AvatarHero
     @Environment(\.colorScheme) private var colorScheme
     @State private var copiedHandle = false

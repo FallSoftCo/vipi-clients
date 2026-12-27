@@ -188,6 +188,11 @@ internal class GroupsV2SkdmDistributor(
                     forceRotate = request.forceRotate,
                     forceReason = request.forceReason,
                 )
+            // Always re-deliver SKDM to explicit bootstrapTargets so an earlier non-bootstrapping
+            // skdm_requested reply before approveJoin() never starves the admin's bootstrap packet.
+            for (peerId in request.bootstrapTargets) {
+                senderKeys.invalidateDistributedPeer(full.id, peerId)
+            }
             val targets =
                 senderKeys.missingDistributionTargets(
                     groupId = full.id,

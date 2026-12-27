@@ -1,8 +1,8 @@
 package co.fallsoft.vipi.chat
 
-import co.fallsoft.vipi.auth.IdentityOnboardingPolicy
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.auth.IdentityOnboardingPolicy
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsV2SenderKeys
@@ -16,6 +16,7 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.sounds.CustomSoundGcTrigger
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
+import java.util.logging.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,16 +36,29 @@ internal fun persistContactFetchedAtInTransaction(
     )
 }
 
+private val contactsLogger: Logger = Logger.getLogger("VipiContacts")
+
 internal fun loadContactFetchedAtInTransaction(
     store: co.fallsoft.vipi.crypto.VaultStore
 ): Map<UUID, Long> =
-    store.ids(CONTACT_FETCHED_AT_BUCKET).mapNotNull { key ->
-        val peer = runCatching { UUID.fromString(key) }.getOrNull() ?: return@mapNotNull null
-        val ts =
-            store.get(CONTACT_FETCHED_AT_BUCKET, key)?.toString(Charsets.UTF_8)?.toLongOrNull()
-                ?: return@mapNotNull null
-        peer to ts
-    }.toMap()
+    store
+        .ids(CONTACT_FETCHED_AT_BUCKET)
+        .mapNotNull { key ->
+            val peer =
+                try {
+                    UUID.fromString(key)
+                } catch (error: IllegalArgumentException) {
+                    contactsLogger.warning(
+                        "Skipping malformed contact-fetched-at key: ${error.javaClass.simpleName}"
+                    )
+                    return@mapNotNull null
+                }
+            val ts =
+                store.get(CONTACT_FETCHED_AT_BUCKET, key)?.toString(Charsets.UTF_8)?.toLongOrNull()
+                    ?: return@mapNotNull null
+            peer to ts
+        }
+        .toMap()
 
 internal suspend fun refreshPeerProfileById(
     session: ChatSession,

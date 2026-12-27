@@ -117,7 +117,7 @@ import XCTest
             "{}", "[]", "{\"event\":\"message\"}",
             "{\"event\":\"inbox_changed\",\"sender\":\"someone\"}",
             "{\"event\":\"inbox_changed\",\"text\":\"private\"}",
-            String(repeating: " ", count: 513) + "{\"event\":\"inbox_changed\"}"
+            String(repeating: " ", count: 4097) + "{\"event\":\"inbox_changed\"}"
         ] {
             XCTAssertFalse(NativeEventSocket.validHint(text))
         }
@@ -192,7 +192,7 @@ extension ForegroundEventsTests {
             #"{"event":"typing","peer":"\#(id)","active":"true"}"#,
             #"{"event":"typing","peer":"\#(id)","active":true,"draft":"no"}"#,
             #"{"event":"receipts_changed","peer":"not-a-uuid"}"#,
-            String(repeating: " ", count: 513) + #"{"event":"inbox_changed"}"#
+            String(repeating: " ", count: 131_073) + #"{"event":"inbox_changed"}"#
         ] { XCTAssertNil(ChatForegroundEvent.decode(invalid)) }
     }
 

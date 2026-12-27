@@ -234,6 +234,15 @@ internal class ForegroundInboxEvents(
                 emitIfActive(done) { onGroupInvitationsChanged(rev) }
             }
             "delivery_status" -> dispatchDeliveryStatusEvent(value, done)
+            "delivery" -> {
+                // Delivery stream pushes ciphertext batches up to 96 KiB alongside wakeups.
+                // Wake the durable HTTP inbox sync as the single source of truth so receipts
+                // are only committed after SQLCipher persistence succeeds.
+                val messages = value.optJSONArray("messages")
+                require(messages != null)
+                signals.trySend(Unit)
+            }
+            "delivery_ack" -> Unit
             "inbox_changed" -> {
                 require(value.length() == 1)
                 signals.trySend(Unit)
@@ -316,7 +325,7 @@ internal class ForegroundInboxEvents(
         internal const val HEALTHY_SPREAD_MIN_MS = 2_000L
         internal const val HEALTHY_SPREAD_MAX_MS = 15_000L
         internal const val MAX_BACKOFF_MS = 60_000L
-        internal const val MAX_EVENT_TEXT_LENGTH = 1024
+        internal const val MAX_EVENT_TEXT_LENGTH = 131_072
 
         private fun buildEventsRequest(
             base: HttpUrl,

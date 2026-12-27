@@ -287,10 +287,10 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         let sqliteCheckPassed = BoolBox()
         StubURLProtocol.handler = { req in
             let path = req.url?.path ?? ""
-            if path == "/v1/messages" {
+            if path == "/v1/notifications/sealed-receipt" {
                 return (200, Data(#"{"state":"accepted"}"#.utf8))
             }
-            if path == "/v1/messages/receipts" {
+            if path == "/v1/notifications/receipts" {
                 let body = self.requestBodyData(req)
                 let obj = (try? JSONSerialization.jsonObject(with: body) as? [String: Any]) ?? [:]
                 let ids = obj["message_ids"] as? [String] ?? []
@@ -336,7 +336,7 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         // helloID (queued by receiveIncoming) + directAck1 + directAck2 = 3 server ACKs in 1 batch!
         XCTAssertEqual(flushed.serverAcked, 3)
         let paths = StubURLProtocol.snapshot().compactMap { $0.url?.path }
-        XCTAssertEqual(paths, ["/v1/messages", "/v1/messages/receipts"])
+        XCTAssertEqual(paths, ["/v1/notifications/sealed-receipt", "/v1/notifications/receipts"])
 
         // Trusted Alice receipts drained; untrusted peer receipt MUST remain untouched!
         let verifyVault = try MessageVault(account: bob, directory: root, previewKey: bobKey)
@@ -357,7 +357,7 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
 
         StubURLProtocol.handler = { req in
             let path = req.url?.path ?? ""
-            if path == "/v1/messages/receipts" { return (404, Data()) }
+            if path == "/v1/notifications/receipts" { return (404, Data()) }
             return (200, Data(#"{"state":"delivered"}"#.utf8))
         }
         let fallbackAcked = await NotificationServiceReceiptFlush.postBatchServerReceipts(
@@ -371,7 +371,7 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         XCTAssertEqual(
             fallbackPaths,
             [
-                "/v1/messages/receipts",
+                "/v1/notifications/receipts",
                 "/v1/messages/\(id1.uuidString.lowercased())/receipt",
                 "/v1/messages/\(id2.uuidString.lowercased())/receipt"
             ])
@@ -387,7 +387,7 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         XCTAssertTrue(failedAcked.isEmpty)
     }
 
-    func testInviterLabelFormatting() {
+    @MainActor func testInviterLabelFormatting() {
         let full = ChatProfile(id: UUID(), username: "arjun", display_name: "Arjun Mehta")
         let handleOnly = ChatProfile(id: UUID(), username: "arjun", display_name: "  ")
         let nameOnly = ChatProfile(id: UUID(), username: "", display_name: "Maya")
@@ -395,5 +395,115 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         XCTAssertEqual(HomeGroupInvitationsSection.inviterLabel(for: handleOnly), "@arjun")
         XCTAssertEqual(HomeGroupInvitationsSection.inviterLabel(for: nameOnly), "Maya")
         XCTAssertNil(HomeGroupInvitationsSection.inviterLabel(for: nil))
+    }
+
+    func testNSEGroupInviteEnrichmentUsesDeviceSecretEndpointWithoutBearerAuth() async throws {
+        StubURLProtocol.reset()
+        defer { StubURLProtocol.reset() }
+        let alice = UUID()
+        let bob = UUID()
+        let groupID = UUID()
+        let inviteID = UUID()
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fix-nse-invite-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let bobVault = try MessageVault(account: bob, directory: root)
+        defer { KeychainStore.delete(account: "messages-" + bob.uuidString.lowercased()) }
+        let bobKey = try XCTUnwrap(KeychainStore.read(account: "messages-" + bob.uuidString.lowercased()))
+        let bobCore = try MessagingCore(vault: bobVault, trustRoots: [])
+        let bobDevice = bobCore.device
+        let aliceContact = try JSONSerialization.data(
+            withJSONObject: ["display_name": "Alice", "username": "alice"])
+        try bobVault.transaction {
+            try bobVault.put("local", "registered-device", Data(bobDevice.id.uuidString.lowercased().utf8))
+            try bobVault.put("contact", alice.uuidString.lowercased(), aliceContact)
+        }
+        try? bobVault.close()
+        let grant = NotificationGrant(account: bob, epoch: UUID(), key: bobKey)
+
+        // 1. Nil entityID returns fallback with zero network requests.
+        let nilResult = await NotificationServiceReceiptFlush.enrichGroupInviteNotification(
+            entityID: nil,
+            grant: grant,
+            root: root,
+            baseEndpoint: URL(string: "https://api.test.vipi")!,
+            trustRoots: [],
+            nowMs: nowMs,
+            sessionFactory: { Self.makeStubSession() }
+        )
+        XCTAssertEqual(nilResult.body, NotificationTaxonomy.fallbackBody(for: .groupInvite))
+        XCTAssertNil(nilResult.invitationID)
+        XCTAssertTrue(StubURLProtocol.snapshot().isEmpty)
+
+        // 2. Valid entityID calls GET /v1/notifications/group-invite/{id} with device-secret auth only.
+        final class BoolBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var storage = false
+            var value: Bool {
+                get { lock.withLock { storage } }
+                set { lock.withLock { storage = newValue } }
+            }
+        }
+        let sqliteClosed = BoolBox()
+        let inviteJSON = try JSONSerialization.data(withJSONObject: [
+            "id": inviteID.uuidString.lowercased(),
+            "group_id": groupID.uuidString.lowercased(),
+            "title": "Weekend Trip",
+            "invited_by": alice.uuidString.lowercased(),
+            "created_at_ms": nowMs,
+            "expires_at": "2027-01-01T00:00:00+00:00",
+            "epoch": 1
+        ])
+        StubURLProtocol.handler = { req in
+            if req.url?.path == "/v1/notifications/group-invite/\(inviteID.uuidString.lowercased())" {
+                return (200, inviteJSON)
+            }
+            return (404, Data())
+        }
+        let enriched = await NotificationServiceReceiptFlush.enrichGroupInviteNotification(
+            entityID: inviteID,
+            grant: grant,
+            root: root,
+            baseEndpoint: URL(string: "https://api.test.vipi")!,
+            trustRoots: [],
+            nowMs: nowMs,
+            sessionFactory: { Self.makeStubSession() },
+            onBeforeNetworkRequest: {
+                let checkVault = try? MessageVault(account: bob, directory: root, previewKey: bobKey)
+                defer { try? checkVault?.close() }
+                sqliteClosed.value = (try? checkVault?.transaction { true }) == true
+            }
+        )
+        XCTAssertTrue(sqliteClosed.value)
+        XCTAssertEqual(enriched.invitationID, inviteID)
+        XCTAssertEqual(enriched.body, "Alice invited you to Weekend Trip")
+        let reqs = StubURLProtocol.snapshot()
+        XCTAssertEqual(reqs.count, 1)
+        XCTAssertEqual(reqs[0].httpMethod, "GET")
+        XCTAssertEqual(
+            reqs[0].url?.path, "/v1/notifications/group-invite/\(inviteID.uuidString.lowercased())")
+        XCTAssertNil(reqs[0].value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(
+            reqs[0].value(forHTTPHeaderField: "X-Vipi-Device-ID"),
+            bobDevice.id.uuidString.lowercased())
+        XCTAssertEqual(reqs[0].value(forHTTPHeaderField: "X-Vipi-Device-Secret"), bobDevice.secret)
+
+        // 3. 404 returns safe fallback copy.
+        StubURLProtocol.reset()
+        StubURLProtocol.handler = { _ in (404, Data(#"{"error":"invitation_not_found"}"#.utf8)) }
+        let missing = await NotificationServiceReceiptFlush.enrichGroupInviteNotification(
+            entityID: inviteID,
+            grant: grant,
+            root: root,
+            baseEndpoint: URL(string: "https://api.test.vipi")!,
+            trustRoots: [],
+            nowMs: nowMs,
+            sessionFactory: { Self.makeStubSession() }
+        )
+        XCTAssertEqual(missing.body, NotificationTaxonomy.fallbackBody(for: .groupInvite))
+        XCTAssertFalse(missing.decryptedTitle)
     }
 }

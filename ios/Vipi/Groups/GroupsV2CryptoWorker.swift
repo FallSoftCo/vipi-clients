@@ -182,12 +182,18 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         group: GroupSnapshot,
         blocked: Set<UUID>,
         targetSubset: Set<UUID>?,
+        bootstrapTargets: Set<UUID> = [],
         nowMs: Int64,
         bypassBackoff: Bool
     ) throws -> PreparedDistribution {
         MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.prepareDistribution")
         let largeGroupAutoAccept = group.largeRoomBehavior.isLargeGroup
         let ensured = try senderKeys.ensureLocalDistributionMessage(groupID: group.id, nowMs: nowMs)
+        // Always re-deliver SKDM to explicit bootstrapTargets so an earlier non-bootstrapping
+        // skdm_requested reply before approveJoin() never starves the admin's bootstrap packet.
+        for peerID in bootstrapTargets {
+            try senderKeys.invalidatePeerDevice(groupID: group.id, userID: peerID)
+        }
         var missing = try senderKeys.recipientsNeedingDistribution(
             groupID: group.id,
             activeMembers: group.members,

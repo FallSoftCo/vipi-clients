@@ -140,6 +140,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 group: group,
                 blocked: blocked,
                 targetSubset: targetSubset,
+                bootstrapTargets: bootstrapPacketZlib != nil ? bootstrapTargets : [],
                 nowMs: now,
                 bypassBackoff: bypassBackoff)
         }

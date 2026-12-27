@@ -6,6 +6,7 @@ enum GroupsUpgrade {
     static let supportedProtocolVersions = GroupProtocolNegotiation.protocolV1...GroupProtocolNegotiation.protocolV2
     static func isEnvelopeRequest(method: String, path: String) -> Bool {
         if method == "GET", path == "/v1/messages/pending" { return true }
+        if method == "POST", path == "/v1/messages/receipts" { return true }
         let parts = path.split(separator: "/")
         guard parts.count >= 3, parts[0] == "v1", parts[1] == "messages", UUID(uuidString: String(parts[2])) != nil
         else { return false }

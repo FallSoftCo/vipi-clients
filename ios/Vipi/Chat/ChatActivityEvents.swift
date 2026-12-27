@@ -11,7 +11,7 @@ enum ChatForegroundEvent: Equatable {
     case skdmRequested(groupID: UUID, requesterID: UUID, requesterDeviceID: UUID)
 
     static func decode(_ text: String) -> Self? {
-        guard text.utf8.count <= 1024,
+        guard text.utf8.count <= 131_072,
             let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
             let event = object["event"] as? String
         else { return nil }
@@ -46,6 +46,10 @@ enum ChatForegroundEvent: Equatable {
                 acceptedAt = nil
             }
             return .deliveryStatus(messageID: messageID, state: state, acceptedAtMs: acceptedAt)
+        }
+        if event == "delivery" {
+            guard object["messages"] is [[String: Any]] else { return nil }
+            return .inbox
         }
         if event == "inbox_changed" { return object.count == 1 ? .inbox : nil }
         if event == "group_changed" {

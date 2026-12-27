@@ -73,7 +73,8 @@ import XCTest
         }
         for (method, path, enabled) in [
             ("GET", "/v1/messages/pending", true), ("GET", "/v1/messages/" + id, true),
-            ("POST", "/v1/messages/" + id + "/receipt", true), ("POST", "/v1/messages", false),
+            ("POST", "/v1/messages/" + id + "/receipt", true), ("POST", "/v1/messages/receipts", true),
+            ("POST", "/v1/messages", false),
             ("POST", "/v1/notifications/envelope", false), ("GET", "/v1/me", false), ("GET", "/v1/messages/new", false)
         ] { XCTAssertEqual(GroupsUpgrade.isEnvelopeRequest(method: method, path: path), enabled) }
     }

@@ -184,7 +184,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         self.task = task
         self.delegate = delegate
         self.refresh = refresh
-        task.maximumMessageSize = 512
+        task.maximumMessageSize = 131_072
         task.resume()
         heartbeat = Task { @MainActor [task] in
             do {
@@ -269,7 +269,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         return event
     }
     static func validHint(_ text: String) -> Bool {
-        guard text.utf8.count <= 512,
+        guard text.utf8.count <= 4096,
             let values = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: String]
         else { return false }
         return values == ["event": "inbox_changed"]
