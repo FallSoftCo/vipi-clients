@@ -58,7 +58,6 @@ import co.fallsoft.vipi.chat.HumanReportStore
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.core.suspendRunCatching
-import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.notifications.NotificationSetup
 import co.fallsoft.vipi.ui.Appearance
 import co.fallsoft.vipi.ui.ScreenSpot
@@ -164,7 +163,7 @@ internal fun SettingsView(model: VipiModel) {
         SettingsProfileHeaderSection(model, chat, profile)
     }
     SettingsGroup(stringResource(R.string.settings_section_chats)) {
-        LanguageSettingsLink(languageName(model.targetLanguage)) {
+        LanguageSettingsLink {
             model.navigate(Screen.LANGUAGE_DOWNLOAD)
         }
         SettingsAction(
@@ -630,9 +629,10 @@ private fun SettingsSwitch(
 }
 
 @Composable
-internal fun LanguageSettingsLink(language: String, onClick: () -> Unit) =
+internal fun LanguageSettingsLink(language: String? = null, onClick: () -> Unit) =
     SettingsAction(
         stringResource(R.string.languages_downloads_title),
+        modifier = Modifier.testTag("language-settings-link"),
         value = language,
         action = onClick,
     )

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedButton
@@ -50,6 +51,7 @@ import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ChatsInbox
 import co.fallsoft.vipi.chat.ChatsInboxSpatialHooks
+import co.fallsoft.vipi.chat.HomeHorizonHeader
 import co.fallsoft.vipi.horizon.HorizonBroadcastBubbleItem
 import co.fallsoft.vipi.horizon.HorizonParcelActions
 import co.fallsoft.vipi.horizon.HorizonParcelUnwrapSlot
@@ -245,64 +247,53 @@ private fun SpatialFloorZeroChatsContent(
                                 compactLandscape ||
                                     coordinator.horizonSnapshot.riverScrollOffsetPt >= 72,
                         )
-                    Column(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .testTag("spatial-floor0-horizon-band")
-                                .pointerInput(coordinator, reduceMotion) {
-                                    var pullPx = 0f
-                                    detectVerticalDragGestures(
-                                        onDragStart = { pullPx = 0f },
-                                        onVerticalDrag = { change, dragAmount ->
-                                            pullPx += dragAmount
-                                            if (pullPx > 0f) {
-                                                change.consume()
-                                                coordinator.onTopPullChanged(
-                                                    pullPx.toDp().value.roundToInt(),
-                                                    true,
-                                                    0,
-                                                )
-                                            }
-                                        },
-                                        onDragEnd = {
-                                            val pt = pullPx.toDp().value.roundToInt()
-                                            if (
-                                                coordinator.onVerticalPullRelease(
-                                                    pt,
-                                                    pt * 3,
-                                                    true,
-                                                    0,
-                                                    reduceMotion = reduceMotion,
-                                                )
-                                            ) {
-                                                VipiHaptics.selectionTick(view)
-                                            }
-                                            pullPx = 0f
-                                        },
-                                        onDragCancel = {
-                                            coordinator.onVerticalPullRelease(
-                                                0,
-                                                0,
-                                                true,
-                                                0,
-                                                reduceMotion = reduceMotion,
-                                            )
-                                            pullPx = 0f
-                                        },
+                    HomeHorizonHeader(
+                        model = model,
+                        state = restingState,
+                        actions = horizonActions,
+                        onOpenSettings = { model.navigate(Screen.SETTINGS) },
+                        onPullChanged = { pt -> coordinator.onTopPullChanged(pt, true, 0) },
+                        onPullRelease = { pt ->
+                            if (
+                                coordinator.onVerticalPullRelease(
+                                    pt,
+                                    pt * 3,
+                                    true,
+                                    0,
+                                    reduceMotion = reduceMotion,
+                                )
+                            ) {
+                                VipiHaptics.selectionTick(view)
+                            }
+                        },
+                        onPullCancel = {
+                            coordinator.onVerticalPullRelease(
+                                0,
+                                0,
+                                true,
+                                0,
+                                reduceMotion = reduceMotion,
+                            )
+                        },
+                        belowHeaderSlot = {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
+                                    SpatialFloorZeroContextualRitualSlot(
+                                        coordinator = coordinator,
+                                        chat = model.chat,
+                                        horizonUiState = restingState,
+                                    )
+                                    HorizonParcelUnwrapSlot(
+                                        session = coordinator.parcelSession,
+                                        actions = horizonActions.parcelActions,
                                     )
                                 }
-                    ) {
-                        LivingHorizonCanvas(state = restingState, actions = horizonActions)
-                        SpatialFloorZeroContextualRitualSlot(
-                            coordinator = coordinator,
-                            chat = model.chat,
-                            horizonUiState = restingState,
-                        )
-                        HorizonParcelUnwrapSlot(
-                            session = coordinator.parcelSession,
-                            actions = horizonActions.parcelActions,
-                        )
-                    }
+                            }
+                        },
+                    )
                 },
                 bottomOmnibarSlot = {
                     UniversalOmnibarAndAtlas(

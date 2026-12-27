@@ -483,23 +483,14 @@ struct ConnectedChatRoot: View {
     private func activeChatContent(_ chat: ChatSession) -> some View {
         if chat.profile != nil && !chat.needsIdentitySetup {
             let paused = !chat.ready && !chat.needsReauthentication
-            VStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    if paused { pausedBanner(chat: chat) }
-                }
-                .frame(maxWidth: .infinity)
-                .clipped()
-                .background(paused ? VipiDesign.surface : Color.clear, ignoresSafeAreaEdges: .top)
-                .vipiBannerAnimation(isPresented: paused, value: paused)
-
-                HomeView(
-                    chat: chat,
-                    reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
-                    authenticationBusy: authentication.busy,
-                    authenticationError: authentication.errorMessage,
-                    showsPausedBannerInRoot: paused
-                )
-            }
+            HomeView(
+                chat: chat,
+                reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
+                authenticationBusy: authentication.busy,
+                authenticationError: authentication.errorMessage,
+                showsPausedBannerInRoot: paused,
+                pausedBanner: paused ? AnyView(pausedBanner(chat: chat)) : nil
+            )
             .transition(.opacity)
         } else if chat.needsProfile || chat.needsIdentitySetup {
             ProfileSetupView(chat: chat).transition(.opacity)

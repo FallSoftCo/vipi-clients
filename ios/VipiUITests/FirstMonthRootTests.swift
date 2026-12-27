@@ -13,28 +13,21 @@ import XCTest
     func testChangePracticeLanguageFromChatsPersistsAndKeepsDraft() throws {
         try checkJourney(largest: false, reading: "en-zh", inboxReview: "language-populated")
     }
-    func testArabicInboxCentersTheLanguageAndMirrorsTheWordmark() throws {
+    func testArabicInboxHidesGlobalLanguagePickerAndMirrorsTheWordmark() throws {
         let app = XCUIApplication()
         app.launchArguments = [
             "-vipi-preview-home", "-vipi-target", "pt", "-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"
         ]
         app.launch()
         defer { app.terminate() }
-        let picker = app.buttons["inbox-practice-language"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 12))
-        let bar = app.navigationBars.firstMatch
-        let mark = app.images["inbox-wordmark"]
-        let language = Locale(identifier: "ar").localizedString(forLanguageCode: "pt")
-        XCTAssertEqual(picker.value as? String, language)
-        XCTAssertEqual(picker.frame.midX, bar.frame.midX, accuracy: 2)
-        XCTAssertGreaterThan(mark.frame.midX, picker.frame.midX)
+        let mark = app.buttons["inbox-wordmark"].firstMatch
+        let fallbackMark = app.images["inbox-wordmark"].firstMatch
+        XCTAssertTrue(mark.waitForExistence(timeout: 12) || fallbackMark.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["inbox-practice-language"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "inbox-language-rtl"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        print("VIPI_INBOX_LANGUAGE rtl viewport=\(bar.frame) picker=\(picker.frame) mark=\(mark.frame)")
-        picker.tap()
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 6))
     }
     func testCompactInboxLanguageCanChangeAndCancel() throws {
         try checkJourney(largest: false, reading: "en-zh", inboxReview: "language-populated", constrainedHeader: true)

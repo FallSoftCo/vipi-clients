@@ -1,0 +1,229 @@
+package co.fallsoft.vipi.chat
+
+import co.fallsoft.vipi.alonetime.AloneTimeLocalStore
+import co.fallsoft.vipi.app.SpatialAuthTier
+import co.fallsoft.vipi.app.SpatialFloor
+import co.fallsoft.vipi.app.SpatialShellCoordinator
+import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
+import co.fallsoft.vipi.mebot.MeSpaceStore
+import co.fallsoft.vipi.mirror.MirrorLocalVault
+import java.io.File
+import java.nio.file.Files
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Verifies the Floor `0` Home Horizon-as-Header policy invariants and global-language-picker
+ * removal alongside live `SpatialShellCoordinator` bidirectional vertical ascent (`0 -> +0.5 -> +1`
+ * and back `1 -> 0.5 -> 0`).
+ */
+class HomeHorizonHeaderPolicyUnitTest {
+
+    @Test
+    fun `global practice language picker is removed from Home and Settings`() {
+        assertFalse(HomeHorizonHeaderPolicy.SHOW_GLOBAL_LANGUAGE_PICKER)
+        assertFalse(HomeHorizonHeaderPolicy.shouldShowGlobalLanguagePicker())
+        assertFalse(HomeHorizonHeaderPolicy.shouldShowSettingsGlobalLanguageValue())
+    }
+
+    @Test
+    fun `full-bleed Home Horizon header is active only in normal Floor 0 mode`() {
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive = true,
+                searchActive = false,
+                selectMode = false,
+            )
+        )
+        assertFalse(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive = false,
+                searchActive = false,
+                selectMode = false,
+            )
+        )
+        assertFalse(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive = true,
+                searchActive = true,
+                selectMode = false,
+            )
+        )
+        assertFalse(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive = true,
+                searchActive = false,
+                selectMode = true,
+            )
+        )
+    }
+
+    @Test
+    fun `floating top pill taps never leak into Horizon expansion`() {
+        assertFalse(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome = true))
+        assertTrue(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome = false))
+    }
+
+    @Test
+    fun `pulling down on full-bleed Home Horizon header ascends 0 to 0_5 to 1 and back cleanly`() {
+        val tempDir = Files.createTempDirectory("vipi-home-horizon-test").toFile()
+        try {
+            val prefs = InMemoryPrefs()
+            val zone = ZoneId.of("UTC")
+            val meStore =
+                MeSpaceStore(
+                    noBackupFilesDir = tempDir,
+                    prefs = prefs,
+                    knownLanguage = "en",
+                    targetLanguage = "es",
+                    clockMs = { 1_798_200_000_000L },
+                )
+            val aloneStore =
+                AloneTimeLocalStore(
+                    noBackupFilesDir = tempDir,
+                    prefs = prefs,
+                    selfPeerId = "self-user",
+                    zoneIdProvider = { zone },
+                    clockMs = { 1_798_200_000_000L },
+                )
+            val mirrorVault =
+                MirrorLocalVault(
+                    vaultRootDir = File(tempDir, "MirrorVaultV1"),
+                    giftExportCacheDir = File(tempDir, "MirrorGiftExports"),
+                )
+            val broadcastsStore =
+                BroadcastsLocalStore(
+                    noBackupFilesDir = tempDir,
+                    prefs = prefs,
+                    selfUserId = "self-user",
+                    selfDisplayName = "You",
+                    zoneIdProvider = { zone },
+                    clockMs = { 1_798_200_000_000L },
+                )
+            val coordinator =
+                SpatialShellCoordinator(
+                    meStore = meStore,
+                    aloneTimeStore = aloneStore,
+                    mirrorVault = mirrorVault,
+                    broadcastsStore = broadcastsStore,
+                    initialAuthTier = SpatialAuthTier.FULL_ACCOUNT,
+                )
+
+            assertEquals(SpatialFloor.ZERO_CHATS, coordinator.currentFloor)
+            coordinator.onTopPullChanged(pullDistancePt = 110, gestureStartedAtTop = true)
+            assertTrue(coordinator.horizonExpandFraction > 0.3f)
+            assertTrue(
+                coordinator.onVerticalPullRelease(
+                    pullDistancePt = 110,
+                    flingVelocityPtPerSec = 330,
+                    gestureStartedAtTop = true,
+                    riverScrollOffsetPt = 0,
+                    reduceMotion = false,
+                )
+            )
+            assertEquals(SpatialFloor.PLUS_0_5_HORIZON, coordinator.currentFloor)
+
+            assertTrue(
+                coordinator.onVerticalPullRelease(
+                    pullDistancePt = 180,
+                    flingVelocityPtPerSec = 540,
+                    gestureStartedAtTop = true,
+                    riverScrollOffsetPt = 0,
+                    reduceMotion = false,
+                )
+            )
+            assertEquals(SpatialFloor.PLUS_1_BROADCASTS, coordinator.currentFloor)
+
+            coordinator.stepDownFromBroadcasts()
+            assertEquals(SpatialFloor.PLUS_0_5_HORIZON, coordinator.currentFloor)
+            coordinator.jumpToChats()
+            assertEquals(SpatialFloor.ZERO_CHATS, coordinator.currentFloor)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    private class InMemoryPrefs : android.content.SharedPreferences {
+        private val map = java.util.concurrent.ConcurrentHashMap<String, Any?>()
+
+        override fun getAll(): MutableMap<String, *> = HashMap(map)
+
+        override fun getString(key: String?, defValue: String?): String? =
+            (map[key] as? String) ?: defValue
+
+        @Suppress("UNCHECKED_CAST")
+        override fun getStringSet(
+            key: String?,
+            defValues: MutableSet<String>?,
+        ): MutableSet<String>? = (map[key] as? Set<String>)?.toMutableSet() ?: defValues
+
+        override fun getInt(key: String?, defValue: Int): Int = (map[key] as? Int) ?: defValue
+
+        override fun getLong(key: String?, defValue: Long): Long = (map[key] as? Long) ?: defValue
+
+        override fun getFloat(key: String?, defValue: Float): Float =
+            (map[key] as? Float) ?: defValue
+
+        override fun getBoolean(key: String?, defValue: Boolean): Boolean =
+            (map[key] as? Boolean) ?: defValue
+
+        override fun contains(key: String?): Boolean = map.containsKey(key)
+
+        override fun edit(): android.content.SharedPreferences.Editor =
+            object : android.content.SharedPreferences.Editor {
+                private val pending = HashMap<String, Any?>()
+                private var clear = false
+
+                override fun putString(key: String?, value: String?) = apply {
+                    if (key != null) pending[key] = value
+                }
+
+                override fun putStringSet(key: String?, values: MutableSet<String>?) = apply {
+                    if (key != null) pending[key] = values?.toSet()
+                }
+
+                override fun putInt(key: String?, value: Int) = apply {
+                    if (key != null) pending[key] = value
+                }
+
+                override fun putLong(key: String?, value: Long) = apply {
+                    if (key != null) pending[key] = value
+                }
+
+                override fun putFloat(key: String?, value: Float) = apply {
+                    if (key != null) pending[key] = value
+                }
+
+                override fun putBoolean(key: String?, value: Boolean) = apply {
+                    if (key != null) pending[key] = value
+                }
+
+                override fun remove(key: String?) = apply { if (key != null) pending[key] = null }
+
+                override fun clear() = apply { clear = true }
+
+                override fun commit(): Boolean {
+                    if (clear) map.clear()
+                    for ((k, v) in pending) {
+                        if (v == null) map.remove(k) else map[k] = v
+                    }
+                    return true
+                }
+
+                override fun apply() {
+                    commit()
+                }
+            }
+
+        override fun registerOnSharedPreferenceChangeListener(
+            listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener?
+        ) = Unit
+
+        override fun unregisterOnSharedPreferenceChangeListener(
+            listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener?
+        ) = Unit
+    }
+}

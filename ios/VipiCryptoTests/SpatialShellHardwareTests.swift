@@ -701,4 +701,49 @@ final class SpatialShellHardwareTests: XCTestCase {
             )
         }
     }
+
+    func testHomeHorizonHeaderPolicyAndPullDownAscent() throws {
+        XCTAssertFalse(HomeHorizonHeaderPolicy.showGlobalLanguagePicker)
+        XCTAssertFalse(HomeHorizonHeaderPolicy.shouldShowGlobalLanguagePicker())
+        XCTAssertFalse(HomeHorizonHeaderPolicy.shouldShowSettingsGlobalLanguageValue())
+
+        XCTAssertTrue(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive: true, searching: false, selectionMode: false))
+        XCTAssertFalse(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive: false, searching: false, selectionMode: false))
+        XCTAssertFalse(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive: true, searching: true, selectionMode: false))
+        XCTAssertFalse(
+            HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+                spatialActive: true, searching: false, selectionMode: true))
+
+        XCTAssertFalse(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: true))
+        XCTAssertTrue(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: false))
+
+        try withCoordinator { harness in
+            let shell = harness.shell
+            XCTAssertEqual(shell.currentFloor, .zeroChats)
+            shell.onTopPullChanged(pullDistancePt: 110, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
+            XCTAssertGreaterThan(shell.horizonExpandFraction, 0.3)
+            XCTAssertTrue(
+                shell.onVerticalPullRelease(
+                    pullDistancePt: 110, flingVelocityPtPerSec: 330,
+                    gestureStartedAtTop: true, riverScrollOffsetPt: 0, reduceMotion: false))
+            XCTAssertEqual(shell.currentFloor, .plus05Horizon)
+
+            XCTAssertTrue(
+                shell.onVerticalPullRelease(
+                    pullDistancePt: 180, flingVelocityPtPerSec: 540,
+                    gestureStartedAtTop: true, riverScrollOffsetPt: 0, reduceMotion: false))
+            XCTAssertEqual(shell.currentFloor, .plus1Broadcasts)
+
+            shell.stepDownFromBroadcasts()
+            XCTAssertEqual(shell.currentFloor, .plus05Horizon)
+            shell.jumpToChats()
+            XCTAssertEqual(shell.currentFloor, .zeroChats)
+        }
+    }
 }

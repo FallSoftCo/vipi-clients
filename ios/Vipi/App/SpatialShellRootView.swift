@@ -15,67 +15,9 @@ struct SpatialFloorZeroHorizonHeaderView: View {
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
     let callbacks: SpatialShellHostCallbacks
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if chat != nil && coordinator.authTier != .signedOut {
-            let uiState = SpatialShellProjection.buildHorizonUiState(
-                coordinator: coordinator, chat: chat,
-                compactedRiver: coordinator.horizonSnapshot.riverScrollOffsetPt >= 72)
-            let actions = SpatialShellProjection.buildHorizonActions(
-                coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
-            VStack(spacing: 0) {
-                LivingHorizonCanvas(state: uiState, actions: actions)
-                if let moment = SpatialShellProjection.evaluateFloorZeroRitualMoment(
-                    coordinator: coordinator, uiState: uiState
-                ) {
-                    Floor0ContextualRitualStripView(
-                        moment: moment,
-                        onSendMoment: { chosen in
-                            SpatialShellProjection.sendFloorZeroRitualMoment(
-                                chosen, coordinator: coordinator, chat: chat)
-                        },
-                        onDismissMoment: { coordinator.dismissContextualRitualMoment($0) }
-                    )
-                }
-                HorizonParcelUnwrapView(session: coordinator.parcelSession, actions: actions.parcelActions)
-            }
-            .contentShape(Rectangle())
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 10)
-                    .onChanged { value in
-                        let dyPt = Int(value.translation.height)
-                        guard dyPt > 0,
-                            abs(value.translation.height)
-                                > abs(value.translation.width)
-                                * SpatialFloorTransitionEngine.verticalDominanceRatio
-                        else { return }
-                        coordinator.onTopPullChanged(
-                            pullDistancePt: dyPt, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
-                    }
-                    .onEnded { value in
-                        let dyPt = Int(value.translation.height)
-                        guard dyPt > 0,
-                            abs(value.translation.height)
-                                > abs(value.translation.width)
-                                * SpatialFloorTransitionEngine.verticalDominanceRatio
-                        else {
-                            coordinator.onTopPullChanged(
-                                pullDistancePt: 0, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
-                            return
-                        }
-                        let velPt = Int(value.predictedEndTranslation.height - value.translation.height) * 3
-                        if coordinator.onVerticalPullRelease(
-                            pullDistancePt: dyPt, flingVelocityPtPerSec: velPt,
-                            gestureStartedAtTop: true, riverScrollOffsetPt: 0, reduceMotion: reduceMotion
-                        ) {
-                            VipiHaptics.selectionChanged()
-                            callbacks.onTriggerQuietSync()
-                        }
-                    }
-            )
-            .accessibilityIdentifier("spatial-floor0-horizon-band")
-        }
+        HomeHorizonHeaderView(coordinator: coordinator, chat: chat, callbacks: callbacks)
     }
 }
 
@@ -120,6 +62,7 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
     let userId: String?
     let isGuest: Bool
     let isRootPathEmpty: Bool
+    var usesFullBleedHorizonHeader: Bool = false
     @Binding var searchQuery: String
     let callbacks: SpatialShellHostCallbacks
 
@@ -180,7 +123,9 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                 }
             }
             .toolbar(
-                (!isRootPathEmpty || coordinator.currentFloor == .zeroChats) ? .visible : .hidden,
+                (!isRootPathEmpty
+                    || (coordinator.currentFloor == .zeroChats && !usesFullBleedHorizonHeader))
+                    ? .visible : .hidden,
                 for: .navigationBar
             )
             .onChange(of: "\(userId ?? "")|\(isGuest)", initial: true) { _, _ in

@@ -420,34 +420,7 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                     f.launch()
                     screen(f, Screen.HOME)
                     val practice = compose.onNodeWithTag("inbox-practice-language")
-                    practice
-                        .assertIsDisplayed()
-                        .assertContentDescriptionEquals(
-                            f.base.getString(R.string.chats_practice_language)
-                        )
-                    val bounds = practice.fetchSemanticsNode().boundsInWindow
-                    assertTrue(
-                        minOf(bounds.width, bounds.height) >=
-                            48 * f.base.resources.displayMetrics.density - 1
-                    )
-                    practice.performTouchInput { click() }
-                    val same = compose.onNodeWithText("中文", substring = true)
-                    same.assertIsSelected()
-                    paint(f, "01-open-selected")
-                    compose
-                        .onNodeWithText("Português", substring = true)
-                        .performScrollTo()
-                        .performClick()
-                    compose.waitUntil { f.model.targetLanguage == "pt" }
-                    assertEquals("en", f.model.knownLanguage)
-                    paint(f, "02-chats-retargeted")
-                    val state =
-                        practice.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-                    assertTrue(
-                        java.util.Locale.forLanguageTag("pt")
-                            .getDisplayLanguage(f.base.resources.configuration.locales[0])
-                            .equals(state, ignoreCase = true)
-                    )
+                    practice.assertDoesNotExist()
                     val mark =
                         compose.onNodeWithTag("inbox-wordmark").fetchSemanticsNode().boundsInWindow
                     val settings =
@@ -455,44 +428,8 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                             .onNodeWithContentDescription(f.base.getString(R.string.nav_settings))
                             .fetchSemanticsNode()
                             .boundsInWindow
-                    val chip = practice.fetchSemanticsNode().boundsInWindow
-                    val window = f.unobscuredWindow()
-                    assertEquals(
-                        "Practice selector is centered on the window",
-                        window.exactCenterX(),
-                        chip.center.x,
-                        1f,
-                    )
-                    assertFalse("Wordmark and selector do not overlap", chip.overlaps(mark))
-                    assertFalse("Profile and selector do not overlap", chip.overlaps(settings))
-                    val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    // The chip owns the accessibility value; inspect its real drawn label
-                    // separately.
-                    val textLayout =
-                        compose.onNodeWithTag("inbox-practice-text", useUnmergedTree = true)
-                    textLayout.performSemanticsAction(
-                        androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
-                    ) {
-                        it(layout)
-                    }
-                    val drawn = layout.single()
-                    assertEquals(state, drawn.layoutInput.text.text)
-                    assertEquals(state.length, drawn.getLineEnd(drawn.lineCount - 1))
-                    for (line in 0 until drawn.lineCount) {
-                        assertFalse(drawn.isLineEllipsized(line))
-                        // Glyph metrics are fractional pixels; the measured view bounds are
-                        // integers.
-                        assertTrue(
-                            "Glyphs fit inside text area: ${drawn.getLineLeft(line)}..${drawn.getLineRight(line)} of ${drawn.size}",
-                            drawn.getLineLeft(line) >= -1f &&
-                                drawn.getLineRight(line) <= drawn.size.width + 1f,
-                        )
-                    }
-                    assertTrue(drawn.getLineBottom(drawn.lineCount - 1) <= drawn.size.height + 1f)
-                    assertEquals(
-                        androidx.compose.ui.text.font.FontWeight.Bold,
-                        drawn.layoutInput.style.fontWeight,
-                    )
+                    assertFalse("Wordmark and settings do not overlap", mark.overlaps(settings))
+                    paint(f, "02-chats-no-global-language")
                     File(f.output, "practice-geometry.json")
                         .writeText(
                             JSONObject()
@@ -576,30 +513,9 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                     f.launch()
                     screen(f, Screen.HOME)
                     val practice = compose.onNodeWithTag("inbox-practice-language")
-                    fun assertLanguage(name: String) {
-                        practice.assertContentDescriptionEquals(
-                            f.base.getString(R.string.chats_practice_language)
-                        )
-                        assertEquals(
-                            name,
-                            practice
-                                .fetchSemanticsNode()
-                                .config[SemanticsProperties.StateDescription],
-                        )
-                    }
-                    assertLanguage("Chinese")
-                    practice.performClick()
-                    compose.onNodeWithText("Chinese · 中文").assertIsSelected()
-                    compose.onNodeWithText("English · English").assertDoesNotExist()
-                    paint(f, "00-language-chooser")
-                    f.device.pressBack()
-                    assertEquals("zh", f.model.targetLanguage)
-                    assertLanguage("Chinese")
-                    practice.performClick()
-                    compose.onNodeWithText("Spanish · Español").performClick()
-                    compose.waitUntil { f.model.targetLanguage == "es" }
+                    practice.assertDoesNotExist()
+                    compose.runOnIdle { f.model.selectTarget("es") }
                     assertEquals("en", f.model.knownLanguage)
-                    assertLanguage("Spanish")
                     paint(f, "01-inbox-spanish")
                     compose.onNodeWithTag("inbox-row-${service.peer}").performClick()
                     screen(f, Screen.CONVERSATION)

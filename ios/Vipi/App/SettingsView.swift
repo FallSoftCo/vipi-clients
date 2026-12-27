@@ -92,13 +92,8 @@ struct SettingsView: View {
                 }
             }
             Section {
-                NavigationLink {
+                NavigationLink("Languages") {
                     LanguageDownloadView()
-                } label: {
-                    LabeledContent("Languages") {
-                        Text(VipiLanguage.named(state.targetLanguage).localizedName).foregroundStyle(
-                            VipiDesign.secondary)
-                    }
                 }.accessibilityIdentifier("language-settings-link")
                 NeuralVoiceSettingsRow(target: state.targetLanguage)
                 NavigationLink {

@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -720,6 +722,16 @@ internal fun ChatsInbox(
         searchActive || mgmt.selectMode,
         topAnchorState,
     )
+    val fullBleedHorizon =
+        HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
+            spatialHooks.active,
+            searchActive,
+            mgmt.selectMode,
+        )
+    val scaffoldInsets =
+        if (fullBleedHorizon)
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        else WindowInsets.safeDrawing
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
     Box(
@@ -735,12 +747,14 @@ internal fun ChatsInbox(
             listSurface = true,
         )
         Scaffold(
-            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            modifier =
+                if (fullBleedHorizon) Modifier.fillMaxSize()
+                else Modifier.widthIn(max = 680.dp).fillMaxSize(),
             containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = scaffoldInsets,
             snackbarHost = { SnackbarHost(snackbarHost) },
             bottomBar = {
-                InboxScaffoldBottomBarSlot(
+                InboxScaffoldBottomBarHost(
                     mgmt,
                     chat,
                     groups,
@@ -756,31 +770,32 @@ internal fun ChatsInbox(
             floatingActionButton = {
                 if (!searchActive && !mgmt.selectMode) {
                     InboxComposeFab(
-                        canCompose = canCompose,
-                        hasRows = rows.isNotEmpty(),
-                        ready = ready,
-                        newChatLabel = newChatLabel,
-                        motionEnabled = motionEnabled,
-                        onNewChat = newChat,
+                        canCompose,
+                        rows.isNotEmpty(),
+                        ready,
+                        newChatLabel,
+                        motionEnabled,
+                        newChat,
                     )
                 }
             },
         ) { insets ->
-            Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
-                Column(
-                    Modifier.widthIn(max = 680.dp).fillMaxSize().withSpatialScroll(spatialHooks)
-                ) {
-                    var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
-                    val topPrompt =
-                        rememberTopPromptBannerState(
-                            model,
-                            batteryTracker,
-                            canCompose,
-                            rows.isNotEmpty(),
-                            showingFeedbackSurvey || requestThreads.isNotEmpty(),
-                            searchActive,
-                            devChat.error,
-                        )
+            Column(
+                Modifier.fillMaxSize().padding(insets).withSpatialScroll(spatialHooks),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
+                val topPrompt =
+                    rememberTopPromptBannerState(
+                        model,
+                        batteryTracker,
+                        canCompose,
+                        rows.isNotEmpty(),
+                        showingFeedbackSurvey || requestThreads.isNotEmpty(),
+                        searchActive,
+                        devChat.error,
+                    )
+                InboxHeaderSlot(fullBleedHorizon, spatialHooks, searchActive, mgmt.selectMode) {
                     InboxHeaderWithSearch(
                         model,
                         canCompose,
@@ -788,42 +803,34 @@ internal fun ChatsInbox(
                         searchQuery,
                         motionEnabled,
                         onSearchQueryChange,
-                        searchOpen = searchOpen,
-                        onSearchOpenChange = { searchOpen = it },
-                        suppressTopSearchButton = spatialHooks.active,
+                        searchOpen,
+                        { searchOpen = it },
+                        spatialHooks.active,
                     )
-                    InboxSpatialHorizonSlot(spatialHooks, searchActive, mgmt.selectMode)
-                    if (canCompose)
-                        InboxCalmPromptsSlot(model, chat, showingFeedbackSurvey, motionEnabled) {
-                            showingFeedbackSurvey = it
-                        }
-                    GuestInboxMeterSlot(model, chat, needsRecovery, needsSignIn)
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
-                    )
-                    InboxControlStripSlot(
-                        buildInboxControlStripState(
-                            isGuest,
-                            baseRows,
-                            loading,
-                            searchActive,
-                            mgmt,
-                            mainRows,
-                            hasNoAccountChats,
-                            visibleRows,
-                            activeSelected.size,
-                        ),
-                        { mgmt.filterMode = it },
-                        { enabled ->
-                            mgmt.noAccountOnly = enabled
-                            if (!enabled) mgmt.filterMode = InboxFilterMode.ALL
-                        },
-                        {
-                            mgmt.revealedKey = null
-                            mgmt.selectMode = true
-                        },
-                        { mgmt.selectedKeys = it },
-                        mgmt::clearSelection,
+                }
+                Column(Modifier.widthIn(max = 680.dp).weight(1f).fillMaxWidth()) {
+                    InboxTopBannersRow(
+                        canCompose,
+                        model,
+                        chat,
+                        showingFeedbackSurvey,
+                        motionEnabled,
+                        needsRecovery,
+                        needsSignIn,
+                        fullBleedHorizon,
+                    ) {
+                        showingFeedbackSurvey = it
+                    }
+                    InboxControlStripHost(
+                        isGuest,
+                        baseRows,
+                        loading,
+                        searchActive,
+                        mgmt,
+                        mainRows,
+                        hasNoAccountChats,
+                        visibleRows,
+                        activeSelected.size,
                     )
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
@@ -1054,6 +1061,114 @@ private fun buildInboxRowBindingContext(
 private fun Modifier.withSpatialScroll(hooks: ChatsInboxSpatialHooks): Modifier {
     val conn = hooks.nestedScrollConnection
     return if (hooks.active && conn != null) nestedScroll(conn) else this
+}
+
+@Composable
+private fun InboxControlStripHost(
+    isGuest: Boolean,
+    baseRows: List<InboxEntry>,
+    loading: Boolean,
+    searchActive: Boolean,
+    mgmt: InboxManagementUiState,
+    mainRows: List<InboxEntry>,
+    hasNoAccountChats: Boolean,
+    visibleRows: List<InboxEntry>,
+    selectedCount: Int,
+) {
+    InboxControlStripSlot(
+        buildInboxControlStripState(
+            isGuest,
+            baseRows,
+            loading,
+            searchActive,
+            mgmt,
+            mainRows,
+            hasNoAccountChats,
+            visibleRows,
+            selectedCount,
+        ),
+        { mgmt.filterMode = it },
+        { enabled ->
+            mgmt.noAccountOnly = enabled
+            if (!enabled) mgmt.filterMode = InboxFilterMode.ALL
+        },
+        {
+            mgmt.revealedKey = null
+            mgmt.selectMode = true
+        },
+        { mgmt.selectedKeys = it },
+        mgmt::clearSelection,
+    )
+}
+
+@Composable
+private fun InboxTopBannersRow(
+    canCompose: Boolean,
+    model: VipiModel,
+    chat: ChatSession?,
+    showingFeedbackSurvey: Boolean,
+    motionEnabled: Boolean,
+    needsRecovery: Boolean,
+    needsSignIn: Boolean,
+    fullBleedHorizon: Boolean,
+    onFeedbackVisibilityChanged: (Boolean) -> Unit,
+) {
+    if (canCompose && chat != null)
+        InboxCalmPromptsSlot(
+            model,
+            chat,
+            showingFeedbackSurvey,
+            motionEnabled,
+            onFeedbackVisibilityChanged,
+        )
+    GuestInboxMeterSlot(model, chat, needsRecovery, needsSignIn)
+    if (!fullBleedHorizon) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))
+    }
+}
+
+@Composable
+private fun InboxHeaderSlot(
+    fullBleedHorizon: Boolean,
+    spatialHooks: ChatsInboxSpatialHooks,
+    searchActive: Boolean,
+    selectMode: Boolean,
+    fallbackHeader: @Composable () -> Unit,
+) {
+    if (fullBleedHorizon) {
+        InboxSpatialHorizonSlot(spatialHooks, searchActive, selectMode)
+    } else {
+        Box(Modifier.widthIn(max = 680.dp).fillMaxWidth()) { fallbackHeader() }
+    }
+}
+
+@Composable
+private fun InboxScaffoldBottomBarHost(
+    mgmt: InboxManagementUiState,
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    isGuest: Boolean,
+    activeSelected: List<InboxEntry>,
+    directPrefs: Map<UUID, ChatListPrefs>,
+    groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
+    snackbarHost: SnackbarHostState,
+    spatialHooks: ChatsInboxSpatialHooks,
+) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
+            InboxScaffoldBottomBarSlot(
+                mgmt,
+                chat,
+                groups,
+                isGuest,
+                activeSelected,
+                directPrefs,
+                groupPrefs,
+                snackbarHost,
+                spatialHooks,
+            )
+        }
+    }
 }
 
 @Composable

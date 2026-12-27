@@ -1,0 +1,268 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.broadcasts.HorizonFloatingCircleButton
+import co.fallsoft.vipi.horizon.LivingHorizonActions
+import co.fallsoft.vipi.horizon.LivingHorizonCanvas
+import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.ui.VipiMark
+import kotlin.math.roundToInt
+
+/**
+ * Pure deterministic policy for the full-bleed Floor `0` Home **Horizon-as-Header** stage and the
+ * removal of the global practice language switcher from Home & Settings.
+ */
+internal object HomeHorizonHeaderPolicy {
+    const val HEADER_CONTENT_HEIGHT_PT: Float = 136f
+    const val HEADER_SCRIM_HEIGHT_PT: Float = 48f
+    const val HEADER_SCRIM_TOP_ALPHA: Float = 0.30f
+    const val HEADER_PILL_SURFACE_ALPHA: Float = 0.88f
+    const val SHOW_GLOBAL_LANGUAGE_PICKER: Boolean = false
+
+    fun shouldShowGlobalLanguagePicker(): Boolean = SHOW_GLOBAL_LANGUAGE_PICKER
+
+    fun shouldShowSettingsGlobalLanguageValue(): Boolean = SHOW_GLOBAL_LANGUAGE_PICKER
+
+    fun shouldUseFullBleedHeader(
+        spatialActive: Boolean,
+        searchActive: Boolean,
+        selectMode: Boolean,
+    ): Boolean = spatialActive && !searchActive && !selectMode
+
+    /** Ensures floating wordmark / avatar / compose pill taps NEVER leak into Horizon expansion. */
+    fun shouldExpandFromTap(hitFloatingChrome: Boolean): Boolean = !hitFloatingChrome
+}
+
+/**
+ * Unified full-bleed **Horizon-as-Header** stage for Floor `0` Home:
+ * - Sky extends edge-to-edge behind `WindowInsets.statusBars` with zero solid bar or rounded card.
+ * - `136dp` unobstructed content stage below the status-bar inset (plus subtle top scrim).
+ * - Floating frosted warm-paper/glass `vipi?` wordmark pill (top-left) and circular
+ *   Profile/Settings avatar pill (top-right) consume their own touches cleanly so taps NEVER leak
+ *   into Horizon.
+ * - Vertical pull-down on the header smoothly ascends `0 -> +0.5 -> +1`, while horizontal drags pan
+ *   the 360° wrap-around promenade.
+ */
+@Composable
+internal fun HomeHorizonHeader(
+    model: VipiModel,
+    state: LivingHorizonUiState,
+    actions: LivingHorizonActions,
+    onOpenSettings: () -> Unit,
+    onPullChanged: (Int) -> Unit,
+    onPullRelease: (Int) -> Unit,
+    onPullCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    belowHeaderSlot: @Composable () -> Unit = {},
+) {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val totalHeightDp = statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_CONTENT_HEIGHT_PT.dp
+    val totalHeightPt = totalHeightDp.value
+    val chatsLabel = stringResource(R.string.nav_chats)
+    val settingsLabel = stringResource(R.string.nav_settings)
+
+    val surfaceIsDark =
+        (0.299f * MaterialTheme.colorScheme.background.red +
+            0.587f * MaterialTheme.colorScheme.background.green +
+            0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
+    val statusBarController =
+        remember(view) {
+            generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
+                .filterIsInstance<android.app.Activity>()
+                .firstOrNull()
+                ?.window
+                ?.let { WindowCompat.getInsetsController(it, view) }
+        }
+    SideEffect { statusBarController?.isAppearanceLightStatusBars = false }
+    LaunchedEffect(statusBarController) {
+        kotlinx.coroutines.delay(350L)
+        statusBarController?.isAppearanceLightStatusBars = false
+    }
+    DisposableEffect(statusBarController, surfaceIsDark) {
+        onDispose { statusBarController?.isAppearanceLightStatusBars = !surfaceIsDark }
+    }
+
+    val safeActions =
+        remember(actions) {
+            actions.copy(
+                onCanvasTapped = {
+                    if (HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome = false)) {
+                        actions.onToggleHorizonStage()
+                    }
+                }
+            )
+        }
+
+    Column(
+        modifier =
+            modifier.fillMaxWidth().testTag("spatial-floor0-horizon-band").pointerInput(
+                onPullChanged,
+                onPullRelease,
+                onPullCancel,
+            ) {
+                var pullPx = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { pullPx = 0f },
+                    onVerticalDrag = { change, dragAmount ->
+                        pullPx += dragAmount
+                        if (pullPx > 0f) {
+                            change.consume()
+                            onPullChanged(pullPx.toDp().value.roundToInt())
+                        }
+                    },
+                    onDragEnd = {
+                        val pt = pullPx.toDp().value.roundToInt()
+                        onPullRelease(pt)
+                        pullPx = 0f
+                    },
+                    onDragCancel = {
+                        onPullCancel()
+                        pullPx = 0f
+                    },
+                )
+            }
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().height(totalHeightDp)) {
+            LivingHorizonCanvas(
+                state =
+                    state.copy(
+                        fullFillHeightDp = totalHeightPt,
+                        fixedHeightPt = totalHeightPt,
+                        enableWrapAroundPan = true,
+                    ),
+                actions = safeActions,
+            )
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_SCRIM_HEIGHT_PT.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors =
+                                    listOf(
+                                        Color.Black.copy(
+                                            alpha = HomeHorizonHeaderPolicy.HEADER_SCRIM_TOP_ALPHA
+                                        ),
+                                        Color.Transparent,
+                                    )
+                            )
+                        )
+            )
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HomeFloatingWordmarkPill(chatsLabel = chatsLabel)
+                Spacer(modifier = Modifier.weight(1f))
+                HorizonFloatingCircleButton(
+                    onClick = onOpenSettings,
+                    modifier =
+                        Modifier.testTag("inbox-settings-button").semantics {
+                            contentDescription = settingsLabel
+                        },
+                ) {
+                    val profile = model.chat?.profile
+                    if (profile != null) {
+                        ContactAvatar(
+                            name = profile.displayName.ifBlank { profile.username },
+                            peer = profile.id,
+                            diameter = 28.dp,
+                        )
+                    } else {
+                        Icon(
+                            Icons.Outlined.AccountCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(0.75.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(Color.Black.copy(alpha = 0.12f))
+            )
+        }
+        belowHeaderSlot()
+    }
+}
+
+@Composable
+private fun HomeFloatingWordmarkPill(chatsLabel: String) {
+    val pillColor =
+        MaterialTheme.colorScheme.surface.copy(
+            alpha = HomeHorizonHeaderPolicy.HEADER_PILL_SURFACE_ALPHA
+        )
+    Surface(
+        onClick = {},
+        shape = RoundedCornerShape(18.dp),
+        color = pillColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 3.dp,
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+        modifier =
+            Modifier.height(36.dp).testTag("inbox-wordmark").clearAndSetSemantics {
+                contentDescription = "Vipi, $chatsLabel"
+                heading()
+            },
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            VipiMark(size = 30)
+        }
+    }
+}

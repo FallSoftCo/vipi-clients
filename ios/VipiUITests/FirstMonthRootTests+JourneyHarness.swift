@@ -929,75 +929,15 @@ extension FirstMonthRootTests {
                 let row = app.descendants(matching: .any).matching(
                     NSPredicate(format: "identifier BEGINSWITH 'chat-thread-' AND label CONTAINS 'Maya Johnson'")
                 ).firstMatch
-                let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
-                let back = app.navigationBars.buttons["BackButton"].firstMatch
-                let draft = "Meet me for tea"
-                func capture(_ suffix: String) {
-                    let size = largest ? "large" : constrainedHeader ? "compact" : "normal"
-                    if suffix != "picker" {
-                        let bar = app.navigationBars["Chats"]
-                        let mark = app.images["inbox-wordmark"]
-                        let profile = app.buttons["Your profile and settings"]
-                        let compose = bar.buttons["home-compose"]
-                        print(
-                            "VIPI_INBOX_LANGUAGE \(size) \(suffix) viewport=\(bar.frame) picker=\(picker.frame) mark=\(mark.frame) compose=\(compose.frame) profile=\(profile.frame)"
-                        )
-                        XCTAssertTrue(mark.exists && profile.isHittable && compose.isHittable)
-                        XCTAssertTrue(picker.isHittable)
-                        XCTAssertGreaterThanOrEqual(picker.frame.height, 44)
-                        XCTAssertEqual(picker.frame.midX, bar.frame.midX, accuracy: 2)
-                        if constrainedHeader { XCTAssertEqual(bar.frame.width, 375, accuracy: 1) }
-                        if largest { XCTAssertGreaterThanOrEqual(picker.frame.minY, mark.frame.maxY) }
-                        for item in [mark, profile, compose] {
-                            XCTAssertFalse(picker.frame.intersects(item.frame))
-                        }
-                    }
-                    let image = XCTAttachment(screenshot: app.screenshot())
-                    image.name = "inbox-language-" + size + "-" + suffix
-                    image.lifetime = .keepAlways
-                    add(image)
-                }
-                XCTAssertTrue(picker.waitForExistence(timeout: 8))
-                XCTAssertEqual(picker.value as? String, "Chinese")
                 XCTAssertTrue(row.waitForExistence(timeout: 8))
-                row.tap()
-                XCTAssertTrue(input.waitForExistence(timeout: 5))
-                input.tap()
-                input.typeText(draft)
-                back.tap()
-                XCTAssertTrue(picker.isHittable)
-                capture("initial")
-                picker.tap()
-                XCTAssertTrue(app.navigationBars["I want to learn"].waitForExistence(timeout: 5))
-                capture("picker")
-                app.buttons["Cancel"].tap()
-                XCTAssertEqual(picker.value as? String, "Chinese")
-                picker.tap()
-                let search = app.searchFields.firstMatch
-                search.tap()
-                search.typeText("Portuguese")
-                let choice = app.buttons["language-choice-pt"]
-                XCTAssertTrue(choice.waitForExistence(timeout: 5))
-                choice.tap()
-                XCTAssertTrue(picker.waitForExistence(timeout: 8))
-                XCTAssertEqual(picker.value as? String, "Portuguese")
-                _ = observe("practice-language-refreshed-from-inbox") { $0["inbox_target"] as? String == "pt" }
-                capture("changed")
-                app.terminate()
-                app.launchArguments = arguments
-                app.launch()
-                XCTAssertTrue(picker.waitForExistence(timeout: 12))
-                XCTAssertEqual(picker.value as? String, "Portuguese")
-                _ = observe("persisted-translation-language") { $0["inbox_target"] as? String == "pt" }
-                XCTAssertTrue(row.waitForExistence(timeout: 8))
-                row.tap()
-                XCTAssertTrue(input.waitForExistence(timeout: 8))
-                XCTAssertEqual(input.value as? String, draft)
-                let history = app.descendants(matching: .any).matching(identifier: "immersionText")
-                    .matching(NSPredicate(format: "label CONTAINS %@", "See you at the café")).firstMatch
-                XCTAssertTrue(history.waitForExistence(timeout: 5))
-                back.tap()
-                XCTAssertTrue(picker.exists)
+                XCTAssertFalse(picker.exists)
+                let mark = app.buttons["inbox-wordmark"].firstMatch
+                let profile = app.buttons["Your profile and settings"].firstMatch
+                XCTAssertTrue(mark.exists && profile.exists)
+                let image = XCTAttachment(screenshot: app.screenshot())
+                image.name = "inbox-language-removed"
+                image.lifetime = .keepAlways
+                add(image)
                 return
             }
             if inboxReview == "settings-previews" {

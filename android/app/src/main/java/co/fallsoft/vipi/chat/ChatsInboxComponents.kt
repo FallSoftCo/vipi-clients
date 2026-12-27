@@ -2,41 +2,34 @@ package co.fallsoft.vipi.chat
 
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,10 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -63,9 +54,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,9 +63,6 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.immersion.ConversationRef
-import co.fallsoft.vipi.immersion.LanguageChoiceMenu
-import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
-import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.ui.VipiMark
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -84,7 +70,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import java.util.UUID
 
 @Composable
@@ -350,171 +335,48 @@ internal fun ChatsHeader(
     showSearchButton: Boolean = false,
     onToggleSearch: (() -> Unit)? = null,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val practice =
-        Locale.forLanguageTag(model.targetLanguage).getDisplayLanguage(locale).replaceFirstChar {
-            it.titlecase(locale)
-        }
     val chatsLabel = stringResource(R.string.nav_chats)
     val settingsLabel = stringResource(R.string.nav_settings)
-    val changeLanguage = stringResource(R.string.chats_practice_language)
-    val textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-    val measurer = rememberTextMeasurer()
-    val textWidth =
-        with(LocalDensity.current) {
-            (measurer.measure(practice, textStyle, softWrap = false).size.width + 1).toDp()
+    val searchLabel = stringResource(R.string.inbox_search_prompt)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 64.dp)) {
+        Box(
+            Modifier.align(Alignment.CenterStart).testTag("inbox-wordmark").clearAndSetSemantics {
+                contentDescription = "Vipi, $chatsLabel"
+                heading()
+            }
+        ) {
+            VipiMark(size = 56)
         }
-    val capsulePadding = 14.dp
-    val chevron = 18.dp
-    val gap = 4.dp
-    val labelWidth = textWidth + capsulePadding * 2 + gap + chevron
-    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
-    val switcher =
-        rememberPracticeLanguageSwitcher(
-            source = model.knownLanguage,
-            enabled = model.translationFactory == null,
-            translation = model.chat?.translations,
-        )
-    val motionEnabled = rememberVipiMotionEnabled()
-    val colors = MaterialTheme.colorScheme
-    val languageControl: @Composable () -> Unit = {
-        Box(contentAlignment = Alignment.Center) {
-            Surface(
-                shape = CircleShape,
-                color = colors.primary.copy(alpha = .10f).compositeOver(colors.surface),
-                contentColor = colors.primary,
-                border = BorderStroke(1.dp, colors.primary.copy(alpha = .32f)),
-            ) {
-                Row(
-                    Modifier.testTag("inbox-practice-language")
-                        .clickable(role = Role.Button, onClickLabel = changeLanguage) {
-                            choosingLanguage = true
-                        }
-                        .semantics {
-                            contentDescription = changeLanguage
-                            stateDescription = practice
-                        }
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = capsulePadding, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(gap),
+        Row(
+            Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showSearchButton && onToggleSearch != null) {
+                IconButton(
+                    onClick = onToggleSearch,
+                    modifier =
+                        Modifier.testTag("inbox-search-toggle").semantics {
+                            contentDescription = searchLabel
+                        },
                 ) {
-                    Text(
-                        practice,
-                        Modifier.weight(1f, fill = false)
-                            .width(textWidth)
-                            .testTag("inbox-practice-text"),
-                        style = textStyle,
-                        textAlign = TextAlign.Center,
-                    )
-                    Icon(Icons.Outlined.ExpandMore, null, Modifier.size(chevron))
+                    Icon(Icons.Outlined.Search, null)
                 }
             }
-            if (choosingLanguage)
-                LanguageChoiceMenu(
-                    true,
-                    model.targetLanguage,
-                    rememberPracticeOptions().targets(model.knownLanguage, model.targetLanguage),
-                    { choosingLanguage = false },
-                    { selected ->
-                        switcher.switchLanguage(selected) { model.selectTarget(selected) }
+            IconButton(
+                onClick = { model.navigate(Screen.SETTINGS) },
+                modifier =
+                    Modifier.testTag("inbox-settings-button").semantics {
+                        contentDescription = settingsLabel
                     },
-                )
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        // Reserve the larger flank on both sides of the actual center, including the gap.
-        val flank = if (showSearchButton && onToggleSearch != null) 104.dp else 68.dp
-        val inlineWidth = maxWidth - flank * 2
-        val inline = labelWidth <= inlineWidth
-        val searchLabel = stringResource(R.string.inbox_search_prompt)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().heightIn(min = if (inline) 72.dp else 60.dp)) {
-                Box(
-                    Modifier.align(Alignment.CenterStart)
-                        .testTag("inbox-wordmark")
-                        .clearAndSetSemantics {
-                            contentDescription = "Vipi, $chatsLabel"
-                            heading()
-                        }
-                ) {
-                    VipiMark(size = 60)
-                }
-                Row(
-                    Modifier.align(Alignment.CenterEnd),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (showSearchButton && onToggleSearch != null) {
-                        IconButton(
-                            onClick = onToggleSearch,
-                            modifier =
-                                Modifier.testTag("inbox-search-toggle").semantics {
-                                    contentDescription = searchLabel
-                                },
-                        ) {
-                            Icon(Icons.Outlined.Search, null)
-                        }
-                    }
-                    IconButton(
-                        onClick = { model.navigate(Screen.SETTINGS) },
-                        modifier = Modifier.semantics { contentDescription = settingsLabel },
-                    ) {
-                        val profile = model.chat?.profile
-                        if (profile != null)
-                            ContactAvatar(
-                                profile.displayName.ifBlank { profile.username },
-                                profile.id,
-                            )
-                        else Icon(Icons.Outlined.AccountCircle, null)
-                    }
-                }
-                if (inline)
-                    Box(Modifier.align(Alignment.Center).widthIn(max = inlineWidth)) {
-                        languageControl()
-                    }
-            }
-            if (!inline) Box(Modifier.padding(bottom = 8.dp)) { languageControl() }
-            var lastDownloading by remember { mutableStateOf<String?>(null) }
-            switcher.downloadingNames?.let { lastDownloading = it }
-            AnimatedVisibility(
-                visible = switcher.downloadingNames != null,
-                enter = VipiMotion.bannerEnter(motionEnabled),
-                exit = VipiMotion.bannerExit(motionEnabled),
             ) {
-                lastDownloading?.let { names ->
-                    Row(
-                        Modifier.padding(bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Text(
-                            stringResource(R.string.downloading_named_languages, names),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            var lastErrorNotice by remember { mutableStateOf<String?>(null) }
-            switcher.errorNotice?.let { lastErrorNotice = it }
-            AnimatedVisibility(
-                visible = switcher.errorNotice != null,
-                enter = VipiMotion.bannerEnter(motionEnabled),
-                exit = VipiMotion.bannerExit(motionEnabled),
-            ) {
-                lastErrorNotice?.let { notice ->
-                    TextButton(
-                        onClick = {
-                            switcher.requestModels(setOf(model.knownLanguage, model.targetLanguage))
-                        }
-                    ) {
-                        Text(
-                            notice,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.error,
-                        )
-                    }
+                val profile = model.chat?.profile
+                if (profile != null) {
+                    ContactAvatar(
+                        profile.displayName.ifBlank { profile.username },
+                        profile.id,
+                    )
+                } else {
+                    Icon(Icons.Outlined.AccountCircle, null)
                 }
             }
         }

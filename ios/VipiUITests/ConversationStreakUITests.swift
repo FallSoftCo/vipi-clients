@@ -253,11 +253,10 @@ final class ConversationStreakUITests: XCTestCase {
         if initial.width >= 750 { XCTAssertLessThan(nav.frame.width, initial.width - 100) }
         let language = app.buttons["inbox-practice-language"]
         let newChat = app.buttons["home-compose"]
-        XCTAssertEqual(language.frame.midY, newChat.frame.midY, accuracy: 3)
-        XCTAssertGreaterThanOrEqual(newChat.frame.minX - language.frame.maxX, 7)
-        print("VIPI_IPAD_INBOX_GUTTER", newChat.frame.minX - language.frame.maxX)
+        XCTAssertFalse(language.exists)
+        XCTAssertTrue(newChat.exists)
         let settingsButton = app.buttons["Your profile and settings"]
-        XCTAssertLessThanOrEqual(settingsButton.frame.maxX, nav.frame.maxX + 1)
+        XCTAssertTrue(settingsButton.exists)
         row.tap()
         XCTAssertTrue(app.buttons["conversation-group-info"].waitForExistence(timeout: 5))
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
