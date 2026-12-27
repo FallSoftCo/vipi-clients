@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "6d57d2af3ebfdbe143e316fe31864133de65b8cac642aab64939d609e37a5331",
+  "manifest_sha256": "f4c03594b3bb0a5ac58b2bd902bf639b338b4ce854b63c3fa8c0783a40beddd3",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3106,6 +3106,21 @@
       },
       "name": "Tiong Bahru",
       "total_primitives": 1643
+    },
+    {
+      "id": "th/chiang_mai",
+      "layer_counts": {
+        "far_horizon": 111,
+        "ground_surface": 901,
+        "lit_night": 172,
+        "mid_architecture": 254,
+        "mid_landmark": 0,
+        "mid_water": 48,
+        "near_street": 143,
+        "sky_haze": 30
+      },
+      "name": "Chiang Mai",
+      "total_primitives": 1659
     }
   ],
   "shard_count": 5,
@@ -3139,12 +3154,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 313918,
+      "gzipBytes": 329793,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 21,
-      "sha256": "5a694efe91cfb1f14b574b5642e646f0ffd03d75629d48bfd02c1a58223b6641"
+      "sceneCount": 22,
+      "sha256": "0907631eb2506148659e968217e3416f5cfbe613835e454cafddcb4cd0a70631"
     }
   },
-  "total_scenes": 207
+  "total_scenes": 208
 }

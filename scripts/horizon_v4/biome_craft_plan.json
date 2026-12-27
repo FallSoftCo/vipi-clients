@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 207,
-  "studio_crafted_count": 207,
+  "crafted_count": 208,
+  "studio_crafted_count": 208,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2326,8 +2326,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Doi Suthep golden mountain chedi above emerald jungle hills, drifting Yi Peng sky lanterns, Ping River floating lotus krathongs, and flanking teak Lanna sala pavilions w/ gilded chofah finials & silk tung banners."
     },
     {
       "order": 209,

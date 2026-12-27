@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render208ChiangMai() =
+        renderNamed(
+            "th/chiang_mai",
+            "biome_208_chiang_mai_v62_master_proof.png",
+            "208 · Thailand · Chiang Mai (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Teak Lanna Sala & Tung Flags,twi:660:0:1080:560:Crop B · Doi Suthep & Yi Peng Lanterns,gh:540:300:640:260:Crop C · Krathong Floats & Ping River,twi:1780:40:620:560:Crop D · East Sala & Chofah Finial",
+        )
+
+    @Test
     fun render207TiongBahru() =
         renderNamed(
             "sg/singapore/tiong_bahru",
