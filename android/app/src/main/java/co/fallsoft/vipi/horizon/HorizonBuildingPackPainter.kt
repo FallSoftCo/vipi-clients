@@ -224,6 +224,7 @@ fun DrawScope.drawPackBuilding(
     nightGlow: Float = 0f,
     opacity: Float = 1f,
 ) {
+    if (!targetWidth.isFinite() || targetWidth <= 0f) return
     val alphaScale = opacity.coerceIn(0f, 1f)
     if (alphaScale <= 0.005f) return
     val sprite =
@@ -259,6 +260,7 @@ private fun DrawScope.drawPackBuildingDirect(
     nightGlow: Float = 0f,
     opacity: Float = 1f,
 ) {
+    if (!targetWidth.isFinite() || targetWidth <= 0f) return
     val vbW = building.viewBoxW.coerceAtLeast(1f)
     val scale = targetWidth / vbW
     val groundY = HorizonBuildingPackCodec.BUILDINGS_PACK_V1.groundY

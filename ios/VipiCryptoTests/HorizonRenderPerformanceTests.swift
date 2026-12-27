@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import VipiCore
 
@@ -146,6 +147,34 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertEqual(cache.sceneCacheMisses, 1)
         XCTAssertEqual(cache.sceneCacheHits, 1)
         XCTAssertEqual(cache.cachedPromenadeSceneCount, 1)
+    }
+
+    func testBuildingPackPainterIgnoresNonFiniteAndNonPositiveWidths() {
+        let cache = HorizonPackRenderCache.shared
+        cache.clearForTests()
+        guard let building = HorizonBuildingPackCodec.buildingsPackV1.buildings.first else {
+            XCTFail("Expected non-empty buildings pack")
+            return
+        }
+        for badWidth: CGFloat in [.nan, .infinity, -.infinity, 0, -16] {
+            let renderer = ImageRenderer(
+                content: Canvas { context, _ in
+                    HorizonBuildingPackPainter.draw(
+                        building,
+                        centerX: 100,
+                        baselineY: 100,
+                        targetWidth: badWidth,
+                        nightGlow: 0.5,
+                        opacity: 1,
+                        in: &context
+                    )
+                }
+                .frame(width: 200, height: 200)
+            )
+            _ = renderer.cgImage
+        }
+        XCTAssertEqual(cache.cachedPathCount, 0)
+        XCTAssertEqual(cache.pathCacheMisses, 0)
     }
 
     func testCoordinatorSyncsCompactedRiverOnResetAndScroll() throws {

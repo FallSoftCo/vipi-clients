@@ -141,6 +141,25 @@ class HorizonRenderPerformanceUnitTest {
     }
 
     @Test
+    fun buildingSpriteCacheRejectsNonFiniteAndNonPositiveWidths() {
+        HorizonPackRenderCache.clearForTests()
+        val building = HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.first()
+        val density = androidx.compose.ui.unit.Density(2f)
+        for (badWidth in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0f, -12f)) {
+            val sprite =
+                HorizonPackRenderCache.getOrRenderBuildingSprite(
+                    building = building,
+                    targetWidthPx = badWidth,
+                    nightGlow = 0.5f,
+                    opacity = 1f,
+                    density = density,
+                )
+            assertEquals(null, sprite)
+        }
+        assertEquals(0, HorizonPackRenderCache.cachedBuildingSpriteCount())
+    }
+
+    @Test
     fun animationPolicyPausesOnlyWhenBackgroundReducedOrRestingCompact() {
         assertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(

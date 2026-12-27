@@ -131,10 +131,19 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                                 ? .opacity
                                 : .move(edge: .bottom).combined(with: .opacity)
                         )
-                    } else {
-                        SpatialNonZeroFloorContainerView(
+                    } else if coordinator.currentFloor == .plus05Horizon {
+                        SpatialHorizonFullStageView(
                             coordinator: coordinator, chat: chat,
-                            isRtl: layoutDirection == .rightToLeft,
+                            reduceMotion: reduceMotion, callbacks: callbacks
+                        )
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .top).combined(with: .opacity)
+                        )
+                    } else if coordinator.currentFloor == .plus1Broadcasts {
+                        SpatialFloor1BroadcastsStageView(
+                            coordinator: coordinator, chat: chat,
                             reduceMotion: reduceMotion, callbacks: callbacks
                         )
                         .transition(
@@ -224,29 +233,6 @@ private struct SpatialScrollMetrics: Equatable {
     let riverOffsetPt: Int
     let topOverscrollPt: Int
     let bottomOverscrollPt: Int
-}
-
-private struct SpatialNonZeroFloorContainerView: View {
-    let coordinator: SpatialShellCoordinator
-    let chat: ChatSession?
-    let isRtl: Bool
-    let reduceMotion: Bool
-    let callbacks: SpatialShellHostCallbacks
-
-    var body: some View {
-        switch coordinator.currentFloor {
-        case .zeroChats: EmptyView()
-        case .plus05Horizon:
-            SpatialHorizonFullStageView(
-                coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
-        case .plus1Broadcasts:
-            SpatialFloor1BroadcastsStageView(
-                coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
-        case .minus1Me:
-            SpatialFloorMinus1StageView(
-                coordinator: coordinator, chat: chat, isRtl: isRtl, callbacks: callbacks)
-        }
-    }
 }
 
 private struct SpatialHorizonFullStageView: View {

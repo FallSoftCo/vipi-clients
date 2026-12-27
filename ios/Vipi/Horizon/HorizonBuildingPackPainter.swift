@@ -200,6 +200,7 @@ enum HorizonBuildingPackPainter {
         opacity: CGFloat = 1,
         in context: inout GraphicsContext
     ) {
+        guard targetWidth.isFinite, targetWidth > 0 else { return }
         let vbW = max(1, CGFloat(building.viewBoxW))
         let scale = targetWidth / vbW
         let groundY = CGFloat(HorizonBuildingPackCodec.buildingsPackV1.groundY)

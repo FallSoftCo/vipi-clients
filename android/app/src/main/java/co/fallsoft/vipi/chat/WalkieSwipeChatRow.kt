@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,9 +155,18 @@ fun WalkieSwipeChatRow(
                 },
             label = "floor0-walkie-row-offset",
         )
-    val showLeadingBackdrop = targetLogicalOffsetPx > 0.5f || controller.settledLogicalOffsetDp > 0
-    val showTrailingBackdrop =
-        targetLogicalOffsetPx < -0.5f || controller.settledLogicalOffsetDp < 0
+    val currentTargetPx by rememberUpdatedState(targetLogicalOffsetPx)
+    val currentSettledDp by rememberUpdatedState(controller.settledLogicalOffsetDp)
+    val showLeadingBackdrop by remember {
+        derivedStateOf {
+            animatedLogicalPxState.value > 0.5f || currentTargetPx > 0.5f || currentSettledDp > 0
+        }
+    }
+    val showTrailingBackdrop by remember {
+        derivedStateOf {
+            animatedLogicalPxState.value < -0.5f || currentTargetPx < -0.5f || currentSettledDp < 0
+        }
+    }
 
     val countdown = controller.activeCountdownFor(state.threadId)
     val morphVisual =
