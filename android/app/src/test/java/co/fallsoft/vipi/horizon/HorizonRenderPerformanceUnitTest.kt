@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.horizon
 
 import androidx.compose.ui.graphics.Color
+import co.fallsoft.vipi.ui.ConversationWaterAnimationPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -145,7 +146,8 @@ class HorizonRenderPerformanceUnitTest {
         HorizonPackRenderCache.clearForTests()
         val building = HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.first()
         val density = androidx.compose.ui.unit.Density(2f)
-        for (badWidth in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0f, -12f)) {
+        for (badWidth in
+            listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0f, -12f)) {
             val sprite =
                 HorizonPackRenderCache.getOrRenderBuildingSprite(
                     building = building,
@@ -199,6 +201,103 @@ class HorizonRenderPerformanceUnitTest {
                 reduceMotion = false,
                 isInteracting = false,
                 expandFraction = 0.6f,
+            )
+        )
+    }
+
+    @Test
+    fun conversationWaterScenePausesOnListSurfaceCalmWatermarkAndRestingChats() {
+        // Resting Floor 0 inbox / Archived Chats (listSurface = true) MUST pause at 0 FPS.
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = true,
+                systemMotionAllowed = true,
+                plainBackground = false,
+                listSurface = true,
+                calmWatermark = false,
+                animateMotion = true,
+            )
+        )
+        // Onboarding calm watermark MUST pause at 0 FPS.
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = true,
+                systemMotionAllowed = true,
+                plainBackground = false,
+                listSurface = false,
+                calmWatermark = true,
+                animateMotion = true,
+            )
+        )
+        // Default resting 1:1/group chat (animateMotion = false) MUST pause at 0 FPS.
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = true,
+                systemMotionAllowed = true,
+                plainBackground = false,
+                listSurface = false,
+                calmWatermark = false,
+                animateMotion = false,
+            )
+        )
+        // Background, disabled pref, reduced motion, or high contrast MUST pause.
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = false,
+                motionEnabled = true,
+                systemMotionAllowed = true,
+                plainBackground = false,
+                listSurface = false,
+                calmWatermark = false,
+                animateMotion = true,
+            )
+        )
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = false,
+                systemMotionAllowed = true,
+                plainBackground = false,
+                listSurface = false,
+                calmWatermark = false,
+                animateMotion = true,
+            )
+        )
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = true,
+                systemMotionAllowed = false,
+                plainBackground = false,
+                listSurface = false,
+                calmWatermark = false,
+                animateMotion = true,
+            )
+        )
+        assertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = true,
+                systemMotionAllowed = true,
+                plainBackground = true,
+                listSurface = false,
+                calmWatermark = false,
+                animateMotion = true,
+            )
+        )
+        // Explicit opt-in on active non-list, non-watermark surface animates.
+        assertTrue(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                foreground = true,
+                motionEnabled = true,
+                systemMotionAllowed = true,
+                plainBackground = false,
+                listSurface = false,
+                calmWatermark = false,
+                animateMotion = true,
             )
         )
     }

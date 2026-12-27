@@ -1,6 +1,133 @@
 import SwiftUI
 import VipiCore
 
+/// Pure idle-pause policy matching `LivingHorizonAnimationPolicy`.
+/// List surfaces (`HomeView`, `ArchivedChatsView`) and calm watermarks (`OnboardingView`)
+/// render once into a cached static `CGImage` (`0 FPS`, `0%` idle CPU) so resting screens
+/// never burn CPU or trigger `Vipi.cpu_resource` Jetsam kills.
+enum ConversationWaterAnimationPolicy: Sendable {
+    static func shouldAnimate(
+        presented: Bool,
+        motionEnabled: Bool,
+        reduceMotion: Bool,
+        reduceTransparency: Bool,
+        scenePhaseActive: Bool,
+        listSurface: Bool,
+        calmWatermark: Bool = false,
+        animateMotion: Bool = false
+    ) -> Bool {
+        guard presented, motionEnabled, !reduceMotion, !reduceTransparency, scenePhaseActive else {
+            return false
+        }
+        guard !listSurface, !calmWatermark else { return false }
+        return animateMotion
+    }
+
+    static func timelineIntervalSeconds() -> TimeInterval {
+        1.0 / 30.0
+    }
+}
+
+private struct WaterStaticCacheKey: Hashable, Sendable {
+    let widthPx: Int
+    let heightPx: Int
+    let dark: Bool
+    let deep: Bool
+    let listSurface: Bool
+    let calmWatermark: Bool
+    let reduceTransparency: Bool
+    let secondsDeci: Int
+}
+
+@MainActor
+final class ConversationWaterStaticCache {
+    static let shared = ConversationWaterStaticCache()
+    private var images: [WaterStaticCacheKey: CGImage] = [:]
+    private var order: [WaterStaticCacheKey] = []
+    private let maxEntries = 4
+    private(set) var hits = 0
+    private(set) var misses = 0
+
+    func clearForTests() {
+        images.removeAll()
+        order.removeAll()
+        hits = 0
+        misses = 0
+    }
+
+    var cachedCount: Int { images.count }
+
+    func image(
+        sizePt: CGSize,
+        scale: CGFloat,
+        dark: Bool,
+        deep: Bool,
+        listSurface: Bool,
+        calmWatermark: Bool,
+        reduceTransparency: Bool,
+        seconds: TimeInterval,
+        water: [Color]
+    ) -> CGImage? {
+        guard sizePt.width.isFinite, sizePt.height.isFinite, sizePt.width > 1, sizePt.height > 1 else {
+            return nil
+        }
+        let safeScale = (scale.isFinite && scale > 0) ? min(max(scale, 1), 3) : 2
+        let key = WaterStaticCacheKey(
+            widthPx: max(1, Int((sizePt.width * safeScale).rounded())),
+            heightPx: max(1, Int((sizePt.height * safeScale).rounded())),
+            dark: dark,
+            deep: deep,
+            listSurface: listSurface,
+            calmWatermark: calmWatermark,
+            reduceTransparency: reduceTransparency,
+            secondsDeci: Int((seconds * 10).rounded())
+        )
+        if let cached = images[key] {
+            hits += 1
+            if let idx = order.firstIndex(of: key) {
+                order.remove(at: idx)
+                order.append(key)
+            }
+            return cached
+        }
+        misses += 1
+        let frame = ConversationWaterClock.shared.frame(at: seconds)
+        let grainTile =
+            reduceTransparency
+            ? nil : HorizonRenderCache.shared.waterGrainTile(dark: dark, listSurface: listSurface)
+        let opacity = ConversationWaterScene.mackerelOpacity(
+            listSurface: listSurface, calmWatermark: calmWatermark, deep: deep, dark: dark)
+        let renderer = ImageRenderer(
+            content: Canvas(opaque: true) { context, size in
+                drawWaterBaseLayer(
+                    in: &context, size: size, dark: dark, listSurface: listSurface,
+                    reduceTransparency: reduceTransparency, water: water)
+                if !reduceTransparency {
+                    drawWaterAnimatedLayer(
+                        in: &context, size: size, seconds: seconds, frame: frame, opacity: opacity,
+                        dark: dark, calmWatermark: calmWatermark)
+                    if let tile = grainTile {
+                        context.fill(
+                            Path(CGRect(origin: .zero, size: size)),
+                            with: .tiledImage(Image(decorative: tile, scale: 1))
+                        )
+                    }
+                }
+            }
+            .frame(width: sizePt.width, height: sizePt.height)
+        )
+        renderer.scale = safeScale
+        guard let cgImage = renderer.cgImage else { return nil }
+        images[key] = cgImage
+        order.append(key)
+        while order.count > maxEntries {
+            let evicted = order.removeFirst()
+            images.removeValue(forKey: evicted)
+        }
+        return cgImage
+    }
+}
+
 /// Original vector King mackerel, shared with the CSS study. This view is purely
 /// decorative: it never becomes a gesture surface or accessibility element.
 struct ConversationWaterScene: View {
@@ -8,7 +135,9 @@ struct ConversationWaterScene: View {
     let motionEnabled: Bool
     var listSurface = false
     var calmWatermark = false
+    var animateMotion = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.displayScale) private var displayScale
 
     static func mackerelOpacity(listSurface: Bool, calmWatermark: Bool, deep: Bool, dark: Bool) -> Double {
         if calmWatermark {
@@ -25,7 +154,16 @@ struct ConversationWaterScene: View {
     @State private var presented = false
 
     private var active: Bool {
-        presented && motionEnabled && !reduceMotion && !reduceTransparency && scenePhase == .active
+        ConversationWaterAnimationPolicy.shouldAnimate(
+            presented: presented,
+            motionEnabled: motionEnabled,
+            reduceMotion: reduceMotion,
+            reduceTransparency: reduceTransparency,
+            scenePhaseActive: scenePhase == .active,
+            listSurface: listSurface,
+            calmWatermark: calmWatermark,
+            animateMotion: animateMotion
+        )
     }
     private var dark: Bool { scheme == .dark }
     private var deep: Bool { mode == .fullMessages }
@@ -45,103 +183,61 @@ struct ConversationWaterScene: View {
         return colors.map(sceneColor)
     }
     var body: some View {
-        ZStack {
-            Canvas(opaque: true, rendersAsynchronously: true) { context, size in
-                let bounds = Path(CGRect(origin: .zero, size: size))
-                context.fill(bounds, with: .color(sceneColor(dark ? 0x221B22 : 0xFFF8EF)))
-                guard !reduceTransparency else { return }
-                context.fill(
-                    bounds,
-                    with: .linearGradient(
-                        Gradient(colors: water), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-                if listSurface {
-                    let pigment = sceneColor(dark ? 0xC294A4 : 0x9A6370)
-                    for index in 0..<17 {
-                        let center = CGPoint(
-                            x: size.width * Double((index * 37 + 13) % 101) / 100,
-                            y: size.height * Double((index * 29 + 7) % 103) / 102)
-                        let radius = Double(70 + (index * 17 % 60))
-                        context.fill(
-                            Path(
-                                ellipseIn: CGRect(
-                                    x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                            with: .radialGradient(
-                                Gradient(colors: [pigment.opacity(0.055), .clear]), center: center, startRadius: 0,
-                                endRadius: radius))
-                    }
-                    for index in 0..<9 {
-                        let y = size.height * (Double(index) + 0.35) / 9
-                        var ripple = Path()
-                        ripple.move(to: CGPoint(x: -size.width * 0.1, y: y))
-                        ripple.addCurve(
-                            to: CGPoint(x: size.width * 1.1, y: y - 5),
-                            control1: CGPoint(x: size.width * 0.24, y: y - 18),
-                            control2: CGPoint(x: size.width * 0.62, y: y + 20))
-                        context.stroke(ripple, with: .color(pigment.opacity(0.10)), lineWidth: 0.7)
+        Group {
+            if !active {
+                GeometryReader { proxy in
+                    let frozenSeconds = stillTime ?? 8.0
+                    let safeScale = (displayScale.isFinite && displayScale > 0) ? min(max(displayScale, 1), 3) : 2
+                    if let cached = ConversationWaterStaticCache.shared.image(
+                        sizePt: proxy.size,
+                        scale: safeScale,
+                        dark: dark,
+                        deep: deep,
+                        listSurface: listSurface,
+                        calmWatermark: calmWatermark,
+                        reduceTransparency: reduceTransparency,
+                        seconds: frozenSeconds,
+                        water: water
+                    ) {
+                        Image(decorative: cached, scale: safeScale)
+                            .resizable()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                    } else {
+                        sceneColor(dark ? 0x221B22 : 0xFFF8EF)
                     }
                 }
-            }
-            if !reduceTransparency {
-                TimelineView(.animation(minimumInterval: nil, paused: !active)) { _ in
-                    let seconds =
-                        stillTime ?? ConversationWaterClock.shared.time(at: ProcessInfo.processInfo.systemUptime)
-                    let frame = ConversationWaterClock.shared.frame(at: seconds)
-                    Canvas(opaque: false, rendersAsynchronously: true) { context, size in
-                        for index in 0..<3 {
-                            let x = size.width * (Double(index) * 0.43 - 0.3) + sin(seconds / 20) * size.width * 0.05
-                            var ray = Path()
-                            ray.move(to: CGPoint(x: x, y: 0))
-                            ray.addLine(to: CGPoint(x: x + size.width * 0.22, y: 0))
-                            ray.addLine(to: CGPoint(x: x + size.width * 0.7, y: size.height))
-                            ray.addLine(to: CGPoint(x: x + size.width * 0.38, y: size.height))
-                            ray.closeSubpath()
-                            let rayOpacity = calmWatermark ? (dark ? 0.01 : 0.022) : (dark ? 0.015 : 0.04)
-                            context.fill(ray, with: .color(.white.opacity(rayOpacity)))
-                        }
+            } else {
+                ZStack {
+                    Canvas(opaque: true, rendersAsynchronously: true) { context, size in
+                        drawWaterBaseLayer(
+                            in: &context, size: size, dark: dark, listSurface: listSurface,
+                            reduceTransparency: reduceTransparency, water: water)
+                    }
+                    TimelineView(
+                        .animation(
+                            minimumInterval: ConversationWaterAnimationPolicy.timelineIntervalSeconds(),
+                            paused: !active
+                        )
+                    ) { _ in
+                        let seconds =
+                            stillTime ?? ConversationWaterClock.shared.time(at: ProcessInfo.processInfo.systemUptime)
+                        let frame = ConversationWaterClock.shared.frame(at: seconds)
                         let opacity = Self.mackerelOpacity(
                             listSurface: listSurface, calmWatermark: calmWatermark, deep: deep, dark: dark)
-                        for pass in frame.passes {
-                            guard let pose = pass.pose(at: frame.time, width: size.width, height: size.height) else {
-                                continue
-                            }
-                            var fish = context
-                            fish.opacity = opacity * (0.51 + 0.49 * (pass.widthFraction - 0.31) / 0.34)
-                            fish.translateBy(x: pose.centerX, y: pose.centerY)
-                            fish.scaleBy(x: pass.heading, y: 1)
-                            fish.rotate(by: .radians(pose.tilt))
-                            fish.scaleBy(x: pose.width / 640, y: pose.width / 640)
-                            fish.translateBy(x: -320, y: -85)
-                            drawMackerel(in: &fish, tailAngle: pose.tailAngle)
-                        }
-                        let bubbleX = [0.13, 0.86, 0.72, 0.41], durations = [17.0, 23.0, 27.0, 29.0],
-                            radii = [3.5, 2.5, 4.5, 2.0]
-                        for index in 0..<4 {
-                            let fraction =
-                                (seconds + Double(index * 7)).truncatingRemainder(dividingBy: durations[index])
-                                / durations[index]
-                            let radius = radii[index]
-                            let point = CGPoint(
-                                x: size.width * bubbleX[index] + sin(fraction * 3) * 9, y: size.height * (1 - fraction))
-                            let bubble = Path(
-                                ellipseIn: CGRect(
-                                    x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
-                            let bubbleAlpha = calmWatermark ? 0.16 : 0.3
-                            context.stroke(
-                                bubble,
-                                with: .color(
-                                    sceneColor(dark ? 0xBBD0D2 : 0x8B8A8C).opacity(
-                                        max(0, sin(fraction * .pi) * bubbleAlpha))),
-                                lineWidth: 0.65)
+                        Canvas(opaque: false, rendersAsynchronously: true) { context, size in
+                            drawWaterAnimatedLayer(
+                                in: &context, size: size, seconds: seconds, frame: frame, opacity: opacity,
+                                dark: dark, calmWatermark: calmWatermark)
                         }
                     }
-                }
-                Canvas(rendersAsynchronously: true) { context, size in
-                    guard let tile = HorizonRenderCache.shared.waterGrainTile(dark: dark, listSurface: listSurface)
-                    else { return }
-                    context.fill(
-                        Path(CGRect(origin: .zero, size: size)),
-                        with: .tiledImage(Image(decorative: tile, scale: 1))
-                    )
+                    Canvas(rendersAsynchronously: true) { context, size in
+                        guard let tile = HorizonRenderCache.shared.waterGrainTile(dark: dark, listSurface: listSurface)
+                        else { return }
+                        context.fill(
+                            Path(CGRect(origin: .zero, size: size)),
+                            with: .tiledImage(Image(decorative: tile, scale: 1))
+                        )
+                    }
                 }
             }
         }
@@ -160,8 +256,8 @@ struct ConversationWaterScene: View {
     }
     private func stopClock() {
         let now = ProcessInfo.processInfo.systemUptime
-        if stillTime == nil { stillTime = ConversationWaterClock.shared.time(at: now) }
         if joinedClock {
+            stillTime = ConversationWaterClock.shared.time(at: now)
             ConversationWaterClock.shared.leave(at: now)
             joinedClock = false
         }
@@ -176,6 +272,104 @@ struct ConversationWaterScene: View {
         } else {
             stopClock()
         }
+    }
+}
+
+private func drawWaterBaseLayer(
+    in context: inout GraphicsContext,
+    size: CGSize,
+    dark: Bool,
+    listSurface: Bool,
+    reduceTransparency: Bool,
+    water: [Color]
+) {
+    let bounds = Path(CGRect(origin: .zero, size: size))
+    context.fill(bounds, with: .color(sceneColor(dark ? 0x221B22 : 0xFFF8EF)))
+    guard !reduceTransparency else { return }
+    context.fill(
+        bounds,
+        with: .linearGradient(
+            Gradient(colors: water), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+    if listSurface {
+        let pigment = sceneColor(dark ? 0xC294A4 : 0x9A6370)
+        for index in 0..<17 {
+            let center = CGPoint(
+                x: size.width * Double((index * 37 + 13) % 101) / 100,
+                y: size.height * Double((index * 29 + 7) % 103) / 102)
+            let radius = Double(70 + (index * 17 % 60))
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+                with: .radialGradient(
+                    Gradient(colors: [pigment.opacity(0.055), .clear]), center: center, startRadius: 0,
+                    endRadius: radius))
+        }
+        for index in 0..<9 {
+            let y = size.height * (Double(index) + 0.35) / 9
+            var ripple = Path()
+            ripple.move(to: CGPoint(x: -size.width * 0.1, y: y))
+            ripple.addCurve(
+                to: CGPoint(x: size.width * 1.1, y: y - 5),
+                control1: CGPoint(x: size.width * 0.24, y: y - 18),
+                control2: CGPoint(x: size.width * 0.62, y: y + 20))
+            context.stroke(ripple, with: .color(pigment.opacity(0.10)), lineWidth: 0.7)
+        }
+    }
+}
+
+private func drawWaterAnimatedLayer(
+    in context: inout GraphicsContext,
+    size: CGSize,
+    seconds: TimeInterval,
+    frame: (time: Double, passes: [WaterFishPass]),
+    opacity: Double,
+    dark: Bool,
+    calmWatermark: Bool
+) {
+    for index in 0..<3 {
+        let x = size.width * (Double(index) * 0.43 - 0.3) + sin(seconds / 20) * size.width * 0.05
+        var ray = Path()
+        ray.move(to: CGPoint(x: x, y: 0))
+        ray.addLine(to: CGPoint(x: x + size.width * 0.22, y: 0))
+        ray.addLine(to: CGPoint(x: x + size.width * 0.7, y: size.height))
+        ray.addLine(to: CGPoint(x: x + size.width * 0.38, y: size.height))
+        ray.closeSubpath()
+        let rayOpacity = calmWatermark ? (dark ? 0.01 : 0.022) : (dark ? 0.015 : 0.04)
+        context.fill(ray, with: .color(.white.opacity(rayOpacity)))
+    }
+    for pass in frame.passes {
+        guard let pose = pass.pose(at: frame.time, width: size.width, height: size.height) else {
+            continue
+        }
+        var fish = context
+        fish.opacity = opacity * (0.51 + 0.49 * (pass.widthFraction - 0.31) / 0.34)
+        fish.translateBy(x: pose.centerX, y: pose.centerY)
+        fish.scaleBy(x: pass.heading, y: 1)
+        fish.rotate(by: .radians(pose.tilt))
+        fish.scaleBy(x: pose.width / 640, y: pose.width / 640)
+        fish.translateBy(x: -320, y: -85)
+        drawMackerel(in: &fish, tailAngle: pose.tailAngle)
+    }
+    let bubbleX = [0.13, 0.86, 0.72, 0.41], durations = [17.0, 23.0, 27.0, 29.0],
+        radii = [3.5, 2.5, 4.5, 2.0]
+    for index in 0..<4 {
+        let fraction =
+            (seconds + Double(index * 7)).truncatingRemainder(dividingBy: durations[index])
+            / durations[index]
+        let radius = radii[index]
+        let point = CGPoint(
+            x: size.width * bubbleX[index] + sin(fraction * 3) * 9, y: size.height * (1 - fraction))
+        let bubble = Path(
+            ellipseIn: CGRect(
+                x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
+        let bubbleAlpha = calmWatermark ? 0.16 : 0.3
+        context.stroke(
+            bubble,
+            with: .color(
+                sceneColor(dark ? 0xBBD0D2 : 0x8B8A8C).opacity(
+                    max(0, sin(fraction * .pi) * bubbleAlpha))),
+            lineWidth: 0.65)
     }
 }
 

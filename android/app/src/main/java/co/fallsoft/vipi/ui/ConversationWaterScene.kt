@@ -8,22 +8,63 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.isActive
 
 /**
+ * Pure animation cadence policy matching [co.fallsoft.vipi.horizon.LivingHorizonAnimationPolicy].
+ * List surfaces (Floor `0` inbox) and calm watermarks (onboarding) pause at a serene cached static
+ * layer (`0 FPS`, `~0%` idle CPU) rather than spinning an unbounded 60/90 Hz `withFrameNanos`
+ * vector rasterization loop behind the screen. Resting 1:1/group chats also pause unless explicitly
+ * opted into [animateMotion].
+ */
+internal object ConversationWaterAnimationPolicy {
+    fun shouldAnimate(
+        foreground: Boolean,
+        motionEnabled: Boolean,
+        systemMotionAllowed: Boolean,
+        plainBackground: Boolean,
+        listSurface: Boolean,
+        calmWatermark: Boolean = false,
+        animateMotion: Boolean = false,
+    ): Boolean {
+        if (!foreground || !motionEnabled || !systemMotionAllowed || plainBackground) return false
+        if (listSurface || calmWatermark) return false
+        return animateMotion
+    }
+}
+
+private data class StaticWaterLayerKey(
+    val widthPx: Int,
+    val heightPx: Int,
+    val canvasArgb: Int,
+    val inkArgb: Int,
+    val dark: Boolean,
+    val listSurface: Boolean,
+    val calmWatermark: Boolean,
+    val plainBackground: Boolean,
+    val depthMilli: Int,
+    val seed: Int,
+    val secondsDeci: Int,
+)
+
+/**
  * Original King mackerel geometry shared with the CSS study. Decoration only: no pointer handler or
- * semantics node, and no work while the app is backgrounded. [motionEnabled] is a persisted
- * Appearance preference, independent of immersion.
+ * semantics node, and no work while the app is backgrounded or resting on list/static surfaces.
+ * [motionEnabled] is a persisted Appearance preference, independent of immersion.
  */
 @Composable
 internal fun ConversationWaterScene(
@@ -34,6 +75,7 @@ internal fun ConversationWaterScene(
     plainBackground: Boolean = false,
     listSurface: Boolean = false,
     calmWatermark: Boolean = false,
+    animateMotion: Boolean = false,
 ) {
     val palette = vipiPalette()
     val dark = palette.canvas.luminance() < .5f
@@ -50,9 +92,26 @@ internal fun ConversationWaterScene(
         onDispose { lifecycle.removeObserver(observer) }
     }
     val systemMotionAllowed = rememberVipiMotionEnabled()
-    val cycle by remember(clock) { derivedStateOf { (clock.seconds / 92f).toInt() } }
-    val passes = remember(clock.seed, cycle) { mackerelSchool(clock.seed, cycle) }
-    val running = foreground && motionEnabled && systemMotionAllowed && !plainBackground
+    val running =
+        ConversationWaterAnimationPolicy.shouldAnimate(
+            foreground = foreground,
+            motionEnabled = motionEnabled,
+            systemMotionAllowed = systemMotionAllowed,
+            plainBackground = plainBackground,
+            listSurface = listSurface,
+            calmWatermark = calmWatermark,
+            animateMotion = animateMotion,
+        )
+    // Snapshot once when paused so static frames never subscribe to mutable clock reads.
+    val frozenSeconds = remember(running, clock.seed) { if (running) 0f else clock.seconds }
+    val activeCycle by
+        remember(clock, running) {
+            derivedStateOf {
+                val secs = if (running) clock.seconds else frozenSeconds
+                (secs / 92f).toInt()
+            }
+        }
+    val passes = remember(clock.seed, activeCycle) { mackerelSchool(clock.seed, activeCycle) }
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
         var prior = 0L
@@ -112,126 +171,211 @@ internal fun ConversationWaterScene(
             }
             ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
         }
+    if (!running) {
+        val staticLayer = rememberGraphicsLayer()
+        val cachedKey = remember { arrayOfNulls<StaticWaterLayerKey>(1) }
+        val renderSeconds = frozenSeconds
+        val waterColors =
+            remember(shallowWater, deepWater, depth) {
+                shallowWater.indices.map { lerp(shallowWater[it], deepWater[it], depth) }
+            }
+        val mackerelAlpha =
+            androidx.compose.ui.util.lerp(
+                mackerelOpacity(listSurface, calmWatermark, deep = false, dark = dark),
+                mackerelOpacity(listSurface, calmWatermark, deep = true, dark = dark),
+                depth,
+            )
+        Box(
+            modifier.clipToBounds().drawWithCache {
+                val w = size.width.roundToInt().coerceAtLeast(1)
+                val h = size.height.roundToInt().coerceAtLeast(1)
+                val key =
+                    StaticWaterLayerKey(
+                        widthPx = w,
+                        heightPx = h,
+                        canvasArgb = palette.canvas.toArgb(),
+                        inkArgb = palette.ink.toArgb(),
+                        dark = dark,
+                        listSurface = listSurface,
+                        calmWatermark = calmWatermark,
+                        plainBackground = plainBackground,
+                        depthMilli = (depth * 1000f).roundToInt(),
+                        seed = clock.seed,
+                        secondsDeci = (renderSeconds * 10f).roundToInt(),
+                    )
+                if (cachedKey[0] != key) {
+                    staticLayer.record(size = IntSize(w, h)) {
+                        drawWaterBaseLayer(
+                            canvasColor = palette.canvas,
+                            plainBackground = plainBackground,
+                            waterColors = waterColors,
+                            listSurface = listSurface,
+                            dark = dark,
+                        )
+                        if (!plainBackground) {
+                            drawWaterAnimatedLayer(
+                                seconds = renderSeconds,
+                                passes = passes,
+                                opacity = mackerelAlpha,
+                                calmWatermark = calmWatermark,
+                                listSurface = listSurface,
+                                dark = dark,
+                            )
+                            drawRect(grain)
+                        }
+                    }
+                    cachedKey[0] = key
+                }
+                onDrawBehind { drawLayer(staticLayer) }
+            }
+        )
+        return
+    }
     // Each layer has its own display list. Only the middle layer reads the clock.
     Box(modifier.clipToBounds()) {
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
-            drawRect(palette.canvas)
-            if (plainBackground) return@Canvas
-            drawRect(
-                Brush.verticalGradient(
-                    shallowWater.indices.map { lerp(shallowWater[it], deepWater[it], depth) }
-                )
+            drawWaterBaseLayer(
+                canvasColor = palette.canvas,
+                plainBackground = plainBackground,
+                waterColors =
+                    shallowWater.indices.map { lerp(shallowWater[it], deepWater[it], depth) },
+                listSurface = listSurface,
+                dark = dark,
             )
-            if (listSurface) {
-                // A single continuous print/water texture, including the first rows.
-                // Fixed geometry keeps the texture tactile even with motion paused.
-                val pigment = if (dark) Color(0xFFC294A4) else Color(0xFF9A6370)
-                repeat(17) { i ->
-                    val center =
-                        Offset(
-                            size.width * (((i * 37 + 13) % 101) / 100f),
-                            size.height * (((i * 29 + 7) % 103) / 102f),
-                        )
-                    val radius = (70 + (i * 17 % 60)).dp.toPx()
-                    drawCircle(
-                        Brush.radialGradient(
-                            listOf(pigment.copy(alpha = .055f), Color.Transparent),
-                            center,
-                            radius,
-                        ),
-                        radius,
-                        center,
-                    )
-                }
-                repeat(9) { i ->
-                    val y = size.height * (i + .35f) / 9f
-                    val ripple =
-                        Path().apply {
-                            moveTo(-size.width * .1f, y)
-                            cubicTo(
-                                size.width * .24f,
-                                y - 18.dp.toPx(),
-                                size.width * .62f,
-                                y + 20.dp.toPx(),
-                                size.width * 1.1f,
-                                y - 5.dp.toPx(),
-                            )
-                        }
-                    drawPath(ripple, pigment.copy(alpha = .10f), style = Stroke(.7.dp.toPx()))
-                }
-            }
         }
         if (!plainBackground) {
             Canvas(Modifier.matchParentSize().graphicsLayer()) {
-                val seconds = clock.seconds
-                val ray = (sin(seconds / 20f) * size.width * .05f)
-                repeat(3) { i ->
-                    val x = size.width * (i * .43f - .3f) + ray
-                    val p =
-                        Path().apply {
-                            moveTo(x, 0f)
-                            lineTo(x + size.width * .22f, 0f)
-                            lineTo(x + size.width * .7f, size.height)
-                            lineTo(x + size.width * .38f, size.height)
-                            close()
-                        }
-                    drawPath(p, Color.White.copy(alpha = waterSceneRayOpacity(calmWatermark, dark)))
-                }
-                // Inbox text has no bubble backplate: constrain the scene's luminance
-                // rather than placing opaque cards over the shared conversation canvas.
                 val opacity =
                     androidx.compose.ui.util.lerp(
                         mackerelOpacity(listSurface, calmWatermark, deep = false, dark = dark),
                         mackerelOpacity(listSurface, calmWatermark, deep = true, dark = dark),
                         depth,
                     )
-                val time = seconds % 92f
-                for (pass in passes) {
-                    val progress = (time - pass.start) / pass.duration
-                    if (progress !in 0f..1f) continue
-                    val width = (size.width * pass.width).coerceAtMost(360.dp.toPx())
-                    val scale = width / 640f
-                    val glide = progress + .018f * sin(progress * 6.283185f)
-                    val distance = glide * (size.width + width)
-                    val x = if (pass.right) distance - width else size.width + width - distance
-                    val phase = progress * 6.28f + pass.lane * 7f
-                    val y = size.height * (pass.lane + pass.sway * sin(phase)) - 84f * scale
-                    withTransform({
-                        translate(x, y)
-                        scale(if (pass.right) scale else -scale, scale, Offset.Zero)
-                        rotate(1.8f * sin(phase + .8f), Offset(320f, 84f))
-                    }) {
-                        drawKingMackerel(
-                            opacity * pass.opacity,
-                            (time - pass.start) * pass.tailRate + pass.tailPhase,
-                        )
-                    }
-                }
-                val bubbleColor = if (dark) Color(0xFFBBD0D2) else Color(0xFF8B8A8C)
-                listOf(.13f, .86f, .72f, .41f).forEachIndexed { i, x ->
-                    val duration = listOf(17f, 23f, 27f, 29f)[i]
-                    val fraction = ((seconds + i * 7) % duration) / duration
-                    val radius = listOf(3.5f, 2.5f, 4.5f, 2f)[i].dp.toPx()
-                    val center =
-                        Offset(
-                            size.width * x + sin(fraction * 3f) * 9.dp.toPx(),
-                            size.height * (1f - fraction),
-                        )
-                    val bubbleScale = waterSceneBubbleScale(calmWatermark, listSurface)
-                    val alpha =
-                        (sin(fraction * Math.PI).toFloat() * bubbleScale).coerceIn(0f, bubbleScale)
-                    drawCircle(
-                        bubbleColor.copy(alpha = alpha),
-                        radius,
-                        center,
-                        style = Stroke(.65.dp.toPx()),
+                drawWaterAnimatedLayer(
+                    seconds = clock.seconds,
+                    passes = passes,
+                    opacity = opacity,
+                    calmWatermark = calmWatermark,
+                    listSurface = listSurface,
+                    dark = dark,
+                )
+            }
+            Canvas(Modifier.matchParentSize().graphicsLayer()) { drawRect(grain) }
+        }
+    }
+}
+
+private fun DrawScope.drawWaterBaseLayer(
+    canvasColor: Color,
+    plainBackground: Boolean,
+    waterColors: List<Color>,
+    listSurface: Boolean,
+    dark: Boolean,
+) {
+    drawRect(canvasColor)
+    if (plainBackground) return
+    drawRect(Brush.verticalGradient(waterColors))
+    if (listSurface) {
+        // A single continuous print/water texture, including the first rows.
+        // Fixed geometry keeps the texture tactile even with motion paused.
+        val pigment = if (dark) Color(0xFFC294A4) else Color(0xFF9A6370)
+        repeat(17) { i ->
+            val center =
+                Offset(
+                    size.width * (((i * 37 + 13) % 101) / 100f),
+                    size.height * (((i * 29 + 7) % 103) / 102f),
+                )
+            val radius = (70 + (i * 17 % 60)).dp.toPx()
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(pigment.copy(alpha = .055f), Color.Transparent),
+                    center,
+                    radius,
+                ),
+                radius,
+                center,
+            )
+        }
+        repeat(9) { i ->
+            val y = size.height * (i + .35f) / 9f
+            val ripple =
+                Path().apply {
+                    moveTo(-size.width * .1f, y)
+                    cubicTo(
+                        size.width * .24f,
+                        y - 18.dp.toPx(),
+                        size.width * .62f,
+                        y + 20.dp.toPx(),
+                        size.width * 1.1f,
+                        y - 5.dp.toPx(),
                     )
                 }
-            }
-            Canvas(Modifier.matchParentSize().graphicsLayer()) {
-                drawRect(grain)
-            }
+            drawPath(ripple, pigment.copy(alpha = .10f), style = Stroke(.7.dp.toPx()))
         }
+    }
+}
+
+private fun DrawScope.drawWaterAnimatedLayer(
+    seconds: Float,
+    passes: List<MackerelPass>,
+    opacity: Float,
+    calmWatermark: Boolean,
+    listSurface: Boolean,
+    dark: Boolean,
+) {
+    val ray = (sin(seconds / 20f) * size.width * .05f)
+    repeat(3) { i ->
+        val x = size.width * (i * .43f - .3f) + ray
+        val p =
+            Path().apply {
+                moveTo(x, 0f)
+                lineTo(x + size.width * .22f, 0f)
+                lineTo(x + size.width * .7f, size.height)
+                lineTo(x + size.width * .38f, size.height)
+                close()
+            }
+        drawPath(p, Color.White.copy(alpha = waterSceneRayOpacity(calmWatermark, dark)))
+    }
+    val time = seconds % 92f
+    for (pass in passes) {
+        val progress = (time - pass.start) / pass.duration
+        if (progress !in 0f..1f) continue
+        val width = (size.width * pass.width).coerceAtMost(360.dp.toPx())
+        val scale = width / 640f
+        val glide = progress + .018f * sin(progress * 6.283185f)
+        val distance = glide * (size.width + width)
+        val x = if (pass.right) distance - width else size.width + width - distance
+        val phase = progress * 6.28f + pass.lane * 7f
+        val y = size.height * (pass.lane + pass.sway * sin(phase)) - 84f * scale
+        withTransform({
+            translate(x, y)
+            scale(if (pass.right) scale else -scale, scale, Offset.Zero)
+            rotate(1.8f * sin(phase + .8f), Offset(320f, 84f))
+        }) {
+            drawKingMackerel(
+                opacity * pass.opacity,
+                (time - pass.start) * pass.tailRate + pass.tailPhase,
+            )
+        }
+    }
+    val bubbleColor = if (dark) Color(0xFFBBD0D2) else Color(0xFF8B8A8C)
+    listOf(.13f, .86f, .72f, .41f).forEachIndexed { i, x ->
+        val duration = listOf(17f, 23f, 27f, 29f)[i]
+        val fraction = ((seconds + i * 7) % duration) / duration
+        val radius = listOf(3.5f, 2.5f, 4.5f, 2f)[i].dp.toPx()
+        val center =
+            Offset(
+                size.width * x + sin(fraction * 3f) * 9.dp.toPx(),
+                size.height * (1f - fraction),
+            )
+        val bubbleScale = waterSceneBubbleScale(calmWatermark, listSurface)
+        val alpha = (sin(fraction * Math.PI).toFloat() * bubbleScale).coerceIn(0f, bubbleScale)
+        drawCircle(
+            bubbleColor.copy(alpha = alpha),
+            radius,
+            center,
+            style = Stroke(.65.dp.toPx()),
+        )
     }
 }
 

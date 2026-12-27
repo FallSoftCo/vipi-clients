@@ -233,4 +233,78 @@ final class HorizonRenderPerformanceTests: XCTestCase {
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
                 scenePhaseActive: true, reduceMotion: false, isInteracting: false, expandFraction: 0.6))
     }
+
+    func testConversationWaterScenePausesOnListSurfaceCalmWatermarkAndRestingChats() {
+        // Resting Floor 0 inbox / Archived Chats (listSurface: true) MUST pause at 0 FPS.
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: false, scenePhaseActive: true,
+                listSurface: true, calmWatermark: false, animateMotion: true))
+        // Onboarding calm watermark MUST pause at 0 FPS.
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: false, scenePhaseActive: true,
+                listSurface: false, calmWatermark: true, animateMotion: true))
+        // Default resting 1:1/group chat (animateMotion: false) MUST pause at 0 FPS.
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: false, scenePhaseActive: true,
+                listSurface: false, calmWatermark: false, animateMotion: false))
+        // Reduced motion / transparency / background / hidden MUST pause even with opt-in.
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: false, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: false, scenePhaseActive: true,
+                listSurface: false, calmWatermark: false, animateMotion: true))
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: true,
+                reduceTransparency: false, scenePhaseActive: true,
+                listSurface: false, calmWatermark: false, animateMotion: true))
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: true, scenePhaseActive: true,
+                listSurface: false, calmWatermark: false, animateMotion: true))
+        XCTAssertFalse(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: false, scenePhaseActive: false,
+                listSurface: false, calmWatermark: false, animateMotion: true))
+        // Explicit opt-in on active non-list, non-watermark surface animates at capped 30 FPS.
+        XCTAssertTrue(
+            ConversationWaterAnimationPolicy.shouldAnimate(
+                presented: true, motionEnabled: true, reduceMotion: false,
+                reduceTransparency: false, scenePhaseActive: true,
+                listSurface: false, calmWatermark: false, animateMotion: true))
+        XCTAssertEqual(ConversationWaterAnimationPolicy.timelineIntervalSeconds(), 1.0 / 30.0, accuracy: 0.0001)
+    }
+
+    func testConversationWaterStaticCacheHitsAndRejectsInvalidSizes() {
+        let cache = ConversationWaterStaticCache.shared
+        cache.clearForTests()
+        let water = [Color.white, Color.gray]
+        XCTAssertNil(
+            cache.image(
+                sizePt: CGSize(width: CGFloat.nan, height: 100), scale: 2, dark: false, deep: false,
+                listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water))
+        XCTAssertNil(
+            cache.image(
+                sizePt: CGSize(width: 0, height: 100), scale: 2, dark: false, deep: false,
+                listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water))
+        let img1 = cache.image(
+            sizePt: CGSize(width: 120, height: 240), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water)
+        let img2 = cache.image(
+            sizePt: CGSize(width: 120, height: 240), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water)
+        XCTAssertNotNil(img1)
+        XCTAssertTrue(img1 === img2)
+        XCTAssertEqual(cache.misses, 1)
+        XCTAssertEqual(cache.hits, 1)
+        XCTAssertEqual(cache.cachedCount, 1)
+    }
 }
