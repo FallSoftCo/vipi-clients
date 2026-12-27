@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "f7cdd985f95af769e434fd1f9bb8b05c789ecdb12db48cd858196964f13a9038",
+  "manifest_sha256": "cc0f974f97b0861fae1824baed00355812db27baf8867c02bc8048b87582f4bd",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3196,6 +3196,21 @@
       },
       "name": "Sydney",
       "total_primitives": 1492
+    },
+    {
+      "id": "au/sydney/bondi",
+      "layer_counts": {
+        "far_horizon": 81,
+        "ground_surface": 883,
+        "lit_night": 100,
+        "mid_architecture": 115,
+        "mid_landmark": 10,
+        "mid_water": 33,
+        "near_street": 59,
+        "sky_haze": 17
+      },
+      "name": "Bondi",
+      "total_primitives": 1298
     }
   ],
   "shard_count": 5,
@@ -3229,12 +3244,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 398391,
+      "gzipBytes": 410428,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 27,
-      "sha256": "d07c4d0c3315ca351bba2d8408778a0996f2f1595408902b18eb69c76987177c"
+      "sceneCount": 28,
+      "sha256": "1057af32e2c780c63b80b81b9bc2c2a95d11479e7da47391c72b492f658755df"
     }
   },
-  "total_scenes": 213
+  "total_scenes": 214
 }

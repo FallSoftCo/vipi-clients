@@ -107,6 +107,7 @@ from horizon_v4.places.th_chiang_mai_old_city import build_old_city
 from horizon_v4.places.tw_taipei import build_taipei
 from horizon_v4.places.vn_hanoi import build_hanoi
 from horizon_v4.places.au_sydney import build_sydney
+from horizon_v4.places.au_sydney_bondi import build_bondi
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -449,4 +450,5 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_taipei,
     build_hanoi,
     build_sydney,
+    build_bondi,
 ]

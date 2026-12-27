@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render214Bondi() =
+        renderNamed(
+            "au/sydney/bondi",
+            "biome_214_bondi_v62_master_proof.png",
+            "214 · Australia · Sydney · Bondi (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:720:440:Crop A · Bondi Pavilion & Surfboards,twi:740:140:880:400:Crop B · Surf Flags Umbrellas & Waves,gh:1700:220:680:340:Crop C · Bondi Icebergs Ocean Pool,twi:1500:120:880:440:Crop D · Headland & Foam Splash",
+        )
+
+    @Test
     fun render213Sydney() =
         renderNamed(
             "au/sydney",
