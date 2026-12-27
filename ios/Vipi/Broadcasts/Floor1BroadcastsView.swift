@@ -112,6 +112,7 @@ public struct Floor1BroadcastsView: View {
     @State private var activeCardId: String?
     @State private var composerOpen: Bool = false
     @State private var didInitializeState: Bool = false
+    @State private var isPagingCards: Bool = false
 
     public init(state: Floor1BroadcastsUiState, actions: Floor1BroadcastsActions) {
         self.state = state
@@ -212,7 +213,8 @@ public struct Floor1BroadcastsView: View {
                                 },
                                 onToggleHorizonStage: actions.onReturnToHorizon
                             ),
-                            reduceMotionOverride: reduceMotion
+                            reduceMotionOverride: reduceMotion,
+                            forcePauseAmbient: isPagingCards
                         )
                         LinearGradient(
                             stops: [
@@ -427,6 +429,12 @@ public struct Floor1BroadcastsView: View {
         .contentMargins(.horizontal, 18, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $activeCardId)
+        .onScrollPhaseChange { _, phase in
+            let paging = phase.isScrolling
+            if isPagingCards != paging {
+                isPagingCards = paging
+            }
+        }
     }
 
     @ViewBuilder

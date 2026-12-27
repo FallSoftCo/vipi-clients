@@ -142,14 +142,12 @@ final class ProdVisualFixesTests: XCTestCase {
                 expandFraction: 0.60
             )
         )
-        XCTAssertEqual(
-            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: true),
-            1.0 / 24.0,
-            accuracy: 0.0001
+        XCTAssertNil(
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: true)
         )
         XCTAssertEqual(
-            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: false),
-            1.0 / 4.0,
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: false) ?? -1,
+            1.0 / 30.0,
             accuracy: 0.0001
         )
     }

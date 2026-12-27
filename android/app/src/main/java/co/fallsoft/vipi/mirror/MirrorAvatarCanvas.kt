@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -96,38 +95,7 @@ object MirrorVectorGraphics {
     fun buildComposePath(
         commands: List<MirrorPathCommand>,
         fillRule: MirrorFillRule = MirrorFillRule.NONZERO,
-    ): Path {
-        val path = Path()
-        path.fillType =
-            when (fillRule) {
-                MirrorFillRule.NONZERO -> PathFillType.NonZero
-                MirrorFillRule.EVENODD -> PathFillType.EvenOdd
-            }
-        for (cmd in commands) {
-            when (cmd) {
-                is MirrorPathCommand.MoveTo -> path.moveTo(cmd.x.toFloat(), cmd.y.toFloat())
-                is MirrorPathCommand.LineTo -> path.lineTo(cmd.x.toFloat(), cmd.y.toFloat())
-                is MirrorPathCommand.QuadTo ->
-                    path.quadraticTo(
-                        cmd.x1.toFloat(),
-                        cmd.y1.toFloat(),
-                        cmd.x.toFloat(),
-                        cmd.y.toFloat(),
-                    )
-                is MirrorPathCommand.CubicTo ->
-                    path.cubicTo(
-                        cmd.x1.toFloat(),
-                        cmd.y1.toFloat(),
-                        cmd.x2.toFloat(),
-                        cmd.y2.toFloat(),
-                        cmd.x.toFloat(),
-                        cmd.y.toFloat(),
-                    )
-                MirrorPathCommand.Close -> path.close()
-            }
-        }
-        return path
-    }
+    ): Path = MirrorRenderCache.getOrBuildPath(commands, fillRule)
 
     /**
      * Converts [MirrorTransform2D] (`[a, c, tx; b, d, ty; 0, 0, 1]`) into Compose's column-major
@@ -174,6 +142,12 @@ object MirrorVectorGraphics {
     }
 
     fun parseComposeColor(rawHex: String, opacity: Double = 1.0): Color? {
+        val base = MirrorRenderCache.getOrParseBaseColor(rawHex) ?: return null
+        val clamped = if (opacity.isFinite()) opacity.coerceIn(0.0, 1.0).toFloat() else 0f
+        return if (clamped >= 0.999f) base else base.copy(alpha = clamped)
+    }
+
+    internal fun parseComposeColorUncached(rawHex: String, opacity: Double = 1.0): Color? {
         val argb = parseHexArgb(rawHex, opacity) ?: return null
         return Color(argb.toInt())
     }
@@ -390,15 +364,18 @@ fun MirrorAvatarCanvas(
         remember(activeClips, catalog) {
             MirrorV3CatalogCodec.upgradeLegacyClips(activeClips, catalog)
         }
+    val animateContinuously =
+        surface == MirrorRenderSurface.MIRROR_STUDIO ||
+            resolvedClips != MirrorVectorGraphics.DEFAULT_IDLE_CLIPS
     var elapsedMs by remember(resolvedClips, effectiveReduceMotion) { mutableLongStateOf(0L) }
-    LaunchedEffect(resolvedClips, effectiveReduceMotion, presentation) {
+    LaunchedEffect(resolvedClips, effectiveReduceMotion, presentation, animateContinuously) {
         if (
             presentation != MirrorSurfacePresentation.VECTOR_AVATAR &&
                 !(showHybridCornerBadge && identity?.mode == MirrorIdentityMode.HYBRID)
         ) {
             return@LaunchedEffect
         }
-        if (effectiveReduceMotion || resolvedClips.isEmpty()) {
+        if (effectiveReduceMotion || resolvedClips.isEmpty() || !animateContinuously) {
             elapsedMs = 0L
             return@LaunchedEffect
         }
@@ -621,6 +598,7 @@ internal fun MirrorCompiledSceneCanvas(
 
 internal fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
     val layerMatrix = MirrorVectorGraphics.toComposeMatrix(layer.worldTransform)
+    val useSingleShadowPass = size.minDimension <= MirrorRenderCache.SMALL_AVATAR_SINGLE_SHADOW_PX
     val maskPaths =
         layer.appliedClipMasks.map { mask ->
             MirrorVectorGraphics.buildComposePath(mask.commands, MirrorFillRule.NONZERO)
@@ -639,7 +617,7 @@ internal fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
                     fillRule = primitive.fillRule,
                 )
             primitive.shadow?.let { sh ->
-                drawSoftShadowPass(path, sh)
+                drawSoftShadowPass(path, sh, singlePass = useSingleShadowPass)
             }
             val grad = primitive.fillGradient
             if (grad != null) {
@@ -679,8 +657,19 @@ internal fun DrawScope.drawMirrorLayer(layer: MirrorCompiledLayer) {
     }
 }
 
-private fun DrawScope.drawSoftShadowPass(path: Path, sh: MirrorResolvedShadow) {
+private fun DrawScope.drawSoftShadowPass(
+    path: Path,
+    sh: MirrorResolvedShadow,
+    singlePass: Boolean = false,
+) {
     val baseColor = MirrorVectorGraphics.parseComposeColor(sh.hex, sh.opacity) ?: return
+    if (singlePass) {
+        val c = baseColor.copy(alpha = (baseColor.alpha * 0.42f).coerceIn(0f, 1f))
+        withTransform({ translate(left = sh.dx.toFloat(), top = sh.dy.toFloat()) }) {
+            drawPath(path = path, color = c, style = Fill)
+        }
+        return
+    }
     val taps = 3
     for (i in 0 until taps) {
         val factor = 0.55f + i * 0.45f

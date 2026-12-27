@@ -542,6 +542,34 @@ fun DrawScope.drawWatercolorAtmosphereAndHills(
     ripplePhase: Float,
     includeProceduralHills: Boolean = true,
     includePaperGrain: Boolean = true,
+    skyShaderHandle: WatercolorSkyShaderHandle? = null,
+) {
+    val wash = layout.skyWash
+    val darkTheme = isNightWash(wash)
+    val atmo =
+        HorizonArchitectureCatalog.atmosphereFor(wash.phase, darkTheme, wash.isSanctuaryDesaturated)
+    val metrics =
+        HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
+    val groundPx = metrics.groundYPt.dp.toPx()
+    val effectiveBrush = skyShaderHandle?.updatePhase(ripplePhase) ?: skyShaderBrush
+
+    drawSkyWashAndBlooms(layout, atmo, effectiveBrush, groundPx)
+    drawSkyStarsAndClouds(layout, atmo, ripplePhase)
+    if (includeProceduralHills) {
+        drawLayeredHills(wash, groundPx, layout.expandFraction, darkTheme)
+    }
+    if (includePaperGrain) {
+        drawRect(brush = grainBrush)
+    }
+}
+
+internal fun DrawScope.drawWatercolorAtmosphereAndHillsStatic(
+    layout: HorizonSceneLayout,
+    grainBrush: ShaderBrush,
+    skyShaderBrush: ShaderBrush?,
+    includeProceduralHills: Boolean = true,
+    includePaperGrain: Boolean = true,
+    skipSkyBaseWash: Boolean = false,
 ) {
     val wash = layout.skyWash
     val darkTheme = isNightWash(wash)
@@ -551,14 +579,26 @@ fun DrawScope.drawWatercolorAtmosphereAndHills(
         HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
     val groundPx = metrics.groundYPt.dp.toPx()
 
-    drawSkyWashAndBlooms(layout, atmo, skyShaderBrush, groundPx)
-    drawSkyStarsAndClouds(layout, atmo, ripplePhase)
+    if (!skipSkyBaseWash) {
+        drawSkyWashAndBlooms(layout, atmo, skyShaderBrush, groundPx)
+    }
     if (includeProceduralHills) {
         drawLayeredHills(wash, groundPx, layout.expandFraction, darkTheme)
     }
     if (includePaperGrain) {
         drawRect(brush = grainBrush)
     }
+}
+
+internal fun DrawScope.drawWatercolorStarsAndCloudsOverlay(
+    layout: HorizonSceneLayout,
+    ripplePhase: Float,
+) {
+    val wash = layout.skyWash
+    val darkTheme = isNightWash(wash)
+    val atmo =
+        HorizonArchitectureCatalog.atmosphereFor(wash.phase, darkTheme, wash.isSanctuaryDesaturated)
+    drawSkyStarsAndClouds(layout, atmo, ripplePhase)
 }
 
 private fun DrawScope.drawSkyWashAndBlooms(

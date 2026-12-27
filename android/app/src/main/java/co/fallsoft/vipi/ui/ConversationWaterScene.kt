@@ -18,7 +18,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.sin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 /**
@@ -62,8 +61,6 @@ internal fun ConversationWaterScene(
                 if (prior != 0L) clock.seconds += (now - prior).coerceAtLeast(0L) / 1_000_000_000f
                 prior = now
             }
-            // Slow decorative movement does not need display-refresh-rate updates.
-            delay(32)
         }
     }
     val depth by

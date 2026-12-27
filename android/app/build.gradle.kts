@@ -154,8 +154,10 @@ android {
     // The local debug certificate is never configured for a normal release.
     buildTypes {
         getByName("debug") {
-            enableUnitTestCoverage = true
-            enableAndroidTestCoverage = true
+            val enableCoverage =
+                providers.gradleProperty("vipiCoverage").map { it.toBoolean() }.getOrElse(false)
+            enableUnitTestCoverage = enableCoverage
+            enableAndroidTestCoverage = enableCoverage
             buildConfigField("boolean", "GROUPS_QUALIFICATION", qualifyGroups.toString())
             if (qualifySourceContext)
                 applicationIdSuffix =

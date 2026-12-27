@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -141,7 +142,7 @@ fun WalkieSwipeChatRow(
 
     val currentLogicalDp = if (state.selectionMode) 0 else controller.currentLogicalOffsetDp()
     val targetLogicalOffsetPx = with(density) { currentLogicalDp.dp.toPx() }
-    val animatedLogicalPx by
+    val animatedLogicalPxState =
         animateFloatAsState(
             targetValue = targetLogicalOffsetPx,
             animationSpec =
@@ -153,6 +154,9 @@ fun WalkieSwipeChatRow(
                 },
             label = "floor0-walkie-row-offset",
         )
+    val showLeadingBackdrop = targetLogicalOffsetPx > 0.5f || controller.settledLogicalOffsetDp > 0
+    val showTrailingBackdrop =
+        targetLogicalOffsetPx < -0.5f || controller.settledLogicalOffsetDp < 0
 
     val countdown = controller.activeCountdownFor(state.threadId)
     val morphVisual =
@@ -191,7 +195,7 @@ fun WalkieSwipeChatRow(
                         coordinatesProvider = { coordinates },
                     )
         ) {
-            if (animatedLogicalPx > 0.5f) {
+            if (showLeadingBackdrop) {
                 val showCallMeTray =
                     swipeConfig.effectiveSupportsCallMe &&
                         (controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_PEEK ||
@@ -220,7 +224,7 @@ fun WalkieSwipeChatRow(
                         modifier = Modifier.align(Alignment.CenterStart).fillMaxSize(),
                     )
                 }
-            } else if (animatedLogicalPx < -0.5f) {
+            } else if (showTrailingBackdrop) {
                 TriageTrailingTray(
                     threadId = state.threadId,
                     swipeConfig = swipeConfig,
@@ -238,12 +242,14 @@ fun WalkieSwipeChatRow(
                 modifier =
                     Modifier.fillMaxWidth()
                         .graphicsLayer {
-                            translationX = if (isRtl) -animatedLogicalPx else animatedLogicalPx
+                            val offset = animatedLogicalPxState.value
+                            translationX = if (isRtl) -offset else offset
                         }
-                        .background(
-                            if (abs(animatedLogicalPx) > 0.5f) palette.surface
-                            else Color.Transparent
-                        )
+                        .drawBehind {
+                            if (abs(animatedLogicalPxState.value) > 0.5f) {
+                                drawRect(palette.surface)
+                            }
+                        }
                         .clickable(enabled = !controller.isDragging) {
                             if (controller.settledLogicalOffsetDp != 0) {
                                 controller.closeSettledTray()

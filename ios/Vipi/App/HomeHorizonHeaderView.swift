@@ -141,7 +141,7 @@ struct HomeHorizonHeaderView: View {
             let baseState = SpatialShellProjection.buildHorizonUiState(
                 coordinator: coordinator,
                 chat: chat,
-                compactedRiver: coordinator.horizonSnapshot.riverScrollOffsetPt >= 72
+                compactedRiver: coordinator.compactedRiver
             )
             let uiState = LivingHorizonUiState(
                 expandFraction: baseState.expandFraction,

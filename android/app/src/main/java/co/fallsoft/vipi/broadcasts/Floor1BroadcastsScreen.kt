@@ -313,6 +313,7 @@ internal fun Floor1BroadcastsScreen(
             horizonUiState = horizonUiState,
             cards = cards,
             motionEnabled = motionEnabled,
+            pauseHorizonAmbient = pagerState.isScrollInProgress,
             onJumpToPage = jumpToPage,
             onReturnToHorizon = actions.onReturnToHorizon,
         )
@@ -402,6 +403,7 @@ private fun Floor1StageBackdrop(
     horizonUiState: LivingHorizonUiState,
     cards: List<BroadcastDeckCard>,
     motionEnabled: Boolean,
+    pauseHorizonAmbient: Boolean,
     onJumpToPage: (Int) -> Unit,
     onReturnToHorizon: () -> Unit,
 ) {
@@ -419,6 +421,7 @@ private fun Floor1StageBackdrop(
                         onToggleHorizonStage = onReturnToHorizon,
                     ),
                 reduceMotionOverride = !motionEnabled,
+                forcePauseAmbient = pauseHorizonAmbient,
                 modifier = Modifier.fillMaxWidth(),
             )
             Box(

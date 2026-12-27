@@ -82,7 +82,7 @@ struct ConversationWaterScene: View {
                 }
             }
             if !reduceTransparency {
-                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !active)) { _ in
+                TimelineView(.animation(minimumInterval: nil, paused: !active)) { _ in
                     let seconds =
                         stillTime ?? ConversationWaterClock.shared.time(at: ProcessInfo.processInfo.systemUptime)
                     let frame = ConversationWaterClock.shared.frame(at: seconds)
@@ -136,21 +136,12 @@ struct ConversationWaterScene: View {
                     }
                 }
                 Canvas(rendersAsynchronously: true) { context, size in
-                    // Deterministic fine grain. No per-frame random texture.
-                    let step = listSurface ? 7.0 : 12.0
-                    for row in 0...Int(size.height / step) {
-                        for column in 0...Int(size.width / step) {
-                            let jitter = Double((row * 31 + column * 17) % 13) / 13
-                            let x = Double(column) * step + jitter * step, y = Double(row) * step + (1 - jitter) * step
-                            context.fill(
-                                Path(
-                                    ellipseIn: CGRect(
-                                        x: x, y: y, width: listSurface ? 0.64 : 0.44, height: listSurface ? 0.64 : 0.44)
-                                ),
-                                with: .color(
-                                    sceneColor(dark ? 0xF9ECE4 : 0x352233).opacity(listSurface ? 0.055 : 0.025)))
-                        }
-                    }
+                    guard let tile = HorizonRenderCache.shared.waterGrainTile(dark: dark, listSurface: listSurface)
+                    else { return }
+                    context.fill(
+                        Path(CGRect(origin: .zero, size: size)),
+                        with: .tiledImage(Image(decorative: tile, scale: 1))
+                    )
                 }
             }
         }

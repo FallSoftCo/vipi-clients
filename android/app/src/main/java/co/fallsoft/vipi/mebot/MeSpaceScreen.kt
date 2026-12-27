@@ -111,7 +111,7 @@ fun MeSpaceScreen(
     profileHeaderContent: (@Composable () -> Unit)? = null,
     timelineListState: LazyListState = rememberLazyListState(),
     nestedScrollConnection: NestedScrollConnection? = null,
-    topPullOffsetPx: Float = 0f,
+    topPullOffsetPxProvider: () -> Float = { 0f },
     headerModifier: Modifier = Modifier,
 ) {
     val colors =
@@ -140,7 +140,7 @@ fun MeSpaceScreen(
                     Modifier.fillMaxSize()
                         .navigationBarsPadding()
                         .imePadding()
-                        .graphicsLayer { translationY = topPullOffsetPx }
+                        .graphicsLayer { translationY = topPullOffsetPxProvider() }
                         .then(scrollModifier)
             ) {
                 Box(modifier = Modifier.fillMaxWidth().then(headerModifier)) {

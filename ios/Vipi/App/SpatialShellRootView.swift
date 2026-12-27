@@ -126,9 +126,22 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                         isRtl: layoutDirection == .rightToLeft,
                         reduceMotion: reduceMotion, callbacks: callbacks
                     )
-                    .transition(.opacity)
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .asymmetric(
+                                insertion: .move(edge: coordinator.currentFloor == .minus1Me ? .bottom : .top)
+                                    .combined(with: .opacity),
+                                removal: .move(edge: coordinator.currentFloor == .minus1Me ? .bottom : .top)
+                                    .combined(with: .opacity)
+                            )
+                    )
                 }
             }
+            .animation(
+                reduceMotion ? VipiMotion.reducedFade : .spring(response: 0.28, dampingFraction: 0.88),
+                value: coordinator.currentFloor
+            )
             .toolbar(
                 (!isRootPathEmpty
                     || (coordinator.currentFloor == .zeroChats && !usesFullBleedHorizonHeader))

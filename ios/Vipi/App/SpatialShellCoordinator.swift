@@ -23,6 +23,7 @@ final class SpatialShellCoordinator {
     private(set) var currentFloor: SpatialFloor = .zeroChats
     private(set) var minus1SideRoom: FloorMinus1SideRoom = .centerMe
     private(set) var horizonSnapshot: HorizonSnapshot = LivingHorizonPhysics.initial()
+    private(set) var compactedRiver: Bool = false
     private(set) var horizonExpandFraction: CGFloat = 0
     private(set) var climbToBroadcastsPullFraction: CGFloat = 0
     private(set) var meExitPullFraction: CGFloat = 0
@@ -87,6 +88,13 @@ final class SpatialShellCoordinator {
         }
     }
 
+    private func syncCompactedRiver() {
+        let shouldCompact = horizonSnapshot.riverScrollOffsetPt >= 72
+        if compactedRiver != shouldCompact {
+            compactedRiver = shouldCompact
+        }
+    }
+
     func onRiverScroll(
         scrollOffsetPt: Int,
         signals: HorizonAmbientSignals = HorizonAmbientSignals(),
@@ -97,6 +105,7 @@ final class SpatialShellCoordinator {
         horizonSnapshot = LivingHorizonPhysics.onRiverScroll(
             current: horizonSnapshot, newScrollOffsetPt: savedRiverScrollOffsetPt, signals: signals,
             reduceMotion: reduceMotion)
+        syncCompactedRiver()
     }
 
     func onTopPullChanged(
@@ -547,6 +556,7 @@ final class SpatialShellCoordinator {
         omnibar.dismissAtlas()
         inboxSearchQuery = ""
         savedRiverScrollOffsetPt = 0
+        compactedRiver = false
         (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
         horizonSnapshot = LivingHorizonPhysics.initial()
         (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)

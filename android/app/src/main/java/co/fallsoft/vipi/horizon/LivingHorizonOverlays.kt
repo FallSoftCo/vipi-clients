@@ -98,7 +98,7 @@ private const val WATERCOLOR_SKY_AGSL =
     """
 
 @Composable
-fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): ShaderBrush? {
+fun rememberWatercolorSkyShaderHandle(layout: HorizonSceneLayout): WatercolorSkyShaderHandle? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val shader =
         remember {
@@ -111,11 +111,12 @@ fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): 
             }
         } ?: return null
     val wash = layout.skyWash
+    val densityScale = LocalDensity.current.density.coerceAtLeast(1f)
     val atmo =
         remember(wash.phase, wash.isSanctuaryDesaturated) {
             HorizonArchitectureCatalog.atmosphereFor(wash.phase, false, wash.isSanctuaryDesaturated)
         }
-    return remember(wash, phase, layout.canvasWidthPt, layout.canvasHeightPt) {
+    return remember(wash, layout.canvasWidthPt, layout.canvasHeightPt, densityScale) {
         val z = Color(wash.zenithArgb)
         val u = Color(wash.upperMidArgb)
         val l = Color(wash.lowerMidArgb)
@@ -124,8 +125,8 @@ fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): 
         val bB = Color(atmo.blooms[1].colorArgb)
         shader.setFloatUniform(
             "uResolution",
-            layout.canvasWidthPt.coerceAtLeast(1f) * 3f,
-            layout.canvasHeightPt.coerceAtLeast(1f) * 3f,
+            layout.canvasWidthPt.coerceAtLeast(1f) * densityScale,
+            layout.canvasHeightPt.coerceAtLeast(1f) * densityScale,
         )
         shader.setFloatUniform("uZenith", z.red, z.green, z.blue, 1f)
         shader.setFloatUniform("uUpperMid", u.red, u.green, u.blue, 1f)
@@ -134,10 +135,14 @@ fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): 
         shader.setFloatUniform("uBloomA", bA.red, bA.green, bA.blue, atmo.blooms[0].alpha)
         shader.setFloatUniform("uBloomB", bB.red, bB.green, bB.blue, atmo.blooms[1].alpha)
         shader.setFloatUniform("uGrainAlpha", wash.paperGrainAlpha)
-        shader.setFloatUniform("uTimePhase", phase)
-        ShaderBrush(shader)
+        shader.setFloatUniform("uTimePhase", 0.35f)
+        WatercolorSkyShaderHandle(shader = shader, brush = ShaderBrush(shader))
     }
 }
+
+@Composable
+fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): ShaderBrush? =
+    rememberWatercolorSkyShaderHandle(layout)?.updatePhase(phase)
 
 fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePhase: Float) {
     val wash = layout.skyWash
@@ -385,7 +390,7 @@ internal fun HorizonPromenadeFriendHitNode(
     orb: HorizonPeerOrbLayout,
     layout: HorizonSceneLayout,
     palette: VipiPalette,
-    ripplePhase: Float,
+    ripplePhaseProvider: () -> Float,
     footYPtOverride: Float?,
     characterHeightPtOverride: Float?,
     isFocused: Boolean,
@@ -402,25 +407,25 @@ internal fun HorizonPromenadeFriendHitNode(
         }
     val metrics =
         HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
-    val pose =
-        HorizonArchitectureCatalog.computeWalkPose(
-            orb.peerId,
-            layout.expandFraction,
-            ripplePhase,
-            layout.reduceMotion,
-        )
     val charHeightPt =
         (characterHeightPtOverride ?: metrics.characterHeightPt) * if (isFocused) 1.15f else 1f
     val groundYPt = (footYPtOverride ?: metrics.groundYPt) + if (isFocused) 2.5f else 0f
     val hitW = (charHeightPt * 0.88f).coerceAtLeast(44f)
     val hitH = (charHeightPt + 20f).coerceAtLeast(44f)
-    val centerX = orb.centerXPt + pose.xOffsetPt
-    val topY = groundYPt + pose.bobYPt - charHeightPt - 4f
 
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier =
             Modifier.offset {
+                    val pose =
+                        HorizonArchitectureCatalog.computeWalkPose(
+                            orb.peerId,
+                            layout.expandFraction,
+                            ripplePhaseProvider(),
+                            layout.reduceMotion,
+                        )
+                    val centerX = orb.centerXPt + pose.xOffsetPt
+                    val topY = groundYPt + pose.bobYPt - charHeightPt - 4f
                     IntOffset(
                         with(density) { (centerX - hitW * 0.5f).dp.roundToPx() },
                         with(density) { topY.dp.roundToPx() },

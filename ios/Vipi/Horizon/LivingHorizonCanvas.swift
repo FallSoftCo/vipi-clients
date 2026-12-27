@@ -141,9 +141,11 @@ public enum LivingHorizonAnimationPolicy: Sendable {
         return !isInteracting && expandFraction < 0.35
     }
 
-    /// Uses `24 FPS` only during active drag/pan interaction and a gentle `4 FPS` when passively expanded.
-    public static func timelineIntervalSeconds(isInteracting: Bool) -> TimeInterval {
-        isInteracting ? (1.0 / 24.0) : (1.0 / 4.0)
+    /// Uses native display refresh (`nil` -> 60/120 Hz ProMotion) during active drag/pan
+    /// interaction and a smooth `30 FPS` when passively expanded (now cheap thanks to cached
+    /// static backdrop `CGImage` and tiled grain).
+    public static func timelineIntervalSeconds(isInteracting: Bool) -> TimeInterval? {
+        isInteracting ? nil : (1.0 / 30.0)
     }
 }
 
@@ -195,6 +197,7 @@ public struct LivingHorizonCanvas: View {
     public let state: LivingHorizonUiState
     public let actions: LivingHorizonActions
     public var reduceMotionOverride: Bool?
+    public var forcePauseAmbient: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
@@ -206,11 +209,13 @@ public struct LivingHorizonCanvas: View {
     public init(
         state: LivingHorizonUiState,
         actions: LivingHorizonActions,
-        reduceMotionOverride: Bool? = nil
+        reduceMotionOverride: Bool? = nil,
+        forcePauseAmbient: Bool = false
     ) {
         self.state = state
         self.actions = actions
         self.reduceMotionOverride = reduceMotionOverride
+        self.forcePauseAmbient = forcePauseAmbient
     }
 
     private var reduceMotion: Bool { reduceMotionOverride ?? systemReduceMotion }
@@ -334,7 +339,8 @@ public struct LivingHorizonCanvas: View {
                     effectivePanOffsetPt: effectivePanPt,
                     activeStudioScene: activeStudioScene,
                     isInteracting: isInteracting,
-                    reduceMotion: reduceMotion
+                    reduceMotion: reduceMotion,
+                    forcePauseAmbient: forcePauseAmbient
                 )
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -483,8 +489,11 @@ private struct HorizonWatercolorBackdropCanvas: View {
     let activeStudioScene: Bool
     let isInteracting: Bool
     let reduceMotion: Bool
+    let forcePauseAmbient: Bool
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
 
     static func computeTimezoneStops(
         stateStops: [HorizonTimezoneStop],
@@ -512,16 +521,41 @@ private struct HorizonWatercolorBackdropCanvas: View {
     }
 
     var body: some View {
-        let shouldPause = LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-            scenePhaseActive: scenePhase == .active,
-            reduceMotion: reduceMotion,
-            isInteracting: isInteracting,
-            expandFraction: layout.expandFraction
-        )
+        let shouldPause =
+            forcePauseAmbient
+            || LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
+                scenePhaseActive: scenePhase == .active,
+                reduceMotion: reduceMotion,
+                isInteracting: isInteracting,
+                expandFraction: layout.expandFraction
+            )
         let interval = LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: isInteracting)
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
             canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
         )
+        let cacheKey = HorizonBackdropCacheKey(
+            widthPt: layout.canvasWidthPt,
+            heightPt: layout.canvasHeightPt,
+            scale: displayScale,
+            localMinuteOfDay: state.localMinuteOfDay,
+            placeIds: distinctPlaceIds,
+            selfBuildingId: state.selfActiveBuildingId,
+            peerBuildingIds: state.peerBuildingIds,
+            foregroundBuildingIds: foregroundPlan.placements.map(\.buildingId),
+            expandFraction: layout.expandFraction,
+            darkTheme: colorScheme == .dark,
+            aloneTimeActive: state.aloneTimeActive,
+            panOffsetPt: effectivePanOffsetPt,
+            activeStudioScene: activeStudioScene,
+            activeRitualWindow: state.activeRitualWindow,
+            hasTimezoneStops: tzStops.count >= 2
+        )
+        let staticBackdrop = HorizonRenderCache.shared.resolveBackdropImage(
+            key: cacheKey,
+            sizePt: CGSize(width: layout.canvasWidthPt, height: layout.canvasHeightPt)
+        ) { ctx, sz in
+            drawStaticBackdrop(metrics: metrics, in: &ctx, size: sz)
+        }
         TimelineView(.animation(minimumInterval: interval, paused: shouldPause)) { timeline in
             let seconds = timeline.date.timeIntervalSinceReferenceDate
             let phase: CGFloat =
@@ -529,105 +563,17 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 ? 0.35
                 : CGFloat((seconds.truncatingRemainder(dividingBy: 3.6)) / 3.6)
             Canvas { context, size in
-                HorizonArtworkPainter.drawSkyAndHills(
-                    layout: layout, phase: phase, reduceMotion: reduceMotion,
-                    includeProceduralHills: !activeStudioScene,
-                    in: &context, size: size
-                )
-                if tzStops.count >= 2, let first = tzStops.first {
-                    HorizonForegroundBuildingPainter.drawCyclicTimezoneSkyColumns(
-                        stops: tzStops,
-                        utcMinutes: state.localMinuteOfDay - first.utcOffsetMinutes,
-                        worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
-                        panOffsetPt: effectivePanOffsetPt,
-                        in: &context,
-                        size: size
+                if let staticBackdrop {
+                    context.draw(
+                        Image(decorative: staticBackdrop, scale: max(1, displayScale)),
+                        in: CGRect(origin: .zero, size: size)
                     )
+                } else {
+                    drawStaticBackdrop(metrics: metrics, in: &context, size: size)
                 }
                 drawSolarArcAndLamp(in: &context)
-
-                if activeStudioScene {
-                    if distinctPlaceIds.count >= 2 {
-                        HorizonForegroundBuildingPainter.drawCyclicMultiPlacePanorama(
-                            placeIds: distinctPlaceIds,
-                            viewport: placeViewport,
-                            localMinuteOfDay: state.localMinuteOfDay,
-                            expandFraction: layout.expandFraction,
-                            skyWash: layout.skyWash,
-                            aloneTimeActive: state.aloneTimeActive,
-                            worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
-                            panOffsetPt: effectivePanOffsetPt,
-                            in: &context,
-                            size: size
-                        )
-                    } else if let scene = resolvedPlaceScene {
-                        HorizonFlattenedWorldPainter.drawResponsivePlaceScene(
-                            scene,
-                            viewport: placeViewport,
-                            localMinuteOfDay: state.localMinuteOfDay,
-                            expandFraction: layout.expandFraction,
-                            skyWash: layout.skyWash,
-                            aloneTimeActive: state.aloneTimeActive,
-                            in: &context,
-                            size: size
-                        )
-                    } else if let geoBiome = resolvedGeoBiome {
-                        HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
-                            geoBiome,
-                            viewport: placeViewport,
-                            localMinuteOfDay: state.localMinuteOfDay,
-                            skyWash: layout.skyWash,
-                            aloneTimeActive: state.aloneTimeActive,
-                            in: &context,
-                            size: size
-                        )
-                    }
-                    if let shimmer = layout.wayfinderShimmer {
-                        drawWayfinderShimmer(shimmer, phase: phase, in: &context)
-                    }
-                    HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
-                        plan: foregroundPlan,
-                        skyWash: layout.skyWash,
-                        aloneTimeActive: state.aloneTimeActive,
-                        in: &context
-                    )
-                    if !foregroundPlan.placements.isEmpty {
-                        HorizonFlattenedWorldPainter.drawSolarAndSanctuaryGlaze(
-                            localMinuteOfDay: state.localMinuteOfDay,
-                            aloneTimeActive: state.aloneTimeActive,
-                            skyWash: layout.skyWash,
-                            alphaScale: 0.42,
-                            in: &context,
-                            size: size
-                        )
-                    }
-                    drawPaperGrain(in: &context, size: size)
-                } else {
-                    drawPaperGrain(in: &context, size: size)
-                    HorizonArtworkPainter.drawMidgroundStreetInfill(
-                        layout: layout, in: &context, size: size
-                    )
-                    if let shimmer = layout.wayfinderShimmer {
-                        drawWayfinderShimmer(shimmer, phase: phase, in: &context)
-                    }
-                    for structure in layout.structures {
-                        let seated = HorizonStructureLayout(
-                            structureId: structure.structureId,
-                            centerXPt: structure.centerXPt,
-                            baselineYPt: metrics.groundYPt,
-                            widthPt: structure.widthPt * metrics.buildingScaleMultiplier,
-                            heightPt: structure.heightPt * metrics.buildingScaleMultiplier,
-                            opacity: structure.opacity,
-                            occupantPeerIds: structure.occupantPeerIds
-                        )
-                        HorizonStructuresPainter.drawIllustratedStructure(
-                            seated, wash: layout.skyWash, phase: phase,
-                            reduceMotion: reduceMotion, in: &context
-                        )
-                    }
-                    HorizonArtworkPainter.drawCobblestoneAndLamps(
-                        layout: layout, phase: phase, in: &context, size: size
-                    )
+                if let shimmer = layout.wayfinderShimmer {
+                    drawWayfinderShimmer(shimmer, phase: phase, in: &context)
                 }
                 if activeStudioScene, let selfIdentity = state.selfMirrorIdentity {
                     HorizonForegroundBuildingPainter.drawSelfPromenadeCharacter(
@@ -653,9 +599,109 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     )
                 }
             }
+            .drawingGroup()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(skyAccessibilityLabel)
+    }
+
+    private func drawStaticBackdrop(
+        metrics: PromenadeHorizonMetrics,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        HorizonArtworkPainter.drawSkyAndHills(
+            layout: layout, phase: 0.35, reduceMotion: true,
+            includeProceduralHills: !activeStudioScene,
+            in: &context, size: size
+        )
+        if tzStops.count >= 2, let first = tzStops.first {
+            HorizonForegroundBuildingPainter.drawCyclicTimezoneSkyColumns(
+                stops: tzStops,
+                utcMinutes: state.localMinuteOfDay - first.utcOffsetMinutes,
+                worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
+                panOffsetPt: effectivePanOffsetPt,
+                in: &context,
+                size: size
+            )
+        }
+        if activeStudioScene {
+            if distinctPlaceIds.count >= 2 {
+                HorizonForegroundBuildingPainter.drawCyclicMultiPlacePanorama(
+                    placeIds: distinctPlaceIds,
+                    viewport: placeViewport,
+                    localMinuteOfDay: state.localMinuteOfDay,
+                    expandFraction: layout.expandFraction,
+                    skyWash: layout.skyWash,
+                    aloneTimeActive: state.aloneTimeActive,
+                    worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
+                    panOffsetPt: effectivePanOffsetPt,
+                    in: &context,
+                    size: size
+                )
+            } else if let scene = resolvedPlaceScene {
+                HorizonFlattenedWorldPainter.drawResponsivePlaceScene(
+                    scene,
+                    viewport: placeViewport,
+                    localMinuteOfDay: state.localMinuteOfDay,
+                    expandFraction: layout.expandFraction,
+                    skyWash: layout.skyWash,
+                    aloneTimeActive: state.aloneTimeActive,
+                    in: &context,
+                    size: size
+                )
+            } else if let geoBiome = resolvedGeoBiome {
+                HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
+                    geoBiome,
+                    viewport: placeViewport,
+                    localMinuteOfDay: state.localMinuteOfDay,
+                    skyWash: layout.skyWash,
+                    aloneTimeActive: state.aloneTimeActive,
+                    in: &context,
+                    size: size
+                )
+            }
+            HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
+                plan: foregroundPlan,
+                skyWash: layout.skyWash,
+                aloneTimeActive: state.aloneTimeActive,
+                in: &context
+            )
+            if !foregroundPlan.placements.isEmpty {
+                HorizonFlattenedWorldPainter.drawSolarAndSanctuaryGlaze(
+                    localMinuteOfDay: state.localMinuteOfDay,
+                    aloneTimeActive: state.aloneTimeActive,
+                    skyWash: layout.skyWash,
+                    alphaScale: 0.42,
+                    in: &context,
+                    size: size
+                )
+            }
+            drawPaperGrain(in: &context, size: size)
+        } else {
+            drawPaperGrain(in: &context, size: size)
+            HorizonArtworkPainter.drawMidgroundStreetInfill(
+                layout: layout, in: &context, size: size
+            )
+            for structure in layout.structures {
+                let seated = HorizonStructureLayout(
+                    structureId: structure.structureId,
+                    centerXPt: structure.centerXPt,
+                    baselineYPt: metrics.groundYPt,
+                    widthPt: structure.widthPt * metrics.buildingScaleMultiplier,
+                    heightPt: structure.heightPt * metrics.buildingScaleMultiplier,
+                    opacity: structure.opacity,
+                    occupantPeerIds: structure.occupantPeerIds
+                )
+                HorizonStructuresPainter.drawIllustratedStructure(
+                    seated, wash: layout.skyWash, phase: 0.35,
+                    reduceMotion: true, in: &context
+                )
+            }
+            HorizonArtworkPainter.drawCobblestoneAndLamps(
+                layout: layout, phase: 0.35, in: &context, size: size
+            )
+        }
     }
 
     private var skyAccessibilityLabel: Text {
@@ -724,22 +770,15 @@ private struct HorizonWatercolorBackdropCanvas: View {
 
     private func drawPaperGrain(in context: inout GraphicsContext, size: CGSize) {
         let wash = layout.skyWash
-        let step: CGFloat = 19
-        let cols = min(Int(size.width / step) + 1, 48)
-        let rows = min(Int(size.height / step) + 1, 36)
-        var dots = Path()
-        for row in 0..<rows {
-            for col in 0..<cols {
-                let hash = ((row * 31 + col * 17) % 13 + 13) % 13
-                let jitter = CGFloat(hash) / 13.0
-                let x = (CGFloat(col) + jitter) * step
-                let y = (CGFloat(row) + (1 - jitter)) * step
-                dots.addEllipse(in: CGRect(x: x, y: y, width: 1.1, height: 1.1))
-            }
-        }
+        guard
+            let tile = HorizonRenderCache.shared.horizonPaperGrainTile(
+                inkArgb: wash.structureInkArgb,
+                alpha: Double(wash.paperGrainAlpha)
+            )
+        else { return }
         context.fill(
-            dots,
-            with: .color(horizonArgbColor(wash.structureInkArgb, opacity: Double(wash.paperGrainAlpha)))
+            Path(CGRect(origin: .zero, size: size)),
+            with: .tiledImage(Image(decorative: tile, scale: 1))
         )
     }
 

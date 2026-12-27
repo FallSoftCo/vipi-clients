@@ -82,7 +82,7 @@ struct MirrorAvatarCanvas: View {
         let resolvedIdentity = MirrorV3CatalogCodec.upgradeLegacyIdentity(activeIdentity, catalog: catalog)
         let resolvedClips = MirrorV3CatalogCodec.upgradeLegacyClips(activeClips, catalog: catalog)
         let animating = shouldAnimateContinuously(clips: resolvedClips)
-        let interval: TimeInterval = surface == .mirrorStudio ? (1.0 / 24.0) : (1.0 / 12.0)
+        let interval: TimeInterval? = surface == .mirrorStudio ? nil : (1.0 / 30.0)
         return TimelineView(
             .animation(
                 minimumInterval: interval,
@@ -258,18 +258,24 @@ struct MirrorCompiledSceneCanvasView: View {
                 rootCtx.scaleBy(x: cropScale, y: cropScale)
             }
 
+            let useSingleShadow = min(size.width, size.height) <= 48
             let hasMedallion = scene.layers.contains { $0.slot == "bg_shape" } && !borderless
             for layer in scene.layers {
                 if scene.portraitCrop != nil && layer.slot == "shadow_ground" { continue }
-                Self.drawLayer(layer, into: rootCtx)
+                Self.drawLayer(layer, singleShadowPass: useSingleShadow, into: rootCtx)
             }
             if hasMedallion {
                 drawPaperGrainAndRim(into: rootCtx)
             }
         }
+        .drawingGroup()
     }
 
-    nonisolated static func drawLayer(_ layer: MirrorCompiledLayer, into parentContext: GraphicsContext) {
+    nonisolated static func drawLayer(
+        _ layer: MirrorCompiledLayer,
+        singleShadowPass: Bool = false,
+        into parentContext: GraphicsContext
+    ) {
         var layerCtx = parentContext
         layerCtx.concatenate(MirrorVectorGraphics.toCGAffineTransform(layer.worldTransform))
 
@@ -283,23 +289,33 @@ struct MirrorCompiledSceneCanvasView: View {
             if let sh = primitive.shadow,
                 let shColor = MirrorVectorGraphics.parseColor(hex: sh.hex, opacity: sh.opacity)
             {
-                let taps = 3
-                for i in 0..<taps {
-                    let factor = CGFloat(0.55 + Double(i) * 0.45)
-                    let alphaScale = (0.48 / Double(taps)) * (1.2 - Double(i) * 0.28)
-                    let c = shColor.opacity(min(1.0, max(0.0, alphaScale)))
+                if singleShadowPass {
                     var sCtx = layerCtx
-                    sCtx.translateBy(x: CGFloat(sh.dx) * factor, y: CGFloat(sh.dy) * factor)
-                    sCtx.fill(path, with: .color(c), style: FillStyle(eoFill: primitive.fillRule == .evenodd))
-                    if sh.blur > 0.5 {
-                        sCtx.stroke(
-                            path,
-                            with: .color(c.opacity(0.55)),
-                            style: StrokeStyle(
-                                lineWidth: CGFloat(sh.blur * 0.55) * factor,
-                                lineJoin: .round
+                    sCtx.translateBy(x: CGFloat(sh.dx), y: CGFloat(sh.dy))
+                    sCtx.fill(
+                        path,
+                        with: .color(shColor.opacity(0.42)),
+                        style: FillStyle(eoFill: primitive.fillRule == .evenodd)
+                    )
+                } else {
+                    let taps = 3
+                    for i in 0..<taps {
+                        let factor = CGFloat(0.55 + Double(i) * 0.45)
+                        let alphaScale = (0.48 / Double(taps)) * (1.2 - Double(i) * 0.28)
+                        let c = shColor.opacity(min(1.0, max(0.0, alphaScale)))
+                        var sCtx = layerCtx
+                        sCtx.translateBy(x: CGFloat(sh.dx) * factor, y: CGFloat(sh.dy) * factor)
+                        sCtx.fill(path, with: .color(c), style: FillStyle(eoFill: primitive.fillRule == .evenodd))
+                        if sh.blur > 0.5 {
+                            sCtx.stroke(
+                                path,
+                                with: .color(c.opacity(0.55)),
+                                style: StrokeStyle(
+                                    lineWidth: CGFloat(sh.blur * 0.55) * factor,
+                                    lineJoin: .round
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -353,20 +369,12 @@ struct MirrorCompiledSceneCanvasView: View {
     }
 
     private func drawPaperGrainAndRim(into ctx: GraphicsContext) {
-        let warm = Color(.sRGB, red: 1.0, green: 0.973, blue: 0.933, opacity: 0.105)
-        let ink = Color(.sRGB, red: 0.227, green: 0.141, blue: 0.176, opacity: 0.052)
-        let fiber = Color(.sRGB, red: 0.227, green: 0.141, blue: 0.176, opacity: 0.032)
-        for sp in MirrorVectorGraphics.paperGrainSpecks {
-            let dot = Path(
-                ellipseIn: CGRect(x: sp.x - sp.r, y: sp.y - sp.r, width: sp.r * 2, height: sp.r * 2))
-            ctx.fill(dot, with: .color(sp.warm ? warm : ink))
-        }
-        for i in stride(from: 0, to: MirrorVectorGraphics.paperGrainSpecks.count, by: 4) {
-            let sp = MirrorVectorGraphics.paperGrainSpecks[i]
-            var line = Path()
-            line.move(to: CGPoint(x: sp.x, y: sp.y))
-            line.addLine(to: CGPoint(x: sp.x + 6.0, y: sp.y + 1.9))
-            ctx.stroke(line, with: .color(fiber), style: StrokeStyle(lineWidth: 0.95, lineCap: .round))
+        if let grainImage = MirrorVectorGraphics.medallionGrainOverlay() {
+            ctx.draw(
+                Image(decorative: grainImage, scale: 1),
+                in: CGRect(x: 0, y: 0, width: 256, height: 256)
+            )
+            return
         }
         let rim = Path(ellipseIn: CGRect(x: 26.8, y: 26.8, width: 202.4, height: 202.4))
         ctx.stroke(

@@ -32,27 +32,166 @@ enum MirrorVectorGraphics {
         return list
     }()
 
-    static func buildCGPath(commands: [MirrorPathCommand]) -> CGPath {
-        let path = CGMutablePath()
-        for command in commands {
-            switch command {
-            case .moveTo(let x, let y):
-                path.move(to: CGPoint(x: x, y: y))
-            case .lineTo(let x, let y):
-                path.addLine(to: CGPoint(x: x, y: y))
-            case .quadTo(let x1, let y1, let x, let y):
-                path.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x1, y: y1))
-            case .cubicTo(let x1, let y1, let x2, let y2, let x, let y):
-                path.addCurve(
-                    to: CGPoint(x: x, y: y),
-                    control1: CGPoint(x: x1, y: y1),
-                    control2: CGPoint(x: x2, y: y2)
-                )
-            case .close:
-                path.closeSubpath()
+    private final class VectorCache: @unchecked Sendable {
+        static let shared = VectorCache()
+        private let maxPathEntries = 512
+        private let maxColorEntries = 256
+        private let lock = NSLock()
+        private var paths: [String: CGPath] = [:]
+        private var pathOrder: [String] = []
+        private var rgbMap: [String: (red: Double, green: Double, blue: Double)] = [:]
+        private var medallionGrain: CGImage?
+
+        private static func pathKey(for commands: [MirrorPathCommand]) -> String {
+            var key = ""
+            key.reserveCapacity(commands.count * 20)
+            for command in commands {
+                switch command {
+                case .moveTo(let x, let y):
+                    key.append("M\(x.bitPattern),\(y.bitPattern);")
+                case .lineTo(let x, let y):
+                    key.append("L\(x.bitPattern),\(y.bitPattern);")
+                case .quadTo(let x1, let y1, let x, let y):
+                    key.append("Q\(x1.bitPattern),\(y1.bitPattern),\(x.bitPattern),\(y.bitPattern);")
+                case .cubicTo(let x1, let y1, let x2, let y2, let x, let y):
+                    key.append(
+                        "C\(x1.bitPattern),\(y1.bitPattern),\(x2.bitPattern),\(y2.bitPattern),\(x.bitPattern),\(y.bitPattern);"
+                    )
+                case .close:
+                    key.append("Z;")
+                }
             }
+            return key
         }
-        return path
+
+        func medallionGrainOverlay() -> CGImage? {
+            lock.lock()
+            if let cached = medallionGrain {
+                lock.unlock()
+                return cached
+            }
+            lock.unlock()
+
+            let side = 256
+            guard
+                let ctx = CGContext(
+                    data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            else { return nil }
+            ctx.translateBy(x: 0, y: CGFloat(side))
+            ctx.scaleBy(x: 1, y: -1)
+            var s: UInt64 = 0x517C_C1B7_2722_0A95
+            for i in 0..<180 {
+                s ^= s << 13
+                s ^= s >> 7
+                s ^= s << 17
+                let x = 18.0 + CGFloat(s & 0xFFFF) / 65535.0 * 220.0
+                let y = 18.0 + CGFloat((s >> 16) & 0xFFFF) / 65535.0 * 220.0
+                let r = 0.55 + CGFloat((s >> 32) & 0xFF) / 255.0 * 0.95
+                if (i & 1) == 0 {
+                    ctx.setFillColor(red: 1.0, green: 0.973, blue: 0.933, alpha: 0.105)
+                } else {
+                    ctx.setFillColor(red: 0.227, green: 0.141, blue: 0.176, alpha: 0.052)
+                }
+                ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+                if i % 4 == 0 {
+                    ctx.setStrokeColor(red: 0.227, green: 0.141, blue: 0.176, alpha: 0.032)
+                    ctx.setLineWidth(0.95)
+                    ctx.setLineCap(.round)
+                    ctx.move(to: CGPoint(x: x, y: y))
+                    ctx.addLine(to: CGPoint(x: x + 6.0, y: y + 1.9))
+                    ctx.strokePath()
+                }
+            }
+            ctx.setStrokeColor(red: 1.0, green: 0.992, blue: 0.973, alpha: 0.88)
+            ctx.setLineWidth(3.6)
+            ctx.strokeEllipse(in: CGRect(x: 26.8, y: 26.8, width: 202.4, height: 202.4))
+            guard let img = ctx.makeImage() else { return nil }
+
+            lock.lock()
+            medallionGrain = img
+            lock.unlock()
+            return img
+        }
+
+        func cgPath(for commands: [MirrorPathCommand]) -> CGPath {
+            let key = Self.pathKey(for: commands)
+            lock.lock()
+            if let existing = paths[key] {
+                lock.unlock()
+                return existing
+            }
+            lock.unlock()
+
+            let path = CGMutablePath()
+            for command in commands {
+                switch command {
+                case .moveTo(let x, let y):
+                    path.move(to: CGPoint(x: x, y: y))
+                case .lineTo(let x, let y):
+                    path.addLine(to: CGPoint(x: x, y: y))
+                case .quadTo(let x1, let y1, let x, let y):
+                    path.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x1, y: y1))
+                case .cubicTo(let x1, let y1, let x2, let y2, let x, let y):
+                    path.addCurve(
+                        to: CGPoint(x: x, y: y),
+                        control1: CGPoint(x: x1, y: y1),
+                        control2: CGPoint(x: x2, y: y2)
+                    )
+                case .close:
+                    path.closeSubpath()
+                }
+            }
+            let immutable = path.copy() ?? path
+
+            lock.lock()
+            if let existing = paths[key] {
+                lock.unlock()
+                return existing
+            }
+            if pathOrder.count >= maxPathEntries, let evict = pathOrder.first {
+                pathOrder.removeFirst()
+                paths.removeValue(forKey: evict)
+            }
+            paths[key] = immutable
+            pathOrder.append(key)
+            lock.unlock()
+            return immutable
+        }
+
+        func rgb(for hex: String) -> (red: Double, green: Double, blue: Double)? {
+            lock.lock()
+            if let cached = rgbMap[hex] {
+                lock.unlock()
+                return cached
+            }
+            lock.unlock()
+
+            guard let normalized = MirrorGuavaPalette.normalizeHexColor(hex) else { return nil }
+            let hexDigits = normalized.dropFirst()
+            guard let rgb = UInt32(hexDigits, radix: 16) else { return nil }
+            let parsed = (
+                red: Double((rgb >> 16) & 0xFF) / 255.0,
+                green: Double((rgb >> 8) & 0xFF) / 255.0,
+                blue: Double(rgb & 0xFF) / 255.0
+            )
+
+            lock.lock()
+            if rgbMap.count >= maxColorEntries { rgbMap.removeAll(keepingCapacity: true) }
+            rgbMap[hex] = parsed
+            lock.unlock()
+            return parsed
+        }
+    }
+
+    static func buildCGPath(commands: [MirrorPathCommand]) -> CGPath {
+        VectorCache.shared.cgPath(for: commands)
+    }
+
+    static func medallionGrainOverlay() -> CGImage? {
+        VectorCache.shared.medallionGrainOverlay()
     }
 
     static func toCGAffineTransform(_ transform: MirrorTransform2D) -> CGAffineTransform {
@@ -78,16 +217,9 @@ enum MirrorVectorGraphics {
         hex: String,
         opacity: Double = 1.0
     ) -> (red: Double, green: Double, blue: Double, alpha: Double)? {
-        guard let normalized = MirrorGuavaPalette.normalizeHexColor(hex) else { return nil }
-        let hexDigits = String(normalized.dropFirst())
-        guard let rgb = UInt32(hexDigits, radix: 16) else { return nil }
+        guard let rgb = VectorCache.shared.rgb(for: hex) else { return nil }
         let clampedAlpha = opacity.isFinite ? min(1.0, max(0.0, opacity)) : 0.0
-        return (
-            red: Double((rgb >> 16) & 0xFF) / 255.0,
-            green: Double((rgb >> 8) & 0xFF) / 255.0,
-            blue: Double(rgb & 0xFF) / 255.0,
-            alpha: clampedAlpha
-        )
+        return (red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: clampedAlpha)
     }
 
     static func parseColor(hex: String, opacity: Double = 1.0) -> Color? {

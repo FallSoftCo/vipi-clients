@@ -460,6 +460,57 @@ object HorizonForegroundBuildingPainter {
         }
     }
 
+    private data class SelfSceneCacheKey(
+        val identity: MirrorIdentityDescriptor,
+        val appearance: MirrorAppearance,
+        val quantizedMs: Long,
+        val reduceMotion: Boolean,
+    )
+
+    private val selfSceneCacheLock = Any()
+    private val selfSceneCache =
+        object :
+            LinkedHashMap<SelfSceneCacheKey, co.fallsoft.vipi.mirror.MirrorCompiledScene>(
+                32,
+                0.75f,
+                true,
+            ) {
+            override fun removeEldestEntry(
+                eldest:
+                    MutableMap.MutableEntry<
+                        SelfSceneCacheKey,
+                        co.fallsoft.vipi.mirror.MirrorCompiledScene,
+                    >?
+            ): Boolean = size > 32
+        }
+
+    private fun getOrCompileSelfScene(
+        identity: MirrorIdentityDescriptor,
+        appearance: MirrorAppearance,
+        quantizedMs: Long,
+        reduceMotion: Boolean,
+    ): co.fallsoft.vipi.mirror.MirrorCompiledScene {
+        val key = SelfSceneCacheKey(identity, appearance, quantizedMs, reduceMotion)
+        synchronized(selfSceneCacheLock) {
+            selfSceneCache[key]?.let {
+                return it
+            }
+        }
+        val compiled =
+            MirrorLayerGraph.compileScene(
+                identity = identity,
+                catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
+                appearance = appearance,
+                activeClips = listOf(MirrorActiveClipInstance(clipId = "idle_alive")),
+                timeMs = quantizedMs,
+                reduceMotion = reduceMotion,
+                framing = MirrorFraming.FULL_BODY,
+                viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
+            )
+        synchronized(selfSceneCacheLock) { selfSceneCache[key] = compiled }
+        return compiled
+    }
+
     fun DrawScope.drawSelfPromenadeCharacter(
         identity: MirrorIdentityDescriptor,
         plan: HorizonForegroundBuildingPlan,
@@ -479,17 +530,14 @@ object HorizonForegroundBuildingPainter {
         val h = placeViewport.characterHeightPt.dp.toPx()
         val w = h * 0.62f
         val quantizedMs =
-            if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / 30L) * 30L)
+            if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / 80L) * 80L)
+        val appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT
         val scene =
-            MirrorLayerGraph.compileScene(
+            getOrCompileSelfScene(
                 identity = identity,
-                catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
-                appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT,
-                activeClips = listOf(MirrorActiveClipInstance(clipId = "idle_alive")),
-                timeMs = quantizedMs,
+                appearance = appearance,
+                quantizedMs = quantizedMs,
                 reduceMotion = layout.reduceMotion,
-                framing = MirrorFraming.FULL_BODY,
-                viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
             )
         if (!scene.valid) return
         val vbW = scene.viewBoxWidth.toFloat().coerceAtLeast(1f)

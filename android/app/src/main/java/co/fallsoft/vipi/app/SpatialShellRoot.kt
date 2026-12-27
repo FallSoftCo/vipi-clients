@@ -1,6 +1,14 @@
 package co.fallsoft.vipi.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -164,32 +172,67 @@ internal fun SpatialShellRoot(
             onHaptic = { VipiHaptics.selectionTick(view) },
         )
 
-    when (coordinator.currentFloor) {
-        SpatialFloor.ZERO_CHATS ->
-            SpatialFloorZeroChatsContent(
-                model = model,
-                coordinator = coordinator,
-                listState = listState,
-                waterClock = waterClock,
-                searchQuery = searchQuery,
-                onSearchQueryChange = onSearchQueryChange,
-                horizonUiState = horizonUiState,
-                horizonActions = horizonActions,
-                reduceMotion = reduceMotion,
-                topAnchorState = topAnchorState,
-            )
-        SpatialFloor.PLUS_0_5_HORIZON ->
-            SpatialFloorHorizonFullStage(coordinator, horizonUiState, horizonActions, reduceMotion)
-        SpatialFloor.PLUS_1_BROADCASTS ->
-            SpatialFloor1BroadcastsStage(
-                coordinator = coordinator,
-                chat = chat,
-                horizonUiState = horizonUiState,
-                reduceMotion = reduceMotion,
-                onOpenDirectReply = openPeerFromSpatial,
-            )
-        SpatialFloor.MINUS_1_ME ->
-            SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
+    val floorRank: (SpatialFloor) -> Float = { floor ->
+        when (floor) {
+            SpatialFloor.MINUS_1_ME -> -1f
+            SpatialFloor.ZERO_CHATS -> 0f
+            SpatialFloor.PLUS_0_5_HORIZON -> 0.5f
+            SpatialFloor.PLUS_1_BROADCASTS -> 1f
+        }
+    }
+
+    AnimatedContent(
+        targetState = coordinator.currentFloor,
+        transitionSpec = {
+            if (reduceMotion) {
+                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+            } else {
+                val movingUp = floorRank(targetState) > floorRank(initialState)
+                val slideIn =
+                    slideInVertically(tween(240, easing = FastOutSlowInEasing)) { fullH ->
+                        if (movingUp) -(fullH / 10) else (fullH / 10)
+                    }
+                val slideOut =
+                    slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { fullH ->
+                        if (movingUp) (fullH / 12) else -(fullH / 12)
+                    }
+                (slideIn + fadeIn(tween(200))) togetherWith (slideOut + fadeOut(tween(180)))
+            }
+        },
+        label = "SpatialFloorTransition",
+    ) { floor ->
+        when (floor) {
+            SpatialFloor.ZERO_CHATS ->
+                SpatialFloorZeroChatsContent(
+                    model = model,
+                    coordinator = coordinator,
+                    listState = listState,
+                    waterClock = waterClock,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = onSearchQueryChange,
+                    horizonUiState = horizonUiState,
+                    horizonActions = horizonActions,
+                    reduceMotion = reduceMotion,
+                    topAnchorState = topAnchorState,
+                )
+            SpatialFloor.PLUS_0_5_HORIZON ->
+                SpatialFloorHorizonFullStage(
+                    coordinator,
+                    horizonUiState,
+                    horizonActions,
+                    reduceMotion,
+                )
+            SpatialFloor.PLUS_1_BROADCASTS ->
+                SpatialFloor1BroadcastsStage(
+                    coordinator = coordinator,
+                    chat = chat,
+                    horizonUiState = horizonUiState,
+                    reduceMotion = reduceMotion,
+                    onOpenDirectReply = openPeerFromSpatial,
+                )
+            SpatialFloor.MINUS_1_ME ->
+                SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
+        }
     }
 
     SpatialAuxiliarySheetHost(

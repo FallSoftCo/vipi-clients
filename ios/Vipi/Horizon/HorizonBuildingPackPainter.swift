@@ -1,6 +1,163 @@
 import CoreGraphics
+import Foundation
 import SwiftUI
 import VipiCore
+
+/// Thread-safe bounded cache for Horizon v4.0/v5.1 parsed `CGPath` geometry, sRGB colors,
+/// and sorted gradient stops — eliminating per-frame SVG tokenization & hex parsing inside `Canvas`.
+final class HorizonPackRenderCache: @unchecked Sendable {
+    static let shared = HorizonPackRenderCache()
+
+    struct ParsedRGB: Sendable {
+        let r: Double
+        let g: Double
+        let b: Double
+    }
+
+    struct ParsedGradientStop: Sendable {
+        let rgb: ParsedRGB
+        let alpha: Double
+        let location: CGFloat
+    }
+
+    private let maxPathEntries = 1024
+    private let maxColorEntries = 512
+    private let maxGradientEntries = 512
+
+    private let lock = NSLock()
+    private var pathCache: [String: CGPath] = [:]
+    private var pathOrder: [String] = []
+    private var rgbCache: [String: ParsedRGB] = [:]
+    private var gradientCache: [String: [ParsedGradientStop]] = [:]
+    private var hits: Int = 0
+    private var misses: Int = 0
+
+    var cachedPathCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return pathCache.count
+    }
+
+    var pathCacheHits: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return hits
+    }
+
+    var pathCacheMisses: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return misses
+    }
+
+    func clearForTests() {
+        lock.lock()
+        defer { lock.unlock() }
+        pathCache.removeAll()
+        pathOrder.removeAll()
+        rgbCache.removeAll()
+        gradientCache.removeAll()
+        hits = 0
+        misses = 0
+    }
+
+    func cgPath(for d: String) -> CGPath {
+        lock.lock()
+        if let cached = pathCache[d] {
+            hits += 1
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let built = HorizonBuildingPackPainter.parseSvgCGPathUncached(d)
+
+        lock.lock()
+        if let existing = pathCache[d] {
+            hits += 1
+            lock.unlock()
+            return existing
+        }
+        misses += 1
+        if pathOrder.count >= maxPathEntries, let evict = pathOrder.first {
+            pathOrder.removeFirst()
+            pathCache.removeValue(forKey: evict)
+        }
+        pathCache[d] = built
+        pathOrder.append(d)
+        lock.unlock()
+        return built
+    }
+
+    func rgb(for hex: String) -> ParsedRGB? {
+        lock.lock()
+        if let cached = rgbCache[hex] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        let s = trimmed.hasPrefix("#") ? trimmed.dropFirst() : trimmed[...]
+        guard s.count == 6, let rgbVal = Int(s, radix: 16) else { return nil }
+        let parsed = ParsedRGB(
+            r: Double((rgbVal >> 16) & 0xFF) / 255.0,
+            g: Double((rgbVal >> 8) & 0xFF) / 255.0,
+            b: Double(rgbVal & 0xFF) / 255.0
+        )
+
+        lock.lock()
+        if rgbCache.count >= maxColorEntries { rgbCache.removeAll(keepingCapacity: true) }
+        rgbCache[hex] = parsed
+        lock.unlock()
+        return parsed
+    }
+
+    func sortedStops(for g: HorizonPackGradient) -> [ParsedGradientStop]? {
+        guard g.stops.count >= 2 else { return nil }
+        let key = gradientKey(for: g)
+        lock.lock()
+        if let cached = gradientCache[key] {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let sorted = g.stops.sorted { $0.offset < $1.offset }
+        var out: [ParsedGradientStop] = []
+        out.reserveCapacity(sorted.count)
+        for st in sorted {
+            guard let rgbVal = rgb(for: st.hex) else { return nil }
+            out.append(
+                ParsedGradientStop(
+                    rgb: rgbVal,
+                    alpha: Double(min(max(st.alpha, 0), 1)),
+                    location: CGFloat(min(max(st.offset, 0), 1))
+                )
+            )
+        }
+
+        lock.lock()
+        if gradientCache.count >= maxGradientEntries { gradientCache.removeAll(keepingCapacity: true) }
+        gradientCache[key] = out
+        lock.unlock()
+        return out
+    }
+
+    private func gradientKey(for g: HorizonPackGradient) -> String {
+        var k = g.isRadial ? "R|" : "L|"
+        k.reserveCapacity(16 + g.stops.count * 16)
+        for st in g.stops {
+            k.append(st.hex)
+            k.append(":")
+            k.append(String(Int((st.offset * 1000).rounded())))
+            k.append(":")
+            k.append(String(Int((st.alpha * 1000).rounded())))
+            k.append(";")
+        }
+        return k
+    }
+}
 
 /// Pure SwiftUI `GraphicsContext` painter for data-driven Horizon v4.0 lineless gouache buildings
 /// (`buildings-pack-v1.json.gz`). All helpers are `nonisolated static func` for strict Swift 6
@@ -75,14 +232,14 @@ enum HorizonBuildingPackPainter {
         _ g: HorizonPackGradient,
         alphaScale: CGFloat
     ) -> GraphicsContext.Shading? {
-        guard g.stops.count >= 2 else { return nil }
-        let sorted = g.stops.sorted { $0.offset < $1.offset }
+        guard let cachedStops = HorizonPackRenderCache.shared.sortedStops(for: g) else { return nil }
         var stops: [Gradient.Stop] = []
-        stops.reserveCapacity(sorted.count)
-        for st in sorted {
-            let sa = Double(min(max(CGFloat(st.alpha) * alphaScale, 0), 1))
-            guard let col = parseHex(st.hex, alpha: sa) else { return nil }
-            stops.append(.init(color: col, location: CGFloat(min(max(st.offset, 0), 1))))
+        stops.reserveCapacity(cachedStops.count)
+        let alphaFactor = Double(alphaScale)
+        for st in cachedStops {
+            let sa = min(max(st.alpha * alphaFactor, 0), 1)
+            let col = Color(.sRGB, red: st.rgb.r, green: st.rgb.g, blue: st.rgb.b, opacity: sa)
+            stops.append(.init(color: col, location: st.location))
         }
         let gradient = Gradient(stops: stops)
         if g.isRadial {
@@ -101,54 +258,142 @@ enum HorizonBuildingPackPainter {
     }
 
     nonisolated static func parseHex(_ hex: String, alpha: Double) -> Color? {
-        let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        let s = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
-        guard s.count == 6, let rgb = Int(s, radix: 16) else { return nil }
-        let r = Double((rgb >> 16) & 0xFF) / 255.0
-        let g = Double((rgb >> 8) & 0xFF) / 255.0
-        let b = Double(rgb & 0xFF) / 255.0
-        return Color(.sRGB, red: r, green: g, blue: b, opacity: alpha)
+        guard let rgb = HorizonPackRenderCache.shared.rgb(for: hex) else { return nil }
+        return Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: alpha)
     }
 
     nonisolated static func parseSvgPath(_ d: String) -> Path {
-        var cursor = SvgPathCursor(tokens: tokenizeSvgPath(d))
+        Path(HorizonPackRenderCache.shared.cgPath(for: d))
+    }
+
+    nonisolated static func parseSvgCGPathUncached(_ d: String) -> CGPath {
+        var cursor = SvgPathScanner(d)
         cursor.run()
         return cursor.path
     }
 
-    private struct SvgPathCursor {
-        let tokens: [String]
-        var path = Path()
-        var i = 0
-        var cmd: Character = " "
-        var cx: CGFloat = 0
-        var cy: CGFloat = 0
-        var sx: CGFloat = 0
-        var sy: CGFloat = 0
+    /// Zero-array-allocation UTF-8 byte scanner for SVG paths (`M`/`L`/`H`/`V`/`Q`/`C`/`Z`).
+    private struct SvgPathScanner {
+        private let bytes: [UInt8]
+        let path = CGMutablePath()
+        private var i = 0
+        private var cmd: UInt8 = 0
+        private var cx: CGFloat = 0
+        private var cy: CGFloat = 0
+        private var sx: CGFloat = 0
+        private var sy: CGFloat = 0
 
-        nonisolated mutating func next() -> CGFloat? {
-            guard i < tokens.count, let v = Double(tokens[i]) else { return nil }
-            i += 1
-            return CGFloat(v)
+        nonisolated init(_ s: String) {
+            self.bytes = Array(s.utf8)
+        }
+
+        nonisolated private mutating func skipSeparators() {
+            while i < bytes.count {
+                let b = bytes[i]
+                if b == 32 || b == 44 || b == 10 || b == 13 || b == 9 {
+                    i += 1
+                } else {
+                    break
+                }
+            }
+        }
+
+        nonisolated private mutating func next() -> CGFloat? {
+            skipSeparators()
+            let count = bytes.count
+            guard i < count else { return nil }
+            let start = i
+            var sign: Double = 1.0
+            if bytes[i] == 45 {
+                sign = -1.0
+                i += 1
+            } else if bytes[i] == 43 {
+                i += 1
+            }
+            var intPart: Double = 0
+            var hasDigit = false
+            while i < count {
+                let b = bytes[i]
+                if b >= 48 && b <= 57 {
+                    intPart = intPart * 10 + Double(b - 48)
+                    hasDigit = true
+                    i += 1
+                } else {
+                    break
+                }
+            }
+            var fracPart: Double = 0
+            var fracScale: Double = 1
+            if i < count && bytes[i] == 46 {
+                i += 1
+                while i < count {
+                    let b = bytes[i]
+                    if b >= 48 && b <= 57 {
+                        fracPart = fracPart * 10 + Double(b - 48)
+                        fracScale *= 10
+                        hasDigit = true
+                        i += 1
+                    } else {
+                        break
+                    }
+                }
+            }
+            guard hasDigit else {
+                i = start
+                return nil
+            }
+            var val = sign * (intPart + fracPart / fracScale)
+            if i < count && (bytes[i] == 101 || bytes[i] == 69) {
+                let expMark = i
+                i += 1
+                var expSign = 1
+                if i < count && bytes[i] == 45 {
+                    expSign = -1
+                    i += 1
+                } else if i < count && bytes[i] == 43 {
+                    i += 1
+                }
+                var expVal = 0
+                var hasExp = false
+                while i < count {
+                    let b = bytes[i]
+                    if b >= 48 && b <= 57 {
+                        expVal = expVal * 10 + Int(b - 48)
+                        hasExp = true
+                        i += 1
+                    } else {
+                        break
+                    }
+                }
+                if hasExp {
+                    val *= pow(10.0, Double(expSign * expVal))
+                } else {
+                    i = expMark
+                }
+            }
+            return CGFloat(val)
         }
 
         nonisolated mutating func run() {
-            while i < tokens.count {
-                let tok = tokens[i]
-                if tok.count == 1, let ch = tok.first, ch.isLetter {
-                    cmd = ch
+            while i < bytes.count {
+                skipSeparators()
+                guard i < bytes.count else { break }
+                let b = bytes[i]
+                if (b >= 65 && b <= 90) || (b >= 97 && b <= 122) {
+                    cmd = b
                     i += 1
                 }
-                let rel = cmd.isLowercase
+                let rel = cmd >= 97 && cmd <= 122
+                let upper = rel ? (cmd - 32) : cmd
                 let ok: Bool
-                switch cmd.uppercased() {
-                case "M": ok = stepMove(rel: rel)
-                case "L": ok = stepLine(rel: rel)
-                case "H": ok = stepHoriz(rel: rel)
-                case "V": ok = stepVert(rel: rel)
-                case "Q": ok = stepQuad(rel: rel)
-                case "C": ok = stepCubic(rel: rel)
-                case "Z": ok = stepClose()
+                switch upper {
+                case 77: ok = stepMove(rel: rel)  // M
+                case 76: ok = stepLine(rel: rel)  // L
+                case 72: ok = stepHoriz(rel: rel)  // H
+                case 86: ok = stepVert(rel: rel)  // V
+                case 81: ok = stepQuad(rel: rel)  // Q
+                case 67: ok = stepCubic(rel: rel)  // C
+                case 90: ok = stepClose()  // Z
                 default:
                     i += 1
                     ok = true
@@ -163,7 +408,7 @@ enum HorizonBuildingPackPainter {
             let y = dy + (rel ? cy : 0)
             path.move(to: CGPoint(x: x, y: y))
             (cx, cy, sx, sy) = (x, y, x, y)
-            cmd = rel ? "l" : "L"
+            cmd = rel ? 108 : 76
             return true
         }
 
@@ -218,31 +463,5 @@ enum HorizonBuildingPackPainter {
             (cx, cy) = (sx, sy)
             return true
         }
-    }
-
-    nonisolated private static func tokenizeSvgPath(_ d: String) -> [String] {
-        var tokens: [String] = []
-        var cur = ""
-        for ch in d {
-            if ch.isLetter && ch != "e" && ch != "E" {
-                if !cur.isEmpty {
-                    tokens.append(cur)
-                    cur = ""
-                }
-                tokens.append(String(ch))
-            } else if ch == " " || ch == "," || ch == "\n" || ch == "\t" {
-                if !cur.isEmpty {
-                    tokens.append(cur)
-                    cur = ""
-                }
-            } else if ch == "-" && !cur.isEmpty && cur.last != "e" && cur.last != "E" {
-                tokens.append(cur)
-                cur = "-"
-            } else {
-                cur.append(ch)
-            }
-        }
-        if !cur.isEmpty { tokens.append(cur) }
-        return tokens
     }
 }

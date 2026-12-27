@@ -417,9 +417,13 @@ private fun SpatialFloorMinus1CenterMeStage(
                 reduceMotion = reduceMotion,
                 onHapticTick = { VipiHaptics.selectionTick(view) },
             )
-        val meTopPullOffsetPx =
-            if (reduceMotion) 0f
-            else with(density) { (coordinator.meExitPullFraction * 28f).dp.toPx() }
+        val meTopPullOffsetPxProvider: () -> Float =
+            remember(coordinator, density, reduceMotion) {
+                {
+                    if (reduceMotion) 0f
+                    else with(density) { (coordinator.meExitPullFraction * 28f).dp.toPx() }
+                }
+            }
         val mirrorState by coordinator.mirrorVault.stateFlow.collectAsState()
         val portraitIdentity =
             remember(mirrorState.activeIdentity) {
@@ -472,7 +476,7 @@ private fun SpatialFloorMinus1CenterMeStage(
             modifier = Modifier.fillMaxSize(),
             timelineListState = meListState,
             nestedScrollConnection = meNestedScrollConnection,
-            topPullOffsetPx = meTopPullOffsetPx,
+            topPullOffsetPxProvider = meTopPullOffsetPxProvider,
             headerModifier = meHeaderModifier,
             wizardContent = {
                 MeFirstRunWizardSurface(
