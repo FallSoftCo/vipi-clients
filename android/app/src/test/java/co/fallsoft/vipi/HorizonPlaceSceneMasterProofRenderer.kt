@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render211Taipei() =
+        renderNamed(
+            "tw/taipei",
+            "biome_211_taipei_v62_master_proof.png",
+            "211 · Taiwan · Taipei (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Arcade Neon & Food Cart,twi:860:0:680:560:Crop B · Taipei 101 & Elephant Mtn,gh:680:160:520:380:Crop C · Festoon Lanterns & Xinyi,twi:1780:40:620:560:Crop D · East Market & Wet Reflections",
+        )
+
+    @Test
     fun render210OldCity() =
         renderNamed(
             "th/chiang_mai/old_city",

@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "efe62ef96081d754017117523bc1591f48b96dab70d3a9232496897427b5bc01",
+  "manifest_sha256": "0c13e51cb4fef712a50b8363942affc8a1a9311f75dc5bccb5360fbbc064419f",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3151,6 +3151,21 @@
       },
       "name": "Old City",
       "total_primitives": 1545
+    },
+    {
+      "id": "tw/taipei",
+      "layer_counts": {
+        "far_horizon": 59,
+        "ground_surface": 817,
+        "lit_night": 278,
+        "mid_architecture": 250,
+        "mid_landmark": 86,
+        "mid_water": 0,
+        "near_street": 109,
+        "sky_haze": 12
+      },
+      "name": "Taipei",
+      "total_primitives": 1611
     }
   ],
   "shard_count": 5,
@@ -3184,12 +3199,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 356032,
+      "gzipBytes": 369619,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 24,
-      "sha256": "84179173ced4e484919da148e9c9ad2d9215a317dd349dddb14e44042ffe97cb"
+      "sceneCount": 25,
+      "sha256": "cf7b19f12854453921f704d44979e6de1b5b46d7bf96c72399379cacfc8e8d4c"
     }
   },
-  "total_scenes": 210
+  "total_scenes": 211
 }
