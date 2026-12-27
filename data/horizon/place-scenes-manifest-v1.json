@@ -7,6 +7,7 @@
     "ar/buenos_aires/palermo": "shard-02",
     "ar/buenos_aires/san_telmo": "shard-02",
     "at/vienna": "shard-03",
+    "au/sydney": "shard-05",
     "au/sydney/manly/beachfront": "core",
     "br/rio": "shard-02",
     "br/rio/ipanema": "shard-02",
@@ -245,11 +246,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 384298,
+      "gzipBytes": 398391,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 26,
-      "sha256": "a8b9be4afd775d9040ebd1175cde616e5c6643135bcfbf45bf5b9c911940a012"
+      "sceneCount": 27,
+      "sha256": "d07c4d0c3315ca351bba2d8408778a0996f2f1595408902b18eb69c76987177c"
     }
   },
   "version": 1

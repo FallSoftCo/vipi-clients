@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render213Sydney() =
+        renderNamed(
+            "au/sydney",
+            "biome_213_sydney_v62_master_proof.png",
+            "213 · Australia · Sydney (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:340:60:760:460:Crop A · Harbour Bridge Truss & Pylons,twi:1480:100:680:420:Crop B · Opera House Sail Shells,gh:840:300:460:240:Crop C · Green-Gold Sydney Ferry,twi:360:120:1140:440:Crop D · Full Harbour Twilight Vista",
+        )
+
+    @Test
     fun render212Hanoi() =
         renderNamed(
             "vn/hanoi",

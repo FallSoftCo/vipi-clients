@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "f1124d886d3ea13a95e4c7e3faf17dfcca6bb5fff43d72ea36b082e1cf6e3c4c",
+  "manifest_sha256": "f7cdd985f95af769e434fd1f9bb8b05c789ecdb12db48cd858196964f13a9038",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3181,6 +3181,21 @@
       },
       "name": "Hanoi",
       "total_primitives": 1606
+    },
+    {
+      "id": "au/sydney",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 860,
+        "lit_night": 148,
+        "mid_architecture": 26,
+        "mid_landmark": 167,
+        "mid_water": 64,
+        "near_street": 209,
+        "sky_haze": 12
+      },
+      "name": "Sydney",
+      "total_primitives": 1492
     }
   ],
   "shard_count": 5,
@@ -3214,12 +3229,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 384298,
+      "gzipBytes": 398391,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 26,
-      "sha256": "a8b9be4afd775d9040ebd1175cde616e5c6643135bcfbf45bf5b9c911940a012"
+      "sceneCount": 27,
+      "sha256": "d07c4d0c3315ca351bba2d8408778a0996f2f1595408902b18eb69c76987177c"
     }
   },
-  "total_scenes": 212
+  "total_scenes": 213
 }
