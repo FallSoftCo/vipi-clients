@@ -87,16 +87,10 @@ extension FriendConversationView {
                     .vipiBannerTransition()
                 } else if decisionPinActive {
                     directDecisionPinStrip
-                    if !isMessageRequest && !blocked {
-                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: ui.composing)
-                    }
                 } else {
                     if !isMessageRequest && !hasTopStatusItems {
                         ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
                             .padding(.horizontal, 18)
-                    }
-                    if !isMessageRequest && !blocked {
-                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: ui.composing)
                     }
                 }
             }

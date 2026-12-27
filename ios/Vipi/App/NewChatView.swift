@@ -17,10 +17,17 @@ struct NewChatView: View {
     @State private var savedDraft = false
     @FocusState private var editingName: Bool
 
+    private var availableGroupSession: GroupsSession? {
+        guard let chat else { return nil }
+        if let composed = chat.groupComposeSession { return composed }
+        guard chat.ready, !chat.needsReauthentication, !chat.isGuestAccount else { return nil }
+        return chat.groups
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Form {
-                if chat?.groupComposeSession != nil {
+                if availableGroupSession != nil {
                     Section {
                         Button {
                             savedDraft = false
@@ -31,19 +38,25 @@ struct NewChatView: View {
                                 Text("New group").font(.headline)
                             }.frame(minHeight: 44)
                         }.accessibilityIdentifier("new-chat-new-group")
+                        Button {
+                            path.append(.directory)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "person.3").font(.body.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.accent)
+                                    .frame(width: 44)
+                                    .accessibilityHidden(true)
+                                Text("Groups and invitations").font(.body.weight(.medium))
+                                Spacer()
+                                Image(systemName: "chevron.forward").font(.caption.bold())
+                                    .foregroundStyle(VipiDesign.secondary)
+                                    .accessibilityHidden(true)
+                            }.frame(minHeight: 44)
+                        }.accessibilityIdentifier("open-groups")
                     } footer: {
                         if savedDraft {
                             Text("Draft saved on this phone.").accessibilityIdentifier("group-draft-saved")
                         }
-                        Button {
-                            path.append(.directory)
-                        } label: {
-                            HStack(spacing: 5) {
-                                Text("Groups and invitations")
-                                Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
-                            }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
-                        }.buttonStyle(.plain).foregroundStyle(VipiDesign.accent).accessibilityIdentifier(
-                            "open-groups")
                     }
                 }
                 Section {
@@ -117,7 +130,7 @@ struct NewChatView: View {
                     error = nil
                 }
             }
-            .onChange(of: chat?.groupComposeSession?.account) { _, current in
+            .onChange(of: availableGroupSession?.account) { _, current in
                 if current == nil, path.contains(.directory) { path.removeAll() }
             }
             .onChange(of: username) { _, _ in
@@ -143,13 +156,13 @@ struct NewChatView: View {
                 case .groupForm:
                     if let chat, let drafts = chat.groupDraftStore {
                         GroupCreateView(
-                            groups: chat.groupComposeSession, drafts: drafts, people: chat.groupCandidates,
+                            groups: availableGroupSession, drafts: drafts, people: chat.groupCandidates,
                             onSaved: { savedDraft = true }, onCreated: groupCreated
                         )
                         .navigationBarBackButtonHidden()
                     }
                 case .directory:
-                    if let chat, let groups = chat.groupComposeSession {
+                    if let chat, let groups = availableGroupSession {
                         GroupsHomeView(
                             groups: groups, people: chat.groupCandidates, chat: chat, openCreatedGroup: groupCreated
                         ) { peer in

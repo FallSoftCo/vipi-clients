@@ -227,7 +227,11 @@ struct HomeMessagePreview: View {
     var unread = false
     var body: some View {
         Group {
-            if let owner, owner.pair == expectedPair {
+            if let callMe = message.callMe, callMe.action == .request {
+                let label = "📞 " + String(localized: "Call me") + " · " + callMe.localizedWindowSummary
+                Text(verbatim: callMe.topic.map { "\(label) — \($0)" } ?? label)
+                    .contentTransition(.opacity)
+            } else if let owner, owner.pair == expectedPair {
                 let identity = owner.identity(messageID: message.id.uuidString, text: message.text)
                 VisibleHomeMessagePreview(owner: owner, identity: identity).id(identity)
             } else {

@@ -124,11 +124,9 @@ extension GroupConversationView {
                     .vipiBannerTransition()
                 } else if decisionPinActive {
                     groupDecisionPinStrip
-                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: ui.composing)
                 } else {
                     ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
                         .padding(.horizontal, 18)
-                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: ui.composing)
                 }
             }
         }

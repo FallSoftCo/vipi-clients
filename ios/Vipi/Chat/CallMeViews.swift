@@ -12,9 +12,11 @@ struct CallMeInboxBadge: View {
             HStack(spacing: 4) {
                 Image(systemName: record.outgoing ? "phone.arrow.up.right" : "phone.arrow.down.left")
                     .font(.system(size: 10, weight: .semibold))
-                Text(record.inboxBadgeText)
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
+                Text(
+                    String(localized: "Call me") + " · " + record.payload.urgency.localizedTitle
+                )
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
             }
             .foregroundStyle(record.payload.urgency == .urgent ? VipiDesign.onHighlight : VipiDesign.highlight)
             .padding(.horizontal, 8)
@@ -281,13 +283,13 @@ struct CallMeTimelinePill: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(
                     isActive
-                        ? String(localized: "Call back request · \(payload.urgency.title)")
+                        ? String(localized: "Call back request · \(payload.urgency.localizedTitle)")
                         : String(localized: "Call back request · Cleared")
                 )
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(VipiDesign.messageInk(outgoing))
                 HStack(spacing: 4) {
-                    Text(payload.windowSummary)
+                    Text(payload.localizedWindowSummary)
                     if let topic = payload.topic, !topic.isEmpty {
                         Text("·")
                         Text(topic).lineLimit(1)
