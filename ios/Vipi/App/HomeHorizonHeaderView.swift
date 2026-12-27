@@ -321,7 +321,7 @@ struct HomeHorizonHeaderView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Vipi"))
             .accessibilityValue(Text("Chats"))
-            .accessibilityAddTraits(.isHeader)
+            .accessibilityAddTraits([.isImage, .isHeader])
             .accessibilityIdentifier("inbox-wordmark")
     }
 

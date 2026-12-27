@@ -172,6 +172,50 @@ class HomeHorizonHeaderPolicyUnitTest {
     }
 
     @Test
+    fun `fallback search header hides only in compact landscape spatial search with IME visible`() {
+        assertFalse(
+            HomeHorizonHeaderPolicy.shouldShowFallbackHeader(
+                spatialActive = true,
+                searchActive = true,
+                compactLandscape = true,
+                imeVisible = true,
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldShowFallbackHeader(
+                spatialActive = true,
+                searchActive = true,
+                compactLandscape = false,
+                imeVisible = true,
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldShowFallbackHeader(
+                spatialActive = true,
+                searchActive = true,
+                compactLandscape = true,
+                imeVisible = false,
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldShowFallbackHeader(
+                spatialActive = false,
+                searchActive = true,
+                compactLandscape = true,
+                imeVisible = true,
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldShowFallbackHeader(
+                spatialActive = true,
+                searchActive = false,
+                compactLandscape = true,
+                imeVisible = true,
+            )
+        )
+    }
+
+    @Test
     fun `pulling down on full-bleed Home Horizon header ascends 0 to 0_5 to 1 and back cleanly`() {
         val tempDir = Files.createTempDirectory("vipi-home-horizon-test").toFile()
         try {
