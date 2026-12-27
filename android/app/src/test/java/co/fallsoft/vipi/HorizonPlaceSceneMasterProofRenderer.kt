@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render221Milford() =
+        renderNamed(
+            "nz/queenstown/milford",
+            "biome_221_milford_v62_master_proof.png",
+            "221 · New Zealand · Milford Sound (v6.2 · shard-05 · FINALE 221/221!)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:580:520:Crop A · Ranger Shelter & Silver Fern,twi:620:0:940:540:Crop B · Mitre Peak & Mirror Fjord,gh:1380:60:720:460:Crop C · Stirling Falls & Boat,twi:1840:120:560:460:Crop D · Moss Boulders & Ferns",
+        )
+
+    @Test
     fun render220Arrowtown() =
         renderNamed(
             "nz/queenstown/arrowtown",

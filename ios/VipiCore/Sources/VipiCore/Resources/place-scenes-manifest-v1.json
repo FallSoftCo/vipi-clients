@@ -136,6 +136,7 @@
     "np/kathmandu": "shard-05",
     "nz/queenstown": "shard-05",
     "nz/queenstown/arrowtown": "shard-05",
+    "nz/queenstown/milford": "shard-05",
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
     "pe/sacred_valley/ollantaytambo": "shard-03",
@@ -253,11 +254,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 500287,
+      "gzipBytes": 517152,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 34,
-      "sha256": "0cb82e661e7a7ec84fe76612beb6730157374fd2e80d3a20d592302ed804e124"
+      "sceneCount": 35,
+      "sha256": "715d01b616fec65d14d3fdbc43f10ada7d03630c8b9d604e71c40c1eb4089750"
     }
   },
   "version": 1

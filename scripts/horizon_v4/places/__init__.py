@@ -114,6 +114,7 @@ from horizon_v4.places.au_sydney_newtown import build_newtown
 from horizon_v4.places.au_sydney_surry_hills import build_surry_hills
 from horizon_v4.places.nz_queenstown import build_queenstown
 from horizon_v4.places.nz_queenstown_arrowtown import build_arrowtown
+from horizon_v4.places.nz_queenstown_milford import build_milford
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -463,4 +464,5 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_surry_hills,
     build_queenstown,
     build_arrowtown,
+    build_milford,
 ]

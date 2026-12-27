@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "053410341b1115579ca155fb76f275d2a5a137f6b0f5b9ad57e66092e1204787",
+  "manifest_sha256": "41ac3fb351a6acbaf8c0e17955c06e277bceb24323a117777a3ea114a8699e62",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3301,6 +3301,21 @@
       },
       "name": "Arrowtown",
       "total_primitives": 2138
+    },
+    {
+      "id": "nz/queenstown/milford",
+      "layer_counts": {
+        "far_horizon": 44,
+        "ground_surface": 837,
+        "lit_night": 93,
+        "mid_architecture": 40,
+        "mid_landmark": 173,
+        "mid_water": 63,
+        "near_street": 314,
+        "sky_haze": 18
+      },
+      "name": "Milford Sound",
+      "total_primitives": 1582
     }
   ],
   "shard_count": 5,
@@ -3334,12 +3349,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 500287,
+      "gzipBytes": 517152,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 34,
-      "sha256": "0cb82e661e7a7ec84fe76612beb6730157374fd2e80d3a20d592302ed804e124"
+      "sceneCount": 35,
+      "sha256": "715d01b616fec65d14d3fdbc43f10ada7d03630c8b9d604e71c40c1eb4089750"
     }
   },
-  "total_scenes": 220
+  "total_scenes": 221
 }
