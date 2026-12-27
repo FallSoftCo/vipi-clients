@@ -210,6 +210,7 @@
     "us/vermont": "shard-02",
     "us/vermont/stowe": "core",
     "us/vermont/woodstock": "shard-02",
+    "vn/hanoi": "shard-05",
     "za/cape_town": "shard-04",
     "za/cape_town/bo_kaap": "shard-04",
     "za/cape_town/camps_bay": "shard-04"
@@ -244,11 +245,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 369619,
+      "gzipBytes": 384298,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 25,
-      "sha256": "cf7b19f12854453921f704d44979e6de1b5b46d7bf96c72399379cacfc8e8d4c"
+      "sceneCount": 26,
+      "sha256": "a8b9be4afd775d9040ebd1175cde616e5c6643135bcfbf45bf5b9c911940a012"
     }
   },
   "version": 1

@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render212Hanoi() =
+        renderNamed(
+            "vn/hanoi",
+            "biome_212_hanoi_v62_master_proof.png",
+            "212 · Vietnam · Hanoi (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Mustard Tube House & Stools,twi:660:80:1080:480:Crop B · Turtle Tower & Thê Húc Bridge,gh:680:180:520:360:Crop C · Tháp Rùa & Willows,twi:1780:40:620:560:Crop D · East Colonial House & Lanterns",
+        )
+
+    @Test
     fun render211Taipei() =
         renderNamed(
             "tw/taipei",
