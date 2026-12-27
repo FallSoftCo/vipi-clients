@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "c147848bf8a69dfdc282f3cb09c18af015639f88c679e2cb990287b987ba2c59",
+  "manifest_sha256": "9eabc7c03eb6390556bea8edd6c58a39b42f598580e7d192ee1ffdd6751d9225",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3271,6 +3271,21 @@
       },
       "name": "Surry Hills",
       "total_primitives": 1728
+    },
+    {
+      "id": "nz/queenstown",
+      "layer_counts": {
+        "far_horizon": 85,
+        "ground_surface": 880,
+        "lit_night": 151,
+        "mid_architecture": 402,
+        "mid_landmark": 0,
+        "mid_water": 97,
+        "near_street": 322,
+        "sky_haze": 15
+      },
+      "name": "Queenstown",
+      "total_primitives": 1952
     }
   ],
   "shard_count": 5,
@@ -3304,12 +3319,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 460846,
+      "gzipBytes": 478825,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 32,
-      "sha256": "0d11da780080b0efb8e862d2cc8f44c0958ce7aa87ed87bf211062b9886c6f59"
+      "sceneCount": 33,
+      "sha256": "32c3c6281d7a9e0b0eaa3820ebefc4267de379444ba374d943d5006ccfa77024"
     }
   },
-  "total_scenes": 218
+  "total_scenes": 219
 }

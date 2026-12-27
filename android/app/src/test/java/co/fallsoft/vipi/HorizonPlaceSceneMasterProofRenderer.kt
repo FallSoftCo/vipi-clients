@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render219Queenstown() =
+        renderNamed(
+            "nz/queenstown",
+            "biome_219_queenstown_v62_master_proof.png",
+            "219 · New Zealand · Queenstown (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Cedar Alpine Lodge & Hearth,twi:680:0:1040:540:Crop B · The Remarkables & Earnslaw,gh:980:220:540:300:Crop C · TSS Earnslaw Steamship,twi:1780:40:620:560:Crop D · East Lodge & Autumn Poplars",
+        )
+
+    @Test
     fun render218SurryHills() =
         renderNamed(
             "au/sydney/surry_hills",
