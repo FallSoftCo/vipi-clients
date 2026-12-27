@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "e288b9016c8365c3ccb22c42861e610ec10b718602114b7d26498cb3dfe05f1b",
+  "manifest_sha256": "efe62ef96081d754017117523bc1591f48b96dab70d3a9232496897427b5bc01",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3136,6 +3136,21 @@
       },
       "name": "Nimman",
       "total_primitives": 1579
+    },
+    {
+      "id": "th/chiang_mai/old_city",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 833,
+        "lit_night": 127,
+        "mid_architecture": 182,
+        "mid_landmark": 297,
+        "mid_water": 47,
+        "near_street": 40,
+        "sky_haze": 12
+      },
+      "name": "Old City",
+      "total_primitives": 1545
     }
   ],
   "shard_count": 5,
@@ -3169,12 +3184,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 343549,
+      "gzipBytes": 356032,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 23,
-      "sha256": "3b435dda1597566e93a0f0ad92283d1477a9ed7b5816864b1cf9a2a0e78a919f"
+      "sceneCount": 24,
+      "sha256": "84179173ced4e484919da148e9c9ad2d9215a317dd349dddb14e44042ffe97cb"
     }
   },
-  "total_scenes": 209
+  "total_scenes": 210
 }
