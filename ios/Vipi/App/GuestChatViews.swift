@@ -283,7 +283,7 @@ struct GuestClaimCollisionSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 }
 

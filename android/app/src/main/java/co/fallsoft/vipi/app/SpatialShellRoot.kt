@@ -79,6 +79,9 @@ internal fun SpatialShellRoot(
     waterClock: WaterClock,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
+    topAnchorState: co.fallsoft.vipi.chat.InboxTopAnchorState = remember {
+        co.fallsoft.vipi.chat.InboxTopAnchorState()
+    },
 ) {
     val chat = model.chat
     val userId = model.authentication.userID
@@ -134,7 +137,14 @@ internal fun SpatialShellRoot(
     }
 
     if (userId == null) {
-        ChatsInbox(model, listState, waterClock, searchQuery, onSearchQueryChange)
+        ChatsInbox(
+            model,
+            listState,
+            waterClock,
+            searchQuery,
+            onSearchQueryChange,
+            topAnchorState = topAnchorState,
+        )
         return
     }
 
@@ -164,6 +174,7 @@ internal fun SpatialShellRoot(
                 horizonUiState = horizonUiState,
                 horizonActions = horizonActions,
                 reduceMotion = reduceMotion,
+                topAnchorState = topAnchorState,
             )
         SpatialFloor.PLUS_0_5_HORIZON ->
             SpatialFloorHorizonFullStage(coordinator, horizonUiState, horizonActions, reduceMotion)
@@ -198,6 +209,7 @@ private fun SpatialFloorZeroChatsContent(
     horizonUiState: LivingHorizonUiState,
     horizonActions: LivingHorizonActions,
     reduceMotion: Boolean,
+    topAnchorState: co.fallsoft.vipi.chat.InboxTopAnchorState,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -220,6 +232,7 @@ private fun SpatialFloorZeroChatsContent(
         waterClock = waterClock,
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
+        topAnchorState = topAnchorState,
         spatialHooks =
             ChatsInboxSpatialHooks(
                 active = true,

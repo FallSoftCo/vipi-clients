@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -118,9 +121,10 @@ internal fun FriendConversationRow(
             val sender = if (item.outgoing) requireNotNull(chat.profile).id else peer
             var menu by remember(item.id) { mutableStateOf(false) }
             var voiceElapsedMs by remember(item.id) { mutableLongStateOf(0L) }
+            val bypassImmersionForCallMe = shouldBypassImmersionForCallMe(item.features)
             gestures.actions.RegisterGrammarTarget(
                 item.id.toString(),
-                !isMessageRequest,
+                !isMessageRequest && !bypassImmersionForCallMe,
                 item.text,
                 translation,
             )
@@ -344,6 +348,27 @@ internal fun FriendConversationRow(
                                 !blocked &&
                                 !chat.needsReauthentication &&
                                 peer !in chat.peersNeedingRecovery
+                        if (bypassImmersionForCallMe) {
+                            item.features.callMe
+                                ?.takeIf { it.action == CallMeAction.REQUEST }
+                                ?.let { ping ->
+                                    val windowLabel = callMeWindowLabel(ping, item.createdAt)
+                                    Text(
+                                        text =
+                                            resolveCallMeBubbleText(
+                                                payload = ping,
+                                                baseCallMeLabel =
+                                                    stringResource(R.string.callme_inline_request),
+                                                windowLabel = windowLabel,
+                                            ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier =
+                                            Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                                .testTag("callme-localized-summary"),
+                                    )
+                                }
+                        }
                         VipiMessageMediaBody(
                             data =
                                 VipiMediaBodyData(
@@ -363,6 +388,7 @@ internal fun FriendConversationRow(
                                     targetLanguage =
                                         translation?.target ?: chat.targetLanguage(conversation),
                                     knownLanguage = translation?.source ?: "en",
+                                    suppressTextBody = bypassImmersionForCallMe,
                                 ),
                             vault = chat.streakVault,
                             cacheOwnerKey = Triple(chat, photoOwner, peer),

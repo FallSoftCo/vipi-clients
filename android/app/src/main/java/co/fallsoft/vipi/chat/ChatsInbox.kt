@@ -455,17 +455,87 @@ private data class InboxRowSets(
 )
 
 @Composable
+private fun rememberInboxDerivedState(
+    model: VipiModel,
+    chat: ChatSession?,
+    groups: co.fallsoft.vipi.groups.GroupsSession?,
+    sets: InboxRowSets,
+    mgmt: InboxManagementUiState,
+    searchQuery: String,
+): InboxDerivedState {
+    val matchedKeys =
+        rememberInboxMatchedKeys(
+            chat,
+            groups,
+            searchQuery,
+            sets.baseRows,
+            sets.acceptedThreads,
+            sets.activeGroups,
+            sets.summaries,
+        )
+    val acceptedPeerIds = remember(sets.acceptedThreads) { sets.acceptedThreads.map { it.peer } }
+    val contacts = chat?.contacts.orEmpty()
+    val hasNoAccountChats =
+        remember(sets.mainRows, contacts) { hasMainInboxGuestPeers(sets.mainRows, contacts) }
+    LaunchedEffect(hasNoAccountChats) { if (!hasNoAccountChats) mgmt.noAccountOnly = false }
+    val filteredRows =
+        rememberInboxFilteredRows(
+            sets.mainRows,
+            sets.archivedRows,
+            mgmt.filterMode,
+            mgmt.noAccountOnly,
+            contacts,
+            sets.directPrefs,
+            sets.groupPrefs,
+            searchQuery,
+        )
+    val visibleRows = rememberInboxVisibleRows(filteredRows, searchQuery, matchedKeys)
+    val groupIds = remember(sets.groupRows) { sets.groupRows.map { it.group.id } }
+    return InboxDerivedState(
+        matchedKeys = matchedKeys,
+        hasNoAccountChats = hasNoAccountChats,
+        visibleRows = visibleRows,
+        activeGroupIds = remember(groupIds) { groupIds.toSet() },
+        acceptedPeerSet = remember(acceptedPeerIds) { acceptedPeerIds.toSet() },
+        groupStreaks = streakCounts(chat?.streakVault, true, groupIds, groups?.revision ?: 0),
+        streaks = streakCounts(chat?.streakVault, false, acceptedPeerIds, chat?.revision ?: 0),
+    )
+}
+
+private data class InboxDerivedState(
+    val matchedKeys: Set<String>?,
+    val hasNoAccountChats: Boolean,
+    val visibleRows: List<InboxEntry>,
+    val activeGroupIds: Set<UUID>,
+    val acceptedPeerSet: Set<UUID>,
+    val groupStreaks: Map<UUID, Int>,
+    val streaks: Map<UUID, Int>,
+)
+
+@Composable
 private fun rememberInboxRowSets(
     chat: ChatSession?,
     groups: co.fallsoft.vipi.groups.GroupsSession?,
 ): InboxRowSets {
     val threads = chat?.threads.orEmpty()
     val accepted =
-        remember(threads, chat?.blockedPeers, chat?.acceptedPeers, chat?.pendingRequestPeers) {
+        remember(
+            chat,
+            threads,
+            chat?.blockedPeers,
+            chat?.acceptedPeers,
+            chat?.pendingRequestPeers,
+        ) {
             chat?.acceptedThreads.orEmpty()
         }
     val requests =
-        remember(threads, chat?.blockedPeers, chat?.acceptedPeers, chat?.pendingRequestPeers) {
+        remember(
+            chat,
+            threads,
+            chat?.blockedPeers,
+            chat?.acceptedPeers,
+            chat?.pendingRequestPeers,
+        ) {
             chat?.messageRequestThreads.orEmpty()
         }
     val activeGroups =
@@ -517,6 +587,10 @@ internal fun ChatsInbox(
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     spatialHooks: ChatsInboxSpatialHooks = ChatsInboxSpatialHooks(),
+    topAnchorState: InboxTopAnchorState =
+        remember(model.authentication.userID) {
+            InboxTopAnchorState()
+        },
 ) {
     val chat = model.chat
     val context = LocalContext.current
@@ -529,47 +603,23 @@ internal fun ChatsInbox(
     val acceptedThreads = sets.acceptedThreads
     val requestThreads = sets.requestThreads
     val activeGroups = sets.activeGroups
-    val summaries = sets.summaries
-    val groupPrefs = sets.groupPrefs
-    val directPrefs = sets.directPrefs
     val groupRows = sets.groupRows
     val baseRows = sets.baseRows
     val mainRows = sets.mainRows
     val archivedRows = sets.archivedRows
+    val directPrefs = sets.directPrefs
+    val groupPrefs = sets.groupPrefs
     val mgmt = rememberInboxManagementUiState(model.authentication.userID)
-    val matchedKeys =
-        rememberInboxMatchedKeys(
-            chat,
-            groups,
-            searchQuery,
-            baseRows,
-            acceptedThreads,
-            activeGroups,
-            summaries,
-        )
     val rows = mainRows
-    val acceptedPeerIds = remember(acceptedThreads) { acceptedThreads.map { it.peer } }
-    val contacts = chat?.contacts.orEmpty()
-    val hasNoAccountChats =
-        remember(mainRows, contacts) { hasMainInboxGuestPeers(mainRows, contacts) }
-    LaunchedEffect(hasNoAccountChats) { if (!hasNoAccountChats) mgmt.noAccountOnly = false }
-    val filteredRows =
-        rememberInboxFilteredRows(
-            mainRows,
-            archivedRows,
-            mgmt.filterMode,
-            mgmt.noAccountOnly,
-            contacts,
-            directPrefs,
-            groupPrefs,
-            searchQuery,
-        )
-    val visibleRows = rememberInboxVisibleRows(filteredRows, searchQuery, matchedKeys)
-    val groupIds = remember(groupRows) { groupRows.map { it.group.id } }
-    val activeGroupIds = remember(groupIds) { groupIds.toSet() }
-    val acceptedPeerSet = remember(acceptedPeerIds) { acceptedPeerIds.toSet() }
-    val groupStreaks = streakCounts(chat?.streakVault, true, groupIds, groups?.revision ?: 0)
-    val streaks = streakCounts(chat?.streakVault, false, acceptedPeerIds, chat?.revision ?: 0)
+    val (
+        matchedKeys,
+        hasNoAccountChats,
+        visibleRows,
+        activeGroupIds,
+        acceptedPeerSet,
+        groupStreaks,
+        streaks) =
+        rememberInboxDerivedState(model, chat, groups, sets, mgmt, searchQuery)
     val ready = chat?.ready == true
     val needsRecovery = chat?.needsDeviceRecovery == true
     val needsSignIn = chat?.needsReauthentication == true
@@ -664,10 +714,11 @@ internal fun ChatsInbox(
             )
             .dp
     InboxInitialTopAnchorEffect(
-        resetKey = listOf(model.authentication.userID, groups, mgmt.filterMode, mgmt.noAccountOnly),
-        listState = listState,
-        rows = visibleRows,
-        searchActive = searchActive || mgmt.selectMode,
+        listOf(model.authentication.userID, groups, mgmt.filterMode, mgmt.noAccountOnly),
+        listState,
+        visibleRows,
+        searchActive || mgmt.selectMode,
+        topAnchorState,
     )
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
@@ -720,6 +771,16 @@ internal fun ChatsInbox(
                     Modifier.widthIn(max = 680.dp).fillMaxSize().withSpatialScroll(spatialHooks)
                 ) {
                     var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
+                    val topPrompt =
+                        rememberTopPromptBannerState(
+                            model,
+                            batteryTracker,
+                            canCompose,
+                            rows.isNotEmpty(),
+                            showingFeedbackSurvey || requestThreads.isNotEmpty(),
+                            searchActive,
+                            devChat.error,
+                        )
                     InboxHeaderWithSearch(
                         model,
                         canCompose,
@@ -741,15 +802,15 @@ internal fun ChatsInbox(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
                     InboxControlStripSlot(
-                        InboxControlStripState(
-                            !isGuest && baseRows.isNotEmpty() && !loading && !searchActive,
-                            mgmt.selectMode,
-                            mainRows.isNotEmpty(),
-                            mgmt.filterMode,
-                            !isGuest && hasNoAccountChats,
-                            mgmt.noAccountOnly,
+                        buildInboxControlStripState(
+                            isGuest,
+                            baseRows,
+                            loading,
+                            searchActive,
+                            mgmt,
+                            mainRows,
+                            hasNoAccountChats,
                             visibleRows,
-                            mgmt.selectedKeys,
                             activeSelected.size,
                         ),
                         { mgmt.filterMode = it },
@@ -807,10 +868,7 @@ internal fun ChatsInbox(
                             )
                             inboxTopPromptBannerItem(
                                 model,
-                                canCompose,
-                                rows.isNotEmpty(),
-                                showingFeedbackSurvey || requestThreads.isNotEmpty(),
-                                searchActive,
+                                topPrompt,
                                 batteryTracker,
                                 devChat.error,
                                 devChat.clearError,
@@ -1157,46 +1215,95 @@ private fun emptyInboxState(
         minHeight,
     )
 
+private fun buildInboxControlStripState(
+    isGuest: Boolean,
+    baseRows: List<InboxEntry>,
+    loading: Boolean,
+    searchActive: Boolean,
+    mgmt: InboxManagementUiState,
+    mainRows: List<InboxEntry>,
+    hasNoAccountChats: Boolean,
+    visibleRows: List<InboxEntry>,
+    selectedCount: Int,
+) =
+    InboxControlStripState(
+        !isGuest && baseRows.isNotEmpty() && !loading && !searchActive,
+        mgmt.selectMode,
+        mainRows.isNotEmpty(),
+        mgmt.filterMode,
+        !isGuest && hasNoAccountChats,
+        mgmt.noAccountOnly,
+        visibleRows,
+        mgmt.selectedKeys,
+        selectedCount,
+    )
+
+private data class TopPromptBannerState(
+    val showPopulatedPrompt: Boolean,
+    val showBatteryPrompt: Boolean,
+    val showDevErrorPrompt: Boolean,
+) {
+    val anyVisible: Boolean
+        get() = showPopulatedPrompt || showBatteryPrompt || showDevErrorPrompt
+}
+
 private fun LazyListScope.inboxTopPromptBannerItem(
     model: VipiModel,
-    canCompose: Boolean,
-    hasRows: Boolean,
-    suppressed: Boolean,
-    searchActive: Boolean,
+    state: TopPromptBannerState,
     batteryTracker: OemBatteryRecoveryTracker,
     developerError: String?,
     onDismissDeveloperError: () -> Unit,
     motionEnabled: Boolean,
 ) {
+    if (!state.anyVisible) return
     item(key = "inbox-top-prompt-banners") {
-        Column(Modifier.fillMaxWidth()) {
-            InboxTopPromptBannerSlot(
-                model = model,
-                canCompose = canCompose,
-                hasRows = hasRows,
-                suppressed = suppressed,
-                searchActive = searchActive,
-                batteryTracker = batteryTracker,
-                developerError = developerError,
-                onDismissDeveloperError = onDismissDeveloperError,
-                motionEnabled = motionEnabled,
-            )
-        }
+        InboxTopPromptBannerSlot(
+            model,
+            state.showPopulatedPrompt,
+            state.showBatteryPrompt,
+            batteryTracker,
+            if (state.showDevErrorPrompt) developerError else null,
+            onDismissDeveloperError,
+            motionEnabled,
+        )
     }
 }
 
 @Composable
-private fun InboxTopPromptBannerSlot(
+private fun rememberTopPromptBannerState(
     model: VipiModel,
+    batteryTracker: OemBatteryRecoveryTracker,
     canCompose: Boolean,
     hasRows: Boolean,
     suppressed: Boolean,
     searchActive: Boolean,
-    batteryTracker: OemBatteryRecoveryTracker,
     developerError: String?,
-    onDismissDeveloperError: () -> Unit,
-    motionEnabled: Boolean,
-) {
+): TopPromptBannerState {
+    val showPopulatedPrompt =
+        !suppressed &&
+            model.notificationPrompts.shouldShowPopulatedInboxPrompt(
+                signedInReady = canCompose,
+                hasConversations = hasRows,
+            )
+    val showBatteryPrompt =
+        rememberShowOemBatteryBanner(
+            batteryTracker = batteryTracker,
+            candidate = canCompose && !searchActive && !suppressed && !showPopulatedPrompt,
+            notificationsAllowed = model.notificationPrompts.notificationsAllowed,
+        )
+    return TopPromptBannerState(
+        showPopulatedPrompt = showPopulatedPrompt,
+        showBatteryPrompt = showBatteryPrompt,
+        showDevErrorPrompt = shouldShowPopulatedDeveloperError(hasRows, developerError),
+    )
+}
+
+@Composable
+private fun rememberShowOemBatteryBanner(
+    batteryTracker: OemBatteryRecoveryTracker,
+    candidate: Boolean,
+    notificationsAllowed: Boolean,
+): Boolean {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumeTick by remember { mutableIntStateOf(0) }
@@ -1207,37 +1314,18 @@ private fun InboxTopPromptBannerSlot(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val showPopulatedPrompt =
-        !suppressed &&
-            model.notificationPrompts.shouldShowPopulatedInboxPrompt(
-                signedInReady = canCompose,
-                hasConversations = hasRows,
-            )
-    AnimatedVisibility(
-        visible = showPopulatedPrompt,
-        enter = VipiMotion.bannerEnter(motionEnabled),
-        exit = VipiMotion.bannerExit(motionEnabled),
-    ) {
-        PopulatedInboxNotificationBanner(
-            coordinator = model.notificationPrompts,
-            onPermissionChanged = model::notificationPermissionChanged,
-        )
-    }
-    val batteryCandidate = canCompose && !searchActive && !suppressed && !showPopulatedPrompt
-    val notificationsAllowed = model.notificationPrompts.notificationsAllowed
-    var showBattery by remember { mutableStateOf(false) }
+    var show by remember { mutableStateOf(false) }
     LaunchedEffect(
         context,
         batteryTracker,
-        batteryCandidate,
+        candidate,
         notificationsAllowed,
         batteryTracker.revision,
         resumeTick,
     ) {
-        showBattery =
-            if (!batteryCandidate || !notificationsAllowed) {
-                false
-            } else {
+        show =
+            if (!candidate || !notificationsAllowed) false
+            else
                 withContext(Dispatchers.IO) {
                     batteryTracker.shouldShow(
                         notificationsAllowed = true,
@@ -1245,22 +1333,46 @@ private fun InboxTopPromptBannerSlot(
                             OemBatteryOptimization.isIgnoringBatteryOptimizations(context),
                     )
                 }
+    }
+    return show
+}
+
+@Composable
+private fun InboxTopPromptBannerSlot(
+    model: VipiModel,
+    showPopulatedPrompt: Boolean,
+    showBattery: Boolean,
+    batteryTracker: OemBatteryRecoveryTracker,
+    developerError: String?,
+    onDismissDeveloperError: () -> Unit,
+    motionEnabled: Boolean,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        AnimatedVisibility(
+            visible = showPopulatedPrompt,
+            enter = VipiMotion.bannerEnter(motionEnabled),
+            exit = VipiMotion.bannerExit(motionEnabled),
+        ) {
+            PopulatedInboxNotificationBanner(
+                coordinator = model.notificationPrompts,
+                onPermissionChanged = model::notificationPermissionChanged,
+            )
+        }
+        AnimatedVisibility(
+            visible = showBattery,
+            enter = VipiMotion.bannerEnter(motionEnabled),
+            exit = VipiMotion.bannerExit(motionEnabled),
+        ) {
+            OemBatteryGuidanceBanner(onDismiss = { batteryTracker.dismiss() })
+        }
+        AnimatedVisibility(
+            visible = developerError != null,
+            enter = VipiMotion.bannerEnter(motionEnabled),
+            exit = VipiMotion.bannerExit(motionEnabled),
+        ) {
+            developerError?.let { message ->
+                DeveloperContactErrorBanner(message = message, onDismiss = onDismissDeveloperError)
             }
-    }
-    AnimatedVisibility(
-        visible = showBattery,
-        enter = VipiMotion.bannerEnter(motionEnabled),
-        exit = VipiMotion.bannerExit(motionEnabled),
-    ) {
-        OemBatteryGuidanceBanner(onDismiss = { batteryTracker.dismiss() })
-    }
-    AnimatedVisibility(
-        visible = shouldShowPopulatedDeveloperError(hasRows, developerError),
-        enter = VipiMotion.bannerEnter(motionEnabled),
-        exit = VipiMotion.bannerExit(motionEnabled),
-    ) {
-        developerError?.let { message ->
-            DeveloperContactErrorBanner(message = message, onDismiss = onDismissDeveloperError)
         }
     }
 }

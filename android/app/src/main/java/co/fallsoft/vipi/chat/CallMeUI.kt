@@ -564,21 +564,41 @@ internal fun CallMeInlinePill(payload: CallMePayload, modifier: Modifier = Modif
     }
 }
 
+/**
+ * Pure guard ensuring `call_me` system bubbles never run through Immersion partial-word translation
+ * (which previously rendered mixed Spanglish like `"Call me · Cuando free"`).
+ */
+internal fun shouldBypassImmersionForCallMe(features: ChatFeatures?): Boolean =
+    features?.callMe != null
+
+internal fun resolveCallMeBubbleText(
+    payload: CallMePayload,
+    baseCallMeLabel: String,
+    windowLabel: String,
+): String {
+    val line = "📞 ${baseCallMeLabel.replace("%1\$s", windowLabel)}"
+    val topic = payload.topic?.trim()?.takeIf { it.isNotEmpty() }
+    return if (topic != null) "$line — $topic" else line
+}
+
+@Composable
+internal fun callMeWindowLabel(payload: CallMePayload, nowMs: Long): String {
+    val remainingMin = ((payload.expiresAtMs - nowMs).coerceAtLeast(0L) / 60_000L).toInt()
+    return when (payload.window) {
+        CallMeWindow.WHEN_FREE -> stringResource(R.string.callme_window_when_free)
+        CallMeWindow.AFTER_DELAY ->
+            if (payload.delayMin >= 60 && payload.delayMin % 60 == 0)
+                stringResource(R.string.callme_window_after_hours, payload.delayMin / 60)
+            else stringResource(R.string.callme_window_in_minutes, payload.delayMin)
+        CallMeWindow.AVAILABLE_FOR ->
+            if (remainingMin > 0) stringResource(R.string.callme_window_available_for, remainingMin)
+            else stringResource(R.string.callme_window_free_now)
+    }
+}
+
 @Composable
 private fun buildCallMeDetailLine(payload: CallMePayload, nowMs: Long): String {
-    val remainingMin = ((payload.expiresAtMs - nowMs).coerceAtLeast(0L) / 60_000L).toInt()
-    val windowText =
-        when (payload.window) {
-            CallMeWindow.WHEN_FREE -> stringResource(R.string.callme_window_when_free)
-            CallMeWindow.AFTER_DELAY ->
-                if (payload.delayMin >= 60 && payload.delayMin % 60 == 0)
-                    stringResource(R.string.callme_window_after_hours, payload.delayMin / 60)
-                else stringResource(R.string.callme_window_in_minutes, payload.delayMin)
-            CallMeWindow.AVAILABLE_FOR ->
-                if (remainingMin > 0)
-                    stringResource(R.string.callme_window_available_for, remainingMin)
-                else stringResource(R.string.callme_window_free_now)
-        }
+    val windowText = callMeWindowLabel(payload, nowMs)
     val topic = payload.topic?.takeIf { it.isNotBlank() }
     return if (topic != null) "$windowText · “$topic”" else windowText
 }

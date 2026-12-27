@@ -247,6 +247,10 @@ private fun VipiAppContent(model: VipiModel) {
     }
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val inboxScroll = key(model.authentication.userID) { rememberLazyListState() }
+    val inboxTopAnchor =
+        key(model.authentication.userID) {
+            remember { co.fallsoft.vipi.chat.InboxTopAnchorState() }
+        }
     var inboxSearchQuery by rememberSaveable(model.authentication.userID) { mutableStateOf("") }
     val waterClock = rememberWaterClock()
     val motionEnabled = rememberVipiMotionEnabled()
@@ -291,6 +295,7 @@ private fun VipiAppContent(model: VipiModel) {
                         model = model,
                         coordinator = model.spatialShell,
                         listState = inboxScroll,
+                        topAnchorState = inboxTopAnchor,
                         waterClock = waterClock,
                         searchQuery = inboxSearchQuery,
                         onSearchQueryChange = { inboxSearchQuery = it },

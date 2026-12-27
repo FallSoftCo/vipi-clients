@@ -53,9 +53,18 @@ struct MeSpaceView: View {
         return String(format: String(localized: "%1$@ · %2$@"), placeName, anchorLabel)
     }
 
+    nonisolated static func shouldShowReturnToChatsPill(
+        hasProfileHeader: Bool,
+        hasReturnCallback: Bool,
+        showingWizard: Bool
+    ) -> Bool {
+        hasProfileHeader && hasReturnCallback && !showingWizard
+    }
+
     var body: some View {
-        Group {
-            if store.shouldPresentSetupWizard, let wizardView {
+        let showingWizard = store.shouldPresentSetupWizard && wizardView != nil
+        ZStack(alignment: .topLeading) {
+            if showingWizard, let wizardView {
                 wizardView
             } else {
                 VStack(spacing: 0) {
@@ -68,6 +77,13 @@ struct MeSpaceView: View {
                     timelineSection
                     floatingPillComposer
                 }
+            }
+            if Self.shouldShowReturnToChatsPill(
+                hasProfileHeader: profileHeader != nil,
+                hasReturnCallback: callbacks.onReturnToChats != nil,
+                showingWizard: showingWizard
+            ), let onReturnToChats = callbacks.onReturnToChats {
+                floatingReturnToChatsPill(action: onReturnToChats)
             }
         }
         .background(colors.canvas.ignoresSafeArea())
@@ -120,6 +136,29 @@ struct MeSpaceView: View {
             )
             .presentationDetents([.medium, .large])
         }
+    }
+
+    private func floatingReturnToChatsPill(
+        action: @escaping @MainActor @Sendable () -> Void
+    ) -> some View {
+        Button {
+            VipiHaptics.selectionChanged()
+            action()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.backward").font(.subheadline.weight(.semibold))
+                Text("Chats").font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(colorScheme == .dark ? Color.white : colors.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(Capsule().fill(colors.canvas.opacity(colorScheme == .dark ? 0.56 : 0.78)))
+            .overlay(Capsule().stroke(colors.separator.opacity(0.65), lineWidth: 0.75))
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 12)
+        .padding(.leading, 16)
+        .accessibilityIdentifier("floor-minus1-return-to-chats")
     }
 
     private var editorialTopBar: some View {

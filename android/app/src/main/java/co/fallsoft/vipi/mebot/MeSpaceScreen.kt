@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CheckBox
@@ -57,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -116,8 +118,9 @@ fun MeSpaceScreen(
             darkTheme = colors.isDark,
         )
 
+    val showingWizard = store.shouldPresentSetupWizard && wizardContent != null
     Box(modifier = modifier.fillMaxSize().background(colors.canvas).background(grainBrush)) {
-        if (store.shouldPresentSetupWizard && wizardContent != null) {
+        if (showingWizard) {
             wizardContent()
         } else {
             Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
@@ -174,6 +177,23 @@ fun MeSpaceScreen(
                 )
             }
         }
+        val onReturn = callbacks.onReturnToChats
+        if (
+            shouldShowMeReturnToChatsPill(
+                hasProfileHeader = profileHeaderContent != null,
+                hasReturnCallback = onReturn != null,
+                showingWizard = showingWizard,
+            ) && onReturn != null
+        ) {
+            MeReturnToChatsPill(
+                colors = colors,
+                onClick = {
+                    VipiHaptics.selectionTick(view)
+                    onReturn()
+                },
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 12.dp),
+            )
+        }
     }
 
     if (store.isThemePickerOpen) {
@@ -227,6 +247,52 @@ fun MeSpaceScreen(
                         else -> callbacks.onSelectDirectoryDestination(dest)
                     }
                 },
+            )
+        }
+    }
+}
+
+internal fun shouldShowMeReturnToChatsPill(
+    hasProfileHeader: Boolean,
+    hasReturnCallback: Boolean,
+    showingWizard: Boolean,
+): Boolean = hasProfileHeader && hasReturnCallback && !showingWizard
+
+@Composable
+private fun MeReturnToChatsPill(
+    colors: MeThemeResolvedColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.nav_chats)
+    val contentTint = if (colors.isDark) Color.White else colors.ink
+    Surface(
+        shape = CircleShape,
+        color = colors.canvas.copy(alpha = if (colors.isDark) 0.56f else 0.78f),
+        border = BorderStroke(0.75.dp, colors.separator.copy(alpha = 0.65f)),
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label }
+                .testTag("floor-minus1-return-to-chats"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = null,
+                tint = contentTint,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = label,
+                color = contentTint,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
             )
         }
     }

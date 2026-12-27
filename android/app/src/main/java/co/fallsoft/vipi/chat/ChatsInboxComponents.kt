@@ -250,6 +250,25 @@ private data class InboxScrollAnchorSnapshot(
 )
 
 /**
+ * Hoisted across `HOME ↔ CONVERSATION / ME / SETTINGS` alongside [LazyListState] so returning to
+ * Floor `0` after a thread jumps to row `0` while `ChatsInbox` was offscreen still scrolls back to
+ * index `0` instead of leaving the newly promoted row clipped above the viewport.
+ */
+internal class InboxTopAnchorState {
+    var resetKey: Any? = null
+    var pinnedAtTop: Boolean = true
+    var previousTopKey: String? = null
+
+    fun syncResetKey(nextResetKey: Any?, atZeroZero: Boolean) {
+        if (resetKey != nextResetKey) {
+            resetKey = nextResetKey
+            pinnedAtTop = atZeroZero
+            previousTopKey = null
+        }
+    }
+}
+
+/**
  * Keeps index 0 visible whenever async summaries or incoming messages prepend a newer row above the
  * anchored top item while pinned at the top, without ever fighting manual or programmatic scroll
  * away from top.
@@ -260,15 +279,14 @@ internal fun InboxInitialTopAnchorEffect(
     listState: LazyListState,
     rows: List<InboxEntry>,
     searchActive: Boolean,
+    anchorState: InboxTopAnchorState = remember(resetKey) { InboxTopAnchorState() },
 ) {
-    var pinnedAtTop by
-        remember(resetKey) {
-            mutableStateOf(
-                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-            )
-        }
-    var previousTopKey by remember(resetKey) { mutableStateOf<String?>(null) }
-    LaunchedEffect(listState, resetKey) {
+    anchorState.syncResetKey(
+        nextResetKey = resetKey,
+        atZeroZero =
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0,
+    )
+    LaunchedEffect(listState, resetKey, anchorState) {
         snapshotFlow {
             InboxScrollAnchorSnapshot(
                 scrolling = listState.isScrollInProgress,
@@ -278,34 +296,35 @@ internal fun InboxInitialTopAnchorEffect(
             )
         }
             .collect { snap ->
-                pinnedAtTop =
+                anchorState.pinnedAtTop =
                     nextPinnedAtTop(
-                        currentlyPinnedAtTop = pinnedAtTop,
+                        currentlyPinnedAtTop = anchorState.pinnedAtTop,
                         scrolling = snap.scrolling,
                         firstVisibleItemIndex = snap.firstVisibleItemIndex,
                         firstVisibleItemScrollOffset = snap.firstVisibleItemScrollOffset,
                         firstVisibleKey = snap.firstVisibleKey,
-                        previousTopKey = previousTopKey,
+                        previousTopKey = anchorState.previousTopKey,
                     )
             }
     }
-    LaunchedEffect(rows, searchActive, resetKey) {
+    LaunchedEffect(rows, searchActive, resetKey, anchorState) {
         val currentTopKey = rows.firstOrNull()?.key
         if (
             shouldScrollInboxToTopOnPrepend(
-                previousTopKey = previousTopKey,
+                previousTopKey = anchorState.previousTopKey,
                 currentTopKey = currentTopKey,
                 previousTopStillPresent =
-                    previousTopKey != null && rows.any { it.key == previousTopKey },
-                pinnedAtTop = pinnedAtTop,
+                    anchorState.previousTopKey != null &&
+                        rows.any { it.key == anchorState.previousTopKey },
+                pinnedAtTop = anchorState.pinnedAtTop,
                 scrollInProgress = listState.isScrollInProgress,
                 searchActive = searchActive,
             )
         ) {
             listState.scrollToItem(0)
         }
-        if (previousTopKey == null || currentTopKey != previousTopKey) {
-            previousTopKey = currentTopKey
+        if (anchorState.previousTopKey == null || currentTopKey != anchorState.previousTopKey) {
+            anchorState.previousTopKey = currentTopKey
         }
     }
 }
@@ -735,7 +754,8 @@ internal fun HomeTranslationPreview(
         message.id.toString(),
         message.text,
         unread,
-        skipTranslation = message.hasMediaOnlyPlaceholder,
+        skipTranslation =
+            message.hasMediaOnlyPlaceholder || shouldBypassImmersionForCallMe(message.features),
     )
 }
 

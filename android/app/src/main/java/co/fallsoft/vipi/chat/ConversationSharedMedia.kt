@@ -85,6 +85,7 @@ internal data class VipiMediaBodyData(
     val autoPlayVoiceTrigger: Int = 0,
     val targetLanguage: String,
     val knownLanguage: String,
+    val suppressTextBody: Boolean = false,
 )
 
 @Immutable
@@ -111,7 +112,12 @@ internal fun VipiMessageMediaBody(
     handlers: VipiMediaBodyHandlers,
 ) {
     val messageContent: @Composable () -> Unit = {
-        if (!data.hasMediaOnlyPlaceholder && translation != null && audio != null) {
+        if (
+            !data.suppressTextBody &&
+                !data.hasMediaOnlyPlaceholder &&
+                translation != null &&
+                audio != null
+        ) {
             FullMessageBubble(
                 data.text,
                 data.renderId,

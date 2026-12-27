@@ -416,7 +416,10 @@ private struct SpatialFloor1BroadcastsStageView: View {
     }
 }
 
-private struct SpatialFloorMinus1StageView: View {
+struct SpatialFloorMinus1StageView: View {
+    nonisolated static func shouldReturnToChatsFromSwipe(dxPt: CGFloat, dyPt: CGFloat) -> Bool {
+        dyPt <= -56 && abs(dyPt) > abs(dxPt) * 1.5
+    }
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
     let isRtl: Bool
@@ -524,6 +527,16 @@ private struct SpatialFloorMinus1StageView: View {
                             framing: .portrait
                         )
                     }
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 24).onEnded { value in
+                            if Self.shouldReturnToChatsFromSwipe(
+                                dxPt: value.translation.width,
+                                dyPt: value.translation.height
+                            ) {
+                                coordinator.jumpToChats()
+                            }
+                        }
+                    )
                 )
             )
             .sheet(isPresented: $editingDisplayName) {
