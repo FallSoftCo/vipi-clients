@@ -49,6 +49,7 @@ struct HomeView: View {
     @State private var bulkError: String?
     @State private var skippedOwnerNotice: String?
     @State private var inboxWidth: CGFloat = 0
+    @State private var topSafeAreaInset: CGFloat = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
     @State private var bannerBridge = ForegroundBannerBridge()
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -366,6 +367,11 @@ struct HomeView: View {
             } action: {
                 inboxWidth = $0
             }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.safeAreaInsets.top
+            } action: {
+                if $0 > 0 { topSafeAreaInset = $0 }
+            }
             .onChange(of: state.targetLanguage) { _, selected in
                 downloadCoordinator.onCompleted = { Task { await chat?.translationOwner?.refreshAvailability() } }
                 downloadCoordinator.request(
@@ -408,6 +414,7 @@ struct HomeView: View {
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(Rectangle())
                             }.fixedSize().accessibilityLabel("Your profile and settings")
+                                .accessibilityIdentifier("inbox-settings-button")
                         }
                         .font(.title3).foregroundStyle(VipiDesign.highlight)
                         .frame(width: toolbarWidth)
@@ -1049,7 +1056,11 @@ struct HomeView: View {
 
     private var spatialHorizonHeader: some View {
         SpatialFloorZeroHorizonHeaderView(
-            coordinator: state.spatialShell, chat: chat, callbacks: spatialHostCallbacks)
+            coordinator: state.spatialShell,
+            chat: chat,
+            callbacks: spatialHostCallbacks,
+            topSafeAreaInset: topSafeAreaInset
+        )
     }
 
     private var spatialOmnibarInset: some View {

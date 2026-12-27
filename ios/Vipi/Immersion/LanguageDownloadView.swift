@@ -231,17 +231,6 @@ struct PracticeLanguageNotice: View {
     }
 }
 
-struct PracticeLanguagePicker: View {
-    @Environment(AppState.self) private var state
-    var body: some View {
-        @Bindable var state = state
-        LanguageSelectionView(
-            title: "I want to learn", selection: $state.targetLanguage,
-            choices: VipiLanguage.initial.filter { $0.id != state.knownLanguage },
-            localName: true, practiceSource: state.knownLanguage)
-    }
-}
-
 struct LanguageSelectionView: View {
     let title: LocalizedStringKey
     @Binding var selection: String

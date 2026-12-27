@@ -68,6 +68,40 @@ class HomeHorizonHeaderPolicyUnitTest {
     }
 
     @Test
+    fun `spatial Omnibar search active ignores stale searchOpen when query is cleared`() {
+        // Stale searchOpen=true left behind after leaving Floor 0 with text and clearing on return
+        assertFalse(
+            HomeHorizonHeaderPolicy.isSearchActive(
+                spatialActive = true,
+                searchOpen = true,
+                searchQuery = "",
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.isSearchActive(
+                spatialActive = true,
+                searchOpen = false,
+                searchQuery = "arjun",
+            )
+        )
+        // Non-spatial fallback header keeps explicit toggle control
+        assertTrue(
+            HomeHorizonHeaderPolicy.isSearchActive(
+                spatialActive = false,
+                searchOpen = true,
+                searchQuery = "",
+            )
+        )
+        assertFalse(
+            HomeHorizonHeaderPolicy.isSearchActive(
+                spatialActive = false,
+                searchOpen = false,
+                searchQuery = "",
+            )
+        )
+    }
+
+    @Test
     fun `pulling down on full-bleed Home Horizon header ascends 0 to 0_5 to 1 and back cleanly`() {
         val tempDir = Files.createTempDirectory("vipi-home-horizon-test").toFile()
         try {

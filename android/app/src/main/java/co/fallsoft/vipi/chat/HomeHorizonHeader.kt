@@ -2,7 +2,9 @@ package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +68,17 @@ internal object HomeHorizonHeaderPolicy {
         searchActive: Boolean,
         selectMode: Boolean,
     ): Boolean = spatialActive && !searchActive && !selectMode
+
+    /**
+     * In spatial Omnibar mode (`suppressTopSearchButton = true`), there is no top close button,
+     * so search activity MUST track [searchQuery] alone — preventing `searchOpen` from getting
+     * permanently stuck `true` after navigating away and clearing the Omnibar.
+     */
+    fun isSearchActive(
+        spatialActive: Boolean,
+        searchOpen: Boolean,
+        searchQuery: String,
+    ): Boolean = if (spatialActive) searchQuery.isNotEmpty() else (searchOpen || searchQuery.isNotEmpty())
 
     /** Ensures floating wordmark / avatar / compose pill taps NEVER leak into Horizon expansion. */
     fun shouldExpandFromTap(hitFloatingChrome: Boolean): Boolean = !hitFloatingChrome
@@ -222,17 +235,23 @@ private fun HomeFloatingWordmarkPill(chatsLabel: String) {
             alpha = HomeHorizonHeaderPolicy.HEADER_PILL_SURFACE_ALPHA
         )
     Surface(
-        onClick = {},
         shape = RoundedCornerShape(18.dp),
         color = pillColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 3.dp,
         border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
         modifier =
-            Modifier.height(36.dp).testTag("inbox-wordmark").clearAndSetSemantics {
-                contentDescription = "Vipi, $chatsLabel"
-                heading()
-            },
+            Modifier.height(36.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
+                .testTag("inbox-wordmark")
+                .clearAndSetSemantics {
+                    contentDescription = "Vipi, $chatsLabel"
+                    heading()
+                },
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 8.dp),

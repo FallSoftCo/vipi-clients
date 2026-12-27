@@ -23,26 +23,32 @@ internal class StatusBarAppearanceCoordinator(defaultLightStatusBars: Boolean = 
     private var defaultLightStatusBars: Boolean = defaultLightStatusBars
     private val activeOwners: LinkedHashMap<Any, Boolean> = LinkedHashMap()
 
+    @Synchronized
     fun updateThemeDefault(lightStatusBars: Boolean): Boolean {
         defaultLightStatusBars = lightStatusBars
-        return effectiveLightStatusBars()
+        return effectiveLightStatusBarsLocked()
     }
 
     /**
      * Registers or updates [owner]'s header polarity (`isDarkHeader = true` forces light icons).
      */
+    @Synchronized
     fun setOwner(owner: Any, isDarkHeader: Boolean): Boolean {
         activeOwners[owner] = isDarkHeader
-        return effectiveLightStatusBars()
+        return effectiveLightStatusBarsLocked()
     }
 
     /** Releases [owner] and returns the status-bar polarity that should now apply. */
+    @Synchronized
     fun releaseOwner(owner: Any): Boolean {
         activeOwners.remove(owner)
-        return effectiveLightStatusBars()
+        return effectiveLightStatusBarsLocked()
     }
 
-    fun effectiveLightStatusBars(): Boolean {
+    @Synchronized
+    fun effectiveLightStatusBars(): Boolean = effectiveLightStatusBarsLocked()
+
+    private fun effectiveLightStatusBarsLocked(): Boolean {
         var topIsDark: Boolean? = null
         for (value in activeOwners.values) {
             topIsDark = value
@@ -51,7 +57,7 @@ internal class StatusBarAppearanceCoordinator(defaultLightStatusBars: Boolean = 
     }
 
     val activeOwnerCount: Int
-        get() = activeOwners.size
+        @Synchronized get() = activeOwners.size
 }
 
 /** Per-[Window] registry keeping [StatusBarAppearanceCoordinator] instances leak-free. */
@@ -62,7 +68,6 @@ internal object StatusBarAppearanceRegistry {
     fun forWindow(window: Window): StatusBarAppearanceCoordinator =
         byWindow.getOrPut(window) { StatusBarAppearanceCoordinator() }
 
-    @Synchronized
     fun apply(window: Window, lightStatusBars: Boolean) {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
             lightStatusBars
@@ -79,7 +84,9 @@ internal fun StatusBarHeaderAppearanceEffect(isDarkHeader: Boolean, window: Wind
     val resolvedWindow =
         window
             ?: remember(view) {
-                generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+                generateSequence(view.context) { context ->
+                        (context as? ContextWrapper)?.baseContext?.takeIf { it !== context }
+                    }
                     .filterIsInstance<Activity>()
                     .firstOrNull()
                     ?.window

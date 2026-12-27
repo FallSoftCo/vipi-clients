@@ -94,7 +94,6 @@ internal fun LanguageDownloadsScreen(
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() },
     )
-    val targetName = languageName(packTarget)
     listOf(
             Triple(
                 ImmersionMode.NEW_WORD,
@@ -104,7 +103,7 @@ internal fun LanguageDownloadsScreen(
             Triple(
                 ImmersionMode.FULL_MESSAGES,
                 R.string.immersion_mode_full,
-                stringResource(R.string.mambo_deep_detail, targetName),
+                stringResource(R.string.mambo_deep_detail_generic),
             ),
         )
         .forEach { (mode, label, detail) ->

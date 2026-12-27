@@ -124,10 +124,10 @@ internal fun Floor0ContextualRitualStrip(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier =
                 Modifier.fillMaxWidth()
-                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
         ) {
             DailyRitualCanvas(
                 spec = spec,
@@ -142,8 +142,9 @@ internal fun Floor0ContextualRitualStrip(
                     color = inkColor,
                     fontFamily = FontFamily.Serif,
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val abroadClock = moment.abroadClockLabel
@@ -170,7 +171,7 @@ internal fun Floor0ContextualRitualStrip(
                     modifier =
                         Modifier.clip(RoundedCornerShape(999.dp))
                             .background(pillFill)
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
                     Text(
                         text = ctaText,

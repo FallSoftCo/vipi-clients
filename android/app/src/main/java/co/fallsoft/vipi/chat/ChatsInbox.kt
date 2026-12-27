@@ -574,6 +574,29 @@ internal data class ChatsInboxSpatialHooks(
     val bottomOmnibarSlot: (@Composable () -> Unit)? = null,
 )
 
+private data class InboxSearchState(
+    val open: Boolean,
+    val setOpen: (Boolean) -> Unit,
+    val active: Boolean,
+)
+
+@Composable
+private fun rememberInboxSearchState(
+    userId: String?,
+    spatialActive: Boolean,
+    searchQuery: String,
+): InboxSearchState {
+    var searchOpen by rememberSaveable(userId) { mutableStateOf(searchQuery.isNotEmpty()) }
+    LaunchedEffect(spatialActive, searchQuery) {
+        if (spatialActive && searchQuery.isEmpty()) searchOpen = false
+    }
+    return InboxSearchState(
+        open = searchOpen,
+        setOpen = { searchOpen = it },
+        active = HomeHorizonHeaderPolicy.isSearchActive(spatialActive, searchOpen, searchQuery),
+    )
+}
+
 @Composable
 private fun ClearRevealOnScroll(listState: LazyListState, mgmt: InboxManagementUiState) {
     LaunchedEffect(listState.isScrollInProgress) {
@@ -706,9 +729,8 @@ internal fun ChatsInbox(
         )
     }
     val newChatLabel = stringResource(R.string.nav_new_chat)
-    var searchOpen by
-        rememberSaveable(model.authentication.userID) { mutableStateOf(searchQuery.isNotEmpty()) }
-    val searchActive = searchOpen || searchQuery.isNotEmpty()
+    val (searchOpen, setSearchOpen, searchActive) =
+        rememberInboxSearchState(model.authentication.userID, spatialHooks.active, searchQuery)
     val inviteCardEndPadding =
         inboxInviteCardEndPaddingDp(
                 screenHeightDp = LocalConfiguration.current.screenHeightDp,
@@ -804,7 +826,7 @@ internal fun ChatsInbox(
                         motionEnabled,
                         onSearchQueryChange,
                         searchOpen,
-                        { searchOpen = it },
+                        setSearchOpen,
                         spatialHooks.active,
                     )
                 }

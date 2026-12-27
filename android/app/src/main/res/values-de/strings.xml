@@ -38,6 +38,7 @@
     <string name="mambo_closing" formatted="false">Nutze schon heute eine neue Sprache. Noch Fragen? Schreib uns jederzeit.</string>
     <string name="mambo_create_account" formatted="false">Konto erstellen</string>
     <string name="mambo_deep_detail">Zeigt die ganze Nachricht auf %1$s.</string>
+    <string name="mambo_deep_detail_generic" formatted="false">Zeigt die vollständige übersetzte Nachricht.</string>
     <string name="mambo_deep_heading" formatted="false">Tiefwasser</string>
     <string name="mambo_download_selection" formatted="false">Wenn du eine Lernsprache auswählst, startet der Download für Chats. Weiter übernimmt die angezeigten Sprachen.</string>
     <string name="mambo_downloading_wifi" formatted="false">Warten auf WLAN…</string>

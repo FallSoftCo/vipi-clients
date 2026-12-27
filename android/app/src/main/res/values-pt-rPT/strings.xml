@@ -38,6 +38,7 @@
     <string name="mambo_closing" formatted="false">Começa já hoje a usar um novo idioma. Tens dúvidas? Fala connosco quando quiseres.</string>
     <string name="mambo_create_account" formatted="false">Criar conta</string>
     <string name="mambo_deep_detail">Mostra a mensagem completa em %1$s.</string>
+    <string name="mambo_deep_detail_generic" formatted="false">Mostra a mensagem traduzida completa.</string>
     <string name="mambo_deep_heading" formatted="false">Imersão em profundidade</string>
     <string name="mambo_download_selection" formatted="false">Ao escolheres uma língua para praticar, começa a transferência para as conversas. Continuar usa as línguas apresentadas.</string>
     <string name="mambo_downloading_wifi" formatted="false">A aguardar Wi-Fi…</string>

@@ -38,6 +38,7 @@
     <string name="mambo_closing" formatted="false">Anza kutumia lugha mpya leo. Una swali? Wasiliana nasi wakati wowote.</string>
     <string name="mambo_create_account" formatted="false">Fungua akaunti</string>
     <string name="mambo_deep_detail">Huonyesha ujumbe mzima kwa %1$s.</string>
+    <string name="mambo_deep_detail_generic" formatted="false">Huonyesha ujumbe mzima uliotafsiriwa.</string>
     <string name="mambo_deep_heading" formatted="false">Kina kirefu</string>
     <string name="mambo_download_selection" formatted="false">Ukichagua lugha ya kujifunza, itaanza kupakuliwa kwa ajili ya gumzo. Endelea itatumia lugha zinazoonyeshwa.</string>
     <string name="mambo_downloading_wifi" formatted="false">Inasubiri Wi-Fi…</string>

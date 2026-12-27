@@ -39,6 +39,8 @@ struct HomeInboxFilterBar: View {
                     Text(toggleKey)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(VipiDesign.highlight)
+                        .contentTransition(.identity)
+                        .transaction { $0.animation = nil }
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 10)
                         .frame(minHeight: 44)

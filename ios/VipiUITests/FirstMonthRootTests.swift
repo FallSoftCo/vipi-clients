@@ -20,10 +20,16 @@ import XCTest
         ]
         app.launch()
         defer { app.terminate() }
-        let mark = app.buttons["inbox-wordmark"].firstMatch
-        let fallbackMark = app.images["inbox-wordmark"].firstMatch
-        XCTAssertTrue(mark.waitForExistence(timeout: 12) || fallbackMark.waitForExistence(timeout: 2))
+        let mark = app.descendants(matching: .any)["inbox-wordmark"].firstMatch
+        let profile = app.buttons["inbox-settings-button"].firstMatch
+        XCTAssertTrue(mark.waitForExistence(timeout: 12))
+        XCTAssertTrue(profile.waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["inbox-practice-language"].exists)
+        XCTAssertGreaterThan(
+            mark.frame.midX,
+            profile.frame.midX,
+            "Arabic RTL layout must mirror wordmark to the trailing right edge opposite profile"
+        )
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "inbox-language-rtl"
         screenshot.lifetime = .keepAlways

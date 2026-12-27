@@ -76,7 +76,7 @@ public struct Floor0ContextualRitualStripView: View {
         )
 
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 DailyRitualCanvasView(spec: spec)
                     .frame(width: 36, height: 36)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -89,7 +89,8 @@ public struct Floor0ContextualRitualStripView: View {
                     Text(promptText(isNight: isNight))
                         .font(.system(size: 14, weight: .medium, design: .serif))
                         .foregroundStyle(inkColor)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let abroad = moment.abroadClockLabel, !abroad.isEmpty {
                         Text(verbatim: abroad)
                             .font(.system(size: 11))
@@ -131,8 +132,8 @@ public struct Floor0ContextualRitualStripView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(String(localized: "Dismiss daily greeting")))
             }
-            .padding(.leading, 12)
-            .padding(.trailing, 4)
+            .padding(.leading, 10)
+            .padding(.trailing, 2)
             .padding(.vertical, 6)
         }
         .background(LinearGradient(colors: bgColors, startPoint: .leading, endPoint: .trailing))

@@ -27,6 +27,8 @@ enum HomeHorizonHeaderPolicy {
         spatialActive && !searching && !selectionMode
     }
 
+    nonisolated static func currentWindowTopSafeAreaInset() -> CGFloat { 20 }
+
     /// Ensures floating wordmark / compose / profile pill taps NEVER leak into Horizon expansion.
     nonisolated static func shouldExpandFromTap(hitFloatingChrome: Bool) -> Bool {
         !hitFloatingChrome
@@ -44,19 +46,21 @@ struct HomeHorizonHeaderView: View {
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
     let callbacks: SpatialShellHostCallbacks
+    var topSafeAreaInset: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static var currentTopSafeAreaInset: CGFloat {
+    @MainActor
+    static func activeWindowTopSafeAreaInset() -> CGFloat {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let activeWindow =
             scenes.flatMap(\.windows).first(where: \.isKeyWindow)
             ?? scenes.flatMap(\.windows).first
-        return activeWindow?.safeAreaInsets.top ?? 20
+        return activeWindow?.safeAreaInsets.top ?? HomeHorizonHeaderPolicy.currentWindowTopSafeAreaInset()
     }
 
     var body: some View {
         if chat != nil && coordinator.authTier != .signedOut {
-            let topInset = Self.currentTopSafeAreaInset
+            let topInset = topSafeAreaInset > 0 ? topSafeAreaInset : Self.activeWindowTopSafeAreaInset()
             let totalHeight = topInset + HomeHorizonHeaderPolicy.headerContentHeightPt
             let baseState = SpatialShellProjection.buildHorizonUiState(
                 coordinator: coordinator,
@@ -198,19 +202,19 @@ struct HomeHorizonHeaderView: View {
     }
 
     private var wordmarkPill: some View {
-        Button {
-            _ = HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: true)
-        } label: {
-            VipiMark(size: 30, accessibleName: "Vipi")
-                .padding(.horizontal, 8)
-                .frame(height: 36)
-                .background(pillBackground)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(Text("Chats"))
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("inbox-wordmark")
+        VipiMark(size: 30, accessibleName: "Vipi")
+            .padding(.horizontal, 8)
+            .frame(height: 36)
+            .background(pillBackground)
+            .contentShape(Capsule())
+            .onTapGesture {
+                _ = HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Vipi"))
+            .accessibilityValue(Text("Chats"))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("inbox-wordmark")
     }
 
     private var composePill: some View {

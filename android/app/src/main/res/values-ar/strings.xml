@@ -38,6 +38,7 @@
     <string name="mambo_closing" formatted="false">ابدأ باستخدام لغة جديدة اليوم. هل لديك سؤال؟ تواصل معنا في أي وقت.</string>
     <string name="mambo_create_account" formatted="false">إنشاء حساب</string>
     <string name="mambo_deep_detail">يعرض الرسالة كاملة باللغة %1$s.</string>
+    <string name="mambo_deep_detail_generic" formatted="false">يعرض الرسالة المترجمة كاملة.</string>
     <string name="mambo_deep_heading" formatted="false">الانغماس في الأعماق</string>
     <string name="mambo_download_selection" formatted="false">يبدأ تنزيل لغة المحادثات عند اختيار لغة للتعلّم. يستخدم زر المتابعة اللغتين المعروضتين.</string>
     <string name="mambo_downloading_wifi" formatted="false">بانتظار شبكة Wi-Fi…</string>

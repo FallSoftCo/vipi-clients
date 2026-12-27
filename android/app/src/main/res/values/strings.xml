@@ -41,6 +41,7 @@
     <string name="mambo_closing">Start using a new language today. Questions? Contact us anytime.</string>
     <string name="mambo_create_account">Create account</string>
     <string name="mambo_deep_detail">Shows the full message in %1$s.</string>
+    <string name="mambo_deep_detail_generic" formatted="false">Shows the full translated message.</string>
     <string name="mambo_deep_heading">Deep immersion</string>
     <string name="mambo_download_selection">You can change languages anytime in Settings.</string>
     <string name="mambo_downloading_wifi">Waiting for Wi-Fi…</string>

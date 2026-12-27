@@ -100,6 +100,39 @@ import XCTest
             XCTAssertTrue(horizon.waitForExistence(timeout: 5), "Exiting Select mode restores Horizon header")
         }
 
+        // Verify Omnibar Search Mode collapses full-bleed Horizon with proper top safe area
+        // and clearing restores Horizon cleanly.
+        let omnibarField = app.textFields.firstMatch
+        if omnibarField.waitForExistence(timeout: 4) {
+            omnibarField.tap()
+            omnibarField.typeText("Vipi")
+            let searchShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            searchShot.name = "ios_home_search_dark"
+            searchShot.lifetime = .keepAlways
+            add(searchShot)
+            let searchProfile = app.buttons["inbox-settings-button"].firstMatch
+            XCTAssertTrue(searchProfile.waitForExistence(timeout: 4))
+            XCTAssertGreaterThanOrEqual(
+                searchProfile.frame.minY,
+                18,
+                "Fallback toolbar profile control must stay safely below the status bar in Search mode"
+            )
+            // Dismiss keyboard if clear button is visible or delete chars.
+            let clearBtn = app.buttons["Clear text"].firstMatch
+            if clearBtn.exists {
+                clearBtn.tap()
+            } else {
+                omnibarField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+            }
+            if app.keyboards.count > 0, app.buttons["Done"].exists {
+                app.buttons["Done"].tap()
+            }
+            XCTAssertTrue(
+                horizon.waitForExistence(timeout: 6),
+                "Clearing Omnibar search must restore full-bleed Home Horizon header"
+            )
+        }
+
         // Open Settings and verify zero global practice language value.
         profile.tap()
         let langLink = app.buttons["language-settings-link"].firstMatch

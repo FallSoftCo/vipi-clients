@@ -38,6 +38,7 @@
     <string name="mambo_closing" formatted="false">从今天开始使用一门新语言吧。有问题？随时联系我们。</string>
     <string name="mambo_create_account" formatted="false">创建账号</string>
     <string name="mambo_deep_detail">用%1$s显示整条消息。</string>
+    <string name="mambo_deep_detail_generic" formatted="false">显示完整的翻译消息。</string>
     <string name="mambo_deep_heading" formatted="false">深水模式</string>
     <string name="mambo_download_selection" formatted="false">选择想学的语言后，就会开始下载聊天语言包。点击“继续”会使用当前显示的语言。</string>
     <string name="mambo_downloading_wifi" formatted="false">正在等待 Wi-Fi…</string>

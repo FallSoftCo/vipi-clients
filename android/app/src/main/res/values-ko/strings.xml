@@ -38,6 +38,7 @@
     <string name="mambo_closing" formatted="false">오늘부터 새로운 언어를 사용해 보세요. 궁금한 점이 있으면 언제든 문의하세요.</string>
     <string name="mambo_create_account" formatted="false">계정 만들기</string>
     <string name="mambo_deep_detail">메시지 전체를 %1$s로 보여 줘요.</string>
+    <string name="mambo_deep_detail_generic" formatted="false">번역된 메시지 전체를 보여 줘요.</string>
     <string name="mambo_deep_heading" formatted="false">깊은 물 모드</string>
     <string name="mambo_download_selection" formatted="false">학습할 언어를 선택하면 채팅용 언어 다운로드가 시작됩니다. 계속을 누르면 표시된 언어를 사용합니다.</string>
     <string name="mambo_downloading_wifi" formatted="false">Wi-Fi 연결 대기 중…</string>
