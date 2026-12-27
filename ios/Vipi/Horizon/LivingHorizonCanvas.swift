@@ -21,6 +21,15 @@ public struct LivingHorizonUiState: Equatable, Sendable {
     public var placeId: String
     public var peerPlaceIds: [String]
     public var timezoneStops: [HorizonTimezoneStop]
+    public var selfActiveBuildingId: String?
+    public var selfMirrorIdentity: MirrorIdentityDescriptor?
+    public var peerBuildingIds: [String: String]
+    public var peerPlaceByPeerId: [String: String]
+    public var forceStudioPlaceScene: Bool
+    public var panOffsetPt: CGFloat
+    public var sessionSeed: Int64
+    public var fixedHeightPt: CGFloat?
+    public var enableWrapAroundPan: Bool
 
     public init(
         expandFraction: CGFloat = 0,
@@ -39,7 +48,16 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         parcelSession: HorizonParcelSessionState = HorizonParcelSessionState(),
         placeId: String = "us/ny/nyc/brooklyn/williamsburg",
         peerPlaceIds: [String] = [],
-        timezoneStops: [HorizonTimezoneStop] = []
+        timezoneStops: [HorizonTimezoneStop] = [],
+        selfActiveBuildingId: String? = nil,
+        selfMirrorIdentity: MirrorIdentityDescriptor? = nil,
+        peerBuildingIds: [String: String] = [:],
+        peerPlaceByPeerId: [String: String] = [:],
+        forceStudioPlaceScene: Bool = false,
+        panOffsetPt: CGFloat = 0,
+        sessionSeed: Int64 = 0,
+        fixedHeightPt: CGFloat? = nil,
+        enableWrapAroundPan: Bool = true
     ) {
         self.expandFraction = expandFraction
         self.fullFillHeightPt = fullFillHeightPt
@@ -58,6 +76,15 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         self.placeId = placeId
         self.peerPlaceIds = peerPlaceIds
         self.timezoneStops = timezoneStops
+        self.selfActiveBuildingId = selfActiveBuildingId
+        self.selfMirrorIdentity = selfMirrorIdentity
+        self.peerBuildingIds = peerBuildingIds
+        self.peerPlaceByPeerId = peerPlaceByPeerId
+        self.forceStudioPlaceScene = forceStudioPlaceScene
+        self.panOffsetPt = panOffsetPt
+        self.sessionSeed = sessionSeed
+        self.fixedHeightPt = fixedHeightPt
+        self.enableWrapAroundPan = enableWrapAroundPan
     }
 }
 
@@ -71,6 +98,7 @@ public struct LivingHorizonActions {
     public let onHeldAlertsPebbleTapped: () -> Void
     public let onWayfinderShimmerTapped: () -> Void
     public let onToggleHorizonStage: () -> Void
+    public let onCanvasTapped: (() -> Void)?
     public let parcelActions: HorizonParcelActions
 
     public init(
@@ -81,6 +109,7 @@ public struct LivingHorizonActions {
         onHeldAlertsPebbleTapped: @escaping () -> Void = {},
         onWayfinderShimmerTapped: @escaping () -> Void = {},
         onToggleHorizonStage: @escaping () -> Void = {},
+        onCanvasTapped: (() -> Void)? = nil,
         parcelActions: HorizonParcelActions = HorizonParcelActions()
     ) {
         self.onRoutineAdjusted = onRoutineAdjusted
@@ -90,6 +119,7 @@ public struct LivingHorizonActions {
         self.onHeldAlertsPebbleTapped = onHeldAlertsPebbleTapped
         self.onWayfinderShimmerTapped = onWayfinderShimmerTapped
         self.onToggleHorizonStage = onToggleHorizonStage
+        self.onCanvasTapped = onCanvasTapped
         self.parcelActions = parcelActions
     }
 }
@@ -103,6 +133,8 @@ public struct LivingHorizonCanvas: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @State private var committedPanPt: CGFloat = 0
+    @State private var activeDragPanPt: CGFloat = 0
 
     public init(
         state: LivingHorizonUiState,
@@ -118,6 +150,9 @@ public struct LivingHorizonCanvas: View {
     private var isRtl: Bool { layoutDirection == .rightToLeft }
 
     private var estimatedHeight: CGFloat {
+        if let fixed = state.fixedHeightPt {
+            return max(52, fixed)
+        }
         let activeCount = state.peers.filter { $0.resolvedStructure(nowMs: 0) != nil }.count
         let signals = HorizonAmbientSignals(
             aroundPeerCount: activeCount + state.broadcastItems.count,
@@ -135,18 +170,26 @@ public struct LivingHorizonCanvas: View {
     }
 
     public var body: some View {
+        let effectivePanPt = state.panOffsetPt + committedPanPt + activeDragPanPt
         GeometryReader { proxy in
             let width = max(proxy.size.width, 160)
             let layout = buildSceneLayout(viewportWidth: width)
             let distinctPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
-                primaryPlaceId: state.placeId, peerPlaceIds: state.peerPlaceIds)
+                primaryPlaceId: state.placeId,
+                peerPlaceIds: state.peerPlaceIds + Array(state.peerPlaceByPeerId.values)
+            )
             let resolvedPlaceScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
             let resolvedGeoBiome =
                 resolvedPlaceScene == nil
                 ? HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
                 : nil
+            let hasSelfStudioPresence =
+                (state.selfActiveBuildingId?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    == false)
+                || state.selfMirrorIdentity != nil
+                || state.forceStudioPlaceScene
             let activeStudioScene =
-                !layout.isCalmEmptyDaySky
+                (!layout.isCalmEmptyDaySky || hasSelfStudioPresence)
                 && (distinctPlaces.count >= 2 || resolvedPlaceScene != nil || resolvedGeoBiome != nil)
             let placeViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
                 canvasWidthPt: width,
@@ -156,6 +199,22 @@ public struct LivingHorizonCanvas: View {
                 viewBoxH: CGFloat(resolvedPlaceScene?.viewBoxH ?? 320),
                 sceneGroundY: CGFloat(resolvedPlaceScene?.groundY ?? 232)
             )
+            let foregroundPlan = HorizonForegroundBuildingPainter.buildForegroundPlan(
+                state: state,
+                layout: layout,
+                placeViewport: placeViewport,
+                distinctPlaceIds: distinctPlaces,
+                activeStudioScene: activeStudioScene,
+                effectivePanOffsetPt: effectivePanPt
+            )
+            let orderedDistinctPlaces =
+                foregroundPlan.orderedPlaceIds.count >= 2
+                ? foregroundPlan.orderedPlaceIds
+                : distinctPlaces
+            let alignedPeerOrbs = HorizonForegroundBuildingPainter.alignPeerOrbs(
+                layout.peerOrbs,
+                plan: foregroundPlan
+            )
             let footYOverride: CGFloat? = activeStudioScene ? placeViewport.promenadeFootYPt : nil
             let charHeightOverride: CGFloat? = activeStudioScene ? placeViewport.characterHeightPt : nil
 
@@ -163,18 +222,25 @@ public struct LivingHorizonCanvas: View {
                 HorizonWatercolorBackdropCanvas(
                     layout: layout,
                     state: state,
-                    distinctPlaceIds: distinctPlaces,
+                    distinctPlaceIds: orderedDistinctPlaces,
                     resolvedPlaceScene: resolvedPlaceScene,
                     resolvedGeoBiome: resolvedGeoBiome,
                     placeViewport: placeViewport,
+                    foregroundPlan: foregroundPlan,
+                    alignedPeerOrbs: alignedPeerOrbs,
+                    effectivePanOffsetPt: effectivePanPt,
                     activeStudioScene: activeStudioScene,
                     reduceMotion: reduceMotion
                 )
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    actions.onCanvasTapped?()
+                }
                 HorizonLampInteractiveOverlay(
                     layout: layout,
                     onRoutineAdjusted: actions.onRoutineAdjusted
                 )
-                ForEach(layout.peerOrbs, id: \.peerId) { orb in
+                ForEach(alignedPeerOrbs, id: \.peerId) { orb in
                     HorizonPromenadeFriendOverlay(
                         orb: orb,
                         layout: layout,
@@ -225,6 +291,25 @@ public struct LivingHorizonCanvas: View {
             .frame(width: width, height: layout.canvasHeightPt)
             .clipped()
             .environment(\.layoutDirection, .leftToRight)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 16)
+                    .onChanged { value in
+                        guard state.enableWrapAroundPan, activeStudioScene else { return }
+                        if abs(value.translation.width) > abs(value.translation.height) * 1.2 {
+                            activeDragPanPt = -value.translation.width
+                        }
+                    }
+                    .onEnded { value in
+                        guard state.enableWrapAroundPan, activeStudioScene else {
+                            activeDragPanPt = 0
+                            return
+                        }
+                        if abs(value.translation.width) > abs(value.translation.height) * 1.2 {
+                            committedPanPt -= value.translation.width
+                        }
+                        activeDragPanPt = 0
+                    }
+            )
         }
         .frame(height: estimatedHeight)
         .animation(
@@ -238,7 +323,7 @@ public struct LivingHorizonCanvas: View {
             state.parcelSession.isMountedInHorizon
             ? state.parcelSession.parcel?.toSummary()
             : nil
-        return HorizonSceneGeometry.resolveScene(
+        let raw = HorizonSceneGeometry.resolveScene(
             HorizonSceneInput(
                 viewportWidthPt: viewportWidth,
                 viewportHeightPt: state.fullFillHeightPt,
@@ -257,6 +342,26 @@ public struct LivingHorizonCanvas: View {
                 activeParcel: activeSummary
             )
         )
+        guard let fixed = state.fixedHeightPt else { return raw }
+        return HorizonSceneLayout(
+            expandFraction: raw.expandFraction,
+            canvasWidthPt: raw.canvasWidthPt,
+            canvasHeightPt: max(52, fixed),
+            horizonRidgeYPt: raw.horizonRidgeYPt,
+            snapshot: raw.snapshot,
+            skyWash: raw.skyWash,
+            transitionDurationMs: raw.transitionDurationMs,
+            isCalmEmptyDaySky: raw.isCalmEmptyDaySky,
+            isRtl: raw.isRtl,
+            reduceMotion: raw.reduceMotion,
+            lamp: raw.lamp,
+            structures: raw.structures,
+            peerOrbs: raw.peerOrbs,
+            broadcastCluster: raw.broadcastCluster,
+            heldEnvelopePebble: raw.heldEnvelopePebble,
+            wayfinderShimmer: raw.wayfinderShimmer,
+            wrappedParcel: raw.wrappedParcel
+        )
     }
 }
 
@@ -267,6 +372,9 @@ private struct HorizonWatercolorBackdropCanvas: View {
     let resolvedPlaceScene: HorizonPlaceScene?
     let resolvedGeoBiome: HorizonResolvedPlaceBiome?
     let placeViewport: HorizonPlaceSceneViewport
+    let foregroundPlan: HorizonForegroundBuildingPlan
+    let alignedPeerOrbs: [HorizonPeerOrbLayout]
+    let effectivePanOffsetPt: CGFloat
     let activeStudioScene: Bool
     let reduceMotion: Bool
 
@@ -276,14 +384,20 @@ private struct HorizonWatercolorBackdropCanvas: View {
         let places = distinctPlaceIds.compactMap {
             HorizonFlattenedWorldPainter.resolveGeoBiomeFallback($0)
         }
-        guard places.count >= 2 else { return [] }
+        guard places.count >= 2, let first = places.first else { return [] }
         return places.enumerated().map { idx, p in
             HorizonTimezoneStop(
-                xFrac: Float(idx) / Float(places.count - 1),
+                xFrac: Float(idx) / Float(places.count),
                 utcOffsetMinutes: p.utcOffsetMinutes,
                 cityLabel: p.name
             )
-        }
+        } + [
+            HorizonTimezoneStop(
+                xFrac: 1.0,
+                utcOffsetMinutes: first.utcOffsetMinutes,
+                cityLabel: first.name
+            )
+        ]
     }
 
     var body: some View {
@@ -304,9 +418,11 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     in: &context, size: size
                 )
                 if tzStops.count >= 2, let first = tzStops.first {
-                    HorizonFlattenedWorldPainter.drawTimezoneStopsSkyColumns(
+                    HorizonForegroundBuildingPainter.drawCyclicTimezoneSkyColumns(
                         stops: tzStops,
                         utcMinutes: state.localMinuteOfDay - first.utcOffsetMinutes,
+                        worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
+                        panOffsetPt: effectivePanOffsetPt,
                         in: &context,
                         size: size
                     )
@@ -315,13 +431,15 @@ private struct HorizonWatercolorBackdropCanvas: View {
 
                 if activeStudioScene {
                     if distinctPlaceIds.count >= 2 {
-                        HorizonFlattenedWorldPainter.drawMultiPlacePanorama(
+                        HorizonForegroundBuildingPainter.drawCyclicMultiPlacePanorama(
                             placeIds: distinctPlaceIds,
                             viewport: placeViewport,
                             localMinuteOfDay: state.localMinuteOfDay,
                             expandFraction: layout.expandFraction,
                             skyWash: layout.skyWash,
                             aloneTimeActive: state.aloneTimeActive,
+                            worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
+                            panOffsetPt: effectivePanOffsetPt,
                             in: &context,
                             size: size
                         )
@@ -349,6 +467,22 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     }
                     if let shimmer = layout.wayfinderShimmer {
                         drawWayfinderShimmer(shimmer, phase: phase, in: &context)
+                    }
+                    HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
+                        plan: foregroundPlan,
+                        skyWash: layout.skyWash,
+                        aloneTimeActive: state.aloneTimeActive,
+                        in: &context
+                    )
+                    if !foregroundPlan.placements.isEmpty {
+                        HorizonFlattenedWorldPainter.drawSolarAndSanctuaryGlaze(
+                            localMinuteOfDay: state.localMinuteOfDay,
+                            aloneTimeActive: state.aloneTimeActive,
+                            skyWash: layout.skyWash,
+                            alphaScale: 0.42,
+                            in: &context,
+                            size: size
+                        )
                     }
                     drawPaperGrain(in: &context, size: size)
                 } else {
@@ -378,9 +512,20 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         layout: layout, phase: phase, in: &context, size: size
                     )
                 }
+                if activeStudioScene, let selfIdentity = state.selfMirrorIdentity {
+                    HorizonForegroundBuildingPainter.drawSelfPromenadeCharacter(
+                        identity: selfIdentity,
+                        plan: foregroundPlan,
+                        placeViewport: placeViewport,
+                        layout: layout,
+                        phase: phase,
+                        reduceMotion: reduceMotion,
+                        in: &context
+                    )
+                }
                 let footY: CGFloat? = activeStudioScene ? placeViewport.promenadeFootYPt : nil
                 let charH: CGFloat? = activeStudioScene ? placeViewport.characterHeightPt : nil
-                for orb in layout.peerOrbs {
+                for orb in alignedPeerOrbs {
                     HorizonArtworkPainter.drawPromenadeFriendCharacter(
                         orb, layout: layout, phase: phase,
                         reduceMotion: reduceMotion,

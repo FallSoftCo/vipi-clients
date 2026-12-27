@@ -56,10 +56,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
+import co.fallsoft.vipi.horizon.HorizonForegroundBuildingPainter
 import co.fallsoft.vipi.horizon.HorizonPeerPresence
 import co.fallsoft.vipi.horizon.HorizonPresenceZone
 import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.HorizonSceneInput
+import co.fallsoft.vipi.horizon.HorizonSceneLayout
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
@@ -229,10 +231,21 @@ internal fun Floor1BroadcastsScreen(
                     )
                 )
             }
+        val horizonUiState =
+            LivingHorizonUiState(
+                expandFraction = 1f,
+                fullFillHeightDp = stageHeightPt,
+                localMinuteOfDay = state.localMinuteOfDay,
+                aloneTimeActive = state.aloneTimeActive,
+                peers = effectiveHorizonPeers,
+                focusedPeerId = focusedSenderId,
+                showInSpaceBroadcastStrip = false,
+                placeId = state.placeId,
+                peerPlaceIds = state.peerPlaceIds,
+            )
         val anchorXFrac =
-            HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
-                horizonLayout,
-                focusedSenderId,
+            rememberStageForegroundAnchorXFrac(
+                fullWidthPt, horizonUiState, horizonLayout, state.placeId, state.peerPlaceIds, focusedSenderId,
             )
         val apronTop = Color(horizonLayout.skyWash.horizonGlowArgb)
         val apronBottom =
@@ -252,18 +265,7 @@ internal fun Floor1BroadcastsScreen(
                     .background(Brush.verticalGradient(listOf(apronTop, apronBottom)))
         ) {
             LivingHorizonCanvas(
-                state =
-                    LivingHorizonUiState(
-                        expandFraction = 1f,
-                        fullFillHeightDp = stageHeightPt,
-                        localMinuteOfDay = state.localMinuteOfDay,
-                        aloneTimeActive = state.aloneTimeActive,
-                        peers = effectiveHorizonPeers,
-                        focusedPeerId = focusedSenderId,
-                        showInSpaceBroadcastStrip = false,
-                        placeId = state.placeId,
-                        peerPlaceIds = state.peerPlaceIds,
-                    ),
+                state = horizonUiState,
                 actions =
                     LivingHorizonActions(
                         onPeerOrbTapped = { tappedPeerId ->
@@ -764,4 +766,44 @@ private fun resolvePlaceDisplayName(
 private fun formatContactPlaceAndClock(placeName: String, minuteOfDay: Int): String {
     val mod = Math.floorMod(minuteOfDay, 1440)
     return String.format(Locale.US, "%s · %02d:%02d", placeName, mod / 60, mod % 60)
+}
+
+@Composable
+private fun rememberStageForegroundAnchorXFrac(
+    fullWidthPt: Float,
+    horizonUiState: LivingHorizonUiState,
+    horizonLayout: HorizonSceneLayout,
+    placeId: String,
+    peerPlaceIds: List<String>,
+    focusedSenderId: String?,
+): Float {
+    val stageViewport =
+        remember(fullWidthPt, horizonLayout.canvasHeightPt, placeId) {
+            val sc = HorizonFlattenedWorldPainter.resolvePlaceScene(placeId)
+            HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                canvasWidthPt = fullWidthPt,
+                canvasHeightPt = horizonLayout.canvasHeightPt,
+                expandFraction = 1f,
+                viewBoxW = sc?.viewBoxW ?: 960f,
+                viewBoxH = sc?.viewBoxH ?: 320f,
+                sceneGroundY = sc?.groundY ?: 232f,
+            )
+        }
+    val stageFgPlan =
+        remember(horizonUiState, horizonLayout, stageViewport) {
+            val places =
+                HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(placeId, peerPlaceIds)
+            HorizonForegroundBuildingPainter.buildForegroundPlan(
+                state = horizonUiState,
+                layout = horizonLayout,
+                placeViewport = stageViewport,
+                distinctPlaceIds = places,
+                activeStudioScene = !horizonLayout.isCalmEmptyDaySky,
+            )
+        }
+    return HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
+        horizonLayout,
+        focusedSenderId,
+        stageFgPlan.peerCharacterXOverrides,
+    )
 }

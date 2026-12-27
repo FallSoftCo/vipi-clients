@@ -133,12 +133,14 @@ enum HorizonFlattenedWorldPainter {
 
     nonisolated static func resolveFocusedPeerAnchorXFrac(
         layout: HorizonSceneLayout,
-        focusedPeerId: String?
+        focusedPeerId: String?,
+        peerCharacterXOverrides: [String: Float] = [:]
     ) -> CGFloat {
         guard let focusedPeerId, !focusedPeerId.isEmpty,
             let orb = layout.peerOrbs.first(where: { $0.peerId == focusedPeerId })
         else { return 0.5 }
-        return min(0.86, max(0.14, orb.centerXPt / max(160, layout.canvasWidthPt)))
+        let cx = peerCharacterXOverrides[focusedPeerId].map { CGFloat($0) } ?? orb.centerXPt
+        return min(0.86, max(0.14, cx / max(160, layout.canvasWidthPt)))
     }
 
     nonisolated static func distinctNormalizedPlaceIds(
@@ -520,30 +522,33 @@ enum HorizonFlattenedWorldPainter {
         }
     }
 
-    nonisolated private static func drawSolarAndSanctuaryGlaze(
+    nonisolated static func drawSolarAndSanctuaryGlaze(
         localMinuteOfDay: Int,
         aloneTimeActive: Bool,
         skyWash: HorizonSkyWash,
+        alphaScale: Double = 1.0,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
+        let clampedScale = min(1.0, max(0.0, alphaScale))
         let mod = ((localMinuteOfDay % 1440) + 1440) % 1440
         let h = Double(mod) / 60.0
-        let (glazeHex, glazeAlpha): (UInt32, Double)
+        let (glazeHex, rawGlazeAlpha): (UInt32, Double)
         if h < 5.0 || h >= 20.75 {
-            (glazeHex, glazeAlpha) = (0xFF14_112B, 0.40)
+            (glazeHex, rawGlazeAlpha) = (0xFF14_112B, 0.40)
         } else if h < 7.75 {
             let u = 1.0 - min(1.0, max(0.0, (h - 5.0) / 2.75))
-            (glazeHex, glazeAlpha) = (0xFF3E_3058, 0.26 * u)
+            (glazeHex, rawGlazeAlpha) = (0xFF3E_3058, 0.26 * u)
         } else if h < 16.0 {
-            (glazeHex, glazeAlpha) = (0xFFEA_F4FA, 0.04)
+            (glazeHex, rawGlazeAlpha) = (0xFFEA_F4FA, 0.04)
         } else if h < 19.0 {
             let peak = 1.0 - min(1.0, max(0.0, abs((h - 17.5) / 1.5)))
-            (glazeHex, glazeAlpha) = (0xFFFF_B46E, 0.11 * peak)
+            (glazeHex, rawGlazeAlpha) = (0xFFFF_B46E, 0.11 * peak)
         } else {
             let u = min(1.0, max(0.0, (h - 19.0) / 1.75))
-            (glazeHex, glazeAlpha) = (0xFF1D_173B, 0.14 + 0.26 * u)
+            (glazeHex, rawGlazeAlpha) = (0xFF1D_173B, 0.14 + 0.26 * u)
         }
+        let glazeAlpha = rawGlazeAlpha * clampedScale
         let rect = CGRect(origin: .zero, size: size)
         if glazeAlpha > 0.005 {
             context.fill(
@@ -567,9 +572,9 @@ enum HorizonFlattenedWorldPainter {
                 with: .linearGradient(
                     Gradient(stops: [
                         .init(color: rgba(v, alpha: 0), location: 0.0),
-                        .init(color: rgba(v, alpha: 0.06), location: 0.30),
-                        .init(color: rgba(v, alpha: 0.20), location: 0.65),
-                        .init(color: rgba(v, alpha: 0.28), location: 1.0)
+                        .init(color: rgba(v, alpha: 0.06 * clampedScale), location: 0.30),
+                        .init(color: rgba(v, alpha: 0.20 * clampedScale), location: 0.65),
+                        .init(color: rgba(v, alpha: 0.28 * clampedScale), location: 1.0)
                     ]),
                     startPoint: .zero,
                     endPoint: CGPoint(x: 0, y: max(1, size.height))

@@ -500,6 +500,7 @@ internal fun GroupConversationScreen(
                         translation = translation,
                         switcher = switcher,
                     )
+                    GroupParticipantHorizonHeader(chat, group, session.account, isActiveMember, pagerState.currentPage)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ChatArtifactsHorizontalPager(
                             pagerState = pagerState,

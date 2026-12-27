@@ -2104,6 +2104,7 @@
     <string name="me_wizard_scrub_midday">낮 13:00</string>
     <string name="me_wizard_scrub_evening">저녁 18:30</string>
     <string name="me_wizard_scrub_night">밤 23:00</string>
+    <string name="me_wizard_rhythm_home_style_label">집 스타일</string>
     <string name="me_wizard_rhythm_morning_label">아침 시작</string>
     <string name="me_wizard_morning_home">집</string>
     <string name="me_wizard_morning_coffee">모닝 커피</string>

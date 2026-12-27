@@ -545,9 +545,10 @@ internal fun FriendConversationScreen(
                                 back,
                             ),
                         )
-                        voicePlayback?.let {
-                            co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it)
-                        }
+                        DirectParticipantHorizonHeader(
+                            chat, peer, isMessageRequest, blocked,
+                            metrics.landscapeCompact && imeVisible, pagerState.currentPage, voicePlayback,
+                        )
                     }
                 },
                 bottomBar = {

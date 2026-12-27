@@ -278,10 +278,12 @@ object HorizonFlattenedWorldPainter {
     fun resolveFocusedPeerAnchorXFrac(
         layout: HorizonSceneLayout,
         focusedPeerId: String?,
+        peerCharacterXOverrides: Map<String, Float> = emptyMap(),
     ): Float {
         if (focusedPeerId.isNullOrBlank()) return 0.5f
         val orb = layout.peerOrbs.firstOrNull { it.peerId == focusedPeerId } ?: return 0.5f
-        return (orb.centerXPt / layout.canvasWidthPt.coerceAtLeast(160f)).coerceIn(0.14f, 0.86f)
+        val cx = peerCharacterXOverrides[focusedPeerId] ?: orb.centerXPt
+        return (cx / layout.canvasWidthPt.coerceAtLeast(160f)).coerceIn(0.14f, 0.86f)
     }
 
     fun distinctNormalizedPlaceIds(
@@ -708,13 +710,14 @@ object HorizonFlattenedWorldPainter {
         }
     }
 
-    private fun DrawScope.drawSolarAndSanctuaryGlaze(
+    internal fun DrawScope.drawSolarAndSanctuaryGlaze(
         localMinuteOfDay: Int,
         aloneTimeActive: Boolean,
         skyWash: HorizonSkyWash,
+        alphaScale: Float = 1f,
     ) {
         val h = Math.floorMod(localMinuteOfDay, 1440) / 60f
-        val (glazeColor, glazeAlpha) =
+        val (glazeColor, rawGlazeAlpha) =
             when {
                 h < 5.0f || h >= 20.75f -> Color(0xFF14112BL) to 0.40f
                 h < 7.75f -> {
@@ -731,6 +734,7 @@ object HorizonFlattenedWorldPainter {
                     Color(0xFF1D173BL) to (0.14f + 0.26f * u)
                 }
             }
+        val glazeAlpha = rawGlazeAlpha * alphaScale.coerceIn(0f, 1f)
         if (glazeAlpha > 0.005f) {
             drawRect(
                 Brush.verticalGradient(
@@ -744,13 +748,14 @@ object HorizonFlattenedWorldPainter {
             )
         }
         if (aloneTimeActive) {
+            val scale = alphaScale.coerceIn(0f, 1f)
             val veil = Color(skyWash.lowerMidArgb)
             drawRect(
                 Brush.verticalGradient(
                     0f to veil.copy(alpha = 0f),
-                    0.30f to veil.copy(alpha = 0.06f),
-                    0.65f to veil.copy(alpha = 0.20f),
-                    1f to veil.copy(alpha = 0.28f),
+                    0.30f to veil.copy(alpha = 0.06f * scale),
+                    0.65f to veil.copy(alpha = 0.20f * scale),
+                    1f to veil.copy(alpha = 0.28f * scale),
                 ),
                 Offset.Zero,
                 size,

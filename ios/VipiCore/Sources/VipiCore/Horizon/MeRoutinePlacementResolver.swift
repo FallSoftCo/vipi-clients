@@ -42,6 +42,58 @@ public enum MeRoutinePlacementResolver: Sendable {
         "au/sydney/manly/beachfront"
     ]
 
+    private static let residentialFallbackBuildingIds: [String] = [
+        "brooklyn_brownstone_stoop",
+        "london_mews_house",
+        "swiss_alpine_chalet",
+        "moroccan_courtyard_riad",
+        "seoul_hanok_pavilion",
+        "lisbon_azulejo_townhouse",
+        "oaxaca_terracotta_courtyard",
+        "istanbul_wooden_yali",
+        "santorini_cycladic_dome",
+        "kyoto_machiya_teahouse",
+        "farmhouse_barn"
+    ]
+
+    /// Dynamically discovers all `"home"` category architectural styles from `pack` (lighting up all
+    /// 16+ dedicated `"home"` buildings automatically once merged into `buildings-pack-v1.json.gz`),
+    /// followed by curated residential `regional` / `placeType == "home"` fallbacks deduplicated by `id`.
+    public static func availableHomeBuildings(
+        pack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1
+    ) -> [HorizonPackBuilding] {
+        var seen: Set<String> = []
+        var result: [HorizonPackBuilding] = []
+        for b in pack.byCategory(.home) where seen.insert(b.id).inserted {
+            result.append(b)
+        }
+        for fallbackId in residentialFallbackBuildingIds {
+            if let b = pack.byId(fallbackId), seen.insert(b.id).inserted {
+                result.append(b)
+            }
+        }
+        for b in pack.buildings where b.placeType == "home" && seen.insert(b.id).inserted {
+            result.append(b)
+        }
+        return result
+    }
+
+    public static func effectiveHomeBuilding(
+        config: MeHorizonRhythmConfig,
+        placeId: String? = nil,
+        atlas: HorizonGeoBiomeAtlas = .worldAtlasV1,
+        pack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1
+    ) -> (id: String, category: HorizonBuildingCategory) {
+        let explicitId = config.homeBuildingId.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !explicitId.isEmpty, let found = pack.byId(explicitId) {
+            return (found.id, found.category)
+        }
+        let targetPlace = placeId ?? config.primaryPlaceId ?? defaultPreviewPlaceId
+        let regionalId = regionalHomeBuildingId(placeId: targetPlace, atlas: atlas)
+        let resolved = pack.byId(regionalId)
+        return (regionalId, resolved?.category ?? .regional)
+    }
+
     public static func hasStudioPlaceScene(
         placeId: String,
         sceneStore: HorizonPlaceSceneStore = .shared
@@ -68,17 +120,27 @@ public enum MeRoutinePlacementResolver: Sendable {
         localMinuteOfDay: Int,
         nowMs: Int64 = 0,
         activeOverride: MeDailyOverride? = nil,
-        atlas: HorizonGeoBiomeAtlas = .worldAtlasV1
+        atlas: HorizonGeoBiomeAtlas = .worldAtlasV1,
+        buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1
     ) -> MeResolvedRoutinePlacement {
         let normMin = ((localMinuteOfDay % 1_440) + 1_440) % 1_440
         let safeDay = min(7, max(1, dayOfWeekIso1To7))
-        let isWeekendSlower = config.slowerWeekends && safeDay >= 6
+        let isWeekend = safeDay >= 6
+        let isWeekendSlower = config.slowerWeekends && isWeekend
         let effectiveWake =
             isWeekendSlower
             ? min(660, config.wakeMinuteOfDay + 90)
             : min(660, max(240, config.wakeMinuteOfDay))
         let liveOverride = (activeOverride?.isActive(at: nowMs) == true) ? activeOverride : nil
         let basePlace = liveOverride?.placeIdOverride ?? config.primaryPlaceId ?? defaultPreviewPlaceId
+        let homeSpec = effectiveHomeBuilding(
+            config: config,
+            placeId: basePlace,
+            atlas: atlas,
+            pack: buildingPack
+        )
+        let trimmedHome = config.homeBuildingId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasCustomHome = !trimmedHome.isEmpty && buildingPack.byId(trimmedHome) != nil
 
         if isWithinQuietWindow(
             localMinuteOfDay: normMin,
@@ -87,8 +149,8 @@ public enum MeRoutinePlacementResolver: Sendable {
         ) {
             return MeResolvedRoutinePlacement(
                 slotKind: .sleepQuiet,
-                buildingId: regionalHomeBuildingId(placeId: basePlace, atlas: atlas),
-                buildingCategory: .regional,
+                buildingId: homeSpec.id,
+                buildingCategory: homeSpec.category,
                 neighborhoodId: basePlace,
                 activityMood: "sleep_sanctuary",
                 isQuietHours: true,
@@ -98,7 +160,11 @@ public enum MeRoutinePlacementResolver: Sendable {
 
         let morningEnd = min(effectiveWake + 75, max(effectiveWake + 30, config.daytimeStartMinute))
         if normMin >= effectiveWake && normMin < morningEnd {
-            return resolveMorningPlacement(vibe: config.morningVibe, placeId: basePlace, atlas: atlas)
+            return resolveMorningPlacement(
+                vibe: config.morningVibe,
+                placeId: basePlace,
+                homeSpec: homeSpec
+            )
         }
 
         let effectiveDayStart = max(morningEnd, config.daytimeStartMinute)
@@ -114,7 +180,17 @@ public enum MeRoutinePlacementResolver: Sendable {
             let anchor =
                 liveOverride?.daytimeAnchorOverride
                 ?? weekendAdjustedDayAnchor(config.daytimeAnchor, isWeekendSlower: isWeekendSlower)
-            return resolveDaytimePlacement(anchor: anchor, placeId: dayPlace, atlas: atlas)
+            let dayHomeSpec = effectiveHomeBuilding(
+                config: config,
+                placeId: dayPlace,
+                atlas: atlas,
+                pack: buildingPack
+            )
+            return resolveDaytimePlacement(
+                anchor: anchor,
+                placeId: dayPlace,
+                homeSpec: dayHomeSpec
+            )
         }
 
         let eveAnchor =
@@ -124,7 +200,32 @@ public enum MeRoutinePlacementResolver: Sendable {
                 normMin: normMin,
                 dayEndMin: config.daytimeEndMinute
             )
-        return resolveEveningPlacement(anchor: eveAnchor, placeId: basePlace)
+        let preSleepWindDown =
+            liveOverride?.eveningAnchorOverride == nil
+            && eveAnchor != .lateStudio
+            && isWithinPreSleepWindDown(
+                normMin: normMin,
+                sleepStartMinute: config.sleepStartMinute,
+                isWeekend: isWeekend
+            )
+        return resolveEveningPlacement(
+            anchor: eveAnchor,
+            placeId: basePlace,
+            homeSpec: homeSpec,
+            routeWindDownHome: preSleepWindDown
+                || (eveAnchor == .readingWindDown && (hasCustomHome || isWeekend))
+        )
+    }
+
+    private static func isWithinPreSleepWindDown(
+        normMin: Int,
+        sleepStartMinute: Int,
+        isWeekend: Bool
+    ) -> Bool {
+        let sleep = ((sleepStartMinute % 1_440) + 1_440) % 1_440
+        let window = isWeekend ? 60 : 45
+        let delta = ((sleep - normMin) % 1_440 + 1_440) % 1_440
+        return delta >= 1 && delta <= window
     }
 
     private static func weekendAdjustedDayAnchor(
@@ -154,10 +255,13 @@ public enum MeRoutinePlacementResolver: Sendable {
         atlas: HorizonGeoBiomeAtlas
     ) -> String {
         if placeId.hasPrefix("jp/") { return "kyoto_machiya_teahouse" }
+        if placeId.hasPrefix("kr/") { return "seoul_hanok_pavilion" }
         if placeId.hasPrefix("ma/") { return "moroccan_courtyard_riad" }
         if placeId.hasPrefix("ch/") { return "swiss_alpine_chalet" }
         if placeId.hasPrefix("pt/") { return "lisbon_azulejo_townhouse" }
         if placeId.hasPrefix("mx/") { return "oaxaca_terracotta_courtyard" }
+        if placeId.hasPrefix("tr/") { return "istanbul_wooden_yali" }
+        if placeId.hasPrefix("gr/") { return "santorini_cycladic_dome" }
         if placeId.hasPrefix("gb/") || placeId.hasPrefix("uk/") { return "london_mews_house" }
         _ = atlas.resolveById(placeId)
         return "brooklyn_brownstone_stoop"
@@ -166,14 +270,14 @@ public enum MeRoutinePlacementResolver: Sendable {
     private static func resolveMorningPlacement(
         vibe: MeMorningVibe,
         placeId: String,
-        atlas: HorizonGeoBiomeAtlas
+        homeSpec: (id: String, category: HorizonBuildingCategory)
     ) -> MeResolvedRoutinePlacement {
         switch vibe {
         case .home:
             return MeResolvedRoutinePlacement(
                 slotKind: .morningStart,
-                buildingId: regionalHomeBuildingId(placeId: placeId, atlas: atlas),
-                buildingCategory: .regional,
+                buildingId: homeSpec.id,
+                buildingCategory: homeSpec.category,
                 neighborhoodId: placeId,
                 activityMood: "home_morning",
                 isQuietHours: false,
@@ -229,14 +333,14 @@ public enum MeRoutinePlacementResolver: Sendable {
     private static func resolveDaytimePlacement(
         anchor: MeDaytimeAnchor,
         placeId: String,
-        atlas: HorizonGeoBiomeAtlas
+        homeSpec: (id: String, category: HorizonBuildingCategory)
     ) -> MeResolvedRoutinePlacement {
         let bldg: String
         let cat: HorizonBuildingCategory
         let mood: String
         switch anchor {
         case .workFromHome:
-            (bldg, cat, mood) = (regionalHomeBuildingId(placeId: placeId, atlas: atlas), .regional, "work_from_home")
+            (bldg, cat, mood) = (homeSpec.id, homeSpec.category, "work_from_home")
         case .office: (bldg, cat, mood) = ("modern_office_tower", .workplace, "focused_office")
         case .schoolCampus: (bldg, cat, mood) = ("university_hall", .civic, "campus_study")
         case .studioWorkshop: (bldg, cat, mood) = ("artisan_pottery_studio", .common, "creative_studio")
@@ -257,8 +361,21 @@ public enum MeRoutinePlacementResolver: Sendable {
 
     private static func resolveEveningPlacement(
         anchor: MeEveningAnchor,
-        placeId: String
+        placeId: String,
+        homeSpec: (id: String, category: HorizonBuildingCategory),
+        routeWindDownHome: Bool
     ) -> MeResolvedRoutinePlacement {
+        if routeWindDownHome {
+            return MeResolvedRoutinePlacement(
+                slotKind: .eveningAnchor,
+                buildingId: homeSpec.id,
+                buildingCategory: homeSpec.category,
+                neighborhoodId: placeId,
+                activityMood: anchor == .readingWindDown ? "evening_reading" : "home_wind_down",
+                isQuietHours: false,
+                dimmedLantern: false
+            )
+        }
         let bldg: String
         let cat: HorizonBuildingCategory
         let mood: String

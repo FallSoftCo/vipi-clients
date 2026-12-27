@@ -100,6 +100,24 @@ public struct MeHorizonRhythmConfig: Codable, Equatable, Sendable {
     public var slowerWeekends: Bool
     public var sleepStartMinute: Int
     public var gentleFriendChimes: Bool
+    public var homeBuildingId: String
+
+    private enum CodingKeys: String, CodingKey {
+        case primaryPlaceId
+        case gpsAutoUpdateOptIn
+        case wakeMinuteOfDay
+        case morningVibe
+        case commuteMode
+        case daytimeAnchor
+        case daytimeStartMinute
+        case daytimeEndMinute
+        case secondaryDaytimePlaceId
+        case eveningAnchors
+        case slowerWeekends
+        case sleepStartMinute
+        case gentleFriendChimes
+        case homeBuildingId
+    }
 
     public init(
         primaryPlaceId: String? = nil,
@@ -114,7 +132,8 @@ public struct MeHorizonRhythmConfig: Codable, Equatable, Sendable {
         eveningAnchors: [MeEveningAnchor] = [.cookingDinner, .readingWindDown],
         slowerWeekends: Bool = true,
         sleepStartMinute: Int = 1350,
-        gentleFriendChimes: Bool = true
+        gentleFriendChimes: Bool = true,
+        homeBuildingId: String = ""
     ) {
         self.primaryPlaceId = primaryPlaceId
         self.gpsAutoUpdateOptIn = gpsAutoUpdateOptIn
@@ -129,6 +148,27 @@ public struct MeHorizonRhythmConfig: Codable, Equatable, Sendable {
         self.slowerWeekends = slowerWeekends
         self.sleepStartMinute = sleepStartMinute
         self.gentleFriendChimes = gentleFriendChimes
+        self.homeBuildingId = homeBuildingId
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.primaryPlaceId = try c.decodeIfPresent(String.self, forKey: .primaryPlaceId)
+        self.gpsAutoUpdateOptIn = try c.decodeIfPresent(Bool.self, forKey: .gpsAutoUpdateOptIn) ?? false
+        self.wakeMinuteOfDay = try c.decodeIfPresent(Int.self, forKey: .wakeMinuteOfDay) ?? 450
+        self.morningVibe = try c.decodeIfPresent(MeMorningVibe.self, forKey: .morningVibe) ?? .coffeeRun
+        self.commuteMode = try c.decodeIfPresent(MeCommuteMode.self, forKey: .commuteMode) ?? .walk
+        self.daytimeAnchor = try c.decodeIfPresent(MeDaytimeAnchor.self, forKey: .daytimeAnchor) ?? .studioWorkshop
+        self.daytimeStartMinute = try c.decodeIfPresent(Int.self, forKey: .daytimeStartMinute) ?? 570
+        self.daytimeEndMinute = try c.decodeIfPresent(Int.self, forKey: .daytimeEndMinute) ?? 1050
+        self.secondaryDaytimePlaceId = try c.decodeIfPresent(String.self, forKey: .secondaryDaytimePlaceId)
+        self.eveningAnchors =
+            try c.decodeIfPresent([MeEveningAnchor].self, forKey: .eveningAnchors)
+            ?? [.cookingDinner, .readingWindDown]
+        self.slowerWeekends = try c.decodeIfPresent(Bool.self, forKey: .slowerWeekends) ?? true
+        self.sleepStartMinute = try c.decodeIfPresent(Int.self, forKey: .sleepStartMinute) ?? 1350
+        self.gentleFriendChimes = try c.decodeIfPresent(Bool.self, forKey: .gentleFriendChimes) ?? true
+        self.homeBuildingId = try c.decodeIfPresent(String.self, forKey: .homeBuildingId) ?? ""
     }
 
     public func toggleEveningAnchor(_ anchor: MeEveningAnchor) -> MeHorizonRhythmConfig {

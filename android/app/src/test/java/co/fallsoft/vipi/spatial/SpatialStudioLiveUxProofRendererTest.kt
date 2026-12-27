@@ -323,7 +323,7 @@ class SpatialStudioLiveUxProofRendererTest {
         val sydneyFallback = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("au/sydney")
         assertNotNull(sydneyFallback)
         assertTrue(sydneyFallback!!.signatureBuildings.contains("sydney_sail_opera"))
-        assertEquals(54, HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.size)
+        assertEquals(70, HorizonBuildingPackCodec.BUILDINGS_PACK_V1.buildings.size)
         assertTrue(HorizonPlaceScenePackCodec.PLACE_SCENES_V1.scenes.size >= 35)
 
         val collapsedVp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 116f, 0f)

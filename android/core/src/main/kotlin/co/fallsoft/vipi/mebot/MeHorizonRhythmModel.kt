@@ -102,6 +102,7 @@ data class MeHorizonRhythmConfig(
     val slowerWeekends: Boolean = true,
     val sleepStartMinute: Int = 1350,
     val gentleFriendChimes: Boolean = true,
+    val homeBuildingId: String = "",
 ) {
     fun toggleEveningAnchor(anchor: MeEveningAnchor): MeHorizonRhythmConfig {
         val next =
