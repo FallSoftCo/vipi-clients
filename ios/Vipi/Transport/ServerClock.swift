@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 /// Monotonic-anchored server clock preventing `-15m` / skewed device clocks from breaking
 /// broadcast TTLs or DM ordering while never extending expired sealed-sender certificates.
@@ -139,7 +140,7 @@ final class ServerClock: @unchecked Sendable {
             let responseHost = responseURL.host?.lowercased(),
             let baseHost = baseURL.host?.lowercased(),
             responseHost == baseHost,
-            responseHost == configuredHost,
+            CellRoutingPolicy.isTrustedAPIHost(responseHost, bootstrapBaseURL: "https://\(configuredHost)"),
             let responsePort = Self.normalizedPort(for: responseURL),
             let basePort = Self.normalizedPort(for: baseURL),
             responsePort == basePort

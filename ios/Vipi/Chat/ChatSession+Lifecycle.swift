@@ -522,6 +522,7 @@ extension ChatSession {
         } catch is CancellationError {} catch { notice = Self.explanation(error) }
         busy = false
         if ready {
+            refreshHomeCellAffinityBestEffort()
             if !isGuestAccount {
                 if let quota = immersionQuota {
                     Task { @MainActor [weak quota] in
@@ -539,6 +540,24 @@ extension ChatSession {
         }
     }
 
+    func refreshHomeCellAffinityBestEffort() {
+        guard !closed, let core, let client = api as? ServiceClient else { return }
+        let device = core.device
+        Task { @MainActor [weak self, weak client] in
+            guard let self, let client, !self.closed else { return }
+            let outcome = await client.refreshHomeCellAffinity(device: device)
+            guard !self.closed else { return }
+            if case .pinned = outcome, let existing = self.events {
+                existing.stop()
+                self.events = nil
+                self.ensureEventsStream(core: core, api: client)
+                if !self.isInBackground || self.hasActiveVoiceCall {
+                    self.events?.start()
+                }
+            }
+        }
+    }
+
     /// Re-checks `GET /v1/me` on foreground resume so a server-side retired alert or VoIP push
     /// token (`push_registered == false` / `voip_push_registered == false`) triggers immediate self-heal.
     func verifyServerPushRegistration(
@@ -546,6 +565,9 @@ extension ChatSession {
         voip: PushKitBridge = .shared
     ) async {
         guard ready, !closed, !needsReauthentication, !needsDeviceReplacement, !isGuestAccount else { return }
+        if CellRoutingStore.pinnedHomeCellURL() == nil {
+            refreshHomeCellAffinityBestEffort()
+        }
         do {
             let value: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
             guard !closed else { return }

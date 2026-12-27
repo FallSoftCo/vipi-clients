@@ -283,7 +283,7 @@ private suspend fun Authentication.linkRequest(
         val body = fields?.toString()?.toRequestBody("application/json".toMediaType())
         val requestBuilder =
             Request.Builder()
-                .url("https://api.mambovipi.app$path")
+                .url("${co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl()}$path")
                 .method(method, body)
                 .header("Authorization", "Bearer $token")
                 .header("X-Vipi-Device-ID", device.id.toString())

@@ -497,9 +497,12 @@ internal object GuestSessionStore {
 }
 
 internal class GuestSessionApi(
-    endpoint: String = "https://api.mambovipi.app",
+    endpoint: String = co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
     private val http: OkHttpClient = VipiHttpClients.apiClient,
 ) {
+    private val bootstrapEndpointUrl: String = endpoint
+    private val useDynamicHomeCell: Boolean =
+        endpoint == co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
     internal val baseUrl =
         endpoint.toHttpUrl().also {
             require(
@@ -512,6 +515,13 @@ internal class GuestSessionApi(
             require(
                 it.isHttps || (BuildConfig.DEBUG && it.scheme == "http" && it.host == "127.0.0.1")
             )
+        }
+
+    private fun activeBaseUrl(): okhttp3.HttpUrl =
+        if (useDynamicHomeCell) {
+            co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiHttpUrl(bootstrapEndpointUrl)
+        } else {
+            baseUrl
         }
 
     internal val httpClient: OkHttpClient
@@ -641,7 +651,7 @@ internal class GuestSessionApi(
             val requestBody = body.toString().toRequestBody("application/json".toMediaType())
             val builder =
                 Request.Builder()
-                    .url(baseUrl.newBuilder().encodedPath(path).build())
+                    .url(activeBaseUrl().newBuilder().encodedPath(path).build())
                     .post(requestBody)
                     .header("Accept", "application/json")
             accessToken?.let { builder.header("Authorization", "Bearer $it") }

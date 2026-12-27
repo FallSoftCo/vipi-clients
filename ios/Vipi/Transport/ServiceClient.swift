@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import VipiCore
 
 struct NoContentResponse: Decodable {}
 struct MagicAuthSessionResponse: Decodable, Sendable {
@@ -314,7 +315,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     static func draftInvitation(protocolClasses: [AnyClass]? = nil) async throws -> OutgoingInvitation {
         let session = makeEphemeralSession(protocolClasses: protocolClasses)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/invitations/draft")!)
+        let base = CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: defaultBaseURL)
+        var request = URLRequest(url: URL(string: "/v1/invitations/draft", relativeTo: base)!.absoluteURL)
         request.httpMethod = "POST"
         request.timeoutInterval = 15
         let (data, response) = try await BoundedHTTPClient.data(
@@ -338,7 +340,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     static func startMagicAuth(email: String, protocolClasses: [AnyClass]? = nil) async throws {
         let session = makeEphemeralSession(protocolClasses: protocolClasses)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/auth/magic/start")!)
+        let base = CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: defaultBaseURL)
+        var request = URLRequest(url: URL(string: "/v1/auth/magic/start", relativeTo: base)!.absoluteURL)
         request.httpMethod = "POST"
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -371,7 +374,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     ) async throws -> MagicAuthSessionResponse {
         let session = makeEphemeralSession(protocolClasses: protocolClasses)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/auth/magic/verify")!)
+        let base = CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: defaultBaseURL)
+        var request = URLRequest(url: URL(string: "/v1/auth/magic/verify", relativeTo: base)!.absoluteURL)
         request.httpMethod = "POST"
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -401,13 +405,22 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         return try JSONDecoder().decode(MagicAuthSessionResponse.self, from: data)
     }
 
-    static let defaultBaseURL = URL(string: "https://api.mambovipi.app")!
+    static let defaultBaseURL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+
+    enum CellAffinityOutcome: Equatable, Sendable {
+        case pinned(URL)
+        case unchanged(URL)
+        case unavailable
+        case rejected
+    }
 
     private let authentication: any ChatAccessTokenSource
     let userID: String
     var acceptsGroupEnvelopes = false
     var advertisedGroupProtocolVersion = GroupsUpgrade.protocolVersion
     let endpoint: URL
+    private let endpointProvider: @Sendable () -> URL
+    var currentEffectiveEndpoint: URL { endpointProvider() }
     private let http: URLSession
     private let eventHTTP: URLSession
     private let eventDelegate: EventSocketSessionDelegate
@@ -424,7 +437,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         protocolClasses: [AnyClass]? = nil,
         serverClock: ServerClock = .shared,
         retryJitter: @escaping @Sendable () -> TimeInterval = { Double.random(in: 0.0...0.5) },
-        uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        endpointProvider: (@Sendable () -> URL)? = nil
     ) throws {
         var permitted = endpoint.scheme == "https"
         #if DEBUG
@@ -437,13 +451,26 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         self.authentication = authentication
         self.userID = userID
         self.endpoint = endpoint
+        let resolvedProvider: @Sendable () -> URL
+        if let endpointProvider {
+            resolvedProvider = endpointProvider
+        } else if endpoint == Self.defaultBaseURL {
+            resolvedProvider = { CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: endpoint) }
+        } else {
+            resolvedProvider = { endpoint }
+        }
+        self.endpointProvider = resolvedProvider
         self.protocolClasses = protocolClasses
         self.requestTimeout = max(25, min(90, responseTimeout))
         self.resourceTimeout = max(30, min(90, responseTimeout))
         self.serverClock = serverClock
         self.retryJitter = retryJitter
         self.uptimeProvider = uptimeProvider
-        media = try CiphertextTransport(endpoint: endpoint, protocolClasses: protocolClasses) {
+        media = try CiphertextTransport(
+            endpoint: endpoint,
+            protocolClasses: protocolClasses,
+            endpointProvider: resolvedProvider
+        ) {
             [authentication, userID] rejected in
             try await authentication.accessToken(for: userID, rejected: rejected)
         }
@@ -465,8 +492,9 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         eventHTTP.invalidateAndCancel()
     }
     func openEvents(device: DeviceCredential) async throws -> any ForegroundEventSocket {
-        var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
-        components.scheme = endpoint.scheme == "https" ? "wss" : "ws"
+        let activeBase = currentEffectiveEndpoint
+        var components = URLComponents(url: activeBase, resolvingAgainstBaseURL: false)!
+        components.scheme = activeBase.scheme == "https" ? "wss" : "ws"
         components.path = "/v1/events"
         let token = try await authentication.accessToken(for: userID, rejected: nil)
         try Task.checkCancellation()
@@ -489,8 +517,9 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         _ method: String, _ path: String, body: Data? = nil, device: DeviceCredential? = nil,
         query: [String: String] = [:], as type: T.Type = T.self
     ) async throws -> T {
+        let activeBase = currentEffectiveEndpoint
         guard path.hasPrefix("/v1/"), !path.contains(".."), !path.contains("?"), !path.contains("#"),
-            let url = URL(string: path, relativeTo: endpoint)?.absoluteURL
+            let url = URL(string: path, relativeTo: activeBase)?.absoluteURL
         else { throw ServiceFailure(status: 0, code: "invalid_request") }
         var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         components.queryItems =
@@ -540,7 +569,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             if (200...299).contains(response.statusCode) {
                 recordServerClockSample(
                     path: path, data: data, response: response, meta: meta,
-                    rttMs: max(0, endMonoMs - startMonoMs))
+                    expectedBaseURL: activeBase, rttMs: max(0, endMonoMs - startMonoMs))
                 if response.statusCode == 204, data.isEmpty, let noContent = NoContentResponse() as? T {
                     return noContent
                 }
@@ -558,7 +587,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
 
     private func recordServerClockSample(
         path: String, data: Data, response: HTTPURLResponse,
-        meta: BoundedHTTPClient.ResponseMeta, rttMs: Int64
+        meta: BoundedHTTPClient.ResponseMeta, expectedBaseURL: URL, rttMs: Int64
     ) {
         if path == "/v1/sender-certificate",
             let probe = try? JSONDecoder().decode(ServerTimeProbe.self, from: data),
@@ -569,7 +598,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 rttMs: rttMs,
                 fromExplicitEndpoint: true,
                 responseURL: response.url,
-                expectedBaseURL: endpoint,
+                expectedBaseURL: expectedBaseURL,
                 statusCode: response.statusCode,
                 wasRedirected: meta.wasRedirected,
                 servedFromCache: meta.servedFromCache
@@ -578,11 +607,56 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         }
         serverClock.recordHTTPResponse(
             response,
-            expectedBaseURL: endpoint,
+            expectedBaseURL: expectedBaseURL,
             rttMs: rttMs,
             wasRedirected: meta.wasRedirected,
             servedFromCache: meta.servedFromCache
         )
+    }
+
+    /// Best-effort authenticated `GET /v1/cell` discovery. Gracefully tolerates `404` and
+    /// `home_public_url: null` on single-cell deployments with zero user-visible error.
+    func refreshHomeCellAffinity(
+        device: DeviceCredential? = nil,
+        defaults: UserDefaults? = UserDefaults(suiteName: CellRoutingStore.appGroupIdentifier)
+    ) async -> CellAffinityOutcome {
+        struct CellPayload: Decodable {
+            let home_public_url: String?
+        }
+        let payload: CellPayload
+        do {
+            payload = try await request("GET", CellRoutingPolicy.pathCell, device: device)
+        } catch is CancellationError {
+            return .unavailable
+        } catch {
+            return .unavailable
+        }
+        guard let rawCandidate = payload.home_public_url else {
+            return .unavailable
+        }
+        let bootstrap = endpoint.absoluteString
+        guard
+            let validated = CellRoutingPolicy.resolvePinnedHomeCellURL(
+                candidate: rawCandidate,
+                bootstrapBaseURL: bootstrap
+            ),
+            let validatedURL = URL(string: validated)
+        else {
+            return .rejected
+        }
+        let existing = CellRoutingStore.pinnedHomeCellURL(
+            bootstrapBaseURL: bootstrap,
+            defaults: defaults
+        )
+        if existing == validated {
+            return .unchanged(validatedURL)
+        }
+        _ = CellRoutingStore.savePinnedHomeCellURL(
+            validated,
+            bootstrapBaseURL: bootstrap,
+            defaults: defaults
+        )
+        return .pinned(validatedURL)
     }
 
     private func performRequestData(

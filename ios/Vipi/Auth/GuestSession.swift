@@ -697,7 +697,11 @@ final class GuestSessionAPI: Sendable {
             ServiceClient.makeEphemeralSession(protocolClasses: protocolClasses)
         }
         defer { session.invalidateAndCancel() }
-        guard let url = URL(string: path, relativeTo: endpoint)?.absoluteURL else {
+        let activeBase =
+            endpoint == Self.defaultEndpoint
+            ? CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: endpoint)
+            : endpoint
+        guard let url = URL(string: path, relativeTo: activeBase)?.absoluteURL else {
             throw ServiceFailure(status: 0, code: "invalid_request")
         }
         var request = URLRequest(url: url)

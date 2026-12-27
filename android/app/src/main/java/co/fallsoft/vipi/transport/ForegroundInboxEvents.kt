@@ -2,6 +2,7 @@ package co.fallsoft.vipi.transport
 
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.CellRoutingPolicy
 import kotlin.random.Random
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -16,7 +17,7 @@ internal class ForegroundInboxEvents(
     private val accessToken: suspend (rejected: String?) -> String,
     private val device: () -> DeviceCredential?,
     private val synchronize: suspend () -> Unit,
-    endpoint: String = "https://api.mambovipi.app",
+    endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
     private val sockets: WebSocket.Factory = VipiHttpClients.eventsClient,
     private val retryPause: suspend (Long) -> Unit = { delay(it) },
     private val onDeviceRevoked: () -> Unit = {},
@@ -37,6 +38,9 @@ internal class ForegroundInboxEvents(
     private val onHello: (Long?) -> Unit = {},
     private val onDeliveryStatus: (java.util.UUID, String, Long?) -> Unit = { _, _, _ -> },
 ) : AutoCloseable {
+    private val bootstrapEndpointUrl: String = endpoint
+    private val useDynamicHomeCell: Boolean =
+        endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
     private val base =
         endpoint.toHttpUrl().also {
             require(
@@ -51,11 +55,23 @@ internal class ForegroundInboxEvents(
             )
         }
     private var job: Job? = null
+    @Volatile private var connectedBaseUrl: HttpUrl? = null
+    private var removeCellListener: (() -> Unit)? = null
 
-    private data class End(val code: Int, val openedForMs: Long, val retryAfterMs: Long? = null)
+    private fun activeBaseUrl(): HttpUrl =
+        if (useDynamicHomeCell) CellRoutingStore.effectiveApiHttpUrl(bootstrapEndpointUrl) else base
+
+    private fun registerCellChangeListenerIfNeeded() {
+        if (!useDynamicHomeCell || removeCellListener != null) return
+        removeCellListener =
+            CellRoutingStore.addChangeListener {
+                scope.launch { reconnectIfEndpointChanged() }
+            }
+    }
 
     fun start() {
         assertMainThread()
+        registerCellChangeListenerIfNeeded()
         if (job?.isActive == true) return
         job = scope.launch {
             coroutineScope {
@@ -94,7 +110,9 @@ internal class ForegroundInboxEvents(
                                 continue
                             }
                         rejected = null
-                        val request = buildEventsRequest(base, token, currentDevice)
+                        val currentBase = activeBaseUrl()
+                        connectedBaseUrl = currentBase
+                        val request = buildEventsRequest(currentBase, token, currentDevice)
                         val ended = connection(request, signals)
                         val closeAction = classifyCloseCode(ended.code)
                         if (closeAction == CloseAction.VERIFY_DEVICE_REVOKED) {
@@ -295,7 +313,23 @@ internal class ForegroundInboxEvents(
         emitIfActive(done) { onSkdmRequested(groupId, requesterId, requesterDeviceId) }
     }
 
+    private data class End(val code: Int, val openedForMs: Long, val retryAfterMs: Long? = null)
+
+    internal fun reconnectIfEndpointChanged() {
+        if (job?.isActive != true) return
+        val desired = activeBaseUrl()
+        if (connectedBaseUrl != null && connectedBaseUrl != desired) {
+            job?.cancel()
+            job = null
+            connectedBaseUrl = null
+            start()
+        }
+    }
+
     fun stop() {
+        removeCellListener?.invoke()
+        removeCellListener = null
+        connectedBaseUrl = null
         job?.cancel()
         job = null
     }

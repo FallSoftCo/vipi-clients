@@ -23,6 +23,7 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.GroupInboxProtocol
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.IOException
@@ -682,8 +683,23 @@ internal suspend fun ChatSession.startSession() {
         busy = false
     }
     if (ready) {
+        refreshHomeCellAffinityBestEffort(this)
         reconcileTimezoneTravelAsync()
         synchronize()
+    }
+}
+
+private fun refreshHomeCellAffinityBestEffort(session: ChatSession) {
+    val client = session.sessionApi as? ServiceClient ?: return
+    if (session.isSessionClosed) return
+    session.sessionMediaScope.launch {
+        if (!session.isSessionClosed) {
+            CellRoutingStore.refreshFromService(
+                serviceClient = client,
+                records = session.sessionRecords,
+                device = session.sessionCore?.device,
+            )
+        }
     }
 }
 
@@ -740,6 +756,7 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
         busy = false
     }
     if (ready) {
+        refreshHomeCellAffinityBestEffort(this)
         reconcileTimezoneTravelAsync()
         synchronize()
     }

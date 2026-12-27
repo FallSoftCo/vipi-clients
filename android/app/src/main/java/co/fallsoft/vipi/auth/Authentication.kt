@@ -33,6 +33,7 @@ import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.VipiHttpClients
@@ -173,6 +174,12 @@ internal constructor(
     internal var guestClaimHandler: (suspend (JSONObject, String, IdentityAuthority) -> Boolean)? =
         null
 
+    init {
+        if (!deferInitialSessionRead && _userID != null) {
+            CellRoutingStore.hydrateFromRecords(records)
+        }
+    }
+
     internal fun readPersistedSessionUserIdOrNull(): String? = readPersistedSessionUserId(records)
 
     internal fun applyDeferredInitialUserId(persistedUserId: String?) {
@@ -181,6 +188,9 @@ internal constructor(
         if (!initialUserModified && _userID == null) {
             _userID = persistedUserId
             isGuest = GuestSessionStore.isPersistedGuestSession(records)
+        }
+        if (_userID != null) {
+            CellRoutingStore.hydrateFromRecords(records)
         }
     }
 
@@ -977,6 +987,7 @@ internal constructor(
             records.write("session", nextRecord)
             GuestSessionStore.remove(records)
             records.remove("pending-sign-in")
+            CellRoutingStore.clear(records)
             val access = nextRecord.getString("accessToken")
             recordRefreshTimestamp(access)
             val rev = coordinator.tokenRevision.incrementAndGet()
@@ -1071,6 +1082,7 @@ internal constructor(
             records.remove(GuestSessionStore.RECORD_NAME)
             records.remove("pending-sign-in")
             records.remove("pending-identity-link")
+            CellRoutingStore.clear(records)
             userID = null
             isGuest = false
             guestExpired = false
@@ -1137,13 +1149,19 @@ internal constructor(
         internal suspend fun deregisterDevicePushBounded(
             accessToken: String,
             device: DeviceCredential,
-            endpoint: String = "https://api.mambovipi.app",
+            endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
             timeoutMs: Long = PUSH_DEREGISTER_TIMEOUT_MS,
             client: OkHttpClient = VipiHttpClients.apiClient,
         ): Boolean {
             if (accessToken.isBlank()) return false
             return try {
-                val base = endpoint.toHttpUrl()
+                val resolvedEndpoint =
+                    if (endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
+                        CellRoutingStore.effectiveApiBaseUrl(endpoint)
+                    } else {
+                        endpoint
+                    }
+                val base = resolvedEndpoint.toHttpUrl()
                 require(
                     base.encodedPath == "/" &&
                         base.query == null &&

@@ -251,7 +251,7 @@ import os
             lastServerPushRecoveryUptime = nil
         }
         if let client = chat.api as? ServiceClient {
-            serviceBaseEndpoint = client.endpoint
+            serviceBaseEndpoint = client.currentEffectiveEndpoint
         }
         voipRegistrationAllowed = allowRegistration
         if !allowRegistration {
@@ -911,7 +911,11 @@ import os
     }
 
     private static func fetchHeadlessOffer(ticket: String, baseEndpoint: URL) async -> HeadlessVoipOffer? {
-        let endpoint = NotificationServiceProcessor.envelopeEndpoint(for: baseEndpoint)
+        let effectiveBase =
+            baseEndpoint == ServiceClient.defaultBaseURL
+            ? CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: baseEndpoint)
+            : baseEndpoint
+        let endpoint = NotificationServiceProcessor.envelopeEndpoint(for: effectiveBase)
         guard
             let result = await NotificationServiceProcessor.fetchDecryptedCallOffer(
                 ticket: ticket,

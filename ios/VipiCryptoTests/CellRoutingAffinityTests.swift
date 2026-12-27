@@ -1,0 +1,213 @@
+import Foundation
+import VipiCore
+import XCTest
+@testable import Vipi
+
+private final class CellStubURLProtocol: URLProtocol {
+    nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let handler = Self.handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+@MainActor
+private final class StaticTokenSource: ChatAccessTokenSource {
+    func accessToken(for userID: String, rejected: String?) async throws -> String {
+        "test-token"
+    }
+}
+
+final class CellRoutingAffinityTests: XCTestCase {
+    private func makeDefaultsSuite() -> (UserDefaults, String) {
+        let suiteName = "co.fallsoft.vipi.cell-test.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        addTeardownBlock {
+            UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        }
+        return (defaults, suiteName)
+    }
+
+    func testNotificationAccessPersistsRevalidatesAndClears() {
+        let (defaults, _) = makeDefaultsSuite()
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
+        XCTAssertEqual(
+            CellRoutingStore.effectiveAPIBaseURL(defaults: defaults).absoluteString,
+            CellRoutingPolicy.defaultBootstrapBaseURL
+        )
+
+        let saved = CellRoutingStore.savePinnedHomeCellURL(
+            "HTTPS://ASH.API.MAMBOVIPI.APP:443/",
+            defaults: defaults
+        )
+        XCTAssertEqual(saved, "https://ash.api.mambovipi.app")
+        XCTAssertEqual(
+            CellRoutingStore.pinnedHomeCellURL(defaults: defaults),
+            "https://ash.api.mambovipi.app"
+        )
+        XCTAssertEqual(
+            CellRoutingStore.effectiveAPIBaseURL(defaults: defaults).absoluteString,
+            "https://ash.api.mambovipi.app"
+        )
+
+        // Rejected save does not overwrite valid value
+        XCTAssertNil(
+            CellRoutingStore.savePinnedHomeCellURL("https://evil.com", defaults: defaults)
+        )
+        XCTAssertEqual(
+            CellRoutingStore.pinnedHomeCellURL(defaults: defaults),
+            "https://ash.api.mambovipi.app"
+        )
+
+        // Tampered App Group value fails closed on NSE/app read
+        defaults.set("http://ash.api.mambovipi.app", forKey: CellRoutingPolicy.appGroupDefaultsKey)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
+        XCTAssertEqual(
+            CellRoutingStore.effectiveAPIBaseURL(defaults: defaults).absoluteString,
+            CellRoutingPolicy.defaultBootstrapBaseURL
+        )
+
+        defaults.set(
+            "https://evil.ash.api.mambovipi.app",
+            forKey: CellRoutingPolicy.appGroupDefaultsKey
+        )
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
+
+        // Valid write then clear removes key completely
+        XCTAssertNotNil(
+            CellRoutingStore.savePinnedHomeCellURL(
+                "https://eu.api.mambovipi.app",
+                defaults: defaults
+            )
+        )
+        CellRoutingStore.clearPinnedHomeCellURL(defaults: defaults)
+        XCTAssertNil(defaults.string(forKey: CellRoutingPolicy.appGroupDefaultsKey))
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
+    }
+
+    func testServerClockAcceptsRegionalHomeCellsAndRejectsSpoofHosts() {
+        let clock = ServerClock()
+        let now: Int64 = 1_760_000_000_000
+        clock.recordAuthenticatedSample(
+            serverNowMs: now,
+            rttMs: 10,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://ash.api.mambovipi.app/v1/sender-certificate"),
+            expectedBaseURL: URL(string: "https://ash.api.mambovipi.app"),
+            localWallMs: now,
+            monoMs: 5_000
+        )
+        XCTAssertNotNil(clock.anchoredServerNowMs(localWallMs: now, monoMs: 5_000))
+
+        let spoofClock = ServerClock()
+        spoofClock.recordAuthenticatedSample(
+            serverNowMs: now,
+            rttMs: 10,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://evil.ash.api.mambovipi.app/v1/sender-certificate"),
+            expectedBaseURL: URL(string: "https://evil.ash.api.mambovipi.app"),
+            localWallMs: now,
+            monoMs: 5_000
+        )
+        XCTAssertNil(spoofClock.anchoredServerNowMs(localWallMs: now, monoMs: 5_000))
+    }
+
+    @MainActor
+    func testServiceClientRefreshHomeCellAffinityCoversAllOutcomes() async throws {
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_cell_ios",
+            protocolClasses: [CellStubURLProtocol.self],
+            endpointProvider: {
+                CellRoutingStore.effectiveAPIBaseURL(defaults: UserDefaults(suiteName: suiteName))
+            }
+        )
+        var status = 200
+        var body = Data(
+            """
+            {"cell_id":"us-ash-1","public_url":"https://ash.api.mambovipi.app","home_cell_id":"eu-fsn-1","home_public_url":"https://eu.api.mambovipi.app"}
+            """.utf8
+        )
+        var seenHosts: [String] = []
+        CellStubURLProtocol.handler = { req in
+            if let host = req.url?.host { seenHosts.append(host) }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, body)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let pinned = await client.refreshHomeCellAffinity(defaults: defaults)
+        XCTAssertEqual(pinned, .pinned(URL(string: "https://eu.api.mambovipi.app")!))
+        XCTAssertEqual(seenHosts.last, "api.mambovipi.app")
+
+        // Second call now targets pinned host directly and returns unchanged
+        let unchanged = await client.refreshHomeCellAffinity(defaults: defaults)
+        XCTAssertEqual(unchanged, .unchanged(URL(string: "https://eu.api.mambovipi.app")!))
+        XCTAssertEqual(seenHosts.last, "eu.api.mambovipi.app")
+
+        // Legacy single-cell 404 gracefully falls back without clearing existing pin
+        status = 404
+        body = Data("{\"detail\":\"Not Found\"}".utf8)
+        let missing = await client.refreshHomeCellAffinity(defaults: defaults)
+        XCTAssertEqual(missing, .unavailable)
+        XCTAssertEqual(
+            CellRoutingStore.pinnedHomeCellURL(defaults: defaults),
+            "https://eu.api.mambovipi.app"
+        )
+
+        // Single-cell null home_public_url gracefully returns unavailable
+        status = 200
+        body = Data("{\"cell_id\":\"single\",\"home_public_url\":null}".utf8)
+        let nullCell = await client.refreshHomeCellAffinity(defaults: defaults)
+        XCTAssertEqual(nullCell, .unavailable)
+
+        // Malicious host is rejected and does not overwrite valid pin
+        body = Data("{\"cell_id\":\"us-ash-1\",\"home_public_url\":\"https://evil.com\"}".utf8)
+        let rejected = await client.refreshHomeCellAffinity(defaults: defaults)
+        XCTAssertEqual(rejected, .rejected)
+        XCTAssertEqual(
+            CellRoutingStore.pinnedHomeCellURL(defaults: defaults),
+            "https://eu.api.mambovipi.app"
+        )
+    }
+
+    func testEnvelopeEndpointRevalidatesPinnedCell() {
+        let (defaults, _) = makeDefaultsSuite()
+        _ = CellRoutingStore.savePinnedHomeCellURL(
+            "https://ap.api.mambovipi.app",
+            defaults: defaults
+        )
+        let effective = CellRoutingStore.effectiveAPIBaseURL(defaults: defaults)
+        XCTAssertEqual(
+            NotificationServiceProcessor.envelopeEndpoint(for: effective).absoluteString,
+            "https://ap.api.mambovipi.app/v1/notifications/envelope"
+        )
+        XCTAssertEqual(
+            NotificationServiceReceiptFlush.apiURL(
+                for: NotificationServiceProcessor.envelopeEndpoint(for: effective),
+                path: "/v1/notifications/sealed-receipt"
+            ).absoluteString,
+            "https://ap.api.mambovipi.app/v1/notifications/sealed-receipt"
+        )
+    }
+}

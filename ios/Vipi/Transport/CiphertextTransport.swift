@@ -32,11 +32,13 @@ private final class NoCiphertextRedirects: NSObject, URLSessionTaskDelegate, Sen
 /// The production caller supplies its immutable-account authentication method.
 final class CiphertextTransport: Sendable {
     private let endpoint: URL
+    private let endpointProvider: (@Sendable () -> URL)?
     private let http: URLSession
     private let authorize: @MainActor @Sendable (String?) async throws -> String
     init(
         endpoint: URL,
         protocolClasses: [AnyClass]? = nil,
+        endpointProvider: (@Sendable () -> URL)? = nil,
         authorize: @escaping @MainActor @Sendable (String?) async throws -> String
     ) throws {
         var permitted = endpoint.scheme == "https"
@@ -48,6 +50,7 @@ final class CiphertextTransport: Sendable {
             endpoint.path.isEmpty || endpoint.path == "/"
         else { throw ServiceFailure(status: 0, code: "invalid_service_address") }
         self.endpoint = endpoint
+        self.endpointProvider = endpointProvider
         self.authorize = authorize
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
@@ -62,7 +65,8 @@ final class CiphertextTransport: Sendable {
     private func request(_ method: String, path: String, accept: String, device: DeviceCredential, token: String)
         -> URLRequest?
     {
-        guard let url = URL(string: path, relativeTo: endpoint)?.absoluteURL else { return nil }
+        let baseURL = endpointProvider?() ?? endpoint
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")

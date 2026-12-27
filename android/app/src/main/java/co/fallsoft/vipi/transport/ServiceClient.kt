@@ -2,6 +2,7 @@ package co.fallsoft.vipi.transport
 
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.CellRoutingPolicy
 import co.fallsoft.vipi.crypto.VaultStore
 import java.io.IOException
 import java.security.SecureRandom
@@ -110,15 +111,26 @@ internal interface ChatTransport {
 internal class ServiceClient(
     internal val authentication: Authentication,
     val userID: String,
-    endpoint: String = "https://api.mambovipi.app",
+    endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
     private val http: OkHttpClient = VipiHttpClients.apiClient,
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val retryPause: suspend (Long) -> Unit = { delay(it) },
 ) : ChatTransport {
-    val media =
-        CiphertextTransport(endpoint) { rejected -> authentication.accessToken(userID, rejected) }
+    internal val bootstrapEndpointUrl: String = endpoint
     private val base = endpoint.toHttpUrl()
+    private val useDynamicHomeCell: Boolean =
+        endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+    val media =
+        CiphertextTransport(
+            endpoint,
+            baseUrlProvider = if (useDynamicHomeCell) ({ activeBaseUrl() }) else null,
+        ) { rejected ->
+            authentication.accessToken(userID, rejected)
+        }
     private val retryNotBeforeByScope = ConcurrentHashMap<String, AtomicLong>()
+
+    internal fun activeBaseUrl(): okhttp3.HttpUrl =
+        if (useDynamicHomeCell) CellRoutingStore.effectiveApiHttpUrl(bootstrapEndpointUrl) else base
     // Read-only GET requests and idempotent media reservation/completion calls can safely
     // reconnect once on a fresh socket if a pooled keep-alive socket went stale (e.g. Doze wake).
     private val mediaCompletePath =
@@ -335,7 +347,7 @@ internal class ServiceClient(
         val rttMs = ServerClock.subtractChecked(endMono, startMono) ?: -1L
         clock.recordHttpResponse(
             response = response,
-            expectedBaseUrl = base,
+            expectedBaseUrl = activeBaseUrl(),
             rttMs = rttMs,
             explicitServerNowMs = explicitServerNow,
             fromExplicitEndpoint = isSenderCertEndpoint && explicitServerNow != null,
@@ -380,7 +392,7 @@ internal class ServiceClient(
                             ?: if (method in setOf("POST", "PUT")) ByteArray(0).toRequestBody(null)
                             else null
                     val url =
-                        base
+                        activeBaseUrl()
                             .newBuilder()
                             .encodedPath(path)
                             .apply {

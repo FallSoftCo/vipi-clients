@@ -259,6 +259,7 @@ targets:
       - path: Vipi/Notifications/NotificationServiceReceiptFlush.swift
       - path: Vipi/Notifications/DeferredAlertScheduler.swift
       - path: Vipi/Transport/BoundedHTTPClient.swift
+      - path: Vipi/Transport/CellRoutingStore.swift
       - path: Vipi/Immersion/IncrementalWords.swift
       - path: Vipi/Immersion/SpacedExposureStore.swift
       - path: Vipi/Immersion/ConversationLanguages.swift

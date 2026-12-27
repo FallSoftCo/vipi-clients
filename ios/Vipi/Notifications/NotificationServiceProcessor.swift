@@ -21,6 +21,10 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     static let replyCategoryIdentifier = "vipi.message.reply"
     static let maxEnvelopeBytes = 800_000
     static let defaultEndpoint = URL(string: "https://api.mambovipi.app/v1/notifications/envelope")!
+
+    static func envelopeEndpoint(for baseEndpoint: URL) -> URL {
+        URL(string: "/v1/notifications/envelope", relativeTo: baseEndpoint)?.absoluteURL ?? defaultEndpoint
+    }
     static let defaultInvocationBudgetSeconds: TimeInterval = 28
     static let minimumRemainingBudgetSeconds: TimeInterval = 2
     static let expirationDrainBudgetMilliseconds: Int = 250
@@ -111,6 +115,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     }
 
     private let endpoint: URL
+    private let endpointProvider: @Sendable () -> URL
+    private func resolvedEndpoint() -> URL { endpointProvider() }
     private let sessionFactory: @Sendable () -> URLSession
     private let grantProvider: @Sendable () throws -> NotificationGrant?
     private let rootProvider: @Sendable () -> URL?
@@ -132,6 +138,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
 
     init(
         endpoint: URL = NotificationServiceProcessor.defaultEndpoint,
+        endpointProvider: (@Sendable () -> URL)? = nil,
         sessionFactory: @escaping @Sendable () -> URLSession = NotificationServiceProcessor.makeDefaultSession,
         grantProvider: @escaping @Sendable () throws -> NotificationGrant? = { try NotificationAccess.grant() },
         rootProvider: @escaping @Sendable () -> URL? = { NotificationAccess.root },
@@ -148,6 +155,15 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             nil
     ) {
         self.endpoint = endpoint
+        if let endpointProvider {
+            self.endpointProvider = endpointProvider
+        } else if endpoint == Self.defaultEndpoint {
+            self.endpointProvider = {
+                Self.envelopeEndpoint(for: CellRoutingStore.effectiveAPIBaseURL())
+            }
+        } else {
+            self.endpointProvider = { endpoint }
+        }
         self.sessionFactory = sessionFactory
         self.grantProvider = grantProvider
         self.rootProvider = rootProvider
@@ -336,7 +352,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 _ = await NotificationServiceReceiptFlush.flushInlineDeliveryReceipts(
                     grant: grant,
                     root: root,
-                    baseEndpoint: endpoint,
+                    baseEndpoint: resolvedEndpoint(),
                     remainingBudgetSeconds: remainingBudgetSeconds(since: startedAt),
                     trustRoots: trustRoots,
                     nowMs: flushNowMs,
@@ -464,7 +480,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 entityID: entityID,
                 grant: grant,
                 root: root,
-                baseEndpoint: endpoint,
+                baseEndpoint: resolvedEndpoint(),
                 trustRoots: trustRoots,
                 nowMs: flushNowMs,
                 sessionFactory: sessionFactory
@@ -515,7 +531,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     }
 
     private func fetchEnvelope(ticket: String, device: DeviceCredential) async throws -> EnvelopeFetchResult {
-        var lookup = URLRequest(url: endpoint)
+        var lookup = URLRequest(url: resolvedEndpoint())
         lookup.httpMethod = "POST"
         lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
         lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -901,10 +917,6 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         return MainAppVaultAccess(account: profile.id, directory: root, key: vaultKey)
     }
 
-    static func envelopeEndpoint(for baseEndpoint: URL) -> URL {
-        URL(string: "/v1/notifications/envelope", relativeTo: baseEndpoint)?.absoluteURL ?? defaultEndpoint
-    }
-
     /// Fetches and decrypts an incoming VoIP call offer ticket headlessly for `PushKitBridge`
     /// when the app is woken in the background before `ChatSession` attaches, using the main
     /// app's own Keychain credentials and encrypted vault (independent of NSE preview grants)
@@ -931,9 +943,13 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         } catch {
             return nil
         }
+        let resolvedURL =
+            endpoint == Self.defaultEndpoint
+            ? Self.envelopeEndpoint(for: CellRoutingStore.effectiveAPIBaseURL())
+            : endpoint
         let match: NotificationEnvelope
         do {
-            var lookup = URLRequest(url: endpoint)
+            var lookup = URLRequest(url: resolvedURL)
             lookup.httpMethod = "POST"
             lookup.httpBody = try JSONEncoder().encode(["ticket": ticket])
             lookup.setValue("application/json", forHTTPHeaderField: "Content-Type")
