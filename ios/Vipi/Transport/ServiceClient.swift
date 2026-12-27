@@ -476,9 +476,10 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Events")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Delivery-Stream")
-        if acceptsGroupEnvelopes {
-            request.setValue(String(advertisedGroupProtocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
-        }
+        // Always advertise group protocol on /v1/events (matching Android ForegroundInboxEvents.kt:341)
+        // so opening the socket before GET /v1/me finishes never drops group_invitations_changed,
+        // group_changed, or skdm_requested for up to 3600s. Backend safely gates guest/non-v2 accounts.
+        request.setValue(String(advertisedGroupProtocolVersion), forHTTPHeaderField: "X-Vipi-Group-Protocol")
         return NativeEventSocket(task: eventHTTP.webSocketTask(with: request), delegate: eventDelegate) {
             [authentication, userID] in
             _ = try await authentication.accessToken(for: userID, rejected: token)

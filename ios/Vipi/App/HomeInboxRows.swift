@@ -326,7 +326,7 @@ struct HomeInviteCard: View {
 
 extension ChatSession {
     var groupComposeSession: GroupsSession? {
-        guard ready, !needsReauthentication, translationOwner != nil else { return nil }
+        guard ready, !needsReauthentication, !isGuestAccount else { return nil }
         return groups
     }
     var groupCandidates: [ChatProfile] {

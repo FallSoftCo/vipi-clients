@@ -527,6 +527,73 @@ extension ChatReauthenticationTests {
         }
     }
 
+    func testOpenEventsAlwaysSendsGroupProtocolHeaderBeforeGroupsOpen() async throws {
+        final class HeaderBox: @unchecked Sendable {
+            private let lock = NSLock()
+            var value = ""
+            func set(_ next: String) {
+                lock.lock()
+                value = next
+                lock.unlock()
+            }
+            func get() -> String {
+                lock.lock()
+                defer { lock.unlock() }
+                return value
+            }
+        }
+        let captured = HeaderBox()
+        let server = try LoopbackHTTPServer { raw in
+            captured.set(raw.lowercased())
+            let body = #"{"error":"rejected"}"#
+            let headers =
+                "HTTP/1.1 403 Rejected\r\nContent-Type: application/json\r\n"
+                + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+            return Data((headers + body).utf8)
+        }
+        defer { server.close() }
+
+        let tokens = MockTokenSource(currentToken: "token-gp2")
+        let client = try ServiceClient(authentication: tokens, userID: "user_1", endpoint: server.endpoint)
+        XCTAssertFalse(client.acceptsGroupEnvelopes)
+        let device = DeviceCredential(id: UUID(), secret: String(repeating: "a", count: 43))
+        let socket = try await client.openEvents(device: device)
+        defer { socket.close() }
+        _ = try? await socket.receiveEvent()
+        let rawHeaders = captured.get()
+        XCTAssertTrue(
+            rawHeaders.contains("x-vipi-group-protocol: 2"),
+            "Expected /v1/events upgrade to send X-Vipi-Group-Protocol: 2 when acceptsGroupEnvelopes == false"
+        )
+    }
+
+    func testGroupComposeSessionStaysNonNilWithoutTranslationOwner() async throws {
+        let account = UUID()
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-gcs-\(UUID().uuidString)")
+        let vault = try MessageVault(account: account, directory: dir)
+        defer {
+            try? vault.close()
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let core = try MessagingCore(vault: vault)
+        let session = ChatSession(
+            qualificationAPI: ExpiredTransport(ServiceFailure(status: 503, code: "offline")),
+            userID: "user_gcs",
+            ready: true)
+        session.isGuestAccount = false
+        session.translationOwner = nil
+        try session.openGroups(vault, core: core)
+        defer { try? session.close() }
+        XCTAssertNotNil(session.groupComposeSession)
+        session.isGuestAccount = true
+        XCTAssertNil(session.groupComposeSession)
+        session.isGuestAccount = false
+        session.ready = false
+        XCTAssertNil(session.groupComposeSession)
+    }
+
     func testIdentityLinkRetriesMeRequestAfterTokenRefreshOn401() async throws {
         try await withRestoredKeychain([
             "session", "pending-sign-in", "pending-identity-link",

@@ -298,9 +298,16 @@ extension ChatSession {
             onVoipPushRegistrationRetired?()
         }
         if response.supportsGroups, let vault, let core {
+            let wasClosed = groups == nil
             (api as? ServiceClient)?.advertisedGroupProtocolVersion = response.groupProtocolVersion
             try openGroups(vault, core: core)
             groups?.negotiatedProtocolVersion = response.groupProtocolVersion
+            if wasClosed, ready {
+                Task { @MainActor [weak self] in
+                    guard let self, !self.closed else { return }
+                    await self.groups?.refresh()
+                }
+            }
         } else {
             closeGroups()
         }
