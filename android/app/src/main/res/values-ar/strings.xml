@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">أدخل اسماً صالحاً (حتى 80 حرفاً).</string>
     <string name="profile_name_empty_error" formatted="false">أدخل اسمك.</string>
-    <string name="profile_name_label" formatted="false">اسمك</string>
+    <string name="profile_name_label" formatted="false">اسم العرض</string>
     <string name="profile_name_too_long_error">الاسم طويل جداً (الحد الأقصى %1$d/%2$d حرفاً).</string>
-    <string name="profile_setup_heading" formatted="false">كيف سيعثر\nعليك أصدقاؤك؟</string>
-    <string name="profile_setup_subtitle" formatted="false">اختر اسما سيتعرفون عليه واسم مستخدم لمشاركته.</string>
+    <string name="profile_setup_heading" formatted="false">إعداد ملفك الشخصي</string>
+    <string name="profile_setup_subtitle" formatted="false">اختر اسم العرض واسم المستخدم.</string>
     <string name="profile_username_chars_error" formatted="false">استخدم الأحرف الإنجليزية (A–Z) والأرقام والشرطات السفلية (_) فقط.</string>
     <string name="profile_username_empty_error" formatted="false">أدخل اسم مستخدم (3–24 حرفاً).</string>
-    <string name="profile_username_guidance" formatted="false">استخدم من 3 إلى 24 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية. ابدأ بحرف إنجليزي. يظل رقم هاتفك وجهات اتصالك خاصّين.</string>
+    <string name="profile_username_guidance" formatted="false">أحرف أو أرقام أو شرطات سفلية (3–24)</string>
     <string name="profile_username_has_at_error" formatted="false">أدخل اسم المستخدم دون @.</string>
     <string name="profile_username_invalid_short" formatted="false">استخدم 3-24 حرفا أو رقما أو خطا سفليا، بدءا من حرف.</string>
     <string name="profile_username_label" formatted="false">اسم المستخدم</string>
@@ -627,7 +627,7 @@
     <string name="help_voice_step1" formatted="false">في محادثة مع صديق، اضغط مطولًا على الميكروفون للتسجيل وارفع إصبعك للإرسال. أثناء الضغط، اسحب باتجاه إلغاء لتجاهل التسجيل أو إلى الأعلى لتثبيت التسجيل.</string>
     <string name="help_voice_step2" formatted="false">بعد تثبيت التسجيل، اضغط على إرسال لإرساله فورًا، أو على إيقاف للاستماع إليه أولًا. اضغط على سلة المهملات لتجاهله. في المحادثة، اضغط على الرسالة الصوتية لتشغيلها أو إيقافها مؤقتًا.</string>
     <string name="help_voice_title" formatted="false">تسجيل الرسائل الصوتية وتشغيلها</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">أدخل اسمك. اخترنا لك معرّفاً — احتفظ به أو بدّله عشوائياً أو اكتب معرّفك الخاص.</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">اختر اسم العرض واسم المستخدم.</string>
     <string name="profile_username_shuffle" formatted="false">تبديل اسم المستخدم عشوائياً</string>
     <string name="profile_username_cooldown" formatted="false">يمكنك تغيير اسم المستخدم مرة واحدة كل 30 يوماً.</string>
     <string name="profile_username_cooldown_until">يمكنك تغيير اسم المستخدم مجدداً في %1$s.</string>
@@ -2240,8 +2240,8 @@
     <string name="notification_callback_request_body">طُلب معاودة الاتصال.</string>
     <string name="notification_broadcast_moment_body">تمت مشاركة لحظة جديدة.</string>
     <string name="groups_invited_by_label">دعاك %1$s</string>
-    <string name="profile_username_available" formatted="false">اسم المستخدم متاح</string>
-    <string name="profile_username_taken_error" formatted="false">اسم المستخدم هذا مستخدم بالفعل.</string>
+    <string name="profile_username_available" formatted="false">متاح</string>
+    <string name="profile_username_taken_error" formatted="false">مستخدم بالفعل</string>
     <string name="profile_username_reserved_error" formatted="false">اسم المستخدم هذا محجوز. جرّب اسماً آخر.</string>
     <string name="edit_display_name_title" formatted="false">تعديل الاسم</string>
     <string name="edit_display_name_detail" formatted="false">هذا هو الاسم الذي يراه أصدقاؤك في الدردشات. يمكنك تغييره في أي وقت.</string>

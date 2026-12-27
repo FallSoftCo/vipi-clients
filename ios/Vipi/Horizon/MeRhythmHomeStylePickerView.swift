@@ -120,13 +120,14 @@ private struct MeHomeStyleMiniatureTileView: View {
                 Text(verbatim: building.name)
                     .font(.caption2.weight(selected ? .semibold : .medium))
                     .foregroundStyle(selected ? colors.ink : colors.secondaryInk)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 7)
-            .frame(width: 104)
-            .frame(minHeight: 96)
+            .frame(width: 114)
+            .frame(minHeight: 104)
             .background(
                 selected ? colors.accentSwatch.opacity(0.14) : colors.surface,
                 in: RoundedRectangle(cornerRadius: 18)

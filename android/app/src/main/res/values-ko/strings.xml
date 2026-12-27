@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">유효한 이름(최대 80자)을 입력하세요.</string>
     <string name="profile_name_empty_error" formatted="false">이름을 입력하세요.</string>
-    <string name="profile_name_label" formatted="false">너의 이름</string>
+    <string name="profile_name_label" formatted="false">표시 이름</string>
     <string name="profile_name_too_long_error">이름이 너무 깁니다(최대 %1$d/%2$d자).</string>
-    <string name="profile_setup_heading" formatted="false">친구가 나를\n어떻게 찾을까요?</string>
-    <string name="profile_setup_subtitle" formatted="false">그들이 인식할 이름과 공유할 사용자 이름을 선택하십시오.</string>
+    <string name="profile_setup_heading" formatted="false">프로필 설정</string>
+    <string name="profile_setup_subtitle" formatted="false">표시 이름과 사용자 이름을 선택하세요.</string>
     <string name="profile_username_chars_error" formatted="false">영문자(A–Z), 숫자, 밑줄(_)만 사용하세요.</string>
     <string name="profile_username_empty_error" formatted="false">사용자 이름(3–24자)을 입력하세요.</string>
-    <string name="profile_username_guidance" formatted="false">영문자, 숫자 또는 밑줄을 3~24자 사용하고 영문자로 시작하세요. 전화번호와 연락처는 비공개로 유지됩니다.</string>
+    <string name="profile_username_guidance" formatted="false">영문, 숫자 또는 밑줄 (3~24자)</string>
     <string name="profile_username_has_at_error" formatted="false">\@ 없이 사용자 이름을 입력하세요.</string>
     <string name="profile_username_invalid_short" formatted="false">문자 하나부터 시작하여 3~24개의 문자, 숫자 또는 밑줄을 사용하십시오.</string>
     <string name="profile_username_label" formatted="false">사용자명</string>
@@ -612,7 +612,7 @@
     <string name="help_voice_step1" formatted="false">친구와의 채팅에서 마이크를 길게 눌러 녹음하고 손을 떼면 전송합니다. 누른 채로 취소 쪽으로 밀면 삭제되고 위로 밀면 녹음이 고정됩니다.</string>
     <string name="help_voice_step2" formatted="false">녹음이 고정된 상태에서 전송을 누르면 바로 보내고, 정지를 누르면 먼저 들어볼 수 있습니다. 삭제하려면 휴지통을 누르세요. 채팅에서 음성 메시지를 누르면 재생하거나 일시 정지할 수 있습니다.</string>
     <string name="help_voice_title" formatted="false">음성 메시지 녹음 및 재생</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">이름을 입력하세요. 사용자 이름을 미리 추천해 드렸습니다. 그대로 사용하거나, 새로 추천받거나, 직접 입력할 수 있습니다.</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">표시 이름과 사용자 이름을 선택하세요.</string>
     <string name="profile_username_shuffle" formatted="false">사용자 이름 새로 추천</string>
     <string name="profile_username_cooldown" formatted="false">사용자 이름은 30일에 한 번 변경할 수 있습니다.</string>
     <string name="profile_username_cooldown_until">%1$s에 사용자 이름을 다시 변경할 수 있습니다.</string>
@@ -2155,8 +2155,8 @@
     <string name="notification_callback_request_body">다시 걸기 요청이 있습니다.</string>
     <string name="notification_broadcast_moment_body">새 모먼트가 공유되었습니다.</string>
     <string name="groups_invited_by_label">%1$s님의 초대</string>
-    <string name="profile_username_available" formatted="false">사용 가능한 사용자 이름입니다</string>
-    <string name="profile_username_taken_error" formatted="false">이미 사용 중인 사용자 이름입니다.</string>
+    <string name="profile_username_available" formatted="false">사용 가능</string>
+    <string name="profile_username_taken_error" formatted="false">이미 사용 중</string>
     <string name="profile_username_reserved_error" formatted="false">예약된 사용자 이름입니다. 다른 이름을 입력하세요.</string>
     <string name="edit_display_name_title" formatted="false">이름 수정</string>
     <string name="edit_display_name_detail" formatted="false">채팅에서 친구에게 보이는 이름입니다. 언제든지 바꿀 수 있습니다.</string>

@@ -674,7 +674,7 @@ struct ProfileSetupView: View {
             let message: String
             switch availability.reason {
             case .taken:
-                message = String(localized: "That username is already taken.")
+                message = String(localized: "Already taken")
             case .reserved:
                 message = String(localized: "That username is reserved. Try another.")
             case .invalid, .ok:
@@ -684,11 +684,9 @@ struct ProfileSetupView: View {
         }
         if usernameValid {
             if availability?.available == true {
-                return .init(message: String(localized: "Username is available"), isValid: true)
+                return .init(message: String(localized: "Available"), isValid: true)
             }
-            return .init(
-                message: String(localized: "Username looks good (\(username.count)/\(Self.maximumUsernameLength))"),
-                isValid: true)
+            return .init(isValid: true)
         }
         return .init()
     }
@@ -725,14 +723,14 @@ struct ProfileSetupView: View {
             VStack(alignment: .leading, spacing: 24) {
                 VipiMark(size: 50)
                 IntroHeading(
-                    eyebrow: "Your profile", title: "How will friends\nfind you?",
-                    detail: "Enter your name. We picked a handle for you—keep it, shuffle it, or write your own.")
+                    title: "Set up your profile",
+                    detail: "Choose your display name and username.")
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             TextField(
-                                "Your name", text: $name,
-                                prompt: Text("Your name").foregroundStyle(VipiDesign.secondary)
+                                "Display name", text: $name,
+                                prompt: Text("Display name").foregroundStyle(VipiDesign.secondary)
                             )
                             .textContentType(.name).focused($focusedField, equals: .name)
                             .accessibilityIdentifier("profile-name")
@@ -867,10 +865,11 @@ struct ProfileSetupView: View {
                         availability = result
                     }
                 }
-                Text(
-                    "Use 3–24 English letters, numbers or underscores. Start with a letter. Your phone number and contacts stay private."
-                )
-                .font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                if !usernameValid && usernameFeedback.message == nil {
+                    Text("Letters, numbers, or underscores (3–24)")
+                        .font(.footnote).foregroundStyle(VipiDesign.secondary)
+                        .accessibilityIdentifier("profile-username-guidance")
+                }
                 VStack(spacing: 0) {
                     serverErrorBannerSection
                 }

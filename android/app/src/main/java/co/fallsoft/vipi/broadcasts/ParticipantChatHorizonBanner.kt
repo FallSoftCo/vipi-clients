@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.broadcasts
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -225,6 +226,13 @@ internal fun ParticipantChatHorizonBanner(
                     onCanvasTapped = { openScopedBroadcasts(null) },
                     onToggleHorizonStage = { openScopedBroadcasts(null) },
                 ),
+        )
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(0.75.dp)
+                    .align(androidx.compose.ui.Alignment.BottomCenter)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.10f))
         )
     }
 

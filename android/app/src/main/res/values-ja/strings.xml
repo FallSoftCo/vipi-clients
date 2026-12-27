@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">有効な名前を入力してください（最大80文字）。</string>
     <string name="profile_name_empty_error" formatted="false">名前を入力してください。</string>
-    <string name="profile_name_label" formatted="false">あなたの名前</string>
+    <string name="profile_name_label" formatted="false">表示名</string>
     <string name="profile_name_too_long_error">名前が長すぎます（%1$d/%2$d文字）。</string>
-    <string name="profile_setup_heading" formatted="false">友達はどうやって\nあなたを探せる？</string>
-    <string name="profile_setup_subtitle" formatted="false">彼らが認識できる名前と、共有するユーザー名を選択してください。</string>
+    <string name="profile_setup_heading" formatted="false">プロフィールを設定</string>
+    <string name="profile_setup_subtitle" formatted="false">表示名とユーザー名を選んでください。</string>
     <string name="profile_username_chars_error" formatted="false">半角英字（A〜Z）、数字、アンダースコア（_）のみ使用できます。</string>
     <string name="profile_username_empty_error" formatted="false">ユーザー名を入力してください（3〜24文字）。</string>
-    <string name="profile_username_guidance" formatted="false">英字、数字、アンダースコアを3〜24文字使い、英字から始めてください。電話番号と連絡先は非公開です。</string>
+    <string name="profile_username_guidance" formatted="false">英数字またはアンダースコア（3〜24文字）</string>
     <string name="profile_username_has_at_error" formatted="false">\@を除いたユーザー名を入力してください。</string>
     <string name="profile_username_invalid_short" formatted="false">3〜24文字、数字、またはアンダースコアを使用し、文字から始めてください。</string>
     <string name="profile_username_label" formatted="false">ユーザー名</string>
@@ -612,7 +612,7 @@
     <string name="help_voice_step1" formatted="false">友達とのチャットでマイクを長押しして録音し、指を離すと送信します。押したままキャンセルの方向にスライドすると破棄、上にスライドすると録音を固定できます。</string>
     <string name="help_voice_step2" formatted="false">録音を固定したら、送信をタップするとすぐに送れます。先に聴くには停止を、破棄するにはゴミ箱をタップします。チャットのボイスメッセージをタップすると再生または一時停止します。</string>
     <string name="help_voice_title" formatted="false">ボイスメッセージを録音・再生する</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">名前を入力してください。ユーザー名を自動で用意しました。このまま使うことも、ランダムに変更したり自分で入力したりすることもできます。</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">表示名とユーザー名を選んでください。</string>
     <string name="profile_username_shuffle" formatted="false">ユーザー名をランダム生成</string>
     <string name="profile_username_cooldown" formatted="false">ユーザー名は30日に1回変更できます。</string>
     <string name="profile_username_cooldown_until">次にユーザー名を変更できるのは%1$s以降です。</string>
@@ -2155,8 +2155,8 @@
     <string name="notification_callback_request_body">折り返し電話のリクエストがあります。</string>
     <string name="notification_broadcast_moment_body">新しいモーメントが共有されました。</string>
     <string name="groups_invited_by_label">招待元: %1$s</string>
-    <string name="profile_username_available" formatted="false">このユーザー名は使用できます</string>
-    <string name="profile_username_taken_error" formatted="false">そのユーザー名はすでに使われています。</string>
+    <string name="profile_username_available" formatted="false">利用可能</string>
+    <string name="profile_username_taken_error" formatted="false">すでに使われています</string>
     <string name="profile_username_reserved_error" formatted="false">そのユーザー名は予約されています。別の名前を試してください。</string>
     <string name="edit_display_name_title" formatted="false">名前を編集</string>
     <string name="edit_display_name_detail" formatted="false">チャットで友達に表示される名前です。いつでも変更できます。</string>

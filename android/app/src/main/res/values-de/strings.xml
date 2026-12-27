@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">Gib einen gültigen Namen ein (bis zu 80 Zeichen).</string>
     <string name="profile_name_empty_error" formatted="false">Gib deinen Namen ein.</string>
-    <string name="profile_name_label" formatted="false">Dein Name</string>
+    <string name="profile_name_label" formatted="false">Anzeigename</string>
     <string name="profile_name_too_long_error">Name ist zu lang (max. %1$d/%2$d Zeichen).</string>
-    <string name="profile_setup_heading" formatted="false">Wie finden Ihre\nFreunde Sie?</string>
-    <string name="profile_setup_subtitle" formatted="false">Wählen Sie einen Namen, den sie erkennen, und einen Benutzernamen, den Sie teilen möchten.</string>
+    <string name="profile_setup_heading" formatted="false">Profil einrichten</string>
+    <string name="profile_setup_subtitle" formatted="false">Wähle deinen Anzeigenamen und Benutzernamen.</string>
     <string name="profile_username_chars_error" formatted="false">Verwende nur Buchstaben (A–Z), Ziffern und Unterstriche (_).</string>
     <string name="profile_username_empty_error" formatted="false">Gib einen Benutzernamen ein (3–24 Zeichen).</string>
-    <string name="profile_username_guidance" formatted="false">Verwenden Sie 3–24 englische Buchstaben, Ziffern oder Unterstriche. Beginnen Sie mit einem Buchstaben. Ihre Telefonnummer und Kontakte bleiben privat.</string>
+    <string name="profile_username_guidance" formatted="false">Buchstaben, Zahlen oder Unterstriche (3–24)</string>
     <string name="profile_username_has_at_error" formatted="false">Gib deinen Benutzernamen ohne @ ein.</string>
     <string name="profile_username_invalid_short" formatted="false">Verwenden Sie 3–24 Buchstaben, Zahlen oder Unterstriche, beginnend mit einem Buchstaben.</string>
     <string name="profile_username_label" formatted="false">Benutzername</string>
@@ -615,7 +615,7 @@
     <string name="help_voice_step1" formatted="false">Halte in einem Chat mit einem Freund das Mikrofon gedrückt. Lass los, um zu senden. Wische beim Halten in Richtung Abbrechen, um die Aufnahme zu verwerfen, oder nach oben, um sie zu fixieren.</string>
     <string name="help_voice_step2" formatted="false">Wenn die Aufnahme fixiert ist, tippe auf Senden, um sie sofort zu senden, oder auf Stopp, um sie zuerst anzuhören. Mit dem Papierkorb verwirfst du sie. Tippe im Chat auf eine Sprachnachricht, um sie abzuspielen oder zu pausieren.</string>
     <string name="help_voice_title" formatted="false">Sprachnachrichten aufnehmen und anhören</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">Gib deinen Namen ein. Wir haben einen Benutzernamen für dich gewählt – behalte ihn, würfle neu oder schreib deinen eigenen.</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">Wähle deinen Anzeigenamen und Benutzernamen.</string>
     <string name="profile_username_shuffle" formatted="false">Benutzernamen würfeln</string>
     <string name="profile_username_cooldown" formatted="false">Du kannst deinen Benutzernamen einmal alle 30 Tage ändern.</string>
     <string name="profile_username_cooldown_until">Du kannst deinen Benutzernamen am %1$s wieder ändern.</string>
@@ -2172,8 +2172,8 @@
     <string name="notification_callback_request_body">Rückruf angefordert.</string>
     <string name="notification_broadcast_moment_body">Neuer Moment geteilt.</string>
     <string name="groups_invited_by_label">Eingeladen von %1$s</string>
-    <string name="profile_username_available" formatted="false">Benutzername ist verfügbar</string>
-    <string name="profile_username_taken_error" formatted="false">Dieser Benutzername ist bereits vergeben.</string>
+    <string name="profile_username_available" formatted="false">Verfügbar</string>
+    <string name="profile_username_taken_error" formatted="false">Bereits vergeben</string>
     <string name="profile_username_reserved_error" formatted="false">Dieser Benutzername ist reserviert. Wähle einen anderen.</string>
     <string name="edit_display_name_title" formatted="false">Namen bearbeiten</string>
     <string name="edit_display_name_detail" formatted="false">Diesen Namen sehen deine Freunde in Chats. Du kannst ihn jederzeit ändern.</string>

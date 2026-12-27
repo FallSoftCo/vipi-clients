@@ -511,6 +511,7 @@ object HorizonFlattenedWorldPainter {
         skyWash: HorizonSkyWash,
         aloneTimeActive: Boolean = false,
         layerOrder: List<String> = HorizonPlaceSceneStore.DEFAULT.layerOrder,
+        includeSolarGlaze: Boolean = true,
     ) {
         val scalePx = viewport.scalePtPerUnit * pxPerPt
         val oxPx = viewport.originXPt * pxPerPt
@@ -557,11 +558,13 @@ object HorizonFlattenedWorldPainter {
             }
         }
 
-        drawSolarAndSanctuaryGlaze(
-            localMinuteOfDay = localMinuteOfDay,
-            aloneTimeActive = aloneTimeActive,
-            skyWash = skyWash,
-        )
+        if (includeSolarGlaze) {
+            drawSolarAndSanctuaryGlaze(
+                localMinuteOfDay = localMinuteOfDay,
+                aloneTimeActive = aloneTimeActive,
+                skyWash = skyWash,
+            )
+        }
 
         val glow = computeSolarNightGlow(localMinuteOfDay, aloneTimeActive)
         val litPrims = scene.layerPrimitives("lit_night")
@@ -589,6 +592,7 @@ object HorizonFlattenedWorldPainter {
         skyWash: HorizonSkyWash,
         aloneTimeActive: Boolean = false,
         buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
+        includeSolarGlaze: Boolean = true,
     ) {
         val groundTopPx = (viewport.promenadeFootYPt - 10f) * pxPerPt
         drawBlendedGroundPlane(
@@ -623,11 +627,13 @@ object HorizonFlattenedWorldPainter {
             )
         }
 
-        drawSolarAndSanctuaryGlaze(
-            localMinuteOfDay = localMinuteOfDay,
-            aloneTimeActive = aloneTimeActive,
-            skyWash = skyWash,
-        )
+        if (includeSolarGlaze) {
+            drawSolarAndSanctuaryGlaze(
+                localMinuteOfDay = localMinuteOfDay,
+                aloneTimeActive = aloneTimeActive,
+                skyWash = skyWash,
+            )
+        }
     }
 
     /**

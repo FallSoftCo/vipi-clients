@@ -343,7 +343,7 @@ final class HorizonPlus05HardwareTests: XCTestCase {
         )
 
         XCTAssertGreaterThanOrEqual(HorizonPlaceScenePackCodec.placeScenesV1.scenes.count, 35)
-        XCTAssertEqual(HorizonBuildingPackCodec.buildingsPackV1.buildings.count, 54)
+        XCTAssertEqual(HorizonBuildingPackCodec.buildingsPackV1.buildings.count, 70)
         XCTAssertEqual(HorizonGeoBiomeAtlas.worldAtlasV1.nodes.count, 221)
 
         for placeId in [
@@ -358,7 +358,8 @@ final class HorizonPlus05HardwareTests: XCTestCase {
             XCTAssertGreaterThan(scene?.totalPrimitives() ?? 0, 100)
         }
 
-        XCTAssertNil(HorizonFlattenedWorldPainter.resolvePlaceScene("au/sydney"))
+        XCTAssertNotNil(HorizonFlattenedWorldPainter.resolvePlaceScene("au/sydney"))
+        XCTAssertNil(HorizonFlattenedWorldPainter.resolvePlaceScene("zz/unmapped/nowhere"))
         let sydney = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("au/sydney")
         XCTAssertNotNil(sydney)
         XCTAssertTrue(sydney?.signatureBuildings.contains("sydney_sail_opera") == true)

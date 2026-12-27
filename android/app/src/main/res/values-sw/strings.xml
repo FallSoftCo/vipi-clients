@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">Weka jina sahihi (hadi herufi 80).</string>
     <string name="profile_name_empty_error" formatted="false">Weka jina lako.</string>
-    <string name="profile_name_label" formatted="false">Jina lako</string>
+    <string name="profile_name_label" formatted="false">Jina la kuonyesha</string>
     <string name="profile_name_too_long_error">Jina ni refu mno (herufi %1$d/%2$d upeo).</string>
-    <string name="profile_setup_heading" formatted="false">Marafiki\nwatakupataje?</string>
-    <string name="profile_setup_subtitle" formatted="false">Chagua jina watakalolitambua na jina la mtumiaji la kuwapa.</string>
+    <string name="profile_setup_heading" formatted="false">Weka wasifu wako</string>
+    <string name="profile_setup_subtitle" formatted="false">Chagua jina lako la kuonyesha na jina la mtumiaji.</string>
     <string name="profile_username_chars_error" formatted="false">Tumia herufi za Kiingereza (A–Z), nambari, na mistari chini (_) pekee.</string>
     <string name="profile_username_empty_error" formatted="false">Weka jina la mtumiaji (herufi 3–24).</string>
-    <string name="profile_username_guidance" formatted="false">Tumia vibambo 3–24: herufi za Kiingereza, nambari au alama ya mstari wa chini. Anza kwa herufi ya Kiingereza. Nambari yako ya simu na anwani zako hubaki kuwa za faragha.</string>
+    <string name="profile_username_guidance" formatted="false">Herufi, nambari au mistari ya chini (3–24)</string>
     <string name="profile_username_has_at_error" formatted="false">Weka jina lako la mtumiaji bila @.</string>
     <string name="profile_username_invalid_short" formatted="false">Tumia herufi, nambari au mistari ya chini 3–24, ukianza na herufi.</string>
     <string name="profile_username_label" formatted="false">Jina la mtumiaji</string>
@@ -615,7 +615,7 @@
     <string name="help_voice_step1" formatted="false">Katika gumzo na rafiki, bonyeza na ushikilie maikrofoni ili kurekodi. Achia ili kutuma. Ukiwa bado umeshikilia, telezesha kuelekea Ghairi ili kufuta, au juu ili kuendelea kurekodi bila kushikilia.</string>
     <string name="help_voice_step2" formatted="false">Unaporekodi bila kushikilia, gusa Tuma ili kutuma mara moja au Simamisha ili usikilize kwanza. Gusa aikoni ya pipa la taka ili kufuta. Katika gumzo, gusa ujumbe wa sauti ili uusikilize au uusitishe.</string>
     <string name="help_voice_title" formatted="false">Rekodi na usikilize ujumbe wa sauti</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">Weka jina lako. Tumekuchagulia jina la mtumiaji—liache, libadilishe nasibu, au andika lako mwenyewe.</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">Chagua jina lako la kuonyesha na jina la mtumiaji.</string>
     <string name="profile_username_shuffle" formatted="false">Badilisha jina la mtumiaji nasibu</string>
     <string name="profile_username_cooldown" formatted="false">Unaweza kubadilisha jina lako la mtumiaji mara moja kila baada ya siku 30.</string>
     <string name="profile_username_cooldown_until">Unaweza kubadilisha jina lako la mtumiaji tena tarehe %1$s.</string>
@@ -2172,8 +2172,8 @@
     <string name="notification_callback_request_body">Ombi la kupigiwa simu tena.</string>
     <string name="notification_broadcast_moment_body">Tukio jipya limeshirikiwa.</string>
     <string name="groups_invited_by_label">Umealikwa na %1$s</string>
-    <string name="profile_username_available" formatted="false">Jina la mtumiaji linapatikana</string>
-    <string name="profile_username_taken_error" formatted="false">Jina hilo la mtumiaji tayari linatumika.</string>
+    <string name="profile_username_available" formatted="false">Linapatikana</string>
+    <string name="profile_username_taken_error" formatted="false">Tayari linatumika</string>
     <string name="profile_username_reserved_error" formatted="false">Jina hilo la mtumiaji limehifadhiwa. Jaribu lingine.</string>
     <string name="edit_display_name_title" formatted="false">Hariri jina</string>
     <string name="edit_display_name_detail" formatted="false">Hili ndilo jina ambalo marafiki wanaona kwenye mazungumzo. Unaweza kulibadilisha wakati wowote.</string>

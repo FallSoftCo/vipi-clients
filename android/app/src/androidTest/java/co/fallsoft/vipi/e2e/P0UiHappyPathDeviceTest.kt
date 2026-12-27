@@ -506,7 +506,7 @@ class P0UiHappyPathDeviceTest {
             }
 
             // Assert ProfileSetupScreen is shown (NOT Home!)
-            compose.onNodeWithText("How will friends", substring = true).assertIsDisplayed()
+            compose.onNodeWithText("Set up your profile", substring = true).assertIsDisplayed()
             val nameNodeText =
                 compose.onNodeWithTag("profile-name").fetchSemanticsNode().config.toString()
             val userNodeText =
@@ -522,7 +522,7 @@ class P0UiHappyPathDeviceTest {
             compose.onNodeWithTag("profile-username").performScrollTo().performTextClearance()
             compose.onNodeWithTag("profile-username").performTextInput(chosenHandle)
             compose.waitUntil(10_000) {
-                compose.onAllNodesWithText("Username is available", substring = true).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("Available", substring = false).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithTag("profile-submit").performScrollTo().assertIsEnabled().performClick()
             compose.waitUntil(15_000) {

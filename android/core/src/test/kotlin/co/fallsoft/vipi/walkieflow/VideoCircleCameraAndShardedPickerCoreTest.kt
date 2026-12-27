@@ -134,7 +134,8 @@ class VideoCircleCameraAndShardedPickerCoreTest {
         assertTrue(store.allPlaceIds().size >= 62)
         assertTrue(MeRoutinePlacementResolver.hasStudioPlaceScene("us/nyc/brooklyn/dumbo", store))
         assertTrue(MeRoutinePlacementResolver.hasStudioPlaceScene("us/portland", store))
-        assertFalse(MeRoutinePlacementResolver.hasStudioPlaceScene("au/sydney", store))
+        assertTrue(MeRoutinePlacementResolver.hasStudioPlaceScene("au/sydney", store))
+        assertFalse(MeRoutinePlacementResolver.hasStudioPlaceScene("zz/unmapped/nowhere", store))
 
         val initial = MeRoutinePlacementResolver.browsePlaces(limit = 28, sceneStore = store)
         val initialIds = initial.map { it.id }.toSet()

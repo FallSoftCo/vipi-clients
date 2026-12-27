@@ -118,7 +118,7 @@ class PersistentFriendJourneyDeviceTest {
         compose.onNodeWithTag("profile-submit").performScrollTo().assertIsEnabled()
         compose
             .onNodeWithText(f.base.getString(R.string.profile_username_guidance))
-            .assertIsDisplayed()
+            .assertDoesNotExist()
         f.capture("00-actual-profile-readable-username-requirements")
         compose.onNodeWithTag("profile-submit").performTouchInput { click() }
         screen(f, Screen.HOME)

@@ -277,6 +277,7 @@ enum HorizonForegroundBuildingPainter {
             )
         }
 
+        let featherPt = max(8, min(segW * 0.24, 34))
         for idx in 0..<count {
             let pid = placeIds[idx]
             let geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
@@ -288,46 +289,24 @@ enum HorizonForegroundBuildingPainter {
             let baseStart = CGFloat(idx) * segW - wrappedPan
             for shift in [-circPt, 0, circPt] {
                 let segLeft = baseStart + shift
-                let segRight = segLeft + segW
-                if segRight < -8 || segLeft > size.width + 8 { continue }
-                let clipL = max(0, segLeft - 6)
-                let clipR = min(size.width, segRight + 6)
-                if clipR <= clipL { continue }
-                let segOffset = (segLeft + segW * 0.5) - size.width * 0.5
-                let shiftedViewport = HorizonPlaceSceneViewport(
-                    scalePtPerUnit: viewport.scalePtPerUnit,
-                    originXPt: viewport.originXPt + segOffset * 0.18,
-                    originYPt: viewport.originYPt,
-                    promenadeFootYPt: viewport.promenadeFootYPt,
-                    promenadeFootFraction: viewport.promenadeFootFraction,
-                    characterHeightPt: viewport.characterHeightPt,
-                    sceneBottomYPt: viewport.sceneBottomYPt
-                )
-                var sliceCtx = context
-                sliceCtx.clip(to: Path(CGRect(x: clipL, y: 0, width: clipR - clipL, height: size.height)))
-                if let scene {
-                    HorizonFlattenedWorldPainter.drawResponsivePlaceScene(
-                        scene,
-                        viewport: shiftedViewport,
-                        localMinuteOfDay: stopMinute,
+                if segLeft + segW + featherPt < -8 || segLeft - featherPt > size.width + 8 { continue }
+                drawCyclicPlaceSlice(
+                    CyclicSliceParams(
+                        scene: scene,
+                        geo: geo,
+                        viewport: viewport,
+                        segLeft: segLeft,
+                        segW: segW,
+                        featherPt: featherPt,
+                        stopMinute: stopMinute,
                         expandFraction: expandFraction,
                         skyWash: skyWash,
                         aloneTimeActive: aloneTimeActive,
-                        layerOrder: store.layerOrder,
-                        in: &sliceCtx,
-                        size: size
-                    )
-                } else if let geo {
-                    HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
-                        geo,
-                        viewport: shiftedViewport,
-                        localMinuteOfDay: stopMinute,
-                        skyWash: skyWash,
-                        aloneTimeActive: aloneTimeActive,
-                        in: &sliceCtx,
-                        size: size
-                    )
-                }
+                        layerOrder: store.layerOrder
+                    ),
+                    in: &context,
+                    size: size
+                )
             }
         }
 
@@ -344,6 +323,106 @@ enum HorizonForegroundBuildingPainter {
             canvasWidth: size.width,
             in: &context
         )
+    }
+
+    private struct CyclicSliceParams {
+        let scene: HorizonPlaceScene?
+        let geo: HorizonResolvedPlaceBiome?
+        let viewport: HorizonPlaceSceneViewport
+        let segLeft: CGFloat
+        let segW: CGFloat
+        let featherPt: CGFloat
+        let stopMinute: Int
+        let expandFraction: CGFloat
+        let skyWash: HorizonSkyWash
+        let aloneTimeActive: Bool
+        let layerOrder: [String]
+    }
+
+    nonisolated private static func drawCyclicPlaceSlice(
+        _ p: CyclicSliceParams,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let clipL = max(0, p.segLeft - p.featherPt)
+        let clipR = min(size.width, p.segLeft + p.segW + p.featherPt)
+        guard clipR > clipL else { return }
+        let segOffset = (p.segLeft + p.segW * 0.5) - size.width * 0.5
+        let alignedBaseVp: HorizonPlaceSceneViewport
+        if let scene = p.scene {
+            alignedBaseVp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                canvasWidthPt: size.width,
+                canvasHeightPt: size.height,
+                expandFraction: p.expandFraction,
+                viewBoxW: CGFloat(scene.viewBoxW),
+                viewBoxH: CGFloat(scene.viewBoxH),
+                sceneGroundY: CGFloat(scene.groundY)
+            )
+        } else {
+            alignedBaseVp = p.viewport
+        }
+        let shiftedViewport = HorizonPlaceSceneViewport(
+            scalePtPerUnit: alignedBaseVp.scalePtPerUnit,
+            originXPt: alignedBaseVp.originXPt + segOffset * 0.18,
+            originYPt: alignedBaseVp.originYPt,
+            promenadeFootYPt: p.viewport.promenadeFootYPt,
+            promenadeFootFraction: alignedBaseVp.promenadeFootFraction,
+            characterHeightPt: alignedBaseVp.characterHeightPt,
+            sceneBottomYPt: alignedBaseVp.sceneBottomYPt
+        )
+        context.drawLayer { layerCtx in
+            layerCtx.clip(
+                to: Path(CGRect(x: clipL, y: 0, width: clipR - clipL, height: size.height))
+            )
+            if let scene = p.scene {
+                HorizonFlattenedWorldPainter.drawResponsivePlaceScene(
+                    scene,
+                    viewport: shiftedViewport,
+                    localMinuteOfDay: p.stopMinute,
+                    expandFraction: p.expandFraction,
+                    skyWash: p.skyWash,
+                    aloneTimeActive: p.aloneTimeActive,
+                    layerOrder: p.layerOrder,
+                    includeSolarGlaze: false,
+                    in: &layerCtx,
+                    size: size
+                )
+            } else if let geo = p.geo {
+                HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
+                    geo,
+                    viewport: shiftedViewport,
+                    localMinuteOfDay: p.stopMinute,
+                    skyWash: p.skyWash,
+                    aloneTimeActive: p.aloneTimeActive,
+                    includeSolarGlaze: false,
+                    in: &layerCtx,
+                    size: size
+                )
+            }
+            if p.segLeft > 1 {
+                let fadeStart = max(clipL, p.segLeft - p.featherPt)
+                let fadeEnd = min(clipR, p.segLeft + p.featherPt)
+                if fadeEnd > fadeStart + 1 {
+                    layerCtx.blendMode = .destinationIn
+                    layerCtx.fill(
+                        Path(
+                            CGRect(x: fadeStart, y: 0, width: fadeEnd - fadeStart, height: size.height)
+                        ),
+                        with: .linearGradient(
+                            Gradient(colors: [.clear, .black]),
+                            startPoint: CGPoint(x: fadeStart, y: 0),
+                            endPoint: CGPoint(x: fadeEnd, y: 0)
+                        )
+                    )
+                    layerCtx.fill(
+                        Path(
+                            CGRect(x: fadeEnd, y: 0, width: max(0, clipR - fadeEnd), height: size.height)
+                        ),
+                        with: .color(.black)
+                    )
+                }
+            }
+        }
     }
 
     nonisolated private static func drawCyclicSeamConnectors(

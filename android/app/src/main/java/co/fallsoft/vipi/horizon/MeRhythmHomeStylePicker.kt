@@ -120,8 +120,8 @@ private fun MeHomeStyleMiniatureTile(
                 color = if (selected) colors.accentSwatch else colors.separator,
             ),
         modifier =
-            Modifier.width(104.dp)
-                .defaultMinSize(minWidth = 48.dp, minHeight = 96.dp)
+            Modifier.width(114.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 104.dp)
                 .clip(shape)
                 .clickable(onClick = onClick)
                 .testTag("me-home-style-tile-${building.id}"),
@@ -168,8 +168,10 @@ private fun MeHomeStyleMiniatureTile(
                 text = building.name,
                 color = if (selected) colors.ink else colors.secondaryInk,
                 fontSize = 11.sp,
+                lineHeight = 13.5.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1,
+                minLines = 2,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),

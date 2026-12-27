@@ -93,8 +93,11 @@ final class VideoCircleCameraPolicyTests: XCTestCase {
                 placeId: "us/nyc/brooklyn/dumbo", sceneStore: store))
         XCTAssertTrue(
             MeRoutinePlacementResolver.hasStudioPlaceScene(placeId: "us/portland", sceneStore: store))
-        XCTAssertFalse(
+        XCTAssertTrue(
             MeRoutinePlacementResolver.hasStudioPlaceScene(placeId: "au/sydney", sceneStore: store))
+        XCTAssertFalse(
+            MeRoutinePlacementResolver.hasStudioPlaceScene(
+                placeId: "zz/unmapped/nowhere", sceneStore: store))
 
         let initial = Set(
             MeRoutinePlacementResolver.browsePlaces(limit: 28, sceneStore: store).map(\.id))

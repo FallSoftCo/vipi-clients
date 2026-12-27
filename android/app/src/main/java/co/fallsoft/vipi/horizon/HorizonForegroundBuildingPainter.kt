@@ -2,10 +2,12 @@ package co.fallsoft.vipi.horizon
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.mirror.MirrorActiveClipInstance
 import co.fallsoft.vipi.mirror.MirrorAppearance
@@ -226,6 +228,7 @@ object HorizonForegroundBuildingPainter {
                 )
             }
 
+        val featherPx = minOf(segW * 0.24f, 34f * pxPerPt).coerceAtLeast(8f * pxPerPt)
         for (idx in 0 until count) {
             val pid = placeIds[idx]
             val geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
@@ -235,41 +238,25 @@ object HorizonForegroundBuildingPainter {
             val baseStart = idx * segW - wrappedPanPx
             for (shift in listOf(-circPx, 0f, circPx)) {
                 val segLeft = baseStart + shift
-                val segRight = segLeft + segW
-                if (segRight < -8f || segLeft > size.width + 8f) continue
-                val clipL = (segLeft - 6f * pxPerPt).coerceAtLeast(0f)
-                val clipR = (segRight + 6f * pxPerPt).coerceAtMost(size.width)
-                if (clipR <= clipL) continue
-                val segCenterOffsetPt = ((segLeft + segW * 0.5f) - size.width * 0.5f) / pxPerPt.coerceAtLeast(0.5f)
-                val shiftedViewport =
-                    viewport.copy(originXPt = viewport.originXPt + segCenterOffsetPt * 0.18f)
-                withTransform({
-                    clipRect(left = clipL, top = 0f, right = clipR, bottom = size.height)
-                }) {
-                    with(HorizonFlattenedWorldPainter) {
-                        if (scene != null) {
-                            drawResponsivePlaceScene(
-                                scene = scene,
-                                viewport = shiftedViewport,
-                                pxPerPt = pxPerPt,
-                                localMinuteOfDay = stopMinute,
-                                expandFraction = expandFraction,
-                                skyWash = skyWash,
-                                aloneTimeActive = aloneTimeActive,
-                                layerOrder = store.layerOrder,
-                            )
-                        } else if (geo != null) {
-                            drawGeoBiomeFallbackScene(
-                                place = geo,
-                                viewport = shiftedViewport,
-                                pxPerPt = pxPerPt,
-                                localMinuteOfDay = stopMinute,
-                                skyWash = skyWash,
-                                aloneTimeActive = aloneTimeActive,
-                            )
-                        }
-                    }
+                if (segLeft + segW + featherPx < -8f || segLeft - featherPx > size.width + 8f) {
+                    continue
                 }
+                drawCyclicPlaceSlice(
+                    CyclicSliceParams(
+                        scene = scene,
+                        geo = geo,
+                        viewport = viewport,
+                        segLeft = segLeft,
+                        segW = segW,
+                        featherPx = featherPx,
+                        pxPerPt = pxPerPt,
+                        stopMinute = stopMinute,
+                        expandFraction = expandFraction,
+                        skyWash = skyWash,
+                        aloneTimeActive = aloneTimeActive,
+                        layerOrder = store.layerOrder,
+                    )
+                )
             }
         }
 
@@ -302,6 +289,99 @@ object HorizonForegroundBuildingPainter {
                     )
                 }
             }
+        }
+    }
+
+    private data class CyclicSliceParams(
+        val scene: HorizonPlaceScene?,
+        val geo: HorizonResolvedPlaceBiome?,
+        val viewport: HorizonPlaceSceneViewport,
+        val segLeft: Float,
+        val segW: Float,
+        val featherPx: Float,
+        val pxPerPt: Float,
+        val stopMinute: Int,
+        val expandFraction: Float,
+        val skyWash: HorizonSkyWash,
+        val aloneTimeActive: Boolean,
+        val layerOrder: List<String>,
+    )
+
+    private fun DrawScope.drawCyclicPlaceSlice(p: CyclicSliceParams) {
+        val clipL = (p.segLeft - p.featherPx).coerceAtLeast(0f)
+        val clipR = (p.segLeft + p.segW + p.featherPx).coerceAtMost(size.width)
+        if (clipR <= clipL) return
+        val safePx = p.pxPerPt.coerceAtLeast(0.5f)
+        val segCenterOffsetPt = ((p.segLeft + p.segW * 0.5f) - size.width * 0.5f) / safePx
+        val alignedBaseVp =
+            if (p.scene != null) {
+                HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                    canvasWidthPt = size.width / safePx,
+                    canvasHeightPt = size.height / safePx,
+                    expandFraction = p.expandFraction,
+                    viewBoxW = p.scene.viewBoxW,
+                    viewBoxH = p.scene.viewBoxH,
+                    sceneGroundY = p.scene.groundY,
+                )
+            } else {
+                p.viewport
+            }
+        val shiftedViewport =
+            alignedBaseVp.copy(
+                originXPt = alignedBaseVp.originXPt + segCenterOffsetPt * 0.18f,
+                promenadeFootYPt = p.viewport.promenadeFootYPt,
+            )
+        val layerCanvas = drawContext.canvas.nativeCanvas
+        val saveCount = layerCanvas.saveLayer(clipL, 0f, clipR, size.height, null)
+        try {
+            withTransform({
+                clipRect(left = clipL, top = 0f, right = clipR, bottom = size.height)
+            }) {
+                with(HorizonFlattenedWorldPainter) {
+                    if (p.scene != null) {
+                        drawResponsivePlaceScene(
+                            scene = p.scene,
+                            viewport = shiftedViewport,
+                            pxPerPt = p.pxPerPt,
+                            localMinuteOfDay = p.stopMinute,
+                            expandFraction = p.expandFraction,
+                            skyWash = p.skyWash,
+                            aloneTimeActive = p.aloneTimeActive,
+                            layerOrder = p.layerOrder,
+                            includeSolarGlaze = false,
+                        )
+                    } else if (p.geo != null) {
+                        drawGeoBiomeFallbackScene(
+                            place = p.geo,
+                            viewport = shiftedViewport,
+                            pxPerPt = p.pxPerPt,
+                            localMinuteOfDay = p.stopMinute,
+                            skyWash = p.skyWash,
+                            aloneTimeActive = p.aloneTimeActive,
+                            includeSolarGlaze = false,
+                        )
+                    }
+                }
+                if (p.segLeft > 1f) {
+                    val fadeStart = (p.segLeft - p.featherPx).coerceAtLeast(clipL)
+                    val fadeEnd = (p.segLeft + p.featherPx).coerceAtMost(clipR)
+                    if (fadeEnd > fadeStart + 1f) {
+                        drawRect(
+                            brush =
+                                Brush.horizontalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black),
+                                    startX = fadeStart,
+                                    endX = fadeEnd,
+                                ),
+                            topLeft = Offset(fadeStart, 0f),
+                            size = Size(fadeEnd - fadeStart, size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+            }
+        } finally {
+            layerCanvas.restoreToCount(saveCount)
         }
     }
 

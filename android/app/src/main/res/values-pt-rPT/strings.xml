@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">Introduza um nome válido (até 80 caracteres).</string>
     <string name="profile_name_empty_error" formatted="false">Introduza o seu nome.</string>
-    <string name="profile_name_label" formatted="false">Seu nome</string>
+    <string name="profile_name_label" formatted="false">Nome de apresentação</string>
     <string name="profile_name_too_long_error">O nome é demasiado longo (máximo de %1$d/%2$d caracteres).</string>
-    <string name="profile_setup_heading" formatted="false">Como seus amigos\nvão encontrar você?</string>
-    <string name="profile_setup_subtitle" formatted="false">Escolha um nome reconhecível e um nome de utilizador para compartilhar.</string>
+    <string name="profile_setup_heading" formatted="false">Configure o seu perfil</string>
+    <string name="profile_setup_subtitle" formatted="false">Escolha o seu nome de apresentação e nome de utilizador.</string>
     <string name="profile_username_chars_error" formatted="false">Use apenas letras (A–Z), números e sublinhados (_).</string>
     <string name="profile_username_empty_error" formatted="false">Introduza um nome de utilizador (3–24 caracteres).</string>
-    <string name="profile_username_guidance" formatted="false">Utilize 3 a 24 letras inglesas, números ou sublinhados. Comece por uma letra. O seu número de telefone e os seus contactos permanecem privados.</string>
+    <string name="profile_username_guidance" formatted="false">Letras, números ou sublinhados (3–24)</string>
     <string name="profile_username_has_at_error" formatted="false">Introduza o seu nome de utilizador sem @.</string>
     <string name="profile_username_invalid_short" formatted="false">Use de 3 a 24 letras, números ou sublinhados, começando por uma letra.</string>
     <string name="profile_username_label" formatted="false">Nome de utilizador</string>
@@ -615,7 +615,7 @@
     <string name="help_voice_step1" formatted="false">Numa conversa com um amigo, mantenha o microfone premido para gravar. Solte para enviar. Sem levantar o dedo, deslize para Cancelar para descartar ou para cima para fixar a gravação.</string>
     <string name="help_voice_step2" formatted="false">Com a gravação fixa, toque em Enviar para a enviar já ou em Parar para a ouvir primeiro. Toque no caixote do lixo para a descartar. Na conversa, toque numa mensagem de voz para a reproduzir ou colocar em pausa.</string>
     <string name="help_voice_title" formatted="false">Gravar e ouvir mensagens de voz</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">Introduza o seu nome. Escolhemos um nome de utilizador para si — mantenha-o, gere outro aleatório ou escreva o seu.</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">Escolha o seu nome de apresentação e nome de utilizador.</string>
     <string name="profile_username_shuffle" formatted="false">Gerar nome aleatório</string>
     <string name="profile_username_cooldown" formatted="false">Pode mudar o seu nome de utilizador uma vez a cada 30 dias.</string>
     <string name="profile_username_cooldown_until">Pode mudar novamente o seu nome de utilizador em %1$s.</string>
@@ -2172,8 +2172,8 @@
     <string name="notification_callback_request_body">Chamada de retorno solicitada.</string>
     <string name="notification_broadcast_moment_body">Novo momento partilhado.</string>
     <string name="groups_invited_by_label">Convidado por %1$s</string>
-    <string name="profile_username_available" formatted="false">O nome de utilizador está disponível</string>
-    <string name="profile_username_taken_error" formatted="false">Esse nome de utilizador já está em uso.</string>
+    <string name="profile_username_available" formatted="false">Disponível</string>
+    <string name="profile_username_taken_error" formatted="false">Já está em uso</string>
     <string name="profile_username_reserved_error" formatted="false">Esse nome de utilizador está reservado. Tente outro.</string>
     <string name="edit_display_name_title" formatted="false">Editar nome</string>
     <string name="edit_display_name_detail" formatted="false">Este é o nome que os seus amigos veem nas conversas. Pode alterá-lo a qualquer momento.</string>

@@ -319,7 +319,8 @@ class SpatialStudioLiveUxProofRendererTest {
         )
         assertNotNull(HorizonFlattenedWorldPainter.resolvePlaceScene("ma/marrakech/medina/jemaa"))
 
-        assertNull(HorizonFlattenedWorldPainter.resolvePlaceScene("au/sydney"))
+        assertNotNull(HorizonFlattenedWorldPainter.resolvePlaceScene("au/sydney"))
+        assertNull(HorizonFlattenedWorldPainter.resolvePlaceScene("zz/unmapped/nowhere"))
         val sydneyFallback = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("au/sydney")
         assertNotNull(sydneyFallback)
         assertTrue(sydneyFallback!!.signatureBuildings.contains("sydney_sail_opera"))

@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">请输入有效的名称（最多 80 个字符）。</string>
     <string name="profile_name_empty_error" formatted="false">请输入你的名字。</string>
-    <string name="profile_name_label" formatted="false">你叫什么名字</string>
+    <string name="profile_name_label" formatted="false">显示名称</string>
     <string name="profile_name_too_long_error">名称过长（最多 %1$d/%2$d 个字符）。</string>
-    <string name="profile_setup_heading" formatted="false">好友如何\n找到您？</string>
-    <string name="profile_setup_subtitle" formatted="false">选择一个他们会认出的名字和一个要共享的用户名。</string>
+    <string name="profile_setup_heading" formatted="false">设置你的个人资料</string>
+    <string name="profile_setup_subtitle" formatted="false">选择你的显示名称和用户名。</string>
     <string name="profile_username_chars_error" formatted="false">仅限使用英文字母 (A–Z)、数字和下划线 (_)。</string>
     <string name="profile_username_empty_error" formatted="false">请输入用户名（3–24 个字符）。</string>
-    <string name="profile_username_guidance" formatted="false">使用3至24个英文字母、数字或下划线，并以英文字母开头。您的电话号码和联系人保持私密。</string>
+    <string name="profile_username_guidance" formatted="false">字母、数字或下划线（3–24 个字符）</string>
     <string name="profile_username_has_at_error" formatted="false">请输入不带 @ 的用户名。</string>
     <string name="profile_username_invalid_short" formatted="false">使用3-24个字母、数字或下划线，以字母开头。</string>
     <string name="profile_username_label" formatted="false">用户名</string>
@@ -612,7 +612,7 @@
     <string name="help_voice_step1" formatted="false">在与朋友的聊天中，按住麦克风录音，松开发送。按住时向取消提示滑动可丢弃录音，向上滑动可锁定录音。</string>
     <string name="help_voice_step2" formatted="false">锁定录音后，轻点发送即可立即发出，或轻点停止先试听。轻点垃圾桶可丢弃录音。在聊天中轻点语音消息即可播放或暂停。</string>
     <string name="help_voice_title" formatted="false">录制和播放语音消息</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">输入你的名字。我们为你挑选了一个用户名——可以保留、随机换一个，或自行填写。</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">选择你的显示名称和用户名。</string>
     <string name="profile_username_shuffle" formatted="false">随机换一个用户名</string>
     <string name="profile_username_cooldown" formatted="false">你每 30 天可更改一次用户名。</string>
     <string name="profile_username_cooldown_until">你可以在 %1$s 再次更改用户名。</string>
@@ -2155,8 +2155,8 @@
     <string name="notification_callback_request_body">有人请求回电。</string>
     <string name="notification_broadcast_moment_body">分享了新动态。</string>
     <string name="groups_invited_by_label">由 %1$s 邀请</string>
-    <string name="profile_username_available" formatted="false">此用户名可用</string>
-    <string name="profile_username_taken_error" formatted="false">该用户名已被占用。</string>
+    <string name="profile_username_available" formatted="false">可用</string>
+    <string name="profile_username_taken_error" formatted="false">已被占用</string>
     <string name="profile_username_reserved_error" formatted="false">该用户名已被保留，请换一个。</string>
     <string name="edit_display_name_title" formatted="false">编辑名称</string>
     <string name="edit_display_name_detail" formatted="false">这是朋友在聊天中看到的名称，您可以随时修改。</string>

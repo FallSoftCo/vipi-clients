@@ -199,12 +199,7 @@ private fun rememberProfileUsernameFeedback(
                 message =
                     if (availability?.available == true)
                         stringResource(R.string.profile_username_available)
-                    else
-                        stringResource(
-                            R.string.profile_username_valid,
-                            username.length,
-                            PROFILE_USERNAME_MAX_LENGTH,
-                        ),
+                    else null,
                 isValid = true,
             )
         else -> ProfileFieldFeedback()
@@ -286,9 +281,14 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         if (serverErrorBanner != null) VipiHaptics.actionReject(view)
     }
 
-    Text(stringResource(R.string.profile_setup_heading), fontSize = 34.sp, lineHeight = 40.sp)
     Text(
-        stringResource(R.string.profile_setup_subtitle_prefilled),
+        stringResource(R.string.profile_setup_heading),
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    Text(
+        stringResource(R.string.profile_setup_subtitle),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     OutlinedTextField(
@@ -447,11 +447,19 @@ internal fun ProfileSetupScreen(model: VipiModel) {
                 .testTag("profile-username"),
         shape = RoundedCornerShape(16.dp),
     )
-    Text(
-        stringResource(R.string.profile_username_guidance),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    val showUsernameRules =
+        !PROFILE_USERNAME_REGEX.matches(username) && usernameFeedback.message == null
+    AnimatedVisibility(
+        visible = showUsernameRules,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        Text(
+            stringResource(R.string.profile_username_guidance),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     AnimatedVisibility(
         visible = serverErrorBanner != null,
         enter = VipiMotion.bannerEnter(motionEnabled),

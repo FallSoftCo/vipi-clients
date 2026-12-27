@@ -209,6 +209,12 @@ struct ParticipantChatHorizonBannerView: View {
             )
             .frame(maxWidth: .infinity)
             .frame(height: ParticipantChatHorizonPolicy.fixedHeightPt)
+            .clipped()
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Color.black.opacity(0.10))
+                    .frame(height: 0.75)
+            }
             .accessibilityIdentifier("chat-participant-horizon-banner")
             .fullScreenCover(isPresented: $expandedBroadcastsOpen) {
                 ParticipantScopedBroadcastsCoverView(

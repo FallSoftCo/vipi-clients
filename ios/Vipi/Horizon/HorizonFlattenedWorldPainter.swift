@@ -360,6 +360,7 @@ enum HorizonFlattenedWorldPainter {
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool = false,
         layerOrder: [String] = HorizonPlaceSceneStore.shared.layerOrder,
+        includeSolarGlaze: Bool = true,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -397,13 +398,15 @@ enum HorizonFlattenedWorldPainter {
             }
         }
 
-        drawSolarAndSanctuaryGlaze(
-            localMinuteOfDay: localMinuteOfDay,
-            aloneTimeActive: aloneTimeActive,
-            skyWash: skyWash,
-            in: &context,
-            size: size
-        )
+        if includeSolarGlaze {
+            drawSolarAndSanctuaryGlaze(
+                localMinuteOfDay: localMinuteOfDay,
+                aloneTimeActive: aloneTimeActive,
+                skyWash: skyWash,
+                in: &context,
+                size: size
+            )
+        }
 
         let glow = computeSolarNightGlow(localMinuteOfDay: localMinuteOfDay, aloneTimeActive: aloneTimeActive)
         let litPrims = scene.layerPrimitives("lit_night")
@@ -424,6 +427,7 @@ enum HorizonFlattenedWorldPainter {
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool = false,
         buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1,
+        includeSolarGlaze: Bool = true,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -460,13 +464,15 @@ enum HorizonFlattenedWorldPainter {
             )
         }
 
-        drawSolarAndSanctuaryGlaze(
-            localMinuteOfDay: localMinuteOfDay,
-            aloneTimeActive: aloneTimeActive,
-            skyWash: skyWash,
-            in: &context,
-            size: size
-        )
+        if includeSolarGlaze {
+            drawSolarAndSanctuaryGlaze(
+                localMinuteOfDay: localMinuteOfDay,
+                aloneTimeActive: aloneTimeActive,
+                skyWash: skyWash,
+                in: &context,
+                size: size
+            )
+        }
     }
 
     nonisolated static func drawMultiPlacePanorama(

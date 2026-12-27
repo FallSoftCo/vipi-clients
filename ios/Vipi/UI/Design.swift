@@ -96,7 +96,6 @@ struct PrimaryButton: View {
 struct IntroHeading: View {
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let eyebrow: LocalizedStringKey
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     var showsDetail = true

@@ -169,13 +169,13 @@
     <string name="profile_char_count">%1$d/%2$d</string>
     <string name="profile_invalid_display_name" formatted="false">Saisissez un nom valide (80 caractères max).</string>
     <string name="profile_name_empty_error" formatted="false">Saisissez votre nom.</string>
-    <string name="profile_name_label" formatted="false">Votre nom</string>
+    <string name="profile_name_label" formatted="false">Nom d’affichage</string>
     <string name="profile_name_too_long_error">Le nom est trop long (%1$d/%2$d caractères max).</string>
-    <string name="profile_setup_heading" formatted="false">Comment vos amis\nvous trouveront-ils ?</string>
-    <string name="profile_setup_subtitle" formatted="false">Choisissez un nom reconnaissable et un nom d’utilisateur à partager.</string>
+    <string name="profile_setup_heading" formatted="false">Configurez votre profil</string>
+    <string name="profile_setup_subtitle" formatted="false">Choisissez votre nom d’affichage et votre nom d’utilisateur.</string>
     <string name="profile_username_chars_error" formatted="false">Utilisez uniquement des lettres sans accent (A–Z), des chiffres et des tirets bas (_).</string>
     <string name="profile_username_empty_error" formatted="false">Saisissez un nom d’utilisateur (3–24 caractères).</string>
-    <string name="profile_username_guidance" formatted="false">Utilisez 3 à 24 lettres anglaises, chiffres ou caractères de soulignement. Commencez par une lettre. Votre numéro de téléphone et vos contacts restent privés.</string>
+    <string name="profile_username_guidance" formatted="false">Lettres, chiffres ou traits de soulignement (3–24)</string>
     <string name="profile_username_has_at_error" formatted="false">Saisissez votre nom d’utilisateur sans @.</string>
     <string name="profile_username_invalid_short" formatted="false">Utilisez 3 à 24 lettres, chiffres ou traits de soulignement, en commençant par une lettre.</string>
     <string name="profile_username_label" formatted="false">Nom d’utilisateur</string>
@@ -615,7 +615,7 @@
     <string name="help_voice_step1" formatted="false">Dans une discussion, maintenez le micro pour enregistrer. Relâchez pour envoyer. Sans lever le doigt, glissez vers Annuler pour effacer ou vers le haut pour verrouiller.</string>
     <string name="help_voice_step2" formatted="false">Une fois l’enregistrement verrouillé, touchez Envoyer pour l’envoyer immédiatement ou Arrêter pour l’écouter d’abord. Touchez la corbeille pour l’effacer. Dans la discussion, touchez un message vocal pour le lire ou le mettre en pause.</string>
     <string name="help_voice_title" formatted="false">Enregistrer et écouter des messages vocaux</string>
-    <string name="profile_setup_subtitle_prefilled" formatted="false">Saisissez votre nom. Nous avons choisi un identifiant pour vous — gardez-le, générez-en un autre ou écrivez le vôtre.</string>
+    <string name="profile_setup_subtitle_prefilled" formatted="false">Choisissez votre nom d’affichage et votre nom d’utilisateur.</string>
     <string name="profile_username_shuffle" formatted="false">Autre nom d’utilisateur</string>
     <string name="profile_username_cooldown" formatted="false">Vous pouvez changer de nom d’utilisateur une fois tous les 30 jours.</string>
     <string name="profile_username_cooldown_until">Vous pourrez changer de nom d’utilisateur à nouveau le %1$s.</string>
@@ -2172,8 +2172,8 @@
     <string name="notification_callback_request_body">Rappel demandé.</string>
     <string name="notification_broadcast_moment_body">Nouveau moment partagé.</string>
     <string name="groups_invited_by_label">Invité par %1$s</string>
-    <string name="profile_username_available" formatted="false">Ce nom d’utilisateur est disponible</string>
-    <string name="profile_username_taken_error" formatted="false">Ce nom d’utilisateur est déjà pris.</string>
+    <string name="profile_username_available" formatted="false">Disponible</string>
+    <string name="profile_username_taken_error" formatted="false">Déjà pris</string>
     <string name="profile_username_reserved_error" formatted="false">Ce nom d’utilisateur est réservé. Essayez-en un autre.</string>
     <string name="edit_display_name_title" formatted="false">Modifier le nom</string>
     <string name="edit_display_name_detail" formatted="false">C’est le nom affiché à vos amis dans vos discussions. Vous pouvez le modifier à tout moment.</string>
