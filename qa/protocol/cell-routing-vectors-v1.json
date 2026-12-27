@@ -87,11 +87,60 @@
       "note": "Mesh bootstrap allows sibling regional cells"
     },
     {
+      "id": "reject_prod_to_mesh",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://mesh.api.mambovipi.app",
+      "expected": null,
+      "note": "Mesh router host is not a valid home cell target"
+    },
+    {
       "id": "valid_from_sandbox_bootstrap",
       "bootstrap_base_url": "https://sandbox.api.mambovipi.app",
       "candidate": "https://sandbox.api.mambovipi.app",
       "expected": "https://sandbox.api.mambovipi.app",
       "note": "Sandbox exact match"
+    },
+    {
+      "id": "reject_sandbox_to_prod_ash",
+      "bootstrap_base_url": "https://sandbox.api.mambovipi.app",
+      "candidate": "https://ash.api.mambovipi.app",
+      "expected": null,
+      "note": "Sandbox must never pin to production regional cell"
+    },
+    {
+      "id": "reject_sandbox_to_prod_apex",
+      "bootstrap_base_url": "https://sandbox.api.mambovipi.app",
+      "candidate": "https://api.mambovipi.app",
+      "expected": null,
+      "note": "Sandbox must never pin to production apex"
+    },
+    {
+      "id": "reject_prod_to_sandbox",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://sandbox.api.mambovipi.app",
+      "expected": null,
+      "note": "Production must never pin to sandbox"
+    },
+    {
+      "id": "reject_prod_to_staging",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://staging.api.mambovipi.app",
+      "expected": null,
+      "note": "Production must never pin to staging"
+    },
+    {
+      "id": "reject_prod_to_dev",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://dev.api.mambovipi.app",
+      "expected": null,
+      "note": "Production must never pin to dev"
+    },
+    {
+      "id": "reject_prod_to_internal",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://internal.api.mambovipi.app",
+      "expected": null,
+      "note": "Production must never pin to internal"
     },
     {
       "id": "valid_from_regional_bootstrap_to_apex",
@@ -344,6 +393,118 @@
       "candidate": "http://127.0.0.1:8080",
       "expected": null,
       "note": "Cleartext loopback is never persisted as a pinned home cell"
+    },
+    {
+      "id": "reject_port_leading_zero_0443",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://ash.api.mambovipi.app:0443",
+      "expected": null,
+      "note": "Leading-zero port 0443 rejected"
+    },
+    {
+      "id": "reject_empty_userinfo_at",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://@ash.api.mambovipi.app",
+      "expected": null,
+      "note": "Bare @ userinfo delimiter rejected"
+    },
+    {
+      "id": "reject_empty_fragment_hash",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://ash.api.mambovipi.app#",
+      "expected": null,
+      "note": "Trailing # fragment delimiter rejected"
+    },
+    {
+      "id": "reject_single_hyphen_label",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://-.api.mambovipi.app",
+      "expected": null,
+      "note": "Single hyphen DNS label rejected"
+    },
+    {
+      "id": "reject_empty_interior_label",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://a..api.mambovipi.app",
+      "expected": null,
+      "note": "Double dot empty interior label rejected"
+    },
+    {
+      "id": "reject_ipv4_hex_single_even_self",
+      "bootstrap_base_url": "https://0x7f000001",
+      "candidate": "https://0x7f000001",
+      "expected": null,
+      "note": "Hex IPv4 literal rejected even as exact match"
+    },
+    {
+      "id": "reject_ipv4_decimal_single_even_self",
+      "bootstrap_base_url": "https://2130706433",
+      "candidate": "https://2130706433",
+      "expected": null,
+      "note": "Decimal IPv4 integer literal rejected even as exact match"
+    },
+    {
+      "id": "reject_ipv4_short_dotted_even_self",
+      "bootstrap_base_url": "https://127.1",
+      "candidate": "https://127.1",
+      "expected": null,
+      "note": "Shorthand dotted IPv4 literal rejected even as exact match"
+    },
+    {
+      "id": "reject_ipv4_octal_even_self",
+      "bootstrap_base_url": "https://0177.0.0.1",
+      "candidate": "https://0177.0.0.1",
+      "expected": null,
+      "note": "Octal IPv4 literal rejected even as exact match"
+    },
+    {
+      "id": "reject_ipv4_hex_dotted_even_self",
+      "bootstrap_base_url": "https://0x7f.0x0.0x0.0x1",
+      "candidate": "https://0x7f.0x0.0x0.0x1",
+      "expected": null,
+      "note": "Dotted hex IPv4 literal rejected even as exact match"
+    },
+    {
+      "id": "reject_fullwidth_dot",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://ash.api\u3002mambovipi.app",
+      "expected": null,
+      "note": "Fullwidth ideographic dot rejected"
+    },
+    {
+      "id": "reject_cyrillic_homoglyph",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://\u0430sh.api.mambovipi.app",
+      "expected": null,
+      "note": "Cyrillic homoglyph rejected"
+    },
+    {
+      "id": "reject_kelvin_sign_casefold",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://\u212a.api.mambovipi.app",
+      "expected": null,
+      "note": "Unicode Kelvin sign case-folding to ASCII 'k' rejected"
+    },
+    {
+      "id": "reject_long_s_scheme_casefold",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "http\u017f://ash.api.mambovipi.app",
+      "expected": null,
+      "note": "Unicode long-s in scheme rejected"
+    },
+    {
+      "id": "reject_dotted_capital_i",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://\u0130.api.mambovipi.app",
+      "expected": null,
+      "note": "Unicode dotted capital I rejected"
+    },
+    {
+      "id": "reject_punycode_cell_label",
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "candidate": "https://xn--sh-6ba.api.mambovipi.app",
+      "expected": null,
+      "note": "Punycode ACE cell label rejected"
     }
   ],
   "trusted_host_vectors": [
@@ -395,6 +556,66 @@
     {
       "bootstrap_base_url": "https://api.example.test",
       "host": "ash.api.example.test",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://sandbox.api.mambovipi.app",
+      "host": "sandbox.api.mambovipi.app",
+      "expected": true
+    },
+    {
+      "bootstrap_base_url": "https://sandbox.api.mambovipi.app",
+      "host": "ash.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://sandbox.api.mambovipi.app",
+      "host": "api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "host": "sandbox.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "host": "staging.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "host": "mesh.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://mesh.api.mambovipi.app",
+      "host": "mesh.api.mambovipi.app",
+      "expected": true
+    },
+    {
+      "bootstrap_base_url": "https://mesh.api.mambovipi.app",
+      "host": "eu.api.mambovipi.app",
+      "expected": true
+    },
+    {
+      "bootstrap_base_url": "https://mesh.api.mambovipi.app",
+      "host": "sandbox.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "host": "\u212a.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://api.mambovipi.app",
+      "host": "xn--sh-6ba.api.mambovipi.app",
+      "expected": false
+    },
+    {
+      "bootstrap_base_url": "https://0x7f000001",
+      "host": "0x7f000001",
       "expected": false
     }
   ],

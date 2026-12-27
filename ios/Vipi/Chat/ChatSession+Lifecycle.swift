@@ -506,7 +506,25 @@ extension ChatSession {
         guard !busy, !closed else { return }
         busy = true
         notice = nil
+        var didPreMeCellRefresh = false
         do {
+            // Brand-new-device traveling sign-in: resolve home cell affinity BEFORE GET /v1/me,
+            // PUT /v1/me, or device provisioning so the very first account call lands on home cell.
+            if let client = api as? ServiceClient,
+                client.endpoint == ServiceClient.defaultBaseURL,
+                CellRoutingStore.pinnedHomeCellURL() == nil
+            {
+                didPreMeCellRefresh = true
+                _ = await client.refreshHomeCellAffinity(
+                    device: core?.device,
+                    shouldCommit: { [weak self] in self?.closed == false }
+                )
+                try Task.checkCancellation()
+                guard !closed else {
+                    busy = false
+                    return
+                }
+            }
             let value: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
             try openAuthenticatedProfile(value)
             authenticationRecovery.authenticated()
@@ -522,7 +540,9 @@ extension ChatSession {
         } catch is CancellationError {} catch { notice = Self.explanation(error) }
         busy = false
         if ready {
-            refreshHomeCellAffinityBestEffort()
+            if !didPreMeCellRefresh || CellRoutingStore.pinnedHomeCellURL() == nil {
+                refreshHomeCellAffinityBestEffort()
+            }
             if !isGuestAccount {
                 if let quota = immersionQuota {
                     Task { @MainActor [weak quota] in
@@ -545,8 +565,14 @@ extension ChatSession {
         let device = core.device
         Task { @MainActor [weak self, weak client] in
             guard let self, let client, !self.closed else { return }
-            let outcome = await client.refreshHomeCellAffinity(device: device)
-            guard !self.closed else { return }
+            let outcome = await client.refreshHomeCellAffinity(
+                device: device,
+                shouldCommit: { [weak self] in
+                    guard let self else { return false }
+                    return !self.closed && self.core === core
+                }
+            )
+            guard !self.closed, self.core === core else { return }
             if case .pinned = outcome, let existing = self.events {
                 existing.stop()
                 self.events = nil

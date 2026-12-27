@@ -210,4 +210,101 @@ final class CellRoutingAffinityTests: XCTestCase {
             "https://ap.api.mambovipi.app/v1/notifications/sealed-receipt"
         )
     }
+
+    func testServerClockRejectsSandboxAndCrossEnvironmentTimestamps() {
+        let now: Int64 = 1_760_000_000_000
+        let prodClock = ServerClock()
+        prodClock.recordAuthenticatedSample(
+            serverNowMs: now,
+            rttMs: 10,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://sandbox.api.mambovipi.app/v1/sender-certificate"),
+            expectedBaseURL: URL(string: "https://sandbox.api.mambovipi.app"),
+            localWallMs: now,
+            monoMs: 5_000
+        )
+        XCTAssertNil(prodClock.anchoredServerNowMs(localWallMs: now, monoMs: 5_000))
+
+        let sandboxClock = ServerClock(trustedHost: "sandbox.api.mambovipi.app")
+        sandboxClock.recordAuthenticatedSample(
+            serverNowMs: now,
+            rttMs: 10,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://ash.api.mambovipi.app/v1/sender-certificate"),
+            expectedBaseURL: URL(string: "https://ash.api.mambovipi.app"),
+            localWallMs: now,
+            monoMs: 5_000
+        )
+        XCTAssertNil(sandboxClock.anchoredServerNowMs(localWallMs: now, monoMs: 5_000))
+
+        sandboxClock.recordAuthenticatedSample(
+            serverNowMs: now,
+            rttMs: 10,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://sandbox.api.mambovipi.app/v1/sender-certificate"),
+            expectedBaseURL: URL(string: "https://sandbox.api.mambovipi.app"),
+            localWallMs: now,
+            monoMs: 5_000
+        )
+        XCTAssertNotNil(sandboxClock.anchoredServerNowMs(localWallMs: now, monoMs: 5_000))
+    }
+
+    @MainActor
+    func testRefreshHomeCellAffinityRefusesStaleSessionCommit() async throws {
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_stale",
+            protocolClasses: [CellStubURLProtocol.self],
+            endpointProvider: {
+                CellRoutingStore.effectiveAPIBaseURL(defaults: UserDefaults(suiteName: suiteName))
+            }
+        )
+        _ = CellRoutingStore.savePinnedHomeCellURL(
+            "https://eu.api.mambovipi.app",
+            defaults: defaults
+        )
+        CellStubURLProtocol.handler = { req in
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            let body = Data(
+                """
+                {"cell_id":"us-ash-1","home_public_url":"https://ash.api.mambovipi.app"}
+                """.utf8
+            )
+            return (resp, body)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let outcome = await client.refreshHomeCellAffinity(
+            defaults: defaults,
+            shouldCommit: { false }
+        )
+        XCTAssertEqual(outcome, .unavailable)
+        XCTAssertEqual(
+            CellRoutingStore.pinnedHomeCellURL(defaults: defaults),
+            "https://eu.api.mambovipi.app"
+        )
+    }
+
+    @MainActor
+    func testCustomBootstrapClientDoesNotPolluteAppGroupDefaults() async throws {
+        let auth = StaticTokenSource()
+        let customClient = try ServiceClient(
+            authentication: auth,
+            userID: "user_custom",
+            endpoint: URL(string: "https://staging.example.com")!,
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        CellStubURLProtocol.handler = { _ in
+            XCTFail("Custom non-prod client must not query /v1/cell for App Group pinning")
+            throw URLError(.badURL)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let outcome = await customClient.refreshHomeCellAffinity()
+        XCTAssertEqual(outcome, .unavailable)
+    }
 }

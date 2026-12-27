@@ -12,13 +12,25 @@ import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -88,8 +100,7 @@ class CellRoutingAffinityAppTest {
             val obj = vectors.getJSONObject(i)
             val id = obj.getString("id")
             val json = obj.getString("json")
-            val expected =
-                if (obj.isNull("expected")) null else obj.getString("expected")
+            val expected = if (obj.isNull("expected")) null else obj.getString("expected")
             val actual = CellRoutingStore.parseHomePublicUrlFromCellJson(json)
             assertEquals("cell_response_vector '$id' failed", expected, actual)
         }
@@ -193,7 +204,8 @@ class CellRoutingAffinityAppTest {
                 serverNowMs = now + 1_000L,
                 rttMs = 10L,
                 fromExplicitEndpoint = true,
-                responseUrl = "https://evil.ash.api.mambovipi.app/v1/sender-certificate".toHttpUrl(),
+                responseUrl =
+                    "https://evil.ash.api.mambovipi.app/v1/sender-certificate".toHttpUrl(),
                 expectedBaseUrl = "https://evil.ash.api.mambovipi.app".toHttpUrl(),
                 localWallMs = now + 1_000L,
                 monoMs = 7_000L,
@@ -204,7 +216,8 @@ class CellRoutingAffinityAppTest {
                 serverNowMs = now + 1_000L,
                 rttMs = 10L,
                 fromExplicitEndpoint = true,
-                responseUrl = "https://api.mambovipi.app.evil.com/v1/sender-certificate".toHttpUrl(),
+                responseUrl =
+                    "https://api.mambovipi.app.evil.com/v1/sender-certificate".toHttpUrl(),
                 expectedBaseUrl = "https://api.mambovipi.app.evil.com".toHttpUrl(),
                 localWallMs = now + 1_000L,
                 monoMs = 7_000L,
@@ -247,14 +260,14 @@ class CellRoutingAffinityAppTest {
             )
             val auth = Authentication(appContextOrNull = null, records = records)
             val loopbackPort = server.address.port
-            // Intercept api.mambovipi.app -> local loopback HTTP server without disabling validation
+            // Intercept api.mambovipi.app -> local loopback HTTP server without disabling
+            // validation
             val interceptorClient =
                 OkHttpClient.Builder()
                     .addInterceptor { chain ->
                         val original = chain.request()
                         val rewritten =
-                            original
-                                .url
+                            original.url
                                 .newBuilder()
                                 .scheme("http")
                                 .host("127.0.0.1")
@@ -263,7 +276,8 @@ class CellRoutingAffinityAppTest {
                         chain.proceed(original.newBuilder().url(rewritten).build())
                     }
                     .build()
-            val client = ServiceClient(auth, "user_cell_test", endpoint = baseUrl, http = interceptorClient)
+            val client =
+                ServiceClient(auth, "user_cell_test", endpoint = baseUrl, http = interceptorClient)
             val device = DeviceCredential(UUID.randomUUID(), "secret-value")
 
             // 1. Valid cross-cell response persists and returns Pinned
@@ -314,4 +328,261 @@ class CellRoutingAffinityAppTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun serverClockRejectsSandboxAndCrossEnvironmentTimestamps() {
+        val prodClock = ServerClock()
+        val now = 1_760_000_000_000L
+        assertFalse(
+            prodClock.recordAuthenticatedSample(
+                serverNowMs = now,
+                rttMs = 10L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://sandbox.api.mambovipi.app/v1/sender-certificate".toHttpUrl(),
+                expectedBaseUrl = "https://sandbox.api.mambovipi.app".toHttpUrl(),
+                localWallMs = now,
+                monoMs = 5_000L,
+            )
+        )
+        assertNull(prodClock.anchoredServerNowMs(now, 5_000L))
+
+        val sandboxClock = ServerClock(trustedHost = "sandbox.api.mambovipi.app")
+        assertFalse(
+            sandboxClock.recordAuthenticatedSample(
+                serverNowMs = now,
+                rttMs = 10L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://ash.api.mambovipi.app/v1/sender-certificate".toHttpUrl(),
+                expectedBaseUrl = "https://ash.api.mambovipi.app".toHttpUrl(),
+                localWallMs = now,
+                monoMs = 5_000L,
+            )
+        )
+        assertNull(sandboxClock.anchoredServerNowMs(now, 5_000L))
+        assertTrue(
+            sandboxClock.recordAuthenticatedSample(
+                serverNowMs = now,
+                rttMs = 10L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://sandbox.api.mambovipi.app/v1/sender-certificate".toHttpUrl(),
+                expectedBaseUrl = "https://sandbox.api.mambovipi.app".toHttpUrl(),
+                localWallMs = now,
+                monoMs = 5_000L,
+            )
+        )
+        assertNotNull(sandboxClock.anchoredServerNowMs(now, 5_000L))
+    }
+
+    @Test
+    fun delayedRefreshFromOldUserCannotPoisonNextUsersHomeCell(): Unit = runBlocking {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            entered.countDown()
+            release.await(5, TimeUnit.SECONDS)
+            val bytes =
+                JSONObject()
+                    .put("cell_id", "us-ash-1")
+                    .put("home_public_url", "https://ash.api.mambovipi.app")
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_a")
+                        .put("accessToken", "token-a")
+                        .put("refreshToken", "rt-a")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val loopbackPort = server.address.port
+            val http =
+                OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val original = chain.request()
+                        val rewritten =
+                            original.url
+                                .newBuilder()
+                                .scheme("http")
+                                .host("127.0.0.1")
+                                .port(loopbackPort)
+                                .build()
+                        chain.proceed(original.newBuilder().url(rewritten).build())
+                    }
+                    .build()
+            val clientA = ServiceClient(auth, "user_a", http = http)
+            val device = DeviceCredential(UUID.randomUUID(), "secret-value")
+
+            val inFlight =
+                async(Dispatchers.IO) {
+                    CellRoutingStore.refreshFromService(clientA, records, device)
+                }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+
+            // User A signs out and User B becomes active with eu home cell BEFORE A's /v1/cell
+            // returns.
+            auth.signOutLocally()
+            CellRoutingStore.save(records, "https://eu.api.mambovipi.app")
+            release.countDown()
+
+            assertEquals(CellAffinityOutcome.Unavailable, inFlight.await())
+            assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.load(records))
+            assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+        } finally {
+            release.countDown()
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun guestActivationAndClaimClearStaleCellPinAndServerClock() {
+        val records = makePrivateRecords()
+        val now = 1_760_000_000_000L
+        val auth = Authentication(appContextOrNull = null, records = records)
+
+        CellRoutingStore.save(records, "https://ash.api.mambovipi.app")
+        assertTrue(
+            ServerClock.shared.recordAuthenticatedSample(
+                serverNowMs = now,
+                rttMs = 10L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://ash.api.mambovipi.app/v1/sender-certificate".toHttpUrl(),
+                expectedBaseUrl = "https://ash.api.mambovipi.app".toHttpUrl(),
+                localWallMs = now,
+                monoMs = 5_000L,
+            )
+        )
+        val guestId = UUID.randomUUID()
+        val guest =
+            co.fallsoft.vipi.auth.GuestSessionRecord(
+                userId = guestId,
+                subject = "${co.fallsoft.vipi.auth.GuestProtocol.SUBJECT_PREFIX}$guestId",
+                username = "g_test",
+                displayName = "Guest Test",
+                deviceId = UUID.randomUUID(),
+                deviceSecret = "device-secret",
+                origin = co.fallsoft.vipi.auth.GuestOrigin.INVITE,
+                allowedPeerId = UUID.randomUUID(),
+                allowedPeerUsername = "alice",
+                allowedPeerDisplayName = "Alice",
+                outboundCount = 0,
+                outboundCap = 4,
+                expiresAtIso = "2099-01-01T00:00:00Z",
+                accessToken = "guest-token",
+                accessExpiresAtIso = "2099-01-01T00:00:00Z",
+            )
+        auth.activateGuestSession(guest)
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+        assertNull(ServerClock.shared.anchoredServerNowMs(now, 5_000L))
+
+        CellRoutingStore.save(records, "https://ap.api.mambovipi.app")
+        auth.commitClaimedGuestSession(
+            workOsUser = "user_claimed",
+            nextRecord =
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_claimed")
+                        .put("accessToken", "claimed-token")
+                        .put("refreshToken", "claimed-rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            guestSubject = guest.subject,
+        )
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+    }
+
+    @Test
+    fun customBootstrapServiceClientCannotPoisonProdPin(): Unit = runBlocking {
+        val records = makePrivateRecords()
+        CellRoutingStore.save(records, "https://eu.api.mambovipi.app")
+        val auth = Authentication(appContextOrNull = null, records = records)
+        val custom = ServiceClient(auth, "user_custom", endpoint = "https://staging.example.com")
+        assertEquals(
+            CellAffinityOutcome.Unavailable,
+            CellRoutingStore.refreshFromService(custom, records),
+        )
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.load(records))
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+    }
+
+    @Test
+    fun foregroundEventsReconnectsOnceOffMainThreadAndDoesNotResurrectAfterStop(): Unit =
+        runBlocking {
+            val hosts = CopyOnWriteArrayList<String>()
+            val secondConnect = CountDownLatch(2)
+            val openSockets = CopyOnWriteArrayList<WebSocket>()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val dummySocketFactory = WebSocket.Factory { request: Request, _: WebSocketListener ->
+                hosts.add(request.url.host)
+                secondConnect.countDown()
+                val ws =
+                    object : WebSocket {
+                        override fun request(): Request = request
+
+                        override fun queueSize(): Long = 0L
+
+                        override fun send(text: String): Boolean = true
+
+                        override fun send(bytes: okio.ByteString): Boolean = true
+
+                        override fun close(code: Int, reason: String?): Boolean = true
+
+                        override fun cancel() = Unit
+                    }
+                openSockets.add(ws)
+                ws
+            }
+            val device = DeviceCredential(UUID.randomUUID(), "secret")
+            val events =
+                ForegroundInboxEvents(
+                    scope = scope,
+                    accessToken = { "tok" },
+                    device = { device },
+                    synchronize = {},
+                    sockets = dummySocketFactory,
+                    assertMainThread = {},
+                )
+            try {
+                events.start()
+                val firstConnect = CompletableDeferred<Unit>()
+                repeat(50) {
+                    if (hosts.isNotEmpty()) firstConnect.complete(Unit)
+                    else kotlinx.coroutines.delay(10)
+                }
+                assertTrue(firstConnect.isCompleted)
+                assertEquals(listOf("api.mambovipi.app"), hosts.toList())
+
+                // Trigger home-cell affinity change from a background thread; must reconnect ONCE.
+                CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
+                assertTrue(secondConnect.await(5, TimeUnit.SECONDS))
+                kotlinx.coroutines.delay(50)
+                assertEquals(listOf("api.mambovipi.app", "ash.api.mambovipi.app"), hosts.toList())
+
+                // Setting the exact same URL must NOT reconnect again.
+                CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
+                kotlinx.coroutines.delay(50)
+                assertEquals(2, hosts.size)
+
+                // After stop(), changing the pin must NOT resurrect a socket.
+                events.stop()
+                CellRoutingStore.setActivePinnedUrl("https://eu.api.mambovipi.app")
+                kotlinx.coroutines.delay(50)
+                assertEquals(2, hosts.size)
+            } finally {
+                events.stop()
+                scope.cancel()
+            }
+        }
 }

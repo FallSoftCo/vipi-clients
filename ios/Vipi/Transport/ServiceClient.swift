@@ -618,10 +618,26 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     /// `home_public_url: null` on single-cell deployments with zero user-visible error.
     func refreshHomeCellAffinity(
         device: DeviceCredential? = nil,
-        defaults: UserDefaults? = UserDefaults(suiteName: CellRoutingStore.appGroupIdentifier)
+        defaults: UserDefaults? = nil,
+        shouldCommit: (@MainActor @Sendable () -> Bool)? = nil
     ) async -> CellAffinityOutcome {
         struct CellPayload: Decodable {
             let home_public_url: String?
+        }
+        let targetDefaults =
+            defaults
+            ?? (endpoint == Self.defaultBaseURL
+                ? UserDefaults(suiteName: CellRoutingStore.appGroupIdentifier)
+                : nil)
+        guard let targetDefaults else {
+            return .unavailable
+        }
+        if defaults == nil, endpoint != Self.defaultBaseURL {
+            return .unavailable
+        }
+        let authManager = authentication as? AuthenticationManager
+        let startGeneration: UUID? = await MainActor.run {
+            authManager?.currentSessionGeneration()
         }
         let payload: CellPayload
         do {
@@ -631,7 +647,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         } catch {
             return .unavailable
         }
-        guard let rawCandidate = payload.home_public_url else {
+        guard !Task.isCancelled, let rawCandidate = payload.home_public_url else {
             return .unavailable
         }
         let bootstrap = endpoint.absoluteString
@@ -644,19 +660,31 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         else {
             return .rejected
         }
-        let existing = CellRoutingStore.pinnedHomeCellURL(
-            bootstrapBaseURL: bootstrap,
-            defaults: defaults
-        )
-        if existing == validated {
-            return .unchanged(validatedURL)
+        let currentUserID = userID
+        return await MainActor.run {
+            guard !Task.isCancelled else { return .unavailable }
+            if let shouldCommit, !shouldCommit() {
+                return .unavailable
+            }
+            if let startGeneration, let authManager,
+                !authManager.checkRefreshGeneration(startGeneration, expectedUser: currentUserID)
+            {
+                return .unavailable
+            }
+            let existing = CellRoutingStore.pinnedHomeCellURL(
+                bootstrapBaseURL: bootstrap,
+                defaults: targetDefaults
+            )
+            if existing == validated {
+                return .unchanged(validatedURL)
+            }
+            _ = CellRoutingStore.savePinnedHomeCellURL(
+                validated,
+                bootstrapBaseURL: bootstrap,
+                defaults: targetDefaults
+            )
+            return .pinned(validatedURL)
         }
-        _ = CellRoutingStore.savePinnedHomeCellURL(
-            validated,
-            bootstrapBaseURL: bootstrap,
-            defaults: defaults
-        )
-        return .pinned(validatedURL)
     }
 
     private func performRequestData(

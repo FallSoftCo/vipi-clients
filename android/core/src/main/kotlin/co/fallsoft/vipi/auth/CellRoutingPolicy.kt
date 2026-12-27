@@ -8,24 +8,64 @@ import java.util.Locale
  * Security invariants:
  * - Strictly HTTPS only, zero userinfo, default port 443 only (stripped), empty or single `/` path,
  *   zero query/fragment/backslash/control/whitespace/percent-encoding, zero IP literals.
- * - For `https://api.mambovipi.app` or any single-label `<cell>.api.mambovipi.app` bootstrap URL,
- *   only exact `api.mambovipi.app` or single-label DNS host
+ * - For `https://api.mambovipi.app`, `https://mesh.api.mambovipi.app`, or any non-reserved
+ *   single-label `<cell>.api.mambovipi.app` bootstrap URL, only exact `api.mambovipi.app` or a
+ *   non-reserved, non-punycode single-label DNS host
  *   `^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?\.api\.mambovipi\.app$` is allowed.
- * - For custom non-prod HTTPS bootstrap URLs, only an exact host match is allowed.
+ * - Reserved non-prod/non-cell subdomains (e.g. `sandbox`, `staging`, `dev`, `internal`) are
+ *   isolated and only allow exact host matches.
+ * - Strictly printable ASCII (`0x21..0x7E`) prior to lowercasing prevents Unicode case-folding,
+ *   IDNA homoglyph, and fullwidth-dot parser differentials.
  * - Matches `ios/VipiCore/Sources/VipiCore/CellRoutingPolicy.swift` against canonical golden
  *   fixture `qa/protocol/cell-routing-vectors-v1.json`.
  */
 object CellRoutingPolicy {
     const val DEFAULT_BOOTSTRAP_BASE_URL = "https://api.mambovipi.app"
     const val API_HOST_SUFFIX = "api.mambovipi.app"
+    const val MESH_BOOTSTRAP_HOST = "mesh.api.mambovipi.app"
     const val RECORD_NAME = "home-cell-affinity"
     const val JSON_FIELD_HOME_PUBLIC_URL = "home_public_url"
     const val PATH_CELL = "/v1/cell"
 
     private val SINGLE_LABEL_PATTERN = Regex("^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$")
-    private val IPV4_PATTERN = Regex("^\\d+\\.\\d+\\.\\d+\\.\\d+$")
+    private val IPV4_ATOM_PATTERN = Regex("^(\\d+|0x[0-9a-f]+)$")
+    private val NUMERIC_ONLY_PATTERN = Regex("^\\d+$")
     private val PROD_SUFFIX_DOT = ".$API_HOST_SUFFIX"
     private const val HTTPS_PREFIX = "https://"
+    private val RESERVED_NON_CELL_LABELS =
+        setOf(
+            "sandbox",
+            "staging",
+            "stage",
+            "dev",
+            "devel",
+            "test",
+            "testing",
+            "qa",
+            "preview",
+            "canary",
+            "demo",
+            "beta",
+            "alpha",
+            "local",
+            "localhost",
+            "internal",
+            "admin",
+            "mail",
+            "www",
+            "docs",
+            "status",
+            "auth",
+            "login",
+            "cdn",
+            "static",
+            "assets",
+            "ws",
+            "media",
+            "support",
+            "blog",
+            "mesh",
+        )
 
     fun resolvePinnedHomeCellUrl(
         candidate: String?,
@@ -47,22 +87,29 @@ object CellRoutingPolicy {
         bootstrapBaseUrl: String = DEFAULT_BOOTSTRAP_BASE_URL,
     ): Boolean {
         if (host.isNullOrEmpty()) return false
-        if (host.any { it.code <= 0x20 || it.code == 0x7F }) return false
+        if (host.any { it.code < 0x21 || it.code > 0x7E }) return false
         val normalizedHost = host.lowercase(Locale.ROOT)
         if (!isValidNonIpHostSyntax(normalizedHost)) return false
         val bootstrapHost = parseStrictHttpsOriginHost(bootstrapBaseUrl) ?: return false
-        return isHostAllowedForBootstrap(normalizedHost, bootstrapHost)
+        return normalizedHost == bootstrapHost ||
+            isHostAllowedForBootstrap(normalizedHost, bootstrapHost)
     }
 
     fun isProdApiHostFamily(host: String): Boolean {
         if (host == API_HOST_SUFFIX) return true
         if (!host.endsWith(PROD_SUFFIX_DOT)) return false
         val label = host.removeSuffix(PROD_SUFFIX_DOT)
-        return label.isNotEmpty() && SINGLE_LABEL_PATTERN.matches(label)
+        return label.isNotEmpty() &&
+            !label.startsWith("xn--") &&
+            label !in RESERVED_NON_CELL_LABELS &&
+            SINGLE_LABEL_PATTERN.matches(label)
     }
 
+    private fun isProdBootstrapHost(host: String): Boolean =
+        host == MESH_BOOTSTRAP_HOST || isProdApiHostFamily(host)
+
     private fun isHostAllowedForBootstrap(candidateHost: String, bootstrapHost: String): Boolean =
-        if (isProdApiHostFamily(bootstrapHost)) {
+        if (isProdBootstrapHost(bootstrapHost)) {
             isProdApiHostFamily(candidateHost)
         } else {
             candidateHost == bootstrapHost
@@ -72,15 +119,15 @@ object CellRoutingPolicy {
         if (raw.isNullOrEmpty()) return null
         for (ch in raw) {
             val code = ch.code
-            if (code <= 0x20 || code == 0x7F || ch == '\\' || ch == '?' || ch == '#' || ch == '@') {
+            if (code < 0x21 || code > 0x7E || ch == '\\' || ch == '?' || ch == '#' || ch == '@') {
                 return null
             }
         }
-        if (raw.length <= HTTPS_PREFIX.length) return null
-        if (!raw.regionMatches(0, HTTPS_PREFIX, 0, HTTPS_PREFIX.length, ignoreCase = true)) {
+        val lower = raw.lowercase(Locale.ROOT)
+        if (lower.length <= HTTPS_PREFIX.length || !lower.startsWith(HTTPS_PREFIX)) {
             return null
         }
-        val afterScheme = raw.substring(HTTPS_PREFIX.length)
+        val afterScheme = lower.substring(HTTPS_PREFIX.length)
         val slashIndex = afterScheme.indexOf('/')
         val authority: String
         val path: String
@@ -97,7 +144,7 @@ object CellRoutingPolicy {
             return null
         }
         val colonIndex = authority.indexOf(':')
-        val rawHost =
+        val host =
             if (colonIndex >= 0) {
                 if (authority.indexOf(':', colonIndex + 1) >= 0) return null
                 val port = authority.substring(colonIndex + 1)
@@ -106,8 +153,7 @@ object CellRoutingPolicy {
             } else {
                 authority
             }
-        if (rawHost.isEmpty()) return null
-        val host = rawHost.lowercase(Locale.ROOT)
+        if (host.isEmpty()) return null
         if (!isValidNonIpHostSyntax(host)) return null
         return host
     }
@@ -117,9 +163,13 @@ object CellRoutingPolicy {
         if (host.contains("..") || host.contains('%') || host.contains('[') || host.contains(']')) {
             return false
         }
-        if (host == "localhost" || IPV4_PATTERN.matches(host)) return false
+        if (host == "localhost") return false
         val labels = host.split('.')
+        if (labels.size < 2) return false
         if (labels.any { it.isEmpty() || it.length > 63 }) return false
+        val tld = labels.last()
+        if (NUMERIC_ONLY_PATTERN.matches(tld) || tld.startsWith("0x")) return false
+        if (labels.all { IPV4_ATOM_PATTERN.matches(it) }) return false
         return labels.all { label ->
             val first = label.first()
             val last = label.last()

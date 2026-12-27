@@ -54,7 +54,10 @@ internal class ForegroundInboxEvents(
                 it.isHttps || (BuildConfig.DEBUG && it.scheme == "http" && it.host == "127.0.0.1")
             )
         }
+    private val lifecycleLock = Any()
     private var job: Job? = null
+    @Volatile private var started = false
+    @Volatile private var generation = 0L
     @Volatile private var connectedBaseUrl: HttpUrl? = null
     private var removeCellListener: (() -> Unit)? = null
 
@@ -63,101 +66,135 @@ internal class ForegroundInboxEvents(
 
     private fun registerCellChangeListenerIfNeeded() {
         if (!useDynamicHomeCell || removeCellListener != null) return
-        removeCellListener =
-            CellRoutingStore.addChangeListener {
-                scope.launch { reconnectIfEndpointChanged() }
-            }
+        removeCellListener = CellRoutingStore.addChangeListener {
+            scope.launch { reconnectIfEndpointChanged() }
+        }
     }
 
     fun start() {
         assertMainThread()
-        registerCellChangeListenerIfNeeded()
-        if (job?.isActive == true) return
-        job = scope.launch {
-            coroutineScope {
-                val signals = Channel<Unit>(Channel.CONFLATED)
-                val receiver = launch {
-                    for (signal in signals) {
-                        for (attempt in 0..2) {
-                            try {
-                                synchronize()
-                                break
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (_: Exception) {
-                                // A transient inbox failure must not discard its only wakeup.
-                                // The ordinary inbox path owns the user-visible error state.
-                                if (attempt < 2) delay(1000L shl attempt)
-                            }
-                        }
-                    }
-                }
-                var rejected: String? = null
-                var failures = 0
+        synchronized(lifecycleLock) {
+            started = true
+            registerCellChangeListenerIfNeeded()
+            if (job?.isActive == true) return
+            val thisGen = ++generation
+            job = launchLoopLocked(thisGen)
+        }
+    }
+
+    private fun isGenerationActive(thisGen: Long): Boolean = started && generation == thisGen
+
+    private suspend fun drainInboxSignals(signals: Channel<Unit>) {
+        for (signal in signals) {
+            for (attempt in 0..2) {
                 try {
-                    while (isActive) {
-                        val currentDevice = device() ?: break
-                        val token =
-                            try {
-                                accessToken(rejected)
-                            } catch (_: Authentication.SignInRequired) {
-                                break
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (_: Exception) {
-                                failures = (failures + 1).coerceAtMost(6)
-                                retryPause(backoff(failures, randomLong))
-                                continue
-                            }
-                        rejected = null
-                        val currentBase = activeBaseUrl()
-                        connectedBaseUrl = currentBase
-                        val request = buildEventsRequest(currentBase, token, currentDevice)
-                        val ended = connection(request, signals)
-                        val closeAction = classifyCloseCode(ended.code)
-                        if (closeAction == CloseAction.VERIFY_DEVICE_REVOKED) {
-                            val confirmedRevoked =
-                                try {
-                                    if (verifyDeviceRevoked != null) verifyDeviceRevoked()
-                                    else {
-                                        synchronize()
-                                        false
-                                    }
-                                } catch (error: CancellationException) {
-                                    throw error
-                                } catch (failure: ServiceFailure) {
-                                    failure.code == "device_revoked"
-                                } catch (_: Exception) {
-                                    false
-                                }
-                            if (confirmedRevoked) {
-                                onDeviceRevoked()
-                                break
-                            }
-                            if (device() == null) break
-                        }
-                        if (closeAction == CloseAction.STOP_TERMINAL) break
-                        if (closeAction == CloseAction.REFRESH_TOKEN_OR_STOP) rejected = token
-                        val healthyDisconnect = ended.openedForMs >= HEALTHY_SESSION_MS
-                        failures = if (healthyDisconnect) 0 else (failures + 1).coerceAtMost(6)
-                        val delayMs =
-                            reconnectDelayMs(
-                                failures = failures,
-                                healthyDisconnect = healthyDisconnect,
-                                retryAfterMs = ended.retryAfterMs,
-                                randomLong = randomLong,
-                            )
-                        retryPause(delayMs)
-                    }
-                } finally {
-                    signals.close()
-                    receiver.cancelAndJoin()
+                    synchronize()
+                    break
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // A transient inbox failure must not discard its only wakeup.
+                    // The ordinary inbox path owns the user-visible error state.
+                    if (attempt < 2) delay(1000L shl attempt)
                 }
             }
         }
     }
 
-    private suspend fun connection(request: Request, signals: Channel<Unit>): End {
+    private suspend fun resolveDeviceRevoked(): Boolean =
+        try {
+            if (verifyDeviceRevoked != null) verifyDeviceRevoked()
+            else {
+                synchronize()
+                false
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (failure: ServiceFailure) {
+            failure.code == "device_revoked"
+        } catch (_: Exception) {
+            false
+        }
+
+    private suspend fun nextLoopToken(rejected: String?): String? =
+        try {
+            accessToken(rejected)
+        } catch (_: Authentication.SignInRequired) {
+            null
+        } catch (error: CancellationException) {
+            throw error
+        }
+
+    private fun recordConnectedBase(thisGen: Long, currentBase: HttpUrl): Boolean =
+        synchronized(lifecycleLock) {
+            if (!isGenerationActive(thisGen)) return@synchronized false
+            connectedBaseUrl = currentBase
+            true
+        }
+
+    private fun launchLoopLocked(thisGen: Long): Job = scope.launch {
+        coroutineScope {
+            val signals = Channel<Unit>(Channel.CONFLATED)
+            val receiver = launch { drainInboxSignals(signals) }
+            var rejected: String? = null
+            var failures = 0
+            try {
+                while (isActive && isGenerationActive(thisGen)) {
+                    val currentDevice = device() ?: break
+                    val token =
+                        try {
+                            nextLoopToken(rejected) ?: break
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            failures = (failures + 1).coerceAtMost(6)
+                            retryPause(backoff(failures, randomLong))
+                            continue
+                        }
+                    if (!isActive || !isGenerationActive(thisGen)) break
+                    rejected = null
+                    val currentBase = activeBaseUrl()
+                    if (!recordConnectedBase(thisGen, currentBase)) break
+                    val ended =
+                        connection(
+                            buildEventsRequest(currentBase, token, currentDevice),
+                            signals,
+                            thisGen,
+                        )
+                    if (!isActive || !isGenerationActive(thisGen)) break
+                    val closeAction = classifyCloseCode(ended.code)
+                    if (closeAction == CloseAction.VERIFY_DEVICE_REVOKED) {
+                        if (resolveDeviceRevoked()) {
+                            onDeviceRevoked()
+                            break
+                        }
+                        if (device() == null) break
+                    }
+                    if (closeAction == CloseAction.STOP_TERMINAL) break
+                    if (closeAction == CloseAction.REFRESH_TOKEN_OR_STOP) rejected = token
+                    val healthyDisconnect = ended.openedForMs >= HEALTHY_SESSION_MS
+                    failures = if (healthyDisconnect) 0 else (failures + 1).coerceAtMost(6)
+                    retryPause(
+                        reconnectDelayMs(
+                            failures,
+                            healthyDisconnect,
+                            ended.retryAfterMs,
+                            randomLong,
+                        )
+                    )
+                }
+            } finally {
+                signals.close()
+                receiver.cancelAndJoin()
+            }
+        }
+    }
+
+    private suspend fun connection(
+        request: Request,
+        signals: Channel<Unit>,
+        thisGen: Long,
+    ): End {
         val done = CompletableDeferred<End>()
         var openedAt = 0L
         fun finish(code: Int, retryAfterMs: Long? = null) {
@@ -176,18 +213,25 @@ internal class ForegroundInboxEvents(
                 object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         openedAt = clockMs()
-                        if (done.isActive) {
+                        if (done.isActive && started && generation == thisGen) {
                             signals.trySend(Unit)
                             scope.launch {
-                                if (done.isActive && job?.isActive == true) onConnected()
+                                if (
+                                    done.isActive &&
+                                        started &&
+                                        generation == thisGen &&
+                                        job?.isActive == true
+                                ) {
+                                    onConnected()
+                                }
                             }
                         }
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
-                        if (!done.isActive) return
+                        if (!done.isActive || !started || generation != thisGen) return
                         try {
-                            dispatchEventText(text, done, signals)
+                            dispatchEventText(text, done, signals, thisGen)
                         } catch (_: Exception) {
                             webSocket.close(1008, "Invalid event")
                             finish(1008)
@@ -230,14 +274,17 @@ internal class ForegroundInboxEvents(
         }
     }
 
-    private fun emitIfActive(done: CompletableDeferred<End>, action: () -> Unit) {
-        scope.launch { if (done.isActive && job?.isActive == true) action() }
+    private fun emitIfActive(done: CompletableDeferred<End>, thisGen: Long, action: () -> Unit) {
+        scope.launch {
+            if (done.isActive && started && generation == thisGen && job?.isActive == true) action()
+        }
     }
 
     private fun dispatchEventText(
         text: String,
         done: CompletableDeferred<End>,
         signals: Channel<Unit>,
+        thisGen: Long,
     ) {
         require(text.length <= MAX_EVENT_TEXT_LENGTH)
         val value = JSONObject(text)
@@ -245,13 +292,13 @@ internal class ForegroundInboxEvents(
             "hello",
             "delivery_ready" -> {
                 val rev = parseOptionalNonNegativeLong(value, "invitations_revision")
-                emitIfActive(done) { onHello(rev) }
+                emitIfActive(done, thisGen) { onHello(rev) }
             }
             "group_invitations_changed" -> {
                 val rev = requireNonNegativeLong(value, "invitations_revision")
-                emitIfActive(done) { onGroupInvitationsChanged(rev) }
+                emitIfActive(done, thisGen) { onGroupInvitationsChanged(rev) }
             }
-            "delivery_status" -> dispatchDeliveryStatusEvent(value, done)
+            "delivery_status" -> dispatchDeliveryStatusEvent(value, done, thisGen)
             "delivery" -> {
                 // Delivery stream pushes ciphertext batches up to 96 KiB alongside wakeups.
                 // Wake the durable HTTP inbox sync as the single source of truth so receipts
@@ -266,30 +313,38 @@ internal class ForegroundInboxEvents(
                 signals.trySend(Unit)
             }
             "typing",
-            "receipts_changed" -> dispatchPeerEvent(value, done)
-            "group_changed" -> dispatchGroupChangedEvent(value, done, signals)
-            "skdm_requested" -> dispatchSkdmRequestedEvent(value, done)
+            "receipts_changed" -> dispatchPeerEvent(value, done, thisGen)
+            "group_changed" -> dispatchGroupChangedEvent(value, done, signals, thisGen)
+            "skdm_requested" -> dispatchSkdmRequestedEvent(value, done, thisGen)
             else -> throw IllegalArgumentException()
         }
     }
 
-    private fun dispatchDeliveryStatusEvent(value: JSONObject, done: CompletableDeferred<End>) {
+    private fun dispatchDeliveryStatusEvent(
+        value: JSONObject,
+        done: CompletableDeferred<End>,
+        thisGen: Long,
+    ) {
         val messageId = requireCanonicalUuid(value, "message_id")
         val state = value.getString("state")
         require(state.isNotEmpty())
         val acceptedAt = parseOptionalNonNegativeLong(value, "accepted_at_ms")
-        emitIfActive(done) { onDeliveryStatus(messageId, state, acceptedAt) }
+        emitIfActive(done, thisGen) { onDeliveryStatus(messageId, state, acceptedAt) }
     }
 
-    private fun dispatchPeerEvent(value: JSONObject, done: CompletableDeferred<End>) {
+    private fun dispatchPeerEvent(
+        value: JSONObject,
+        done: CompletableDeferred<End>,
+        thisGen: Long,
+    ) {
         val peer = requireCanonicalUuid(value, "peer")
         if (value.getString("event") == "typing") {
             require(value.length() == 3 && value.get("active") is Boolean)
             val active = value.getBoolean("active")
-            emitIfActive(done) { onTyping(peer, active) }
+            emitIfActive(done, thisGen) { onTyping(peer, active) }
         } else {
             require(value.length() == 2)
-            emitIfActive(done) { onReceipts(peer) }
+            emitIfActive(done, thisGen) { onReceipts(peer) }
         }
     }
 
@@ -297,41 +352,57 @@ internal class ForegroundInboxEvents(
         value: JSONObject,
         done: CompletableDeferred<End>,
         signals: Channel<Unit>,
+        thisGen: Long,
     ) {
         val groupId = requireCanonicalUuid(value, "group_id")
         val seq = value.getLong("seq")
         val epoch = value.getInt("epoch")
         require(seq >= 0L && epoch >= 1)
         signals.trySend(Unit)
-        emitIfActive(done) { onGroupChanged(groupId, seq, epoch) }
+        emitIfActive(done, thisGen) { onGroupChanged(groupId, seq, epoch) }
     }
 
-    private fun dispatchSkdmRequestedEvent(value: JSONObject, done: CompletableDeferred<End>) {
+    private fun dispatchSkdmRequestedEvent(
+        value: JSONObject,
+        done: CompletableDeferred<End>,
+        thisGen: Long,
+    ) {
         val groupId = requireCanonicalUuid(value, "group_id")
         val requesterId = requireCanonicalUuid(value, "requester_id")
         val requesterDeviceId = requireCanonicalUuid(value, "requester_device_id")
-        emitIfActive(done) { onSkdmRequested(groupId, requesterId, requesterDeviceId) }
+        emitIfActive(done, thisGen) { onSkdmRequested(groupId, requesterId, requesterDeviceId) }
     }
 
     private data class End(val code: Int, val openedForMs: Long, val retryAfterMs: Long? = null)
 
     internal fun reconnectIfEndpointChanged() {
-        if (job?.isActive != true) return
         val desired = activeBaseUrl()
-        if (connectedBaseUrl != null && connectedBaseUrl != desired) {
-            job?.cancel()
-            job = null
-            connectedBaseUrl = null
-            start()
+        synchronized(lifecycleLock) {
+            if (!started || job?.isActive != true) return
+            if (connectedBaseUrl != null && connectedBaseUrl != desired) {
+                val previousJob = job
+                connectedBaseUrl = null
+                val nextGen = ++generation
+                previousJob?.cancel()
+                job = launchLoopLocked(nextGen)
+            }
         }
     }
 
     fun stop() {
-        removeCellListener?.invoke()
-        removeCellListener = null
-        connectedBaseUrl = null
-        job?.cancel()
-        job = null
+        val remove: (() -> Unit)?
+        val previousJob: Job?
+        synchronized(lifecycleLock) {
+            started = false
+            generation++
+            remove = removeCellListener
+            removeCellListener = null
+            connectedBaseUrl = null
+            previousJob = job
+            job = null
+        }
+        remove?.invoke()
+        previousJob?.cancel()
     }
 
     override fun close() = stop()

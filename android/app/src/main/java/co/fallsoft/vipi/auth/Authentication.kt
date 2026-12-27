@@ -537,6 +537,10 @@ internal constructor(
                         if (!erasedSpeech && userID != resultUser) {
                             return@synchronized true
                         }
+                        if (userID != resultUser) {
+                            CellRoutingStore.clear(records)
+                            ServerClock.shared.reset()
+                        }
                         writeRecordRecoveringKeyStore("session", nextRecord)
                         suspendRunCatching { records.remove(RECORD_FORCE_FRESH_AUTH) }
                             .onFailure { failure ->
@@ -934,13 +938,28 @@ internal constructor(
         )
     }
 
+    internal fun runIfSessionUnchanged(
+        expectedRevision: Int,
+        expectedUser: String?,
+        block: () -> Unit,
+    ): Boolean =
+        synchronized(coordinator.sessionStateLock) {
+            if (signInRevision != expectedRevision || userID != expectedUser) {
+                return@synchronized false
+            }
+            block()
+            true
+        }
+
     internal fun activateGuestSession(record: GuestSessionRecord) {
+        ServerClock.shared.reset()
         synchronized(coordinator.sessionStateLock) {
             val nextGen = UUID.randomUUID()
             generation = nextGen
             val sessionJson = GuestSessionStore.buildSessionJson(record, clockMs())
             GuestSessionStore.save(records, record)
             records.write("session", sessionJson)
+            CellRoutingStore.clear(records)
             recordRefreshTimestamp(record.accessToken)
             val rev = coordinator.tokenRevision.incrementAndGet()
             cachedToken.set(CachedAccessToken(nextGen, rev, record.subject, record.accessToken))
@@ -957,11 +976,13 @@ internal constructor(
         nextRecord: JSONObject,
         guestSubject: String,
     ) {
+        ServerClock.shared.reset()
         synchronized(coordinator.sessionStateLock) {
             val nextGen = UUID.randomUUID()
             generation = nextGen
             records.write("session", nextRecord)
             GuestSessionStore.remove(records)
+            CellRoutingStore.clear(records)
             val access = nextRecord.getString("accessToken")
             recordRefreshTimestamp(access)
             val rev = coordinator.tokenRevision.incrementAndGet()
@@ -981,6 +1002,7 @@ internal constructor(
         nextRecord: JSONObject,
         guestSubject: String,
     ) {
+        ServerClock.shared.reset()
         synchronized(coordinator.sessionStateLock) {
             val nextGen = UUID.randomUUID()
             generation = nextGen
