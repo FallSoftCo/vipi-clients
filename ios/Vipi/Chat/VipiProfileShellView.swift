@@ -88,11 +88,12 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
             ZStack(alignment: .bottom) {
                 LivingHorizonCanvas(
                     state: LivingHorizonUiState(
-                        expandFraction: 0.08,
-                        fullFillHeightPt: 160,
+                        expandFraction: 1.0,
+                        fullFillHeightPt: 152,
                         localMinuteOfDay: min(max(profile.localMinuteOfDay, 0), 1439),
                         showInSpaceBroadcastStrip: false,
-                        placeId: resolvedPlaceId
+                        placeId: resolvedPlaceId,
+                        forcePlaceScene: true
                     ),
                     actions: LivingHorizonActions(),
                     reduceMotionOverride: true
@@ -101,13 +102,13 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
                     colors: [
                         .clear,
                         .clear,
-                        VipiDesign.canvas.opacity(0.94)
+                        VipiDesign.canvas.opacity(0.92)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
             }
-            .frame(height: 148)
+            .frame(height: 152)
             .clipped()
 
             VStack(alignment: .leading, spacing: 4) {
@@ -315,12 +316,22 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                                 .foregroundStyle(VipiDesign.secondary)
                         }
                     }
-                    let peerSummary =
-                        actions.peerContext?.practice.map { VipiLanguage.named($0).localizedName }
-                        ?? String(localized: "Not shared")
+                    let peerSummary: String = {
+                        if let known = actions.peerContext?.known,
+                            let practice = actions.peerContext?.practice
+                        {
+                            let knownCode = LanguageBridgePolicy.shortCode(known)
+                            let practiceCode = LanguageBridgePolicy.shortCode(practice)
+                            return "\(profile.displayName): \(knownCode) → \(practiceCode)"
+                        }
+                        if let practice = actions.peerContext?.practice {
+                            return "Practicing \(VipiLanguage.named(practice).localizedName)"
+                        }
+                        return String(localized: "Language not shared yet")
+                    }()
                     Text(
                         verbatim:
-                            "\(LanguageBridgePolicy.shortCode(actions.youKnown)) → \(LanguageBridgePolicy.shortCode(actions.youPractice))  ·  \(peerSummary)"
+                            "You: \(LanguageBridgePolicy.shortCode(actions.youKnown)) → \(LanguageBridgePolicy.shortCode(actions.youPractice))  ·  \(peerSummary)"
                     )
                     .font(.footnote)
                     .foregroundStyle(VipiDesign.secondary)
@@ -367,6 +378,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                                 set: { actions.onToggleChatSharing($0) }
                             )
                         )
+                        .tint(VipiDesign.accent)
                         .disabled(!actions.globalSharingEnabled)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)

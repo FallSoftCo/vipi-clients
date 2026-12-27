@@ -73,6 +73,7 @@ data class LivingHorizonUiState(
     val placeId: String = HorizonFlattenedWorldPainter.DEFAULT_PLACE_ID,
     val peerPlaceIds: List<String> = emptyList(),
     val timezoneStops: List<HorizonTimezoneStop> = emptyList(),
+    val forcePlaceScene: Boolean = false,
 )
 
 /** User interaction callbacks emitted by the Floor `+0.5` Living Horizon canvas. */
@@ -180,7 +181,7 @@ fun LivingHorizonCanvas(
                 else HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
             }
         val activeStudioScene =
-            !layout.isCalmEmptyDaySky &&
+            (!layout.isCalmEmptyDaySky || state.forcePlaceScene) &&
                 (distinctPlaces.size >= 2 || resolvedPlaceScene != null || resolvedGeoBiome != null)
         val placeViewport =
             remember(widthPt, layout.canvasHeightPt, layout.expandFraction, resolvedPlaceScene) {

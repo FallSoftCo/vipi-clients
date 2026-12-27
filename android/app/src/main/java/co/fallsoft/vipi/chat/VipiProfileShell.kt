@@ -150,6 +150,9 @@ fun VipiProfileShellHeaderCore(
         ProfileShellBackdropHero(
             placeId = profile.placeId,
             localMinuteOfDay = profile.localMinuteOfDay,
+            fadeColor =
+                if (editableDisplayName) MaterialTheme.colorScheme.background
+                else MaterialTheme.colorScheme.surface,
             trailingBackdropControls = trailingBackdropControls,
         )
         Column(
@@ -182,21 +185,23 @@ fun VipiProfileShellHeaderCore(
 private fun ProfileShellBackdropHero(
     placeId: String?,
     localMinuteOfDay: Int,
+    fadeColor: Color,
     trailingBackdropControls: (@Composable () -> Unit)?,
 ) {
     val resolvedPlaceId =
         placeId?.takeIf { it.isNotBlank() } ?: HorizonFlattenedWorldPainter.DEFAULT_PLACE_ID
     Box(
-        modifier = Modifier.fillMaxWidth().height(148.dp).clipToBounds()
+        modifier = Modifier.fillMaxWidth().height(152.dp).clipToBounds()
     ) {
         LivingHorizonCanvas(
             state =
                 LivingHorizonUiState(
-                    expandFraction = 0.08f,
-                    fullFillHeightDp = 160f,
+                    expandFraction = 1.0f,
+                    fullFillHeightDp = 152f,
                     localMinuteOfDay = localMinuteOfDay.coerceIn(0, 1439),
                     showInSpaceBroadcastStrip = false,
                     placeId = resolvedPlaceId,
+                    forcePlaceScene = true,
                 ),
             actions = LivingHorizonActions(),
             reduceMotionOverride = true,
@@ -208,8 +213,8 @@ private fun ProfileShellBackdropHero(
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            0.62f to Color.Transparent,
-                            1f to MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                            0.68f to Color.Transparent,
+                            1f to fadeColor.copy(alpha = 0.92f),
                         )
                     )
         )
@@ -422,7 +427,7 @@ private fun SelfFooterQuickLinks(actions: VipiProfileSelfActions) {
         )
         SelfActionChip(
             icon = Icons.Outlined.Settings,
-            label = stringResource(R.string.nav_settings),
+            label = stringResource(R.string.settings_title),
             onClick = actions.onOpenSettings,
             borderColor = palette.separator.copy(alpha = 0.7f),
             modifier = Modifier.weight(1f),

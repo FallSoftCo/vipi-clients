@@ -194,11 +194,26 @@ internal fun ContactFooterSections(
                             modifier = Modifier.weight(1f),
                         )
                     }
+                    val peerKnown = actions.peerLearningContext?.known
+                    val peerSummary =
+                        when {
+                            peerKnown != null && peerPractice != null ->
+                                stringResource(
+                                    R.string.language_bridge_peer_pair,
+                                    peerKnown.uppercase(Locale.ROOT),
+                                    peerPractice.uppercase(Locale.ROOT),
+                                )
+                            peerPractice != null ->
+                                stringResource(
+                                    R.string.language_bridge_peer_practicing,
+                                    languageName(peerPractice),
+                                )
+                            else -> stringResource(R.string.language_bridge_peer_unshared)
+                        }
+                    val youLabel = stringResource(R.string.language_bridge_you_label)
                     Text(
                         text =
-                            "${actions.youKnown.uppercase(Locale.ROOT)} → ${actions.youPractice.uppercase(Locale.ROOT)}  ·  " +
-                                (peerPractice?.let { languageName(it) }
-                                    ?: stringResource(R.string.language_bridge_peer_unshared)),
+                            "$youLabel: ${actions.youKnown.uppercase(Locale.ROOT)} → ${actions.youPractice.uppercase(Locale.ROOT)}  ·  ${profile.displayName}: $peerSummary",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
