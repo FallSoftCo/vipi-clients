@@ -33,12 +33,27 @@ final class FinalGoDefectTests: XCTestCase {
         )
     }
 
-    func testFloorMinus1HeaderSwipeUpReturnsToChatsWithoutStealingHorizontalGestures() {
-        XCTAssertTrue(SpatialFloorMinus1StageView.shouldReturnToChatsFromSwipe(dxPt: 0, dyPt: -72))
-        XCTAssertTrue(SpatialFloorMinus1StageView.shouldReturnToChatsFromSwipe(dxPt: 18, dyPt: -56))
-        XCTAssertFalse(SpatialFloorMinus1StageView.shouldReturnToChatsFromSwipe(dxPt: 0, dyPt: -40))
-        XCTAssertFalse(SpatialFloorMinus1StageView.shouldReturnToChatsFromSwipe(dxPt: 0, dyPt: 80))
-        XCTAssertFalse(SpatialFloorMinus1StageView.shouldReturnToChatsFromSwipe(dxPt: 90, dyPt: -60))
-        XCTAssertFalse(SpatialFloorMinus1StageView.shouldReturnToChatsFromSwipe(dxPt: -90, dyPt: -60))
+    func testFloorMinus1TopPullDownReturnsToChatsWithoutInvertingOrStealingHorizontalGestures() {
+        XCTAssertTrue(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: 0, dyPt: 72, isAtTop: true))
+        XCTAssertTrue(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: 18, dyPt: 68, isAtTop: true))
+        XCTAssertFalse(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: 0, dyPt: 72, isAtTop: false))
+        XCTAssertFalse(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: 0, dyPt: 24, isAtTop: true))
+        XCTAssertFalse(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: 0, dyPt: -72, isAtTop: true))
+        XCTAssertFalse(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: 90, dyPt: 60, isAtTop: true))
+        XCTAssertFalse(
+            SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                dxPt: -90, dyPt: 60, isAtTop: true))
     }
 }

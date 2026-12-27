@@ -41,17 +41,29 @@ struct SpatialFloorZeroHorizonHeaderView: View {
                 HorizonParcelUnwrapView(session: coordinator.parcelSession, actions: actions.parcelActions)
             }
             .contentShape(Rectangle())
-            .gesture(
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 10)
                     .onChanged { value in
                         let dyPt = Int(value.translation.height)
-                        if dyPt > 0 {
-                            coordinator.onTopPullChanged(
-                                pullDistancePt: dyPt, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
-                        }
+                        guard dyPt > 0,
+                            abs(value.translation.height)
+                                > abs(value.translation.width)
+                                * SpatialFloorTransitionEngine.verticalDominanceRatio
+                        else { return }
+                        coordinator.onTopPullChanged(
+                            pullDistancePt: dyPt, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
                     }
                     .onEnded { value in
                         let dyPt = Int(value.translation.height)
+                        guard dyPt > 0,
+                            abs(value.translation.height)
+                                > abs(value.translation.width)
+                                * SpatialFloorTransitionEngine.verticalDominanceRatio
+                        else {
+                            coordinator.onTopPullChanged(
+                                pullDistancePt: 0, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
+                            return
+                        }
                         let velPt = Int(value.predictedEndTranslation.height - value.translation.height) * 3
                         if coordinator.onVerticalPullRelease(
                             pullDistancePt: dyPt, flingVelocityPtPerSec: velPt,
@@ -137,11 +149,18 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                         pullDistancePt: metrics.topOverscrollPt, gestureStartedAtTop: true,
                         riverScrollOffsetPt: 0)
                 } else {
+                    if activeTopOverscrollPt > 0 {
+                        activeTopOverscrollPt = 0
+                        coordinator.onTopPullChanged(
+                            pullDistancePt: 0, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
+                    }
                     coordinator.onRiverScroll(
                         scrollOffsetPt: metrics.riverOffsetPt, reduceMotion: reduceMotion)
                 }
                 if metrics.bottomOverscrollPt > 0 {
                     activeBottomOverscrollPt = metrics.bottomOverscrollPt
+                } else if activeBottomOverscrollPt > 0 {
+                    activeBottomOverscrollPt = 0
                 }
             }
             .onScrollPhaseChange { oldPhase, newPhase in
@@ -306,14 +325,28 @@ private struct SpatialHorizonFullStageView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(VipiDesign.canvas.ignoresSafeArea())
-            .gesture(
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 16)
                     .onChanged { value in
+                        guard
+                            abs(value.translation.height)
+                                > abs(value.translation.width)
+                                * SpatialFloorTransitionEngine.verticalDominanceRatio
+                        else { return }
                         coordinator.onTopPullChanged(
                             pullDistancePt: Int(value.translation.height),
                             gestureStartedAtTop: true, riverScrollOffsetPt: 0)
                     }
                     .onEnded { value in
+                        guard
+                            abs(value.translation.height)
+                                > abs(value.translation.width)
+                                * SpatialFloorTransitionEngine.verticalDominanceRatio
+                        else {
+                            coordinator.onTopPullChanged(
+                                pullDistancePt: 0, gestureStartedAtTop: true, riverScrollOffsetPt: 0)
+                            return
+                        }
                         let dyPt = Int(value.translation.height)
                         let velPt = Int(value.predictedEndTranslation.height - value.translation.height) * 3
                         if coordinator.onVerticalPullRelease(
@@ -398,17 +431,20 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 }
             )
         )
-        .gesture(
+        .simultaneousGesture(
             DragGesture(minimumDistance: 24).onEnded { value in
                 let dyPt = Int(value.translation.height)
-                if dyPt < 0 {
-                    let velPt = Int(value.predictedEndTranslation.height - value.translation.height) * 3
-                    if coordinator.onVerticalPullRelease(
-                        pullDistancePt: dyPt, flingVelocityPtPerSec: velPt,
-                        gestureStartedAtTop: true, reduceMotion: reduceMotion
-                    ) {
-                        VipiHaptics.selectionChanged()
-                    }
+                guard dyPt < 0,
+                    abs(value.translation.height)
+                        > abs(value.translation.width)
+                        * SpatialFloorTransitionEngine.verticalDominanceRatio
+                else { return }
+                let velPt = Int(value.predictedEndTranslation.height - value.translation.height) * 3
+                if coordinator.onVerticalPullRelease(
+                    pullDistancePt: dyPt, flingVelocityPtPerSec: velPt,
+                    gestureStartedAtTop: true, reduceMotion: reduceMotion
+                ) {
+                    VipiHaptics.selectionChanged()
                 }
             }
         )
@@ -417,15 +453,14 @@ private struct SpatialFloor1BroadcastsStageView: View {
 }
 
 struct SpatialFloorMinus1StageView: View {
-    nonisolated static func shouldReturnToChatsFromSwipe(dxPt: CGFloat, dyPt: CGFloat) -> Bool {
-        dyPt <= -56 && abs(dyPt) > abs(dxPt) * 1.5
-    }
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
     let isRtl: Bool
     let callbacks: SpatialShellHostCallbacks
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var editingDisplayName = false
+    @State private var meTimelineIsAtTop = true
 
     var body: some View {
         let sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
@@ -477,7 +512,24 @@ struct SpatialFloorMinus1StageView: View {
                         }
                     },
                     onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
-                    onReturnToChats: { coordinator.jumpToChats() }
+                    onReturnToChats: { coordinator.jumpToChats() },
+                    onTopPullChanged: { pullDownPt, isAtTop in
+                        coordinator.onTopPullChanged(
+                            pullDistancePt: pullDownPt,
+                            gestureStartedAtTop: isAtTop
+                        )
+                    },
+                    onTopPullRelease: { pullDownPt, velPt, isAtTop in
+                        coordinator.onTopPullReleaseFromMe(
+                            pullDownPt: pullDownPt,
+                            flingVelocityPtPerSec: velPt,
+                            isAtTop: isAtTop,
+                            reduceMotion: reduceMotion
+                        )
+                    },
+                    onTimelineAtTopChanged: { isAtTop in
+                        meTimelineIsAtTop = isAtTop
+                    }
                 ),
                 wizardView: AnyView(
                     MeFirstRunWizardView(
@@ -528,16 +580,51 @@ struct SpatialFloorMinus1StageView: View {
                         )
                     }
                     .simultaneousGesture(
-                        DragGesture(minimumDistance: 24).onEnded { value in
-                            if Self.shouldReturnToChatsFromSwipe(
-                                dxPt: value.translation.width,
-                                dyPt: value.translation.height
-                            ) {
-                                coordinator.jumpToChats()
+                        DragGesture(minimumDistance: 12)
+                            .onChanged { value in
+                                guard meTimelineIsAtTop,
+                                    !coordinator.meStore.shouldPresentSetupWizard,
+                                    value.translation.height > 0,
+                                    abs(value.translation.height)
+                                        > abs(value.translation.width)
+                                        * SpatialFloorTransitionEngine.verticalDominanceRatio
+                                else { return }
+                                coordinator.onTopPullChanged(
+                                    pullDistancePt: Int(value.translation.height),
+                                    gestureStartedAtTop: meTimelineIsAtTop
+                                )
                             }
-                        }
+                            .onEnded { value in
+                                let dyPt = Int(value.translation.height)
+                                let velPt =
+                                    Int(value.predictedEndTranslation.height - value.translation.height)
+                                    * 3
+                                coordinator.onTopPullChanged(
+                                    pullDistancePt: 0,
+                                    gestureStartedAtTop: meTimelineIsAtTop
+                                )
+                                guard !coordinator.meStore.shouldPresentSetupWizard,
+                                    SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                                        dxPt: value.translation.width,
+                                        dyPt: value.translation.height,
+                                        isAtTop: meTimelineIsAtTop,
+                                        sideRoom: coordinator.minus1SideRoom,
+                                        flingVelocityPtPerSec: velPt
+                                    )
+                                else { return }
+                                if coordinator.onTopPullReleaseFromMe(
+                                    pullDownPt: dyPt,
+                                    flingVelocityPtPerSec: velPt,
+                                    isAtTop: meTimelineIsAtTop,
+                                    reduceMotion: reduceMotion
+                                ) {
+                                    VipiHaptics.selectionChanged()
+                                }
+                            }
                     )
-                )
+                ),
+                topPullFraction: coordinator.meExitPullFraction,
+                topScrollTolerancePt: SpatialFloorTransitionEngine.meTopScrollTolerancePt
             )
             .sheet(isPresented: $editingDisplayName) {
                 if let chat { EditDisplayNameSheet(chat: chat) }
@@ -545,6 +632,12 @@ struct SpatialFloorMinus1StageView: View {
             .background(colors.canvas.ignoresSafeArea())
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in
+                    guard
+                        SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(
+                            dxPt: value.translation.width,
+                            dyPt: value.translation.height
+                        )
+                    else { return }
                     coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
                 }
             )

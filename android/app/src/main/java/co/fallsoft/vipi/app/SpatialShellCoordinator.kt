@@ -53,6 +53,9 @@ internal class SpatialShellCoordinator(
     var climbToBroadcastsPullFraction by mutableFloatStateOf(0f)
         private set
 
+    var meExitPullFraction by mutableFloatStateOf(0f)
+        private set
+
     var parcelSession by mutableStateOf(HorizonParcelSessionState())
         private set
 
@@ -86,6 +89,7 @@ internal class SpatialShellCoordinator(
         minus1SideRoom = room
         horizonExpandFraction = expand
         climbToBroadcastsPullFraction = 0f
+        meExitPullFraction = 0f
         if (floor != SpatialFloor.PLUS_1_BROADCASTS) {
             focusedBroadcastSenderId = null
         }
@@ -131,6 +135,7 @@ internal class SpatialShellCoordinator(
         if (authTier == SpatialAuthTier.SIGNED_OUT) {
             horizonExpandFraction = 0f
             climbToBroadcastsPullFraction = 0f
+            meExitPullFraction = 0f
             return
         }
         val travel = LivingHorizonPhysics.STAGE_EXPAND_TRAVEL_PT.toFloat()
@@ -152,8 +157,15 @@ internal class SpatialShellCoordinator(
                     climbToBroadcastsPullFraction = 0f
                     horizonExpandFraction = (1f + pullDistancePt / travel).coerceIn(0f, 1f)
                 }
-            SpatialFloor.PLUS_1_BROADCASTS,
-            SpatialFloor.MINUS_1_ME -> Unit
+            SpatialFloor.MINUS_1_ME -> {
+                meExitPullFraction =
+                    SpatialFloorTransitionEngine.meExitPullFraction(
+                        pullDownPt = pullDistancePt,
+                        isAtTop = gestureStartedAtTop,
+                        sideRoom = minus1SideRoom,
+                    )
+            }
+            SpatialFloor.PLUS_1_BROADCASTS -> Unit
         }
     }
 
@@ -188,14 +200,12 @@ internal class SpatialShellCoordinator(
                     !reduceMotion
                 } else false
             SpatialFloor.MINUS_1_ME ->
-                if (
-                    minus1SideRoom == FloorMinus1SideRoom.CENTER_ME &&
-                        pullDistancePt < 0 &&
-                        meetsThreshold(-pullDistancePt, -flingVelocityPtPerSec)
-                ) {
-                    jumpToChats()
-                    !reduceMotion
-                } else false
+                onTopPullReleaseFromMe(
+                    pullDownPt = pullDistancePt,
+                    flingVelocityPtPerSec = flingVelocityPtPerSec,
+                    isAtTop = gestureStartedAtTop,
+                    reduceMotion = reduceMotion,
+                )
         }
     }
 
@@ -301,6 +311,29 @@ internal class SpatialShellCoordinator(
         horizonSnapshot =
             horizonSnapshot.copy(savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt)
         setFloor(SpatialFloor.MINUS_1_ME, 0f, sideRoom)
+    }
+
+    fun onTopPullReleaseFromMe(
+        pullDownPt: Int,
+        flingVelocityPtPerSec: Int,
+        isAtTop: Boolean,
+        reduceMotion: Boolean = false,
+    ): Boolean {
+        meExitPullFraction = 0f
+        if (currentFloor != SpatialFloor.MINUS_1_ME) return false
+        if (authTier == SpatialAuthTier.SIGNED_OUT) return false
+        if (
+            !SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                pullDownPt = pullDownPt,
+                flingVelocityPtPerSec = flingVelocityPtPerSec,
+                isAtTop = isAtTop,
+                sideRoom = minus1SideRoom,
+            )
+        ) {
+            return false
+        }
+        jumpToChats()
+        return !reduceMotion
     }
 
     fun onBottomUpPullReleaseToMe(

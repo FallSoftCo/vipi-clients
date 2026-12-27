@@ -120,14 +120,194 @@ final class SpatialShellHardwareTests: XCTestCase {
             XCTAssertEqual(shell.currentFloor, .zeroChats)
             shell.stepFloorVertically(deltaRank: -5)
             XCTAssertEqual(shell.currentFloor, .minus1Me)
+
+            // Pulling UP (-220) on Floor -1 strictly clamps at -1 Me (never inverted).
             XCTAssertFalse(
+                shell.onVerticalPullRelease(
+                    pullDistancePt: -220,
+                    flingVelocityPtPerSec: -900,
+                    gestureStartedAtTop: false
+                )
+            )
+            XCTAssertEqual(shell.currentFloor, .minus1Me)
+
+            // Scrolled down inside Me (isAtTop = false): pulling DOWN scrolls notes, never exits.
+            shell.onTopPullChanged(pullDistancePt: 120, gestureStartedAtTop: false)
+            XCTAssertEqual(shell.meExitPullFraction, 0, accuracy: 0.001)
+            XCTAssertFalse(
+                shell.onTopPullReleaseFromMe(
+                    pullDownPt: 120,
+                    flingVelocityPtPerSec: 900,
+                    isAtTop: false
+                )
+            )
+            XCTAssertEqual(shell.currentFloor, .minus1Me)
+
+            // Pulling DOWN (+220) at top ascends back to Floor 0 Chats.
+            shell.onTopPullChanged(pullDistancePt: 34, gestureStartedAtTop: true)
+            XCTAssertEqual(shell.meExitPullFraction, 0.5, accuracy: 0.001)
+            XCTAssertTrue(
                 shell.onVerticalPullRelease(
                     pullDistancePt: 220,
                     flingVelocityPtPerSec: 900,
                     gestureStartedAtTop: true
                 )
             )
+            XCTAssertEqual(shell.currentFloor, .zeroChats)
+            XCTAssertEqual(shell.meExitPullFraction, 0, accuracy: 0.001)
+        }
+    }
+
+    func testFloorMinus1TopPullPolicyAndAllSixVerticalTransitionsObeyLockedScrollLaw() throws {
+        try withCoordinator { harness in
+            let shell = harness.shell
+
+            // 1. Pull DOWN past threshold at top ascends -1 -> 0.
+            XCTAssertTrue(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt: SpatialFloorTransitionEngine.meExitSnapDistancePt,
+                    flingVelocityPtPerSec: 0,
+                    isAtTop: true
+                )
+            )
+            XCTAssertTrue(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt: 24,
+                    flingVelocityPtPerSec: 650,
+                    isAtTop: true
+                )
+            )
+            XCTAssertTrue(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt: 12,
+                    dyPt: 72,
+                    isAtTop: true
+                )
+            )
+
+            // 2. Pull DOWN when scrolled down inside Me (isAtTop = false) stays on -1.
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt: 120,
+                    flingVelocityPtPerSec: 900,
+                    isAtTop: false
+                )
+            )
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt: 0,
+                    dyPt: 120,
+                    isAtTop: false
+                )
+            )
+
+            // 3. Pull UP (scrolling down into Me notes, dy < 0) NEVER exits Floor -1.
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt: -72,
+                    flingVelocityPtPerSec: -900,
+                    isAtTop: true
+                )
+            )
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt: 0,
+                    dyPt: -72,
+                    isAtTop: true
+                )
+            )
+
+            // 4. Small pull DOWN below threshold (e.g. 24pt slow drag) stays on -1.
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt: 24,
+                    flingVelocityPtPerSec: 120,
+                    isAtTop: true
+                )
+            )
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt: 0,
+                    dyPt: 40,
+                    isAtTop: true
+                )
+            )
+
+            // Side-room and horizontal dominance guards.
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt: 120,
+                    flingVelocityPtPerSec: 900,
+                    isAtTop: true,
+                    sideRoom: .leadingMirror
+                )
+            )
+            XCTAssertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt: 90,
+                    dyPt: 60,
+                    isAtTop: true
+                )
+            )
+            XCTAssertFalse(SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(dxPt: 75, dyPt: 120))
+            XCTAssertTrue(SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(dxPt: 84, dyPt: 10))
+            XCTAssertTrue(SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(dxPt: -84, dyPt: -10))
+
+            // 5. All 6 adjacent transitions obey one consistent sign law.
+            XCTAssertEqual(
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor: .minus1Me, pullDistancePt: 90, flingVelocityPtPerSec: 200, isAtTop: true
+                ),
+                .zeroChats
+            )
+            XCTAssertEqual(
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor: .zeroChats, pullDistancePt: 96, flingVelocityPtPerSec: 200, isAtTop: true
+                ),
+                .plus05Horizon
+            )
+            XCTAssertEqual(
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor: .plus05Horizon, pullDistancePt: 96, flingVelocityPtPerSec: 200, isAtTop: true
+                ),
+                .plus1Broadcasts
+            )
+            XCTAssertEqual(
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor: .plus1Broadcasts, pullDistancePt: -96, flingVelocityPtPerSec: -200,
+                    isAtBottom: true
+                ),
+                .plus05Horizon
+            )
+            XCTAssertEqual(
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor: .plus05Horizon, pullDistancePt: -96, flingVelocityPtPerSec: -200,
+                    isAtBottom: true
+                ),
+                .zeroChats
+            )
+            XCTAssertEqual(
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor: .zeroChats, pullDistancePt: -96, flingVelocityPtPerSec: -200,
+                    isAtBottom: true
+                ),
+                .minus1Me
+            )
+
+            // Verify coordinator rejects pulling UP on Floor -1 and honors pulling DOWN at top.
+            shell.jumpToMe()
+            XCTAssertFalse(
+                shell.onTopPullReleaseFromMe(pullDownPt: -96, flingVelocityPtPerSec: -800, isAtTop: true)
+            )
             XCTAssertEqual(shell.currentFloor, .minus1Me)
+            XCTAssertFalse(
+                shell.onTopPullReleaseFromMe(pullDownPt: 24, flingVelocityPtPerSec: 100, isAtTop: true)
+            )
+            XCTAssertEqual(shell.currentFloor, .minus1Me)
+            XCTAssertTrue(
+                shell.onTopPullReleaseFromMe(pullDownPt: 72, flingVelocityPtPerSec: 200, isAtTop: true)
+            )
+            XCTAssertEqual(shell.currentFloor, .zeroChats)
         }
     }
 

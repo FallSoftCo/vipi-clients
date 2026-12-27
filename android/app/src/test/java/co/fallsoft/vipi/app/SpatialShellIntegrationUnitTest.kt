@@ -86,7 +86,8 @@ class SpatialShellIntegrationUnitTest {
             )
             assertEquals(SpatialFloor.PLUS_1_BROADCASTS, shell.currentFloor)
 
-            // Stepping down and clamping at -1 Me.
+            // Stepping down and clamping at -1 Me: pulling UP (-220) clamps at -1; pulling DOWN
+            // (+220) at top ascends back to Floor 0 Chats.
             shell.stepFloorVertically(-1)
             assertEquals(SpatialFloor.PLUS_0_5_HORIZON, shell.currentFloor)
             shell.stepFloorVertically(-1)
@@ -95,12 +96,222 @@ class SpatialShellIntegrationUnitTest {
             assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
             assertFalse(
                 shell.onVerticalPullRelease(
+                    pullDistancePt = -220,
+                    flingVelocityPtPerSec = -900,
+                    gestureStartedAtTop = false,
+                )
+            )
+            assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
+
+            // Scrolled down inside Me (isAtTop = false): pulling DOWN scrolls notes, never exits.
+            shell.onTopPullChanged(pullDistancePt = 120, gestureStartedAtTop = false)
+            assertEquals(0f, shell.meExitPullFraction, 0.001f)
+            assertFalse(
+                shell.onTopPullReleaseFromMe(
+                    pullDownPt = 120,
+                    flingVelocityPtPerSec = 900,
+                    isAtTop = false,
+                )
+            )
+            assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
+
+            // Pull DOWN at top past threshold ascends cleanly to Floor 0 Chats.
+            shell.onTopPullChanged(pullDistancePt = 34, gestureStartedAtTop = true)
+            assertEquals(0.5f, shell.meExitPullFraction, 0.001f)
+            assertTrue(
+                shell.onVerticalPullRelease(
                     pullDistancePt = 220,
                     flingVelocityPtPerSec = 900,
                     gestureStartedAtTop = true,
                 )
             )
+            assertEquals(SpatialFloor.ZERO_CHATS, shell.currentFloor)
+            assertEquals(0f, shell.meExitPullFraction, 0.001f)
+        }
+
+    @Test
+    fun `floor minus1 top pull policy and all six vertical transitions obey locked scroll law`() =
+        withSpatialFixture { fixture ->
+            val shell = fixture.shell
+            // 1. Pull DOWN past threshold at top ascends -1 -> 0.
+            assertTrue(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt = SpatialFloorTransitionEngine.ME_EXIT_SNAP_DISTANCE_PT,
+                    flingVelocityPtPerSec = 0,
+                    isAtTop = true,
+                )
+            )
+            assertTrue(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt = 24,
+                    flingVelocityPtPerSec = 650,
+                    isAtTop = true,
+                )
+            )
+            assertTrue(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt = 12,
+                    dyPt = 72,
+                    isAtTop = true,
+                )
+            )
+
+            // 2. Pull DOWN while scrolled down inside Me (isAtTop = false) stays on -1.
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt = 120,
+                    flingVelocityPtPerSec = 900,
+                    isAtTop = false,
+                )
+            )
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt = 0,
+                    dyPt = 120,
+                    isAtTop = false,
+                )
+            )
+
+            // 3. Pull UP (scrolling down into Me notes, dy < 0) NEVER exits Floor -1.
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt = -72,
+                    flingVelocityPtPerSec = -900,
+                    isAtTop = true,
+                )
+            )
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt = 0,
+                    dyPt = -72,
+                    isAtTop = true,
+                )
+            )
+
+            // 4. Small pull DOWN below threshold (e.g. 24pt slow drag) stays on -1.
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt = 24,
+                    flingVelocityPtPerSec = 120,
+                    isAtTop = true,
+                )
+            )
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt = 0,
+                    dyPt = 40,
+                    isAtTop = true,
+                )
+            )
+
+            // Side-room and horizontal dominance guards.
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                    pullDownPt = 120,
+                    flingVelocityPtPerSec = 900,
+                    isAtTop = true,
+                    sideRoom = FloorMinus1SideRoom.LEADING_MIRROR,
+                )
+            )
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                    dxPt = 90,
+                    dyPt = 60,
+                    isAtTop = true,
+                )
+            )
+            assertFalse(
+                SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(dxPt = 75, dyPt = 120)
+            )
+            assertTrue(
+                SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(dxPt = 84, dyPt = 10)
+            )
+            assertTrue(
+                SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(dxPt = -84, dyPt = -10)
+            )
+
+            // 5. All 6 adjacent transitions obey one consistent sign law:
+            //    pull DOWN (dy > 0) ascends; pull UP (dy < 0) descends.
+            assertEquals(
+                SpatialFloor.ZERO_CHATS,
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor = SpatialFloor.MINUS_1_ME,
+                    pullDistancePt = 90,
+                    flingVelocityPtPerSec = 200,
+                    isAtTop = true,
+                ),
+            )
+            assertEquals(
+                SpatialFloor.PLUS_0_5_HORIZON,
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor = SpatialFloor.ZERO_CHATS,
+                    pullDistancePt = 96,
+                    flingVelocityPtPerSec = 200,
+                    isAtTop = true,
+                ),
+            )
+            assertEquals(
+                SpatialFloor.PLUS_1_BROADCASTS,
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor = SpatialFloor.PLUS_0_5_HORIZON,
+                    pullDistancePt = 96,
+                    flingVelocityPtPerSec = 200,
+                    isAtTop = true,
+                ),
+            )
+            assertEquals(
+                SpatialFloor.PLUS_0_5_HORIZON,
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor = SpatialFloor.PLUS_1_BROADCASTS,
+                    pullDistancePt = -96,
+                    flingVelocityPtPerSec = -200,
+                    isAtBottom = true,
+                ),
+            )
+            assertEquals(
+                SpatialFloor.ZERO_CHATS,
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor = SpatialFloor.PLUS_0_5_HORIZON,
+                    pullDistancePt = -96,
+                    flingVelocityPtPerSec = -200,
+                    isAtBottom = true,
+                ),
+            )
+            assertEquals(
+                SpatialFloor.MINUS_1_ME,
+                SpatialFloorTransitionEngine.resolveVerticalTransition(
+                    currentFloor = SpatialFloor.ZERO_CHATS,
+                    pullDistancePt = -96,
+                    flingVelocityPtPerSec = -200,
+                    isAtBottom = true,
+                ),
+            )
+            // Verify coordinator rejects pulling UP on Floor -1 and honors pulling DOWN at top.
+            shell.jumpToMe()
+            assertFalse(
+                shell.onTopPullReleaseFromMe(
+                    pullDownPt = -96,
+                    flingVelocityPtPerSec = -800,
+                    isAtTop = true,
+                )
+            )
             assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
+            assertFalse(
+                shell.onTopPullReleaseFromMe(
+                    pullDownPt = 24,
+                    flingVelocityPtPerSec = 100,
+                    isAtTop = true,
+                )
+            )
+            assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
+            assertTrue(
+                shell.onTopPullReleaseFromMe(
+                    pullDownPt = 72,
+                    flingVelocityPtPerSec = 200,
+                    isAtTop = true,
+                )
+            )
+            assertEquals(SpatialFloor.ZERO_CHATS, shell.currentFloor)
         }
 
     @Test

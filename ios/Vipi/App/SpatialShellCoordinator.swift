@@ -3,72 +3,6 @@ import Foundation
 import Observation
 import VipiCore
 
-/// Bounded live vertical altitudes of Vipi's Root Spatial Shell (`-1 ↔ 0 ↔ +0.5 ↔ +1`).
-enum SpatialFloor: String, CaseIterable, Equatable, Hashable, Sendable {
-    case minus1Me = "floor_minus_1_me"
-    case zeroChats = "floor_0_chats"
-    case plus05Horizon = "floor_plus_0_5_horizon"
-    case plus1Broadcasts = "floor_plus_1_broadcasts"
-
-    static let minRank = -1
-    static let maxRank = 2
-
-    var rank: Int {
-        switch self {
-        case .minus1Me: -1
-        case .zeroChats: 0
-        case .plus05Horizon: 1
-        case .plus1Broadcasts: 2
-        }
-    }
-
-    var altitude: Double {
-        switch self {
-        case .minus1Me: -1.0
-        case .zeroChats: 0.0
-        case .plus05Horizon: 0.5
-        case .plus1Broadcasts: 1.0
-        }
-    }
-
-    static func fromRankClamped(_ rank: Int) -> SpatialFloor {
-        switch min(max(rank, minRank), maxRank) {
-        case -1: .minus1Me
-        case 0: .zeroChats
-        case 1: .plus05Horizon
-        default: .plus1Broadcasts
-        }
-    }
-}
-
-/// Horizontal rooms on Floor `-1` (`[ Mirror Studio ] ← [ "Me" ] → [ Alone Time ]`).
-enum FloorMinus1SideRoom: String, CaseIterable, Equatable, Hashable, Sendable {
-    case leadingMirror = "mirror"
-    case centerMe = "me"
-    case trailingAloneTime = "alone_time"
-}
-
-/// Authentication tier governing guest-mode & signed-out spatial guards.
-enum SpatialAuthTier: String, Equatable, Hashable, Sendable {
-    case signedOut = "signed_out"
-    case guestStarter = "guest_starter"
-    case fullAccount = "full_account"
-}
-
-/// Host screens/sheets triggered in 1 tap from `[ ⊞ ]` Capability Atlas, Omnibar, or `"Me"`.
-enum SpatialAuxiliaryDestination: String, Equatable, Hashable, Identifiable, Sendable {
-    case grammar = "grammar"
-    case customSounds = "custom_sounds"
-    case etiquette = "etiquette"
-    case shareTarget = "share_target"
-    case settings = "settings"
-    case backup = "backup"
-    case guestClaimAccount = "guest_claim_account"
-    case wayfinder = "wayfinder"
-
-    var id: String { rawValue }
-}
-
 /// Shared Spatial Shell State Coordinator driving smooth continuous transitions across
 /// `Floor -1` (`"Me"` `← Mirror` | `Alone Time →`), `Floor 0` (`Chat List` + Omnibar & `[ ⊞ ]` Atlas),
 /// `Floor +0.5` (`Living Horizon` + Parcel), and `Floor +1` (`Broadcasts & Daily Rituals`).
@@ -91,6 +25,7 @@ final class SpatialShellCoordinator {
     private(set) var horizonSnapshot: HorizonSnapshot = LivingHorizonPhysics.initial()
     private(set) var horizonExpandFraction: CGFloat = 0
     private(set) var climbToBroadcastsPullFraction: CGFloat = 0
+    private(set) var meExitPullFraction: CGFloat = 0
     private(set) var parcelSession = HorizonParcelSessionState()
     private(set) var inboxSearchQuery = ""
     private(set) var pendingOpenPeerId: String?
@@ -145,10 +80,10 @@ final class SpatialShellCoordinator {
         authTier = trimmed.isEmpty ? .signedOut : (isGuest ? .guestStarter : .fullAccount)
         if authTier == .signedOut && currentFloor != .zeroChats {
             (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
-            (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
+            (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
         } else if authTier == .guestStarter && currentFloor == .plus1Broadcasts {
             currentFloor = .plus05Horizon
-            (horizonExpandFraction, climbToBroadcastsPullFraction) = (1, 0)
+            (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (1, 0, 0)
         }
     }
 
@@ -169,7 +104,7 @@ final class SpatialShellCoordinator {
     ) {
         let offsetPt = riverScrollOffsetPt ?? horizonSnapshot.riverScrollOffsetPt
         guard authTier != .signedOut else {
-            (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
+            (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
             return
         }
         let travel = CGFloat(LivingHorizonPhysics.stageExpandTravelPt)
@@ -190,7 +125,13 @@ final class SpatialShellCoordinator {
                 climbToBroadcastsPullFraction = 0
                 horizonExpandFraction = min(max(1 + CGFloat(pullDistancePt) / travel, 0), 1)
             }
-        case .plus1Broadcasts, .minus1Me:
+        case .minus1Me:
+            meExitPullFraction = SpatialFloorTransitionEngine.meExitPullFraction(
+                pullDownPt: pullDistancePt,
+                isAtTop: gestureStartedAtTop,
+                sideRoom: minus1SideRoom
+            )
+        case .plus1Broadcasts:
             break
         }
     }
@@ -226,11 +167,12 @@ final class SpatialShellCoordinator {
             stepDownFromBroadcasts()
             return !reduceMotion
         case .minus1Me:
-            guard minus1SideRoom == .centerMe, pullDistancePt < 0,
-                meetsThreshold(distancePt: -pullDistancePt, velocityPt: -flingVelocityPtPerSec)
-            else { return false }
-            jumpToChats()
-            return !reduceMotion
+            return onTopPullReleaseFromMe(
+                pullDownPt: pullDistancePt,
+                flingVelocityPtPerSec: flingVelocityPtPerSec,
+                isAtTop: gestureStartedAtTop,
+                reduceMotion: reduceMotion
+            )
         }
     }
 
@@ -331,7 +273,28 @@ final class SpatialShellCoordinator {
         }
         if currentFloor == .zeroChats { savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt }
         (currentFloor, minus1SideRoom) = (.minus1Me, sideRoom)
-        (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
+        (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+    }
+
+    @discardableResult
+    func onTopPullReleaseFromMe(
+        pullDownPt: Int,
+        flingVelocityPtPerSec: Int,
+        isAtTop: Bool,
+        reduceMotion: Bool = false
+    ) -> Bool {
+        meExitPullFraction = 0
+        guard currentFloor == .minus1Me, authTier != .signedOut else { return false }
+        guard
+            SpatialFloorTransitionEngine.shouldExitMeByTopPullRelease(
+                pullDownPt: pullDownPt,
+                flingVelocityPtPerSec: flingVelocityPtPerSec,
+                isAtTop: isAtTop,
+                sideRoom: minus1SideRoom
+            )
+        else { return false }
+        jumpToChats()
+        return !reduceMotion
     }
 
     @discardableResult
@@ -374,7 +337,7 @@ final class SpatialShellCoordinator {
             newScrollOffsetPt: max(0, savedRiverScrollOffsetPt),
             signals: HorizonAmbientSignals(), reduceMotion: false)
         (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
-        (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
+        (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
     }
 
     func returnToChatsForNavigation() {
@@ -586,7 +549,7 @@ final class SpatialShellCoordinator {
         savedRiverScrollOffsetPt = 0
         (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
         horizonSnapshot = LivingHorizonPhysics.initial()
-        (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
+        (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
         parcelSession = HorizonParcelSessionState()
         (pendingOpenPeerId, pendingAuxiliaryDestination, pendingWayfinderQuery) = (nil, nil, nil)
         focusedBroadcastSenderId = nil

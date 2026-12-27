@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,11 +30,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.alonetime.AloneTimeSanctuarySheet
@@ -67,6 +73,7 @@ import co.fallsoft.vipi.mirror.MirrorIdentityMode
 import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
 import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import java.time.ZoneId
 import java.util.UUID
@@ -173,6 +180,7 @@ internal fun SpatialFloor1BroadcastsStage(
                         }
                         dragPx = 0f
                     },
+                    onDragCancel = { dragPx = 0f },
                 )
             }
     ) {
@@ -322,6 +330,7 @@ internal fun SpatialFloorMinus1Stage(
                                 )
                                 dxPx = 0f
                             },
+                            onDragCancel = { dxPx = 0f },
                         )
                     }
             ) {
@@ -334,99 +343,191 @@ internal fun SpatialFloorMinus1Stage(
                 )
             }
         FloorMinus1SideRoom.CENTER_ME ->
-            Box(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .background(colors.canvas)
-                        .statusBarsPadding()
-                        .testTag("spatial-floor-minus1-me")
-                        .pointerInput(coordinator, isRtl) {
-                            var dxPx = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = { dxPx = 0f },
-                                onHorizontalDrag = { _, amount -> dxPx += amount },
-                                onDragEnd = {
-                                    coordinator.stepMinus1Horizontal(
-                                        dxPx.toDp().value.roundToInt(),
-                                        isRtl,
-                                    )
-                                    dxPx = 0f
-                                },
+            SpatialFloorMinus1CenterMeStage(
+                coordinator = coordinator,
+                chat = chat,
+                isRtl = isRtl,
+                sanctuaryActive = sanctuaryActive,
+                colors = colors,
+                onOpenPeer = onOpenPeer,
+            )
+    }
+}
+
+@Composable
+private fun SpatialFloorMinus1CenterMeStage(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    isRtl: Boolean,
+    sanctuaryActive: Boolean,
+    colors: co.fallsoft.vipi.mebot.MeThemeResolvedColors,
+    onOpenPeer: (UUID) -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(colors.canvas)
+                .statusBarsPadding()
+                .testTag("spatial-floor-minus1-me")
+                .pointerInput(coordinator, isRtl) {
+                    var dxPx = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dxPx = 0f },
+                        onHorizontalDrag = { _, amount -> dxPx += amount },
+                        onDragEnd = {
+                            coordinator.stepMinus1Horizontal(
+                                dxPx.toDp().value.roundToInt(),
+                                isRtl,
                             )
-                        }
-            ) {
-                val mirrorState by coordinator.mirrorVault.stateFlow.collectAsState()
-                val portraitIdentity =
-                    remember(mirrorState.activeIdentity) {
-                        (mirrorState.activeIdentity
-                                ?: coordinator.mirrorVault.loadOrDefaultIdentity())
-                            .copy(mode = MirrorIdentityMode.AVATAR)
-                    }
-                val mirrorCatalog =
-                    remember(mirrorState.installedPackIds) {
-                        coordinator.mirrorVault.currentCatalog()
-                    }
-                var editingSelfDisplayName by remember { mutableStateOf(false) }
-                val ownProfile = chat?.profile
-                val selfLivingData =
-                    remember(ownProfile, coordinator.meStore.horizonRhythm) {
-                        val nowTime = java.time.LocalTime.now()
-                        val placeId = coordinator.meStore.horizonRhythm.primaryPlaceId
-                        val place =
-                            if (
-                                placeId != null || coordinator.meStore.activeDailyOverride != null
-                            ) {
-                                coordinator.meStore.effectiveHorizonPlaceDisplayName()
-                            } else null
-                        VipiLivingProfileData(
-                            id = ownProfile?.id ?: UUID(0L, 0L),
-                            displayName =
-                                ownProfile?.displayName?.ifBlank { ownProfile.username } ?: "You",
-                            username = ownProfile?.username,
-                            isGuest = ownProfile?.isGuest == true,
-                            placeId = placeId,
-                            localMinuteOfDay = nowTime.hour * 60 + nowTime.minute,
-                            placeLabel = place,
-                            rhythmLabel =
-                                coordinator.meStore.horizonRhythm.daytimeAnchor.wire
-                                    .replace('_', ' ')
-                                    .replaceFirstChar { it.titlecase() },
-                        )
-                    }
-                MeSpaceScreen(
-                    store = coordinator.meStore,
-                    sanctuaryActive = sanctuaryActive,
-                    callbacks =
-                        MeSpaceCallbacks(
-                            onStepLeadingMirror = {
-                                coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
-                            },
-                            onStepTrailingAloneTime = {
-                                coordinator.openMinus1SideRoom(
-                                    FloorMinus1SideRoom.TRAILING_ALONE_TIME
-                                )
-                            },
-                            onOpenPeerChat = { rawPeer ->
-                                resolveSpatialPeerUuid(rawPeer, chat)?.let(onOpenPeer)
-                            },
-                            onSelectDirectoryDestination = {
-                                coordinator.routeMeDirectoryDestination(it)
-                            },
-                            onReturnToChats = { coordinator.jumpToChats() },
-                        ),
-                    modifier = Modifier.fillMaxSize(),
-                    wizardContent = {
-                        MeFirstRunWizardSurface(
-                            store = coordinator.meStore,
-                            colors = colors,
-                            mirrorVault = coordinator.mirrorVault,
-                            onOpenYourLook = {
-                                coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                            dxPx = 0f
+                        },
+                        onDragCancel = { dxPx = 0f },
+                    )
+                }
+    ) {
+        val view = LocalView.current
+        val density = LocalDensity.current
+        val reduceMotion = !rememberVipiMotionEnabled()
+        val meListState = rememberLazyListState()
+        val meTopTolerancePx =
+            remember(density) {
+                with(density) {
+                    SpatialFloorTransitionEngine.ME_TOP_SCROLL_TOLERANCE_PT.dp.roundToPx()
+                }
+            }
+        val isMeAtTop: () -> Boolean = {
+            meListState.firstVisibleItemIndex == 0 &&
+                meListState.firstVisibleItemScrollOffset <= meTopTolerancePx
+        }
+        val meNestedScrollConnection =
+            remember(coordinator, meListState, density, reduceMotion, meTopTolerancePx) {
+                createFloorMinus1NestedScrollConnection(
+                    coordinator = coordinator,
+                    isAtTop = isMeAtTop,
+                    pxToPt = { px -> with(density) { px.toDp().value.roundToInt() } },
+                    reduceMotion = reduceMotion,
+                    onHapticTick = { VipiHaptics.selectionTick(view) },
+                )
+            }
+        val meHeaderModifier =
+            rememberFloorMinus1HeaderPullModifier(
+                coordinator = coordinator,
+                meListState = meListState,
+                isMeAtTop = isMeAtTop,
+                reduceMotion = reduceMotion,
+                onHapticTick = { VipiHaptics.selectionTick(view) },
+            )
+        val meTopPullOffsetPx =
+            if (reduceMotion) 0f
+            else with(density) { (coordinator.meExitPullFraction * 28f).dp.toPx() }
+        val mirrorState by coordinator.mirrorVault.stateFlow.collectAsState()
+        val portraitIdentity =
+            remember(mirrorState.activeIdentity) {
+                (mirrorState.activeIdentity ?: coordinator.mirrorVault.loadOrDefaultIdentity())
+                    .copy(mode = MirrorIdentityMode.AVATAR)
+            }
+        val mirrorCatalog =
+            remember(mirrorState.installedPackIds) { coordinator.mirrorVault.currentCatalog() }
+        var editingSelfDisplayName by remember { mutableStateOf(false) }
+        val ownProfile = chat?.profile
+        val selfLivingData =
+            remember(ownProfile, coordinator.meStore.horizonRhythm) {
+                val nowTime = java.time.LocalTime.now()
+                val placeId = coordinator.meStore.horizonRhythm.primaryPlaceId
+                val place =
+                    if (placeId != null || coordinator.meStore.activeDailyOverride != null) {
+                        coordinator.meStore.effectiveHorizonPlaceDisplayName()
+                    } else null
+                VipiLivingProfileData(
+                    id = ownProfile?.id ?: UUID(0L, 0L),
+                    displayName = ownProfile?.displayName?.ifBlank { ownProfile.username } ?: "You",
+                    username = ownProfile?.username,
+                    isGuest = ownProfile?.isGuest == true,
+                    placeId = placeId,
+                    localMinuteOfDay = nowTime.hour * 60 + nowTime.minute,
+                    placeLabel = place,
+                    rhythmLabel =
+                        coordinator.meStore.horizonRhythm.daytimeAnchor.wire
+                            .replace('_', ' ')
+                            .replaceFirstChar { it.titlecase() },
+                )
+            }
+        MeSpaceScreen(
+            store = coordinator.meStore,
+            sanctuaryActive = sanctuaryActive,
+            callbacks =
+                MeSpaceCallbacks(
+                    onStepLeadingMirror = {
+                        coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
                     },
-                    portraitBadgeContent = {
+                    onStepTrailingAloneTime = {
+                        coordinator.openMinus1SideRoom(FloorMinus1SideRoom.TRAILING_ALONE_TIME)
+                    },
+                    onOpenPeerChat = { rawPeer ->
+                        resolveSpatialPeerUuid(rawPeer, chat)?.let(onOpenPeer)
+                    },
+                    onSelectDirectoryDestination = { coordinator.routeMeDirectoryDestination(it) },
+                    onReturnToChats = { coordinator.jumpToChats() },
+                ),
+            modifier = Modifier.fillMaxSize(),
+            timelineListState = meListState,
+            nestedScrollConnection = meNestedScrollConnection,
+            topPullOffsetPx = meTopPullOffsetPx,
+            headerModifier = meHeaderModifier,
+            wizardContent = {
+                MeFirstRunWizardSurface(
+                    store = coordinator.meStore,
+                    colors = colors,
+                    mirrorVault = coordinator.mirrorVault,
+                    onOpenYourLook = {
+                        coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            },
+            portraitBadgeContent = {
+                MirrorAvatarCanvas(
+                    identity = portraitIdentity,
+                    catalog = mirrorCatalog,
+                    surface = MirrorRenderSurface.MIRROR_STUDIO,
+                    activeClips = emptyList(),
+                    reduceMotion = true,
+                    showHybridCornerBadge = false,
+                    stageOptions =
+                        MirrorAvatarStageOptions(
+                            borderless = false,
+                            framing = MirrorFraming.PORTRAIT,
+                        ),
+                    modifier = Modifier.size(40.dp).clip(CircleShape),
+                )
+            },
+            profileHeaderContent = {
+                VipiProfileShell(
+                    mode =
+                        VipiProfileShellMode.Self(
+                            profile = selfLivingData,
+                            actions =
+                                VipiProfileSelfActions(
+                                    onEditDisplayName = {
+                                        if (chat != null && !chat.isGuest) {
+                                            editingSelfDisplayName = true
+                                        }
+                                    },
+                                    onOpenYourLook = {
+                                        coordinator.openMinus1SideRoom(
+                                            FloorMinus1SideRoom.LEADING_MIRROR
+                                        )
+                                    },
+                                    onOpenRhythmWizard = { coordinator.meStore.openSetupWizard() },
+                                    onOpenAloneTime = {
+                                        coordinator.openMinus1SideRoom(
+                                            FloorMinus1SideRoom.TRAILING_ALONE_TIME
+                                        )
+                                    },
+                                    onOpenSettings = { coordinator.meStore.openDirectory() },
+                                ),
+                        ),
+                    avatarHeroContent = {
                         MirrorAvatarCanvas(
                             identity = portraitIdentity,
                             catalog = mirrorCatalog,
@@ -439,64 +540,69 @@ internal fun SpatialFloorMinus1Stage(
                                     borderless = false,
                                     framing = MirrorFraming.PORTRAIT,
                                 ),
-                            modifier = Modifier.size(40.dp).clip(CircleShape),
-                        )
-                    },
-                    profileHeaderContent = {
-                        VipiProfileShell(
-                            mode =
-                                VipiProfileShellMode.Self(
-                                    profile = selfLivingData,
-                                    actions =
-                                        VipiProfileSelfActions(
-                                            onEditDisplayName = {
-                                                if (chat != null && !chat.isGuest) {
-                                                    editingSelfDisplayName = true
-                                                }
-                                            },
-                                            onOpenYourLook = {
-                                                coordinator.openMinus1SideRoom(
-                                                    FloorMinus1SideRoom.LEADING_MIRROR
-                                                )
-                                            },
-                                            onOpenRhythmWizard = {
-                                                coordinator.meStore.openSetupWizard()
-                                            },
-                                            onOpenAloneTime = {
-                                                coordinator.openMinus1SideRoom(
-                                                    FloorMinus1SideRoom.TRAILING_ALONE_TIME
-                                                )
-                                            },
-                                            onOpenSettings = {
-                                                coordinator.meStore.openDirectory()
-                                            },
-                                        ),
-                                ),
-                            avatarHeroContent = {
-                                MirrorAvatarCanvas(
-                                    identity = portraitIdentity,
-                                    catalog = mirrorCatalog,
-                                    surface = MirrorRenderSurface.MIRROR_STUDIO,
-                                    activeClips = emptyList(),
-                                    reduceMotion = true,
-                                    showHybridCornerBadge = false,
-                                    stageOptions =
-                                        MirrorAvatarStageOptions(
-                                            borderless = false,
-                                            framing = MirrorFraming.PORTRAIT,
-                                        ),
-                                    modifier = Modifier.size(70.dp).clip(CircleShape),
-                                )
-                            },
+                            modifier = Modifier.size(70.dp).clip(CircleShape),
                         )
                     },
                 )
-                if (editingSelfDisplayName && chat != null) {
-                    EditDisplayNameDialog(chat) { editingSelfDisplayName = false }
-                }
-            }
+            },
+        )
+        if (editingSelfDisplayName && chat != null) {
+            EditDisplayNameDialog(chat) { editingSelfDisplayName = false }
+        }
     }
 }
+
+private fun rememberFloorMinus1HeaderPullModifier(
+    coordinator: SpatialShellCoordinator,
+    meListState: androidx.compose.foundation.lazy.LazyListState,
+    isMeAtTop: () -> Boolean,
+    reduceMotion: Boolean,
+    onHapticTick: () -> Unit,
+): Modifier =
+    Modifier.pointerInput(coordinator, meListState, reduceMotion) {
+        var pullPx = 0f
+        var startedAtTop = false
+        detectVerticalDragGestures(
+            onDragStart = {
+                pullPx = 0f
+                startedAtTop = isMeAtTop()
+            },
+            onVerticalDrag = { change, amount ->
+                if (!startedAtTop) return@detectVerticalDragGestures
+                val next = (pullPx + amount).coerceAtLeast(0f)
+                if (!coordinator.meStore.shouldPresentSetupWizard && (next > 0f || pullPx > 0f)) {
+                    change.consume()
+                    pullPx = next
+                    coordinator.onTopPullChanged(
+                        pullDistancePt = pullPx.toDp().value.roundToInt(),
+                        gestureStartedAtTop = startedAtTop,
+                    )
+                }
+            },
+            onDragEnd = {
+                val pt = pullPx.toDp().value.roundToInt()
+                if (pt > 0) {
+                    val ticked =
+                        coordinator.onTopPullReleaseFromMe(
+                            pullDownPt = pt,
+                            flingVelocityPtPerSec = pt * 3,
+                            isAtTop = startedAtTop,
+                            reduceMotion = reduceMotion,
+                        )
+                    if (ticked) onHapticTick()
+                } else {
+                    coordinator.onTopPullChanged(0, startedAtTop)
+                }
+                pullPx = 0f
+                startedAtTop = false
+            },
+            onDragCancel = {
+                coordinator.onTopPullChanged(0, startedAtTop)
+                pullPx = 0f
+                startedAtTop = false
+            },
+        )
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -570,6 +676,62 @@ internal fun resolveSpatialPeerUuid(rawPeer: String, chat: ChatSession?): UUID? 
         }
         ?.id
 }
+
+private fun createFloorMinus1NestedScrollConnection(
+    coordinator: SpatialShellCoordinator,
+    isAtTop: () -> Boolean,
+    pxToPt: (Float) -> Int,
+    reduceMotion: Boolean,
+    onHapticTick: () -> Unit,
+): NestedScrollConnection =
+    object : NestedScrollConnection {
+        private var activeTopPullPx = 0f
+        private var startedAtTop = false
+
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (
+                source == NestedScrollSource.UserInput && activeTopPullPx > 0f && available.y < 0f
+            ) {
+                val consumed = maxOf(available.y, -activeTopPullPx)
+                activeTopPullPx = (activeTopPullPx + consumed).coerceAtLeast(0f)
+                coordinator.onTopPullChanged(pxToPt(activeTopPullPx), startedAtTop)
+                return Offset(0f, consumed)
+            }
+            return Offset.Zero
+        }
+
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource,
+        ): Offset {
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            if (available.y > 0f && isAtTop()) {
+                startedAtTop = true
+                activeTopPullPx += available.y
+                coordinator.onTopPullChanged(pxToPt(activeTopPullPx), true)
+                return Offset(0f, available.y)
+            }
+            return Offset.Zero
+        }
+
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            if (activeTopPullPx > 0f) {
+                val ticked =
+                    coordinator.onTopPullReleaseFromMe(
+                        pullDownPt = pxToPt(activeTopPullPx),
+                        flingVelocityPtPerSec = pxToPt(available.y),
+                        isAtTop = startedAtTop,
+                        reduceMotion = reduceMotion,
+                    )
+                if (ticked) onHapticTick()
+                activeTopPullPx = 0f
+                startedAtTop = false
+                return available
+            }
+            return Velocity.Zero
+        }
+    }
 
 private fun buildTrustedMeContacts(chat: ChatSession?): List<MeBotContact> {
     val session = chat ?: return emptyList()

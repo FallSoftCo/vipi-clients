@@ -347,12 +347,16 @@ private fun createFloorZeroNestedScrollConnection(
             listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
 
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (
-                source == NestedScrollSource.UserInput && activeTopPullPx > 0f && available.y < 0f
-            ) {
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            if (activeTopPullPx > 0f && available.y < 0f) {
                 val consumed = maxOf(available.y, -activeTopPullPx)
                 activeTopPullPx = (activeTopPullPx + consumed).coerceAtLeast(0f)
                 coordinator.onTopPullChanged(pxToPt(activeTopPullPx), true, 0)
+                return Offset(0f, consumed)
+            }
+            if (activeBottomPullPx > 0f && available.y > 0f) {
+                val consumed = minOf(available.y, activeBottomPullPx)
+                activeBottomPullPx = (activeBottomPullPx - consumed).coerceAtLeast(0f)
                 return Offset(0f, consumed)
             }
             return Offset.Zero
@@ -364,13 +368,13 @@ private fun createFloorZeroNestedScrollConnection(
             source: NestedScrollSource,
         ): Offset {
             if (source != NestedScrollSource.UserInput) return Offset.Zero
-            if (available.y > 0f && isAtListTop()) {
+            if (available.y > 0f && isAtListTop() && activeBottomPullPx == 0f) {
                 startedAtTop = true
                 activeTopPullPx += available.y
                 coordinator.onTopPullChanged(pxToPt(activeTopPullPx), true, 0)
                 return Offset(0f, available.y)
             }
-            if (available.y < 0f && !listState.canScrollForward) {
+            if (available.y < 0f && !listState.canScrollForward && activeTopPullPx == 0f) {
                 activeBottomPullPx += -available.y
                 return Offset(0f, available.y)
             }
@@ -445,6 +449,10 @@ private fun SpatialFloorHorizonFullStage(
                             ) {
                                 VipiHaptics.selectionTick(view)
                             }
+                            dragPx = 0f
+                        },
+                        onDragCancel = {
+                            coordinator.onTopPullChanged(0, true, 0)
                             dragPx = 0f
                         },
                     )

@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +58,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -104,6 +109,10 @@ fun MeSpaceScreen(
     wizardContent: (@Composable () -> Unit)? = null,
     portraitBadgeContent: (@Composable () -> Unit)? = null,
     profileHeaderContent: (@Composable () -> Unit)? = null,
+    timelineListState: LazyListState = rememberLazyListState(),
+    nestedScrollConnection: NestedScrollConnection? = null,
+    topPullOffsetPx: Float = 0f,
+    headerModifier: Modifier = Modifier,
 ) {
     val colors =
         remember(store.activeTheme, sanctuaryActive) {
@@ -123,43 +132,58 @@ fun MeSpaceScreen(
         if (showingWizard) {
             wizardContent()
         } else {
-            Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-                if (profileHeaderContent != null) {
-                    profileHeaderContent()
-                } else {
-                    MeSpaceEditorialTopBar(
-                        colors = colors,
-                        portraitBadgeContent = portraitBadgeContent,
-                        onOpenYourLook = {
-                            VipiHaptics.selectionTick(view)
-                            callbacks.onStepLeadingMirror()
-                        },
-                        onOpenAloneTime = {
-                            VipiHaptics.selectionTick(view)
-                            callbacks.onStepTrailingAloneTime()
-                        },
-                        onOpenMore = {
-                            VipiHaptics.selectionTick(view)
-                            store.openDirectory()
-                        },
-                    )
-                    MeSpaceHorizonAnchorPill(
-                        store = store,
-                        colors = colors,
-                        onTap = {
-                            VipiHaptics.selectionTick(view)
-                            val initial =
-                                if (store.horizonRhythm.primaryPlaceId == null)
-                                    MeWizardStep.PLACE_HORIZON
-                                else MeWizardStep.YOUR_RHYTHM
-                            store.openSetupWizard(initialStep = initial)
-                        },
-                    )
+            val scrollModifier =
+                if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection)
+                else Modifier
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .graphicsLayer { translationY = topPullOffsetPx }
+                        .then(scrollModifier)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().then(headerModifier)) {
+                    if (profileHeaderContent != null) {
+                        profileHeaderContent()
+                    } else {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            MeSpaceEditorialTopBar(
+                                colors = colors,
+                                portraitBadgeContent = portraitBadgeContent,
+                                onOpenYourLook = {
+                                    VipiHaptics.selectionTick(view)
+                                    callbacks.onStepLeadingMirror()
+                                },
+                                onOpenAloneTime = {
+                                    VipiHaptics.selectionTick(view)
+                                    callbacks.onStepTrailingAloneTime()
+                                },
+                                onOpenMore = {
+                                    VipiHaptics.selectionTick(view)
+                                    store.openDirectory()
+                                },
+                            )
+                            MeSpaceHorizonAnchorPill(
+                                store = store,
+                                colors = colors,
+                                onTap = {
+                                    VipiHaptics.selectionTick(view)
+                                    val initial =
+                                        if (store.horizonRhythm.primaryPlaceId == null)
+                                            MeWizardStep.PLACE_HORIZON
+                                        else MeWizardStep.YOUR_RHYTHM
+                                    store.openSetupWizard(initialStep = initial)
+                                },
+                            )
+                        }
+                    }
                 }
 
                 MeSpaceTimeline(
                     store = store,
                     colors = colors,
+                    listState = timelineListState,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -476,9 +500,11 @@ private fun MeSpaceHorizonAnchorPill(
 private fun MeSpaceTimeline(
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),

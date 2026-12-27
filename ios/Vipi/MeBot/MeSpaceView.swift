@@ -8,6 +8,15 @@ struct MeSpaceCallbacks: Sendable {
     var onOpenPeerChat: @MainActor @Sendable (String) -> Void = { _ in }
     var onSelectDirectoryDestination: @MainActor @Sendable (MeDirectoryDestination) -> Void = { _ in }
     var onReturnToChats: (@MainActor @Sendable () -> Void)?
+    var onTopPullChanged: (@MainActor @Sendable (_ pullDownPt: Int, _ isAtTop: Bool) -> Void)?
+    var onTopPullRelease:
+        (@MainActor @Sendable (_ pullDownPt: Int, _ flingVelocityPtPerSec: Int, _ isAtTop: Bool) -> Bool)?
+    var onTimelineAtTopChanged: (@MainActor @Sendable (_ isAtTop: Bool) -> Void)?
+}
+
+private struct MeScrollMetrics: Equatable {
+    let topOverscrollPt: Int
+    let isAtTop: Bool
 }
 
 /// Floor `-1` `"Me"` personal journal & braindump (modeled on Apple Journal & Insight Timer):
@@ -23,9 +32,14 @@ struct MeSpaceView: View {
     var wizardView: AnyView?
     var portraitBadge: AnyView?
     var profileHeader: AnyView? = nil
+    var topPullFraction: CGFloat = 0
+    var topScrollTolerancePt: Int = 4
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var draftText = ""
+    @State private var activeTopOverscrollPt = 0
+    @State private var timelineIsAtTop = true
     @FocusState private var composerFocused: Bool
 
     private var colors: MeThemeResolvedColors {
@@ -77,6 +91,7 @@ struct MeSpaceView: View {
                     timelineSection
                     floatingPillComposer
                 }
+                .offset(y: reduceMotion ? 0 : topPullFraction * 28)
             }
             if Self.shouldShowReturnToChatsPill(
                 hasProfileHeader: profileHeader != nil,
@@ -280,6 +295,35 @@ struct MeSpaceView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
+        }
+        .scrollBounceBehavior(.always, axes: .vertical)
+        .onScrollGeometryChange(for: MeScrollMetrics.self) { geo in
+            let offset = geo.contentOffset.y + geo.contentInsets.top
+            return MeScrollMetrics(
+                topOverscrollPt: Int(max(0, -offset)),
+                isAtTop: offset <= CGFloat(topScrollTolerancePt)
+            )
+        } action: { _, metrics in
+            if timelineIsAtTop != metrics.isAtTop {
+                timelineIsAtTop = metrics.isAtTop
+                callbacks.onTimelineAtTopChanged?(metrics.isAtTop)
+            }
+            if metrics.topOverscrollPt > 0 {
+                activeTopOverscrollPt = metrics.topOverscrollPt
+                callbacks.onTopPullChanged?(metrics.topOverscrollPt, true)
+            } else if activeTopOverscrollPt > 0 {
+                activeTopOverscrollPt = 0
+                callbacks.onTopPullChanged?(0, metrics.isAtTop)
+            }
+        }
+        .onScrollPhaseChange { oldPhase, newPhase in
+            guard oldPhase == .interacting, newPhase != .interacting, activeTopOverscrollPt > 0
+            else { return }
+            let pull = activeTopOverscrollPt
+            activeTopOverscrollPt = 0
+            if callbacks.onTopPullRelease?(pull, pull * 3, true) == true {
+                VipiHaptics.selectionChanged()
+            }
         }
     }
 
