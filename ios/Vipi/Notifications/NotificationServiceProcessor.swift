@@ -229,27 +229,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             return
         }
         if typedKind == .groupInvite, validTicket == nil {
-            let startedAt = uptimeProvider()
-            let invocationID = UUID()
-            let pending = PendingInvocation(
-                original: request.content, isCallUrgency: false, delivery: contentHandler, operation: nil)
-            let pendingCancel = pending.cancelState
-            lock.lock()
-            activeRequests[invocationID] = pending
-            let task = Task { [weak self] in
-                guard let self else { return }
-                await self.serialGate.acquire()
-                defer { Task { await self.serialGate.release() } }
-                await self.processGroupInviteNotification(
-                    invocationID: invocationID, entityID: entityID,
-                    startedAt: startedAt, cancelState: pendingCancel)
-            }
-            if activeRequests[invocationID] != nil {
-                activeRequests[invocationID]?.operation = task
-            } else {
-                task.cancel()
-            }
-            lock.unlock()
+            scheduleGroupInvite(
+                content: request.content, entityID: entityID,
+                startedAt: uptimeProvider(), delivery: contentHandler)
             return
         }
         guard isInbox, let ticket = validTicket else {
@@ -432,6 +414,34 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 "nse_error stage=\(stage.value, privacy: .public) err=\(errLabel, privacy: .public)")
             finish(invocationID: invocationID, outcome: .fallback, reason: "\(stage.value):\(errLabel)")
         }
+    }
+
+    private func scheduleGroupInvite(
+        content: UNNotificationContent,
+        entityID: UUID?,
+        startedAt: TimeInterval,
+        delivery: @escaping (UNNotificationContent) -> Void
+    ) {
+        let invocationID = UUID()
+        let pending = PendingInvocation(
+            original: content, isCallUrgency: false, delivery: delivery, operation: nil)
+        let pendingCancel = pending.cancelState
+        lock.lock()
+        activeRequests[invocationID] = pending
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.serialGate.acquire()
+            defer { Task { await self.serialGate.release() } }
+            await self.processGroupInviteNotification(
+                invocationID: invocationID, entityID: entityID,
+                startedAt: startedAt, cancelState: pendingCancel)
+        }
+        if activeRequests[invocationID] != nil {
+            activeRequests[invocationID]?.operation = task
+        } else {
+            task.cancel()
+        }
+        lock.unlock()
     }
 
     private func processGroupInviteNotification(

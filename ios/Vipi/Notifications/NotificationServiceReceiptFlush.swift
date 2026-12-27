@@ -63,6 +63,45 @@ enum NotificationServiceReceiptFlush {
         let isIdentityChanged: Bool
     }
 
+    private static func prepareFlushBatch(
+        grant: NotificationGrant,
+        root: URL,
+        trustRoots: [PublicKey],
+        nowMs: Int64
+    ) -> PreparedFlushBatch? {
+        do {
+            let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
+            defer { try? vault.close() }
+            let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
+            let pendingSealed = try core.journal.pendingSealedDeliveryReceipts()
+            var envelopes: [PreparedSealedEnvelope] = []
+            for (peer, ids) in pendingSealed {
+                let peerKey = peer.uuidString.lowercased()
+                let isBlocked = try vault.readTransaction {
+                    try vault.get("blocked", peerKey) != nil
+                }
+                guard !isBlocked,
+                    try MessageRequests.isTrusted(vault, peer: peer, memoize: false)
+                else { continue }
+                if let cached = try core.cachedOrQueueSealedReceipt(
+                    ids: ids, kind: "delivery", peer: peer, now: nowMs, certNow: nowMs)
+                {
+                    envelopes.append(
+                        PreparedSealedEnvelope(
+                            peer: peer, envelopeID: cached.envelopeID,
+                            messageIDs: cached.messageIDs, body: cached.body))
+                }
+            }
+            let directIDs = Array(try core.journal.pendingReceipts().prefix(maxBatchReceiptIDs))
+            guard !envelopes.isEmpty || !directIDs.isEmpty else { return nil }
+            return PreparedFlushBatch(
+                device: core.device, sealedEnvelopes: envelopes, directReceiptIDs: directIDs)
+        } catch {
+            logger.debug("nse_receipt_prepare_failed")
+            return nil
+        }
+    }
+
     /// Flushes coalesced sealed delivery receipts (for trusted, non-blocked peers only) and
     /// batch server receipt ACKs with zero SQLite handles open across HTTP round trips.
     static func flushInlineDeliveryReceipts(
@@ -79,41 +118,10 @@ enum NotificationServiceReceiptFlush {
             return FlushOutcome(skippedForBudget: true, sealedSent: 0, sealedFailed: 0, serverAcked: 0)
         }
         // Phase A: Open vault, prepare coalesced sealed envelopes & receipt IDs, then CLOSE SQLite.
-        let prepared: PreparedFlushBatch?
-        do {
-            prepared = try {
-                let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
-                defer { try? vault.close() }
-                let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
-                let pendingSealed = try core.journal.pendingSealedDeliveryReceipts()
-                var envelopes: [PreparedSealedEnvelope] = []
-                for (peer, ids) in pendingSealed {
-                    let peerKey = peer.uuidString.lowercased()
-                    let isBlocked = try vault.readTransaction {
-                        try vault.get("blocked", peerKey) != nil
-                    }
-                    guard !isBlocked,
-                        try MessageRequests.isTrusted(vault, peer: peer, memoize: false)
-                    else { continue }
-                    if let cached = try core.cachedOrQueueSealedReceipt(
-                        ids: ids, kind: "delivery", peer: peer, now: nowMs, certNow: nowMs)
-                    {
-                        envelopes.append(
-                            PreparedSealedEnvelope(
-                                peer: peer, envelopeID: cached.envelopeID,
-                                messageIDs: cached.messageIDs, body: cached.body))
-                    }
-                }
-                let directIDs = Array(try core.journal.pendingReceipts().prefix(maxBatchReceiptIDs))
-                guard !envelopes.isEmpty || !directIDs.isEmpty else { return nil }
-                return PreparedFlushBatch(
-                    device: core.device, sealedEnvelopes: envelopes, directReceiptIDs: directIDs)
-            }()
-        } catch {
-            logger.debug("nse_receipt_prepare_failed")
-            return FlushOutcome(skippedForBudget: false, sealedSent: 0, sealedFailed: 0, serverAcked: 0)
-        }
-        guard let prepared else {
+        guard
+            let prepared = prepareFlushBatch(
+                grant: grant, root: root, trustRoots: trustRoots, nowMs: nowMs)
+        else {
             return FlushOutcome(skippedForBudget: false, sealedSent: 0, sealedFailed: 0, serverAcked: 0)
         }
 
