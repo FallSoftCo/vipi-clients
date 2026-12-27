@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render217Newtown() =
+        renderNamed(
+            "au/sydney/newtown",
+            "biome_217_newtown_v62_master_proof.png",
+            "217 · Australia · Sydney · Newtown (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Terrace Lace & Street Mural,twi:860:20:680:540:Crop B · Cinema Marquee & Neon Blade,gh:460:60:480:460:Crop C · Teal Terrace & Fixie Bike,twi:1780:40:620:560:Crop D · East Brick Mural & Sidewalk",
+        )
+
+    @Test
     fun render216Manly() =
         renderNamed(
             "au/sydney/manly",

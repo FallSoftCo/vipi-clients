@@ -12,6 +12,7 @@
     "au/sydney/circular_quay": "shard-05",
     "au/sydney/manly": "shard-05",
     "au/sydney/manly/beachfront": "core",
+    "au/sydney/newtown": "shard-05",
     "br/rio": "shard-02",
     "br/rio/ipanema": "shard-02",
     "br/rio/santa_teresa": "shard-02",
@@ -249,11 +250,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 435703,
+      "gzipBytes": 447117,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 30,
-      "sha256": "4c0ffa34f0f2187b8dd09c9dd34e559b00cb9cb6052c0a320b1fd7505e6c2290"
+      "sceneCount": 31,
+      "sha256": "a22fa98264db4845fdcc3a0b1a28cf36153f0d6a92833d742a2d9d0d6f03262b"
     }
   },
   "version": 1

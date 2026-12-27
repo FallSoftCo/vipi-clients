@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "450c4f00d4cea2bbb44d7846ea48093653ee15972a6706fcb1acc94ce580b710",
+  "manifest_sha256": "cc1466c0a70c6a0b63d0c073976b3a086a1e8bbdc21ff0863e975f6c2fc51758",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3241,6 +3241,21 @@
       },
       "name": "Manly",
       "total_primitives": 1421
+    },
+    {
+      "id": "au/sydney/newtown",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 826,
+        "lit_night": 196,
+        "mid_architecture": 364,
+        "mid_landmark": 30,
+        "mid_water": 0,
+        "near_street": 40,
+        "sky_haze": 12
+      },
+      "name": "Newtown",
+      "total_primitives": 1468
     }
   ],
   "shard_count": 5,
@@ -3274,12 +3289,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 435703,
+      "gzipBytes": 447117,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 30,
-      "sha256": "4c0ffa34f0f2187b8dd09c9dd34e559b00cb9cb6052c0a320b1fd7505e6c2290"
+      "sceneCount": 31,
+      "sha256": "a22fa98264db4845fdcc3a0b1a28cf36153f0d6a92833d742a2d9d0d6f03262b"
     }
   },
-  "total_scenes": 216
+  "total_scenes": 217
 }
