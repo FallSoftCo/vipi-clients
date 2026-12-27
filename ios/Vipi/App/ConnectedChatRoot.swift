@@ -385,12 +385,13 @@ struct ConnectedChatRoot: View {
                     }
             }
         }
-        .sheet(item: collisionSheetItem) { _ in
+        .sheet(item: collisionSheetItem) { collision in
             GuestClaimCollisionSheet(
                 busy: authentication.busy,
                 onSignInExisting: {
+                    let captured = collision
                     Task {
-                        _ = await authentication.resolveCollisionSignInToExisting()
+                        _ = await authentication.resolveCollisionSignInToExisting(collision: captured)
                     }
                 },
                 onUseAnotherEmail: {

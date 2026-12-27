@@ -352,11 +352,16 @@ extension AuthenticationManager {
 
     /// Collision path 1: discard/erase the guest session & local guest vault,
     /// then commit the verified existing WorkOS session.
+    /// Accepts an explicit `collision` snapshot captured synchronously before sheet
+    /// dismissal so SwiftUI's `.sheet(item:)` clearing `pendingGuestClaimCollision = nil`
+    /// can never silently drop the switch.
     func resolveCollisionSignInToExisting(
+        collision capturedCollision: GuestClaimCollision? = nil,
         closeChat: (() throws -> Void)? = nil,
         eraseLocalVault: ((DeletionRecord) async throws -> Void)? = nil
     ) async -> Bool {
-        guard let collision = pendingGuestClaimCollision else { return false }
+        guard let collision = capturedCollision ?? pendingGuestClaimCollision else { return false }
+        setPendingGuestClaimCollision(nil)
         let guestRecord = guestSession
         setAuthBusy(true)
         defer { setAuthBusy(false) }

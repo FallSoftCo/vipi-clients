@@ -228,6 +228,7 @@ struct GuestClaimCollisionSheet: View {
     let onSignInExisting: () -> Void
     let onUseAnotherEmail: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var resolving = false
 
     var body: some View {
         NavigationStack {
@@ -246,12 +247,16 @@ struct GuestClaimCollisionSheet: View {
                     .font(.body)
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    PrimaryButton(title: "Use another email", busy: busy) {
+                    PrimaryButton(title: "Use another email", busy: busy || resolving) {
+                        guard !resolving else { return }
+                        resolving = true
                         onUseAnotherEmail()
                         dismiss()
                     }
                     .accessibilityIdentifier("guest-collision-another-email")
                     Button(role: .destructive) {
+                        guard !resolving else { return }
+                        resolving = true
                         onSignInExisting()
                         dismiss()
                     } label: {
@@ -264,7 +269,7 @@ struct GuestClaimCollisionSheet: View {
                                 RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.destructive, lineWidth: 1)
                             )
                     }
-                    .disabled(busy)
+                    .disabled(busy || resolving)
                     .accessibilityIdentifier("guest-collision-sign-in-existing")
                 }
                 .padding(24)

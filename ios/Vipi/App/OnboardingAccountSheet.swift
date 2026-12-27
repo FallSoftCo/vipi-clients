@@ -39,6 +39,7 @@ struct OnboardingAccountSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VipiMark(size: 52, accessibleName: "Vipi")
+                        .padding(.top, 8)
                     Text(claimingGuest ? "Save your account" : "Create an account to chat with friends.")
                         .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -130,8 +131,11 @@ struct OnboardingAccountSheet: View {
                 .vipiValidationErrorFeedback(trigger: authentication.errorMessage) { $0 != nil }
             }
             .scrollDismissesKeyboard(.interactively)
+            .contentMargins(.top, 12, for: .scrollContent)
             .background(VipiDesign.canvas)
             .navigationTitle("Account").navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(VipiDesign.canvas, for: .navigationBar)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
         .presentationDetents([.large])
@@ -144,12 +148,13 @@ struct OnboardingAccountSheet: View {
                 get: { authentication.pendingGuestClaimCollision },
                 set: { if $0 == nil { authentication.setPendingGuestClaimCollision(nil) } }
             )
-        ) { _ in
+        ) { collision in
             GuestClaimCollisionSheet(
                 busy: authentication.busy,
                 onSignInExisting: {
+                    let captured = collision
                     Task {
-                        let switched = await authentication.resolveCollisionSignInToExisting()
+                        let switched = await authentication.resolveCollisionSignInToExisting(collision: captured)
                         if switched { dismiss() }
                     }
                 },

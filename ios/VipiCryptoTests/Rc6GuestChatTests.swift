@@ -577,6 +577,51 @@ final class Rc6GuestChatTests: XCTestCase {
         XCTAssertEqual(auth.session?.userID, "user_existing_999")
     }
 
+    @MainActor func testCollisionSignInToExistingSurvivesImmediateSheetDismissal() async throws {
+        let keychain = InMemoryKeychain()
+        let guestID = UUID()
+        let peerID = UUID()
+        let record = try makeGuestRecord(userID: guestID, origin: .invite, peerID: peerID, peerUsername: "maya")
+        keychain.save(try JSONEncoder().encode(record), GuestProtocol.keychainAccount)
+        keychain.save(try JSONEncoder().encode(record.toVipiSession(refreshedAt: Date())), "session")
+
+        StubURLProtocol.setHandler { request in
+            let data = try JSONSerialization.data(withJSONObject: ["error": "account_already_exists"])
+            return (self.makeHTTPResponse(url: request.url!, status: 409), data)
+        }
+        let auth = AuthenticationManager(
+            qualificationKeychainRead: { keychain.read($0) },
+            qualificationKeychainSave: { keychain.save($0, $1) },
+            qualificationKeychainDelete: { keychain.delete($0) },
+            guestAPI: GuestSessionAPI(protocolClasses: [StubURLProtocol.self])
+        )
+        let existing = VipiSession(
+            userID: "user_existing_after_dismiss",
+            accessToken: "workos-existing-2",
+            refreshToken: "refresh-existing-2",
+            authority: .vipiProduction
+        )
+        _ = await auth.claimGuest(with: existing)
+        let captured = try XCTUnwrap(auth.pendingGuestClaimCollision)
+
+        // Simulate SwiftUI `.sheet(item:)` setter clearing `pendingGuestClaimCollision = nil`
+        // synchronously on `dismiss()` BEFORE the async resolution Task executes.
+        auth.setPendingGuestClaimCollision(nil)
+        XCTAssertNil(auth.pendingGuestClaimCollision)
+
+        var erasedAccount: UUID?
+        let switched = await auth.resolveCollisionSignInToExisting(
+            collision: captured,
+            closeChat: {},
+            eraseLocalVault: { deletion in erasedAccount = deletion.account }
+        )
+        XCTAssertTrue(switched)
+        XCTAssertEqual(erasedAccount, guestID)
+        XCTAssertFalse(auth.isGuest)
+        XCTAssertNil(auth.guestSession)
+        XCTAssertEqual(auth.session?.userID, "user_existing_after_dismiss")
+    }
+
     @MainActor func testPushRegistrationSkippedWhileGuestAndEnabledPostClaim() async throws {
         var httpPaths: [String] = []
         StubURLProtocol.setHandler { request in
