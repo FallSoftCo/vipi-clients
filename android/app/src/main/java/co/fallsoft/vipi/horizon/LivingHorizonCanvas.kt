@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.ui.VipiHaptics
@@ -124,6 +129,19 @@ private fun rememberForegroundBuildingPlan(
         )
     }
 
+/** Pure animation cadence policy eliminating sustained idle CPU burn in [LivingHorizonCanvas]. */
+internal object LivingHorizonAnimationPolicy {
+    fun shouldPauseAmbientPhase(
+        isResumed: Boolean,
+        reduceMotion: Boolean,
+        isInteracting: Boolean,
+        expandFraction: Float,
+    ): Boolean {
+        if (!isResumed || reduceMotion) return true
+        return !isInteracting && expandFraction < 0.35f
+    }
+}
+
 @Composable
 fun LivingHorizonCanvas(
     state: LivingHorizonUiState,
@@ -150,9 +168,17 @@ fun LivingHorizonCanvas(
                 ),
             label = "HorizonExpandFraction",
         )
-    val ripplePhase = rememberHorizonAmbientPhase(reduceMotion = reduceMotion)
-    val grainBrush = rememberHorizonPaperGrain(density.density, palette.ink, darkTheme)
+    val isResumed = rememberIsLifecycleResumed()
     var interactivePanPt by remember { mutableFloatStateOf(0f) }
+    val pauseAmbient =
+        LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
+            isResumed = isResumed,
+            reduceMotion = reduceMotion,
+            isInteracting = interactivePanPt != 0f,
+            expandFraction = smoothExpand,
+        )
+    val ripplePhase = rememberHorizonAmbientPhase(paused = pauseAmbient)
+    val grainBrush = rememberHorizonPaperGrain(density.density, palette.ink, darkTheme)
     val effectivePanPt = state.panOffsetPt + interactivePanPt
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -620,8 +646,25 @@ private fun HorizonInteractiveOverlayLayer(
 }
 
 @Composable
-private fun rememberHorizonAmbientPhase(reduceMotion: Boolean): Float {
-    if (reduceMotion) return 0.35f
+private fun rememberIsLifecycleResumed(): Boolean {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var isResumed by
+        remember(lifecycle) {
+            mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isResumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    return isResumed
+}
+
+@Composable
+private fun rememberHorizonAmbientPhase(paused: Boolean): Float {
+    if (paused) return 0.35f
     val infinite = rememberInfiniteTransition(label = "HorizonAmbientWave")
     val phase by
         infinite.animateFloat(

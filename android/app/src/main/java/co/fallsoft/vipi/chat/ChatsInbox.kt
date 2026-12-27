@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -763,17 +764,6 @@ internal fun ChatsInbox(
                         { mgmt.selectedKeys = it },
                         mgmt::clearSelection,
                     )
-                    InboxTopPromptBannerSlot(
-                        model = model,
-                        canCompose = canCompose,
-                        hasRows = rows.isNotEmpty(),
-                        suppressed = showingFeedbackSurvey || requestThreads.isNotEmpty(),
-                        searchActive = searchActive,
-                        batteryTracker = batteryTracker,
-                        developerError = devChat.error,
-                        onDismissDeveloperError = devChat.clearError,
-                        motionEnabled = motionEnabled,
-                    )
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
                     val listBottomPadding =
@@ -783,7 +773,7 @@ internal fun ChatsInbox(
                             88.dp
                         } else 0.dp
                     InboxLazyListViewport(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                         listState = listState,
                         bottomPadding = listBottomPadding,
                     ) { emptyMinHeight ->
@@ -813,6 +803,17 @@ internal fun ChatsInbox(
                                 chat?.contacts.orEmpty(),
                                 searchActive,
                                 isGuest,
+                                motionEnabled,
+                            )
+                            inboxTopPromptBannerItem(
+                                model,
+                                canCompose,
+                                rows.isNotEmpty(),
+                                showingFeedbackSurvey || requestThreads.isNotEmpty(),
+                                searchActive,
+                                batteryTracker,
+                                devChat.error,
+                                devChat.clearError,
                                 motionEnabled,
                             )
                             val showArchivedRow =
@@ -1155,6 +1156,34 @@ private fun emptyInboxState(
         motionEnabled,
         minHeight,
     )
+
+private fun LazyListScope.inboxTopPromptBannerItem(
+    model: VipiModel,
+    canCompose: Boolean,
+    hasRows: Boolean,
+    suppressed: Boolean,
+    searchActive: Boolean,
+    batteryTracker: OemBatteryRecoveryTracker,
+    developerError: String?,
+    onDismissDeveloperError: () -> Unit,
+    motionEnabled: Boolean,
+) {
+    item(key = "inbox-top-prompt-banners") {
+        Column(Modifier.fillMaxWidth()) {
+            InboxTopPromptBannerSlot(
+                model = model,
+                canCompose = canCompose,
+                hasRows = hasRows,
+                suppressed = suppressed,
+                searchActive = searchActive,
+                batteryTracker = batteryTracker,
+                developerError = developerError,
+                onDismissDeveloperError = onDismissDeveloperError,
+                motionEnabled = motionEnabled,
+            )
+        }
+    }
+}
 
 @Composable
 private fun InboxTopPromptBannerSlot(

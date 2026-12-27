@@ -1806,13 +1806,14 @@
     <string name="me_composer_mode_note">筆記</string>
     <string name="me_composer_mode_checklist">清單</string>
     <string name="me_composer_add_item">新增清單項目…</string>
+    <string name="me_composer_note_placeholder" formatted="false">寫下筆記或調整 Vipi…</string>
     <string name="me_composer_send_action">記錄</string>
     <string name="me_confirm_action">確認</string>
     <string name="me_keep_as_note_action">保留為筆記</string>
     <string name="me_receipt_theme_switched">✓ 主題已切換為 %1$s</string>
     <string name="me_receipt_action_applied">✓ 已在「我」中更新 · %1$s</string>
     <string name="me_receipt_undone">↩ 已復原上一步變更</string>
-    <string name="me_empty_welcome">隨手記錄私密想法、建立清單或調整安靜時段——100%% 在本機離線完成。</string>
+    <string name="me_empty_welcome" formatted="false">隨手記錄私密想法、建立清單或調整安靜時段——100% 在本機離線完成。</string>
     <string name="me_directory_title">「我」的功能目錄</string>
     <string name="me_directory_routine">作息與安靜時段</string>
     <string name="me_directory_sounds">自訂提示音</string>
@@ -2077,6 +2078,7 @@
     <string name="ritual_strip_peers_night">%1$s點亮了晚安燈籠</string>
     <string name="ritual_strip_dismiss_a11y">關閉每日問候</string>
     <string name="broadcasts_toolbar_new">發佈</string>
+    <string name="broadcasts_toolbar_placeholder" formatted="false">分享此刻…</string>
     <string name="broadcasts_reply_to_peer">私訊回覆 %1$s…</string>
     <string name="broadcasts_postcard_note_tab">明信片短箋</string>
     <string name="me_wizard_directory_item">初始設定與地平線節律</string>

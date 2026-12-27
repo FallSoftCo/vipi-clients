@@ -24,11 +24,15 @@ struct MeSpaceView: View {
     var portraitBadge: AnyView?
     var profileHeader: AnyView? = nil
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var draftText = ""
     @FocusState private var composerFocused: Bool
 
     private var colors: MeThemeResolvedColors {
-        store.activeTheme.resolveColors(sanctuaryDesaturated: sanctuaryActive)
+        store.activeTheme.resolvedForAppearance(
+            darkMode: colorScheme == .dark,
+            sanctuaryDesaturated: sanctuaryActive
+        )
     }
 
     private var horizonChipText: String {
@@ -247,7 +251,7 @@ struct MeSpaceView: View {
         let placeholder =
             isChecklist
             ? String(localized: "Add checklist item…")
-            : store.resolveChrome("composer")
+            : String(localized: "Jot a note or adjust Vipi…")
 
         return HStack(alignment: .center, spacing: 6) {
             Button {
@@ -267,11 +271,16 @@ struct MeSpaceView: View {
             .accessibilityLabel(Text("Checklist mode"))
             .accessibilityAddTraits(isChecklist ? .isSelected : [])
 
-            TextField(placeholder, text: $draftText, axis: .vertical)
-                .lineLimit(1...4)
-                .focused($composerFocused)
-                .foregroundStyle(colors.ink)
-                .padding(.vertical, 10)
+            TextField(
+                placeholder,
+                text: $draftText,
+                prompt: Text(verbatim: placeholder).foregroundStyle(colors.secondaryInk),
+                axis: .vertical
+            )
+            .lineLimit(1...4)
+            .focused($composerFocused)
+            .foregroundStyle(colors.ink)
+            .padding(.vertical, 10)
 
             Button {
                 commitComposerDraft()

@@ -133,10 +133,14 @@ struct UniversalOmnibarAndAtlasView: View {
     var archivedParcels: [ArchivedParcelSummary] = []
     var callbacks = UniversalOmnibarCallbacks()
 
+    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var searchFocused: Bool
 
     private var colors: MeThemeResolvedColors {
-        theme.resolveColors(sanctuaryDesaturated: sanctuaryActive)
+        theme.resolvedForAppearance(
+            darkMode: colorScheme == .dark,
+            sanctuaryDesaturated: sanctuaryActive
+        )
     }
 
     var body: some View {
@@ -163,15 +167,17 @@ struct UniversalOmnibarAndAtlasView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(colors.secondaryInk)
+                    let searchPlaceholder = String(localized: "Search people, messages, or tell Me…")
                     TextField(
-                        "Search people, messages, or tell Me…",
+                        searchPlaceholder,
                         text: Binding(
                             get: { model.query },
                             set: { next in
                                 model.updateQuery(next)
                                 callbacks.onSearchQueryChanged(next)
                             }
-                        )
+                        ),
+                        prompt: Text(verbatim: searchPlaceholder).foregroundStyle(colors.secondaryInk)
                     )
                     .focused($searchFocused)
                     .foregroundStyle(colors.ink)
@@ -196,6 +202,7 @@ struct UniversalOmnibarAndAtlasView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .background(colors.surface.opacity(0.96), in: Capsule())
+            .overlay(Capsule().stroke(colors.separator.opacity(0.75), lineWidth: 1))
             .shadow(color: colors.ink.opacity(0.12), radius: 12, y: 4)
         }
         .padding(.horizontal, 12)
@@ -329,12 +336,14 @@ private struct LiveCapabilityAtlasSheet: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(colors.secondaryInk)
+                    let filterPlaceholder = String(localized: "Search people, messages, or tell Me…")
                     TextField(
-                        "Search people, messages, or tell Me…",
+                        filterPlaceholder,
                         text: Binding(
                             get: { model.atlasFilterQuery },
                             set: { model.updateAtlasFilter($0) }
-                        )
+                        ),
+                        prompt: Text(verbatim: filterPlaceholder).foregroundStyle(colors.secondaryInk)
                     )
                     .foregroundStyle(colors.ink)
                 }

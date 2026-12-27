@@ -234,7 +234,8 @@ object HorizonForegroundBuildingPainter {
             )
         }
 
-        val featherPx = minOf(segW * 0.24f, 34f * pxPerPt).coerceAtLeast(8f * pxPerPt)
+        val featherPx = minOf(segW * 0.26f, 48f * pxPerPt).coerceAtLeast(16f * pxPerPt)
+        val visibleSlices = ArrayList<CyclicSliceParams>()
         for (idx in 0 until count) {
             val pid = placeIds[idx]
             val geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
@@ -247,7 +248,7 @@ object HorizonForegroundBuildingPainter {
                 if (segLeft + segW + featherPx < -8f || segLeft - featherPx > size.width + 8f) {
                     continue
                 }
-                drawCyclicPlaceSlice(
+                visibleSlices.add(
                     CyclicSliceParams(
                         scene = scene,
                         geo = geo,
@@ -261,9 +262,14 @@ object HorizonForegroundBuildingPainter {
                         skyWash = skyWash,
                         aloneTimeActive = aloneTimeActive,
                         layerOrder = store.layerOrder,
+                        featherLeftEdge = false,
                     )
                 )
             }
+        }
+        visibleSlices.sortBy { it.segLeft }
+        visibleSlices.forEachIndexed { orderIdx, slice ->
+            drawCyclicPlaceSlice(slice.copy(featherLeftEdge = orderIdx > 0))
         }
 
         // Physical terrain connectors across ALL seams, including seam 0 (last -> first
@@ -312,6 +318,7 @@ object HorizonForegroundBuildingPainter {
         val skyWash: HorizonSkyWash,
         val aloneTimeActive: Boolean,
         val layerOrder: List<String>,
+        val featherLeftEdge: Boolean = false,
     )
 
     private fun DrawScope.drawCyclicPlaceSlice(p: CyclicSliceParams) {
@@ -369,19 +376,24 @@ object HorizonForegroundBuildingPainter {
                         )
                     }
                 }
-                if (p.segLeft > 1f) {
+                if (p.featherLeftEdge) {
                     val fadeStart = (p.segLeft - p.featherPx).coerceAtLeast(clipL)
                     val fadeEnd = (p.segLeft + p.featherPx).coerceAtMost(clipR)
+                    val clipW = (clipR - clipL).coerceAtLeast(1f)
                     if (fadeEnd > fadeStart + 1f) {
+                        val endStop = ((fadeEnd - clipL) / clipW).coerceIn(0.01f, 1f)
                         drawRect(
                             brush =
                                 Brush.horizontalGradient(
-                                    colors = listOf(Color.Transparent, Color.Black),
-                                    startX = fadeStart,
-                                    endX = fadeEnd,
+                                    0f to Color.Transparent,
+                                    (endStop * 0.5f) to Color.Black.copy(alpha = 0.5f),
+                                    endStop to Color.Black,
+                                    1f to Color.Black,
+                                    startX = clipL,
+                                    endX = clipR,
                                 ),
-                            topLeft = Offset(fadeStart, 0f),
-                            size = Size(fadeEnd - fadeStart, size.height),
+                            topLeft = Offset(clipL, 0f),
+                            size = Size(clipW, size.height),
                             blendMode = BlendMode.DstIn,
                         )
                     }

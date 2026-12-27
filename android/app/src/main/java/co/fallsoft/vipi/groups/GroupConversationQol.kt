@@ -226,13 +226,26 @@ internal fun GroupConversationTopBar(
         remember(groupMemberContexts) {
             groupMemberContexts.values.mapNotNull { it.practice }.distinct().size
         }
+    val groupMemberCount = group?.effectiveMemberCount ?: 0
     val groupHeaderSubtitle =
-        remember(context, group?.effectiveMemberCount, groupLanguageCount) {
+        remember(context, groupMemberCount, groupLanguageCount) {
             formatGroupHeaderSubtitle(
                 context,
-                memberCount = group?.effectiveMemberCount ?: 0,
+                memberCount = groupMemberCount,
                 sharedLanguageCount = groupLanguageCount,
             )
+        }
+    val horizonIdentitySubtitle =
+        remember(context, groupMemberCount, groupHeaderSubtitle) {
+            if (groupMemberCount > 0) {
+                context.resources.getQuantityString(
+                    R.plurals.group_header_people,
+                    groupMemberCount,
+                    groupMemberCount,
+                )
+            } else {
+                groupHeaderSubtitle?.compact
+            }
         }
     val (selfMeta, selfScene, participants) =
         rememberGroupHorizonProps(
@@ -254,7 +267,7 @@ internal fun GroupConversationTopBar(
                 co.fallsoft.vipi.chat.HorizonIdentityPillContent(
                     name = group?.title ?: "Group",
                     peerId = groupID,
-                    subtitle = groupHeaderSubtitle?.compact,
+                    subtitle = horizonIdentitySubtitle,
                     onClick = onInfo,
                     clickLabel = stringResource(R.string.group_field_info),
                 )

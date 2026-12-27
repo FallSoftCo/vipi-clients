@@ -411,6 +411,7 @@ struct HomeView: View {
                     allowCellular: state.allowCellularDownloads)
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
+            .contentMargins(.bottom, 16, for: .scrollContent)
             .safeAreaInset(edge: .bottom, spacing: 0) { spatialOmnibarInset }
             .modifier(spatialOverlayModifier)
             .task(id: searchTaskKey) {

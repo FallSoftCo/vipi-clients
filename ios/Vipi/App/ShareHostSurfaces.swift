@@ -308,6 +308,7 @@ private struct ShareTranslateGrammarSheet: View {
                                     Label("Send", systemImage: "paperplane.fill")
                                 }
                                 .buttonStyle(.borderedProminent)
+                                .foregroundStyle(VipiDesign.onHighlight)
                             }
                             Spacer(minLength: 0)
                         }

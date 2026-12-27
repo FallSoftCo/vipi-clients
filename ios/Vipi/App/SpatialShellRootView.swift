@@ -118,7 +118,9 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
     @State private var activeBottomOverscrollPt = 0
 
     func body(content: Content) -> some View {
+        let nonZeroFloorCovering = isRootPathEmpty && coordinator.currentFloor != .zeroChats
         content
+            .accessibilityHidden(nonZeroFloorCovering)
             .onScrollGeometryChange(for: SpatialScrollMetrics.self) { geo in
                 let offset = geo.contentOffset.y + geo.contentInsets.top
                 let maxOffset = max(0, geo.contentSize.height - geo.containerSize.height)
@@ -149,7 +151,7 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                 handleScrollRelease()
             }
             .overlay {
-                if isRootPathEmpty && coordinator.currentFloor != .zeroChats {
+                if nonZeroFloorCovering {
                     SpatialNonZeroFloorContainerView(
                         coordinator: coordinator, chat: chat,
                         isRtl: layoutDirection == .rightToLeft,
@@ -419,11 +421,15 @@ private struct SpatialFloorMinus1StageView: View {
     let chat: ChatSession?
     let isRtl: Bool
     let callbacks: SpatialShellHostCallbacks
+    @Environment(\.colorScheme) private var colorScheme
     @State private var editingDisplayName = false
 
     var body: some View {
         let sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
-        let colors = coordinator.meStore.activeTheme.resolveColors(sanctuaryDesaturated: sanctuaryActive)
+        let colors = coordinator.meStore.activeTheme.resolvedForAppearance(
+            darkMode: colorScheme == .dark,
+            sanctuaryDesaturated: sanctuaryActive
+        )
 
         switch coordinator.minus1SideRoom {
         case .leadingMirror:

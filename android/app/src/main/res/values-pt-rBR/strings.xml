@@ -1823,13 +1823,14 @@
     <string name="me_composer_mode_note">Nota</string>
     <string name="me_composer_mode_checklist">Lista</string>
     <string name="me_composer_add_item">Adicionar item à lista…</string>
+    <string name="me_composer_note_placeholder" formatted="false">Escreva uma nota ou ajuste o Vipi…</string>
     <string name="me_composer_send_action">Salvar</string>
     <string name="me_confirm_action">Confirmar</string>
     <string name="me_keep_as_note_action">Manter como nota</string>
     <string name="me_receipt_theme_switched">✓ Tema definido para %1$s</string>
     <string name="me_receipt_action_applied">✓ Atualizado em Eu · %1$s</string>
     <string name="me_receipt_undone">↩ Última alteração desfeita</string>
-    <string name="me_empty_welcome">Anote um pensamento privado, crie uma lista ou ajuste horários silenciosos — 100 %% offline neste dispositivo.</string>
+    <string name="me_empty_welcome" formatted="false">Anote um pensamento privado, crie uma lista ou ajuste horários silenciosos — 100 % offline neste dispositivo.</string>
     <string name="me_directory_title">Diretório Eu</string>
     <string name="me_directory_routine">Rotina e horários silenciosos</string>
     <string name="me_directory_sounds">Sons personalizados</string>
@@ -2094,6 +2095,7 @@
     <string name="ritual_strip_peers_night">%1$s acendeu uma lanterna de boa-noite</string>
     <string name="ritual_strip_dismiss_a11y">Ocultar saudação diária</string>
     <string name="broadcasts_toolbar_new">Postar</string>
+    <string name="broadcasts_toolbar_placeholder" formatted="false">Compartilhe um momento…</string>
     <string name="broadcasts_reply_to_peer">Responder em particular para %1$s…</string>
     <string name="broadcasts_postcard_note_tab">Nota postal</string>
     <string name="me_wizard_directory_item">Configuração e ritmo do Horizonte</string>

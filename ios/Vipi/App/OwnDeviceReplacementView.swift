@@ -29,6 +29,7 @@ struct OwnDeviceReplacementView: View {
                         Text("Sign in again to finish moving your account. The device change you confirmed is saved.")
                             .font(.footnote)
                         Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
+                            .buttonStyle(VipiProminentButtonStyle(cornerRadius: 12, verticalPadding: 10))
                             .accessibilityIdentifier("device-replacement-sign-in")
                             .disabled(working || authentication.busy || chat.busy)
                     } else if chat.hasPendingDeviceReplacement {
