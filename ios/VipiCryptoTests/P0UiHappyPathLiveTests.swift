@@ -97,7 +97,7 @@ import XCTest
         return hosts
     }
 
-    private func probeTCP(host: String, port: UInt16, timeoutSeconds: Double = 2.0) async -> Bool {
+    private nonisolated static func probeTCP(host: String, port: UInt16, timeoutSeconds: Double = 2.0) async -> Bool {
         await withCheckedContinuation { cont in
             let endpointHost = NWEndpoint.Host(host)
             let endpointPort = NWEndpoint.Port(rawValue: port)!
@@ -219,6 +219,19 @@ import XCTest
         }
     }
 
+    private func findByExactLabel(window: UIWindow, _ needle: String) -> NSObject? {
+        let target = needle.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let objects = collectAccessibilityObjects(root: window)
+        return objects.first { obj in
+            if let label = obj.accessibilityLabel?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                label == target
+            {
+                return true
+            }
+            return false
+        }
+    }
+
     private func findByLabelContains(window: UIWindow, _ needle: String) -> NSObject? {
         let lower = needle.lowercased()
         let objects = collectAccessibilityObjects(root: window)
@@ -319,7 +332,7 @@ import XCTest
 
         var resolvedHost = relayHost
         for candidate in discoverPeerHosts(fallback: relayHost) {
-            if await probeTCP(host: candidate, port: ctrlPort, timeoutSeconds: 2.0) {
+            if await Self.probeTCP(host: candidate, port: ctrlPort, timeoutSeconds: 2.0) {
                 resolvedHost = candidate
                 break
             }
@@ -529,8 +542,8 @@ import XCTest
         // FLOW 2: Tap-Name Display Name Edit (SettingsView & VipiProfileShellView(.self))
         // =========================================================================
         await mount(NavigationStack { SettingsView(chat: c2) })
-        // Assert ZERO redundant "Display name" row
-        XCTAssertNil(findByLabelContains(window: window, "Display name"))
+        // Assert ZERO redundant "Display name" row (excluding the header's "Edit display name" affordance).
+        XCTAssertNil(findByExactLabel(window: window, "Display name"))
         _ = try await activate(window: window, identifier: "settings-edit-display-name-header", timeoutMs: 3_000)
         // Perform live PATCH /v1/me with "Maya Chen-Lin" via production ChatSession.changeDisplayName
         let renamed = await c2.changeDisplayName("Maya Chen-Lin")
@@ -567,7 +580,10 @@ import XCTest
                 ContactAvatar(peer: myProfile.id, name: myProfile.display_name, size: 68, jpeg: nil)
             }
         )
-        _ = try await activate(window: window, identifier: "profile-shell-display-name-edit", timeoutMs: 3_000)
+        let tappedSelfEdit = try await activate(
+            window: window, identifier: "profile-shell-display-name-edit", timeoutMs: 3_000)
+        XCTAssertNotNil(tappedSelfEdit, "profile-shell-display-name-edit must be exposed in accessibility tree")
+        XCTAssertTrue(selfEditTriggered, "Tapping display name in VipiProfileShellView(.self) must trigger edit")
         log("FLOW 2 PASS (iOS): selfEditTriggered=\(selfEditTriggered), PATCH /v1/me -> Maya Chen-Lin")
 
         // =========================================================================

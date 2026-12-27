@@ -212,6 +212,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                 )
                 selfFooterLinks(actions)
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("vipi-profile-shell-self")
 
         case .contact(let profile, let actions):
@@ -225,9 +226,10 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                     contactFooterSections(profile: profile, actions: actions)
                 }
                 .padding(.bottom, 28)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("vipi-profile-shell-contact")
             }
             .background(VipiDesign.canvas)
-            .accessibilityIdentifier("vipi-profile-shell-contact")
         }
     }
 
