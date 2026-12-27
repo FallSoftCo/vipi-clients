@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "787d2ab48daa6c0a9c8757f7fe0d76abf1f450cc2700a1458a770245606c189a",
+  "manifest_sha256": "6d57d2af3ebfdbe143e316fe31864133de65b8cac642aab64939d609e37a5331",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3091,6 +3091,21 @@
       },
       "name": "Marina Bay",
       "total_primitives": 1691
+    },
+    {
+      "id": "sg/singapore/tiong_bahru",
+      "layer_counts": {
+        "far_horizon": 92,
+        "ground_surface": 869,
+        "lit_night": 155,
+        "mid_architecture": 302,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 213,
+        "sky_haze": 12
+      },
+      "name": "Tiong Bahru",
+      "total_primitives": 1643
     }
   ],
   "shard_count": 5,
@@ -3124,12 +3139,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 300722,
+      "gzipBytes": 313918,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 20,
-      "sha256": "4fefa26c00e05d9f7ec74bcfdfa7c65cb386b5fae9a8bfb1a443b5d8fa791bb0"
+      "sceneCount": 21,
+      "sha256": "5a694efe91cfb1f14b574b5642e646f0ffd03d75629d48bfd02c1a58223b6641"
     }
   },
-  "total_scenes": 206
+  "total_scenes": 207
 }
