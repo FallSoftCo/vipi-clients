@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render218SurryHills() =
+        renderNamed(
+            "au/sydney/surry_hills",
+            "biome_218_surry_hills_v62_master_proof.png",
+            "218 · Australia · Sydney · Surry Hills (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Espresso Corner & Filigree,twi:680:40:960:540:Crop B · Rose & Cream Terraces,gh:420:100:540:440:Crop C · Jacaranda Canopy & Petals,twi:1780:40:620:560:Crop D · East Slate Terrace & Café",
+        )
+
+    @Test
     fun render217Newtown() =
         renderNamed(
             "au/sydney/newtown",

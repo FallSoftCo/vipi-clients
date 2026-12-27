@@ -13,6 +13,7 @@
     "au/sydney/manly": "shard-05",
     "au/sydney/manly/beachfront": "core",
     "au/sydney/newtown": "shard-05",
+    "au/sydney/surry_hills": "shard-05",
     "br/rio": "shard-02",
     "br/rio/ipanema": "shard-02",
     "br/rio/santa_teresa": "shard-02",
@@ -250,11 +251,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 447117,
+      "gzipBytes": 460846,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 31,
-      "sha256": "a22fa98264db4845fdcc3a0b1a28cf36153f0d6a92833d742a2d9d0d6f03262b"
+      "sceneCount": 32,
+      "sha256": "0d11da780080b0efb8e862d2cc8f44c0958ce7aa87ed87bf211062b9886c6f59"
     }
   },
   "version": 1
