@@ -28,6 +28,7 @@ internal data class SkdmDistributionRequest(
 internal class GroupsV2SkdmDistributor(
     private val v2ApiProvider: () -> GroupsV2Api,
     private val store: GroupsStore,
+    private val membership: GroupsMembership,
     private val senderKeys: GroupsV2SenderKeys,
     private val workDispatcher: CoroutineDispatcher,
     private val onPeerRecoveryNeeded: (UUID) -> Unit,
@@ -37,6 +38,15 @@ internal class GroupsV2SkdmDistributor(
 ) {
     private val v2Api: GroupsV2Api
         get() = v2ApiProvider()
+
+    private data class DistributionPlan(
+        val prepared: LocalSenderKeyPrepared,
+        val missing: List<GroupMember>,
+        val needKeyClaim: List<GroupMember>,
+        val bootstrapZlib: ByteArray?,
+        val effectiveBootstrapTargets: Set<UUID>,
+        val effectiveOnlyTargets: Set<UUID>?,
+    )
 
     suspend fun distributeMissingSkdms(
         group: GroupSnapshot,
@@ -50,7 +60,10 @@ internal class GroupsV2SkdmDistributor(
         allowEpochRetry: Boolean,
     ): SkdmDistributionSummary {
         val full = ensureFullRoster(group)
-        val (prepared, missing, needKeyClaim) = prepareDistributionPlan(full, request)
+        val plan = prepareDistributionPlan(full, request)
+        val prepared = plan.prepared
+        val missing = plan.missing
+        val needKeyClaim = plan.needKeyClaim
         if (missing.isEmpty()) return SkdmDistributionSummary(prepared.rotated, 0, 0, 0, 0)
 
         val deviceByMember = full.members.mapNotNull { m -> m.device?.let { m.id to it } }.toMap()
@@ -73,7 +86,8 @@ internal class GroupsV2SkdmDistributor(
                 full = full,
                 prepared = prepared,
                 missing = missing,
-                bootstrapTargets = request.bootstrapTargets,
+                bootstrapZlib = plan.bootstrapZlib,
+                bootstrapTargets = plan.effectiveBootstrapTargets,
                 claimSkippedIds = claimSkippedIds,
                 backoffSkips = backoffSkips,
                 nowMs = request.nowMs,
@@ -123,7 +137,16 @@ internal class GroupsV2SkdmDistributor(
                     localFailures += recordBatchUploadFailure(batch, backoffSkips)
                     continue
                 }
-            recordSkdmBatchOutcome(full.id, result, deviceByMember, blockedSkips, backoffSkips)
+            recordSkdmBatchOutcome(
+                groupId = full.id,
+                epoch = full.epoch,
+                bootstrappedTargets =
+                    if (plan.bootstrapZlib != null) plan.effectiveBootstrapTargets else emptySet(),
+                result = result,
+                deviceByMember = deviceByMember,
+                blockedSkips = blockedSkips,
+                backoffSkips = backoffSkips,
+            )
             deliveredCount += result.delivered.size
             skippedBlockedCount += result.skippedBlocked.size
             skippedStaleCount += result.skippedStaleDevice.size
@@ -179,7 +202,7 @@ internal class GroupsV2SkdmDistributor(
     private suspend fun prepareDistributionPlan(
         full: GroupSnapshot,
         request: SkdmDistributionRequest,
-    ): Triple<LocalSenderKeyPrepared, List<GroupMember>, List<GroupMember>> =
+    ): DistributionPlan =
         withContext(workDispatcher) {
             val prep =
                 senderKeys.ensureLocalSenderKey(
@@ -188,17 +211,58 @@ internal class GroupsV2SkdmDistributor(
                     forceRotate = request.forceRotate,
                     forceReason = request.forceReason,
                 )
-            // Always re-deliver SKDM to explicit bootstrapTargets so an earlier non-bootstrapping
-            // skdm_requested reply before approveJoin() never starves the admin's bootstrap packet.
-            for (peerId in request.bootstrapTargets) {
-                senderKeys.invalidateDistributedPeer(full.id, peerId)
+            val isManager = full.manages(store.vault.account)
+            val bootstrapZlib: ByteArray? =
+                if (isManager) buildBootstrapZlib(full, prep.meta.keyGeneration) else null
+            val effectiveBootstrapTargets = LinkedHashSet<UUID>(request.bootstrapTargets)
+            val catchUpPeers =
+                if (isManager) {
+                    store.vault.transaction {
+                        val priorApprovedEpoch = membership.storedEpochInTransaction(full.id)
+                        senderKeys.peersNeedingBootstrapInTransaction(
+                            groupId = full.id,
+                            rosterMembers = full.members,
+                            blockedPeers = request.blockedPeers,
+                            currentEpoch = full.epoch,
+                            priorApprovedEpoch = priorApprovedEpoch,
+                        )
+                    }
+                } else {
+                    emptySet()
+                }
+            if (bootstrapZlib != null) {
+                effectiveBootstrapTargets.addAll(catchUpPeers)
+            } else if (request.bootstrapTargets.isNotEmpty()) {
+                // Local approved roster doesn't match server yet (back-to-back approveJoin race):
+                // persist these peers so the next matching approval/send delivers a full packet.
+                store.vault.transaction {
+                    senderKeys.markBootstrapNeededPeersInTransaction(
+                        full.id,
+                        request.bootstrapTargets,
+                    )
+                }
             }
+            // Always re-deliver SKDM to effectiveBootstrapTargets so an earlier non-bootstrapping
+            // skdm_requested reply or stale-epoch SKDM never starves a valid bootstrap packet.
+            if (bootstrapZlib != null) {
+                for (peerId in effectiveBootstrapTargets) {
+                    senderKeys.invalidateDistributedPeer(full.id, peerId)
+                }
+            }
+            val effectiveOnlyTargets =
+                request.onlyTargets?.let { only ->
+                    if (bootstrapZlib != null && catchUpPeers.isNotEmpty()) {
+                        only + catchUpPeers
+                    } else {
+                        only
+                    }
+                }
             val targets =
                 senderKeys.missingDistributionTargets(
                     groupId = full.id,
                     rosterMembers = full.members,
                     blockedPeers = request.blockedPeers,
-                    onlyTargets = request.onlyTargets,
+                    onlyTargets = effectiveOnlyTargets,
                     nowMs = request.nowMs,
                 )
             val claimsNeeded =
@@ -215,11 +279,20 @@ internal class GroupsV2SkdmDistributor(
                         }
                     }
                 }
-            Triple(prep, targets, claimsNeeded)
+            DistributionPlan(
+                prepared = prep,
+                missing = targets,
+                needKeyClaim = claimsNeeded,
+                bootstrapZlib = bootstrapZlib,
+                effectiveBootstrapTargets = effectiveBootstrapTargets,
+                effectiveOnlyTargets = effectiveOnlyTargets,
+            )
         }
 
     private suspend fun recordSkdmBatchOutcome(
         groupId: UUID,
+        epoch: Int,
+        bootstrappedTargets: Set<UUID>,
         result: SkdmBatchResult,
         deviceByMember: Map<UUID, UUID>,
         blockedSkips: MutableList<Triple<UUID, UUID, String>>,
@@ -230,6 +303,9 @@ internal class GroupsV2SkdmDistributor(
             val dev = deviceByMember[uid] ?: continue
             deliveredMap[uid] = dev
         }
+        val deliveredBootstraps =
+            if (bootstrappedTargets.isEmpty()) emptySet()
+            else deliveredMap.keys.intersect(bootstrappedTargets)
         for (uid in result.skippedBlocked) {
             deviceByMember[uid]?.let {
                 blockedSkips += Triple(uid, it, SkdmPeerSkipState.REASON_BLOCKED)
@@ -240,7 +316,14 @@ internal class GroupsV2SkdmDistributor(
                 backoffSkips += Triple(uid, it, SkdmPeerSkipState.REASON_STALE_DEVICE)
             }
         }
-        withContext(workDispatcher) { senderKeys.recordDelivered(groupId, deliveredMap) }
+        withContext(workDispatcher) {
+            senderKeys.recordDelivered(
+                groupId = groupId,
+                deliveredDevices = deliveredMap,
+                epoch = epoch,
+                bootstrappedPeers = deliveredBootstraps,
+            )
+        }
     }
 
     private suspend fun claimMissingGroupSessions(
@@ -342,16 +425,13 @@ internal class GroupsV2SkdmDistributor(
         full: GroupSnapshot,
         prepared: LocalSenderKeyPrepared,
         missing: List<GroupMember>,
+        bootstrapZlib: ByteArray?,
         bootstrapTargets: Set<UUID>,
         claimSkippedIds: Set<UUID>,
         backoffSkips: MutableList<Triple<UUID, UUID, String>>,
         nowMs: Long,
     ): Pair<List<Pair<GroupMember, JSONObject>>, Int> =
         withContext(workDispatcher) {
-            val bootstrapZlib: ByteArray? =
-                if (bootstrapTargets.isNotEmpty()) {
-                    buildBootstrapZlib(full, prepared.meta.keyGeneration)
-                } else null
             val sealed = ArrayList<Pair<GroupMember, JSONObject>>(missing.size)
             var failed = 0
             for (member in missing) {

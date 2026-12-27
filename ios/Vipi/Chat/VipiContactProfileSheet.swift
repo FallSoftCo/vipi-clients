@@ -5,19 +5,14 @@ extension FriendConversationView {
     func contactProfileSheetContent() -> some View {
         let peerName = chat.name(peer)
         let (profileData, actions) = makeContactProfilePayload(peerName: peerName)
-        return NavigationStack {
-            VipiProfileShellView(mode: .contact(profile: profileData, actions: actions)) {
-                ContactAvatar(peer: peer, name: peerName, size: 68, jpeg: chat.cachedAvatar(peer))
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { ui.showContactProfile = false }
-                }
-            }
-            .task(id: peer) {
-                await chat.refreshPeerProfile(peer, force: true)
-            }
+        return VipiProfileShellView(
+            mode: .contact(profile: profileData, actions: actions),
+            onDismiss: { ui.showContactProfile = false }
+        ) {
+            ContactAvatar(peer: peer, name: peerName, size: 68, jpeg: chat.cachedAvatar(peer))
+        }
+        .task(id: peer) {
+            await chat.refreshPeerProfile(peer, force: true)
         }
         .presentationDetents([.large])
     }

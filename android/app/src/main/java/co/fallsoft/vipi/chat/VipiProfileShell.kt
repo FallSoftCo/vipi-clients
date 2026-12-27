@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,8 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -57,7 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
+import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
@@ -147,9 +151,14 @@ fun VipiProfileShellHeaderCore(
 ) {
     val palette = vipiPalette()
     Column(modifier = modifier.fillMaxWidth()) {
+        val hasSharedTime =
+            editableDisplayName || !profile.localTimeLabel.isNullOrBlank()
+        // Soft golden-hour dusk (~5:45 PM) when a contact has not shared their local time.
+        val effectiveMinute =
+            (if (hasSharedTime) profile.localMinuteOfDay else 1065).coerceIn(0, 1439)
         ProfileShellBackdropHero(
             placeId = profile.placeId,
-            localMinuteOfDay = profile.localMinuteOfDay,
+            localMinuteOfDay = effectiveMinute,
             fadeColor =
                 if (editableDisplayName) MaterialTheme.colorScheme.background
                 else MaterialTheme.colorScheme.surface,
@@ -188,25 +197,40 @@ private fun ProfileShellBackdropHero(
     fadeColor: Color,
     trailingBackdropControls: (@Composable () -> Unit)?,
 ) {
-    val resolvedPlaceId =
-        placeId?.takeIf { it.isNotBlank() } ?: HorizonFlattenedWorldPainter.DEFAULT_PLACE_ID
+    val sharedPlaceId = placeId?.trim()?.takeIf { it.isNotEmpty() }
+    val darkTheme = vipiPalette().canvas.luminance() < 0.5f
     Box(
-        modifier = Modifier.fillMaxWidth().height(152.dp).clipToBounds()
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(152.dp)
+                .clipToBounds()
+                .testTag(
+                    if (sharedPlaceId != null) "profile-shell-backdrop-place"
+                    else "profile-shell-backdrop-unshared"
+                )
     ) {
-        LivingHorizonCanvas(
-            state =
-                LivingHorizonUiState(
-                    expandFraction = 1.0f,
-                    fullFillHeightDp = 152f,
-                    localMinuteOfDay = localMinuteOfDay.coerceIn(0, 1439),
-                    showInSpaceBroadcastStrip = false,
-                    placeId = resolvedPlaceId,
-                    forcePlaceScene = true,
-                ),
-            actions = LivingHorizonActions(),
-            reduceMotionOverride = true,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (sharedPlaceId != null) {
+            LivingHorizonCanvas(
+                state =
+                    LivingHorizonUiState(
+                        expandFraction = 1.0f,
+                        fullFillHeightDp = 152f,
+                        localMinuteOfDay = localMinuteOfDay.coerceIn(0, 1439),
+                        showInSpaceBroadcastStrip = false,
+                        placeId = sharedPlaceId,
+                        forcePlaceScene = true,
+                    ),
+                actions = LivingHorizonActions(),
+                reduceMotionOverride = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            UnsharedLocationHorizonBackdrop(
+                localMinuteOfDay = localMinuteOfDay.coerceIn(0, 1439),
+                darkTheme = darkTheme,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Box(
             modifier =
                 Modifier.fillMaxSize()
@@ -226,6 +250,95 @@ private fun ProfileShellBackdropHero(
                 trailingBackdropControls()
             }
         }
+    }
+}
+
+/**
+ * Honest atmospheric Horizon sky wash with gentle abstract rolling mist and horizon curves.
+ * Used when `placeId == null` so Vipi never renders a false city skyline (e.g. Brooklyn Bridge).
+ */
+@Composable
+private fun UnsharedLocationHorizonBackdrop(
+    localMinuteOfDay: Int,
+    darkTheme: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val wash =
+        HorizonSceneGeometry.resolveSkyWash(
+            localMinuteOfDay = localMinuteOfDay,
+            darkTheme = darkTheme,
+            aloneTimeActive = false,
+            activeRitualWindow = false,
+            expandFraction = 1f,
+        )
+    val zenith = Color(wash.zenithArgb)
+    val upperMid = Color(wash.upperMidArgb)
+    val lowerMid = Color(wash.lowerMidArgb)
+    val horizonGlow = Color(wash.horizonGlowArgb)
+    val distantHill = Color(wash.distantHillArgb)
+    val meadow = Color(wash.foregroundMeadowArgb)
+    val mistTint = if (darkTheme) Color(0xFFEDE2D6) else Color(0xFFFBF5EC)
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0f to zenith,
+                    0.34f to upperMid,
+                    0.68f to lowerMid,
+                    1f to horizonGlow,
+                ),
+            size = size,
+        )
+        // Soft ambient glow above the horizon line (no buildings, bridges, or landmarks).
+        drawCircle(
+            brush =
+                Brush.radialGradient(
+                    0f to horizonGlow.copy(alpha = if (darkTheme) 0.42f else 0.58f),
+                    0.55f to mistTint.copy(alpha = if (darkTheme) 0.14f else 0.34f),
+                    1f to Color.Transparent,
+                    center = Offset(w * 0.62f, h * 0.62f),
+                    radius = w * 0.52f,
+                ),
+            radius = w * 0.52f,
+            center = Offset(w * 0.62f, h * 0.62f),
+        )
+        // Subtle distant atmospheric ridge.
+        val farPath =
+            Path().apply {
+                moveTo(0f, h * 0.72f)
+                cubicTo(w * 0.24f, h * 0.59f, w * 0.52f, h * 0.66f, w * 0.76f, h * 0.58f)
+                cubicTo(w * 0.89f, h * 0.54f, w * 0.96f, h * 0.59f, w, h * 0.62f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+        drawPath(path = farPath, color = distantHill.copy(alpha = if (darkTheme) 0.44f else 0.36f))
+        // Soft rolling mist veil across the valley.
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.45f to mistTint.copy(alpha = if (darkTheme) 0.12f else 0.34f),
+                    1f to mistTint.copy(alpha = if (darkTheme) 0.04f else 0.12f),
+                    startY = h * 0.52f,
+                    endY = h * 0.86f,
+                ),
+            topLeft = Offset(0f, h * 0.52f),
+            size = androidx.compose.ui.geometry.Size(w, h * 0.34f),
+        )
+        // Closer gentle horizon curve.
+        val nearPath =
+            Path().apply {
+                moveTo(0f, h * 0.79f)
+                cubicTo(w * 0.28f, h * 0.71f, w * 0.62f, h * 0.82f, w, h * 0.73f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+        drawPath(path = nearPath, color = meadow.copy(alpha = if (darkTheme) 0.38f else 0.26f))
     }
 }
 

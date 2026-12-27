@@ -117,6 +117,10 @@ extension GroupsSession {
             try store.saveActiveIDsInTransaction(nextActive)
             if let outboxRecord {
                 try v2.enqueueControlOutboxInTransaction(outboxRecord)
+                if outboxRecord.control.action == .add && !outboxRecord.newJoinerIDs.isEmpty {
+                    try v2.senderKeys.markBootstrapNeededPeersInTransaction(
+                        groupID: value.id, peerIDs: Set(outboxRecord.newJoinerIDs))
+                }
             }
         }
         try reloadSavedGroups()

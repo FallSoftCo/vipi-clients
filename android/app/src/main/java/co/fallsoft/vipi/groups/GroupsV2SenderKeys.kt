@@ -38,11 +38,17 @@ internal data class GroupSenderKeyMeta(
     val needsRotation: Boolean = false,
     val hasLocalKey: Boolean = false,
     val lastRotationReason: String? = null,
+    val pendingBootstrapPeers: Set<UUID> = emptySet(),
+    val distributedToEpochs: Map<UUID, Int> = emptyMap(),
 ) {
     fun json(): JSONObject {
         val dist = JSONObject()
         for ((uid, did) in distributedToDevices) {
             dist.put(uid.toString().lowercase(Locale.ROOT), did.toString().lowercase(Locale.ROOT))
+        }
+        val distEpochs = JSONObject()
+        for ((uid, ep) in distributedToEpochs) {
+            distEpochs.put(uid.toString().lowercase(Locale.ROOT), ep)
         }
         return JSONObject()
             .put("group_id", groupId.toString().lowercase(Locale.ROOT))
@@ -53,6 +59,11 @@ internal data class GroupSenderKeyMeta(
             .put("distributed_to_devices", dist)
             .put("needs_rotation", needsRotation)
             .put("has_local_key", hasLocalKey)
+            .put(
+                "pending_bootstrap_peers",
+                JSONArray(pendingBootstrapPeers.map { it.toString().lowercase(Locale.ROOT) }),
+            )
+            .put("distributed_to_epochs", distEpochs)
             .also { obj -> lastRotationReason?.let { obj.put("last_rotation_reason", it) } }
     }
 
@@ -75,6 +86,23 @@ internal data class GroupSenderKeyMeta(
                     } ?: continue
                 distributed[uid] = did
             }
+            val pendingArr = o.optJSONArray("pending_bootstrap_peers") ?: JSONArray()
+            val pending = LinkedHashSet<UUID>(pendingArr.length())
+            for (i in 0 until pendingArr.length()) {
+                GroupsV2SenderKeys.parseStoredRecord("sk_meta_pending_boot") {
+                        UUID.fromString(pendingArr.getString(i))
+                    }
+                    ?.let(pending::add)
+            }
+            val epochsObj = o.optJSONObject("distributed_to_epochs") ?: JSONObject()
+            val epochs = LinkedHashMap<UUID, Int>(epochsObj.length())
+            for (k in epochsObj.keys()) {
+                val uid =
+                    GroupsV2SenderKeys.parseStoredRecord("sk_meta_epoch_uid") { UUID.fromString(k) }
+                        ?: continue
+                val ep = epochsObj.optInt(k, 0)
+                if (ep > 0) epochs[uid] = ep
+            }
             return GroupSenderKeyMeta(
                 groupId = gid,
                 distributionId = distId,
@@ -85,6 +113,8 @@ internal data class GroupSenderKeyMeta(
                 needsRotation = o.optBoolean("needs_rotation", false),
                 hasLocalKey = o.optBoolean("has_local_key", false),
                 lastRotationReason = o.optNonNullString("last_rotation_reason")?.ifEmpty { null },
+                pendingBootstrapPeers = pending,
+                distributedToEpochs = epochs,
             )
         }
     }
@@ -332,6 +362,7 @@ internal class GroupsV2SenderKeys(
                     needsRotation = false,
                     hasLocalKey = true,
                     lastRotationReason = reasonWire,
+                    pendingBootstrapPeers = existing?.pendingBootstrapPeers.orEmpty(),
                 )
             saveMetaInTransaction(fresh)
             LocalSenderKeyPrepared(
@@ -425,8 +456,77 @@ internal class GroupsV2SenderKeys(
         )
     }
 
+    /** Records peers whose `BootstrapRosterPacket` must be delivered once the roster matches server. */
+    internal fun markBootstrapNeededPeersInTransaction(groupId: UUID, peerIds: Set<UUID>) {
+        val targets = peerIds.filter { it != vault.account }.toSet()
+        if (targets.isEmpty()) return
+        val gid = groupId.toString().lowercase(Locale.ROOT)
+        for (peerId in targets) {
+            if (vault.get("blocked", peerId.toString()) == null) {
+                vault.remove(KIND_SK_SKIP, "$gid/${peerId.toString().lowercase(Locale.ROOT)}")
+            }
+        }
+        val current = metaInTransaction(groupId) ?: GroupSenderKeyMeta(groupId = groupId)
+        saveMetaInTransaction(
+            current.copy(
+                pendingBootstrapPeers = current.pendingBootstrapPeers + targets,
+                distributedToDevices = current.distributedToDevices - targets,
+            )
+        )
+    }
+
+    /**
+     * Collects peers awaiting a matching `BootstrapRosterPacket`: explicit [pendingBootstrapPeers]
+     * plus members added at/after [priorApprovedEpoch] whose last delivered SKDM predates [currentEpoch]
+     * (never touching settled older members in large rooms).
+     */
+    internal fun peersNeedingBootstrapInTransaction(
+        groupId: UUID,
+        rosterMembers: List<GroupMember>,
+        blockedPeers: Set<UUID>,
+        currentEpoch: Int,
+        priorApprovedEpoch: Int?,
+    ): Set<UUID> {
+        val current = metaInTransaction(groupId) ?: return emptySet()
+        val activeById = rosterMembers.associateBy { it.id }
+        val result = LinkedHashSet<UUID>()
+        for (peerId in current.pendingBootstrapPeers) {
+            val member = activeById[peerId] ?: continue
+            if (
+                peerId != vault.account &&
+                    member.device != null &&
+                    peerId !in blockedPeers &&
+                    vault.get("blocked", peerId.toString()) == null
+            ) {
+                result += peerId
+            }
+        }
+        if (priorApprovedEpoch != null && currentEpoch > priorApprovedEpoch) {
+            for (member in rosterMembers) {
+                if (
+                    member.id == vault.account ||
+                        member.device == null ||
+                        member.id in blockedPeers ||
+                        vault.get("blocked", member.id.toString()) != null
+                ) {
+                    continue
+                }
+                val deliveredEpoch = current.distributedToEpochs[member.id] ?: 0
+                if (member.joinedEpoch >= priorApprovedEpoch && deliveredEpoch < currentEpoch) {
+                    result += member.id
+                }
+            }
+        }
+        return result
+    }
+
     /** Persists confirmed SKDM delivery for the exact `(userId -> deviceId)` pairs admitted. */
-    fun recordDelivered(groupId: UUID, deliveredDevices: Map<UUID, UUID>) = vault.transaction {
+    fun recordDelivered(
+        groupId: UUID,
+        deliveredDevices: Map<UUID, UUID>,
+        epoch: Int? = null,
+        bootstrappedPeers: Set<UUID> = emptySet(),
+    ) = vault.transaction {
         if (deliveredDevices.isEmpty()) return@transaction
         val gid = groupId.toString().lowercase(Locale.ROOT)
         for (peerId in deliveredDevices.keys) {
@@ -434,8 +534,21 @@ internal class GroupsV2SenderKeys(
         }
         val current = metaInTransaction(groupId) ?: return@transaction
         if (current.needsRotation || !current.hasLocalKey) return@transaction
+        val nextEpochs =
+            if (epoch != null && epoch > 0) {
+                current.distributedToEpochs + deliveredDevices.keys.associateWith { epoch }
+            } else {
+                current.distributedToEpochs
+            }
+        val nextPendingBootstrap =
+            if (bootstrappedPeers.isEmpty()) current.pendingBootstrapPeers
+            else current.pendingBootstrapPeers - bootstrappedPeers
         saveMetaInTransaction(
-            current.copy(distributedToDevices = current.distributedToDevices + deliveredDevices)
+            current.copy(
+                distributedToDevices = current.distributedToDevices + deliveredDevices,
+                distributedToEpochs = nextEpochs,
+                pendingBootstrapPeers = nextPendingBootstrap,
+            )
         )
     }
 

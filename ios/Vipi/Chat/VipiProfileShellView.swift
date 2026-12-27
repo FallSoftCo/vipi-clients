@@ -65,6 +65,8 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
     let profile: VipiLivingProfileData
     let editableDisplayName: Bool
     var onEditDisplayName: (@MainActor @Sendable () -> Void)? = nil
+    var onDismiss: (() -> Void)? = nil
+    var backdropHeight: CGFloat = 152
     @ViewBuilder var avatarHero: () -> AvatarHero
     @Environment(\.colorScheme) private var colorScheme
     @State private var copiedHandle = false
@@ -76,40 +78,86 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    private var resolvedPlaceId: String {
-        if let placeId = profile.placeId?.trimmingCharacters(in: .whitespacesAndNewlines), !placeId.isEmpty {
-            return placeId
-        }
-        return "us/ny/nyc/brooklyn/williamsburg"
+    private var sharedPlaceId: String? {
+        guard let placeId = profile.placeId?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !placeId.isEmpty
+        else { return nil }
+        return placeId
+    }
+
+    private var effectiveBackdropMinute: Int {
+        let hasSharedTime =
+            editableDisplayName
+            || (profile.localTimeLabel?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+        // Soft golden-hour dusk (~5:45 PM) when a contact has not shared their local time.
+        return min(max(hasSharedTime ? profile.localMinuteOfDay : 1065, 0), 1439)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottom) {
-                LivingHorizonCanvas(
-                    state: LivingHorizonUiState(
-                        expandFraction: 1.0,
-                        fullFillHeightPt: 152,
-                        localMinuteOfDay: min(max(profile.localMinuteOfDay, 0), 1439),
-                        showInSpaceBroadcastStrip: false,
-                        placeId: resolvedPlaceId,
-                        forcePlaceScene: true
-                    ),
-                    actions: LivingHorizonActions(),
-                    reduceMotionOverride: true
+            ZStack(alignment: .topTrailing) {
+                ZStack(alignment: .bottom) {
+                    if let placeId = sharedPlaceId {
+                        LivingHorizonCanvas(
+                            state: LivingHorizonUiState(
+                                expandFraction: 1.0,
+                                fullFillHeightPt: backdropHeight,
+                                localMinuteOfDay: effectiveBackdropMinute,
+                                showInSpaceBroadcastStrip: false,
+                                placeId: placeId,
+                                forcePlaceScene: true
+                            ),
+                            actions: LivingHorizonActions(),
+                            reduceMotionOverride: true
+                        )
+                    } else {
+                        UnsharedLocationHorizonBackdrop(
+                            localMinuteOfDay: effectiveBackdropMinute,
+                            darkTheme: colorScheme == .dark
+                        )
+                    }
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            .clear,
+                            VipiDesign.canvas.opacity(0.92)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .frame(height: backdropHeight)
+                .clipped()
+                .accessibilityIdentifier(
+                    sharedPlaceId != nil ? "profile-shell-backdrop-place" : "profile-shell-backdrop-unshared"
                 )
-                LinearGradient(
-                    colors: [
-                        .clear,
-                        .clear,
-                        VipiDesign.canvas.opacity(0.92)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+
+                if let onDismiss {
+                    Button(action: {
+                        VipiHaptics.selectionChanged()
+                        onDismiss()
+                    }) {
+                        Text("Done")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(colorScheme == .dark ? Color.white : VipiDesign.ink)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(
+                                Capsule()
+                                    .fill(VipiDesign.canvas.opacity(colorScheme == .dark ? 0.56 : 0.78))
+                            )
+                            .overlay(
+                                Capsule()
+                                    .stroke(VipiDesign.outline.opacity(0.45), lineWidth: 0.75)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 14)
+                    .padding(.trailing, 16)
+                    .accessibilityIdentifier("contact-profile-done")
+                }
             }
-            .frame(height: 152)
-            .clipped()
+            .frame(height: backdropHeight)
 
             VStack(alignment: .leading, spacing: 4) {
                 avatarHero()
@@ -198,6 +246,7 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
 /// profiles (`.contact`).
 struct VipiProfileShellView<AvatarHero: View>: View {
     let mode: VipiProfileShellMode
+    var onDismiss: (() -> Void)? = nil
     @ViewBuilder var avatarHero: () -> AvatarHero
 
     var body: some View {
@@ -221,6 +270,8 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                     VipiProfileShellHeaderCore(
                         profile: profile,
                         editableDisplayName: false,
+                        onDismiss: onDismiss,
+                        backdropHeight: 172,
                         avatarHero: avatarHero
                     )
                     contactFooterSections(profile: profile, actions: actions)
@@ -229,6 +280,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("vipi-profile-shell-contact")
             }
+            .ignoresSafeArea(edges: .top)
             .background(VipiDesign.canvas)
         }
     }
@@ -465,5 +517,126 @@ struct VipiProfileShellView<AvatarHero: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Honest atmospheric Horizon sky wash with gentle abstract rolling mist and horizon curves.
+/// Used when `placeId == nil` so Vipi never renders a false city skyline (e.g. Brooklyn Bridge).
+private struct UnsharedLocationHorizonBackdrop: View {
+    let localMinuteOfDay: Int
+    let darkTheme: Bool
+
+    private func argbColor(_ argb: UInt32, alphaOverride: Double? = nil) -> Color {
+        let a = alphaOverride ?? Double((argb >> 24) & 0xFF) / 255.0
+        let r = Double((argb >> 16) & 0xFF) / 255.0
+        let g = Double((argb >> 8) & 0xFF) / 255.0
+        let b = Double(argb & 0xFF) / 255.0
+        return Color(.sRGB, red: r, green: g, blue: b, opacity: a)
+    }
+
+    var body: some View {
+        let wash = HorizonSceneGeometry.resolveSkyWash(
+            localMinuteOfDay: localMinuteOfDay,
+            darkTheme: darkTheme,
+            aloneTimeActive: false,
+            activeRitualWindow: false,
+            expandFraction: 1
+        )
+        let zenith = argbColor(wash.zenithArgb)
+        let upperMid = argbColor(wash.upperMidArgb)
+        let lowerMid = argbColor(wash.lowerMidArgb)
+        let horizonGlow = argbColor(wash.horizonGlowArgb)
+        let distantHill = argbColor(wash.distantHillArgb, alphaOverride: darkTheme ? 0.44 : 0.36)
+        let meadow = argbColor(wash.foregroundMeadowArgb, alphaOverride: darkTheme ? 0.38 : 0.26)
+        let mistHex: UInt32 = darkTheme ? 0xFFEDE2D6 : 0xFFFBF5EC
+        let mistSoft = argbColor(mistHex, alphaOverride: darkTheme ? 0.14 : 0.34)
+        let mistTail = argbColor(mistHex, alphaOverride: darkTheme ? 0.04 : 0.12)
+        let glowCenter = argbColor(wash.horizonGlowArgb, alphaOverride: darkTheme ? 0.42 : 0.58)
+
+        Canvas { context, size in
+            let w = size.width
+            let h = size.height
+            let rect = CGRect(origin: .zero, size: size)
+            context.fill(
+                Path(rect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: zenith, location: 0),
+                        .init(color: upperMid, location: 0.34),
+                        .init(color: lowerMid, location: 0.68),
+                        .init(color: horizonGlow, location: 1.0)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.5, y: 0),
+                    endPoint: CGPoint(x: w * 0.5, y: h)
+                )
+            )
+            // Soft ambient glow above the horizon line (no buildings, bridges, or landmarks).
+            let glowPoint = CGPoint(x: w * 0.62, y: h * 0.62)
+            let glowRadius = w * 0.52
+            let glowRect = CGRect(
+                x: glowPoint.x - glowRadius,
+                y: glowPoint.y - glowRadius,
+                width: glowRadius * 2,
+                height: glowRadius * 2
+            )
+            context.fill(
+                Path(ellipseIn: glowRect),
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: glowCenter, location: 0),
+                        .init(color: mistSoft, location: 0.55),
+                        .init(color: .clear, location: 1.0)
+                    ]),
+                    center: glowPoint,
+                    startRadius: 0,
+                    endRadius: glowRadius
+                )
+            )
+            // Subtle distant atmospheric ridge.
+            var farPath = Path()
+            farPath.move(to: CGPoint(x: 0, y: h * 0.72))
+            farPath.addCurve(
+                to: CGPoint(x: w * 0.76, y: h * 0.58),
+                control1: CGPoint(x: w * 0.24, y: h * 0.59),
+                control2: CGPoint(x: w * 0.52, y: h * 0.66)
+            )
+            farPath.addCurve(
+                to: CGPoint(x: w, y: h * 0.62),
+                control1: CGPoint(x: w * 0.89, y: h * 0.54),
+                control2: CGPoint(x: w * 0.96, y: h * 0.59)
+            )
+            farPath.addLine(to: CGPoint(x: w, y: h))
+            farPath.addLine(to: CGPoint(x: 0, y: h))
+            farPath.closeSubpath()
+            context.fill(farPath, with: .color(distantHill))
+
+            // Soft rolling mist veil across the valley.
+            let mistRect = CGRect(x: 0, y: h * 0.52, width: w, height: h * 0.34)
+            context.fill(
+                Path(mistRect),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: mistSoft, location: 0.45),
+                        .init(color: mistTail, location: 1.0)
+                    ]),
+                    startPoint: CGPoint(x: 0, y: mistRect.minY),
+                    endPoint: CGPoint(x: 0, y: mistRect.maxY)
+                )
+            )
+
+            // Closer gentle horizon curve.
+            var nearPath = Path()
+            nearPath.move(to: CGPoint(x: 0, y: h * 0.79))
+            nearPath.addCurve(
+                to: CGPoint(x: w, y: h * 0.73),
+                control1: CGPoint(x: w * 0.28, y: h * 0.71),
+                control2: CGPoint(x: w * 0.62, y: h * 0.82)
+            )
+            nearPath.addLine(to: CGPoint(x: w, y: h))
+            nearPath.addLine(to: CGPoint(x: 0, y: h))
+            nearPath.closeSubpath()
+            context.fill(nearPath, with: .color(meadow))
+        }
     }
 }

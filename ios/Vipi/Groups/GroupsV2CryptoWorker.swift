@@ -80,6 +80,8 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         let rotated: Bool
         let missing: [GroupMember]
         let needSession: [GroupMember]
+        let effectiveBootstrapTargets: Set<UUID>
+        let catchUpBootstrapZlib: Data?
     }
 
     struct BroadcastPageOutcome: Sendable {
@@ -183,16 +185,39 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         blocked: Set<UUID>,
         targetSubset: Set<UUID>?,
         bootstrapTargets: Set<UUID> = [],
+        hasBootstrapPacket: Bool = false,
         nowMs: Int64,
         bypassBackoff: Bool
     ) throws -> PreparedDistribution {
         MainThreadGuard.assertOffMainThread("GroupsV2CryptoWorker.prepareDistribution")
         let largeGroupAutoAccept = group.largeRoomBehavior.isLargeGroup
         let ensured = try senderKeys.ensureLocalDistributionMessage(groupID: group.id, nowMs: nowMs)
-        // Always re-deliver SKDM to explicit bootstrapTargets so an earlier non-bootstrapping
-        // skdm_requested reply before approveJoin() never starves the admin's bootstrap packet.
-        for peerID in bootstrapTargets {
-            try senderKeys.invalidatePeerDevice(groupID: group.id, userID: peerID)
+        let isManager = group.canManage(account)
+        let catchUpPeers: Set<UUID> =
+            isManager
+            ? try store.vault.transaction {
+                let priorEpoch = try membership.currentInTransaction(group.id)?.effectiveEpoch
+                return try senderKeys.peersNeedingBootstrapInTransaction(
+                    groupID: group.id,
+                    activeMembers: group.members,
+                    blockedPeers: blocked,
+                    currentEpoch: group.epoch,
+                    priorApprovedEpoch: (priorEpoch ?? 0) > 0 ? priorEpoch : nil)
+            }
+            : []
+        var catchUpBootstrapZlib: Data? = nil
+        if !hasBootstrapPacket && !catchUpPeers.isEmpty && isManager {
+            catchUpBootstrapZlib = try buildBootstrapPacketZlib(for: group)
+        }
+        let canDeliverBootstrap = hasBootstrapPacket || (catchUpBootstrapZlib != nil)
+        let effectiveBootstrapTargets =
+            canDeliverBootstrap ? bootstrapTargets.union(catchUpPeers) : bootstrapTargets
+        // Always re-deliver SKDM to effectiveBootstrapTargets so an earlier non-bootstrapping
+        // skdm_requested reply or stale-epoch SKDM never starves a valid bootstrap packet.
+        if canDeliverBootstrap {
+            for peerID in effectiveBootstrapTargets {
+                try senderKeys.invalidatePeerDevice(groupID: group.id, userID: peerID)
+            }
         }
         var missing = try senderKeys.recipientsNeedingDistribution(
             groupID: group.id,
@@ -202,7 +227,11 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             largeGroupAutoAccept: largeGroupAutoAccept,
             bypassBackoff: bypassBackoff)
         if let targetSubset {
-            missing = missing.filter { targetSubset.contains($0.user_id) }
+            let allowed =
+                (canDeliverBootstrap && !catchUpPeers.isEmpty)
+                ? targetSubset.union(catchUpPeers)
+                : targetSubset
+            missing = missing.filter { allowed.contains($0.user_id) }
         }
         guard !missing.isEmpty else {
             return PreparedDistribution(
@@ -210,7 +239,9 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                 keyGeneration: ensured.meta.key_generation,
                 rotated: ensured.rotated,
                 missing: [],
-                needSession: [])
+                needSession: [],
+                effectiveBootstrapTargets: effectiveBootstrapTargets,
+                catchUpBootstrapZlib: catchUpBootstrapZlib)
         }
         let needSession: [GroupMember] = try store.vault.readTransaction {
             let ctx = NullContext()
@@ -232,7 +263,9 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             keyGeneration: ensured.meta.key_generation,
             rotated: ensured.rotated,
             missing: missing,
-            needSession: needSession)
+            needSession: needSession,
+            effectiveBootstrapTargets: effectiveBootstrapTargets,
+            catchUpBootstrapZlib: catchUpBootstrapZlib)
     }
 
     func establishClaimedBundles(
@@ -451,6 +484,14 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
 
     // MARK: - Compact Control & Bootstrap Helpers
 
+    private func v2RosterMatchesSnapshot(_ v2Roster: GroupsV2Roster, _ snapshot: GroupSnapshot) -> Bool {
+        guard !snapshot.isCompactSummary, !snapshot.members.isEmpty else { return false }
+        guard v2Roster.canonicalGroupID == key(snapshot.id) else { return false }
+        let serverSet = Set(snapshot.members.map { "\(key($0.user_id)):\($0.role.rawValue)" })
+        let rosterSet = Set(v2Roster.members.map { "\($0.canonicalUserID):\($0.role.rawValue)" })
+        return serverSet == rosterSet
+    }
+
     func prepareCompactControlBootstrap(
         control: CompactGroupControl,
         roster: GroupSnapshot,
@@ -470,17 +511,29 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             }
         }
         guard !newJoiners.isEmpty else { return nil }
+        try store.vault.transaction {
+            try senderKeys.markBootstrapNeededPeersInTransaction(groupID: roster.id, peerIDs: newJoiners)
+        }
         let nextV2: GroupsV2Roster = try store.vault.readTransaction {
             guard let previous = try membership.currentInTransaction(roster.id) else {
                 throw GroupsFailure.unapprovedMembership
             }
             let prevV2 = previous.toV2Roster(
-                epoch: previous.epoch ?? roster.epoch, maxMembers: roster.effectiveMaxMembers)
+                epoch: roster.epoch, maxMembers: roster.effectiveMaxMembers)
             return try GroupsV2ControlValidator.applyCompactControl(
                 currentRoster: prevV2, control: control, authenticatedSender: account.uuidString.lowercased())
         }
+        // Only emit BootstrapRosterPacket when nextV2 matches the verified server snapshot;
+        // otherwise keep newJoiners in pending_bootstrap_peers until the matching approval/send.
+        guard v2RosterMatchesSnapshot(nextV2, roster) else { return nil }
+        let boundV2 = GroupsV2Roster(
+            groupID: nextV2.canonicalGroupID,
+            epoch: roster.epoch,
+            revision: nextV2.revision,
+            members: nextV2.members,
+            maxMembers: nextV2.maxMembers)
         return try buildBootstrapPacketZlib(
-            for: nextV2, groupID: roster.id, titleKeyOverrideB64: control.titleKeyB64)
+            for: boundV2, groupID: roster.id, titleKeyOverrideB64: control.titleKeyB64)
     }
 
     static func controlOutboxKey(groupID: UUID, toRevision: Int, recordID: UUID) -> String {
@@ -881,10 +934,16 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
         blockedSnapshot: Set<UUID>,
         nowMs: Int64,
         certNowMs: Int64? = nil
-    ) throws -> (messages: [GroupMessage], senderThrottleShouldClear: Bool) {
+    ) throws -> (messages: [GroupMessage], senderThrottleShouldClear: Bool, bootstrapRejectedStale: Bool) {
         let largeGroupAutoAccept = group?.largeRoomBehavior.isLargeGroup == true
-        let txResult: (processed: Bool, keyAdvanced: Bool, deviceReplaced: Bool, bootstrapped: Bool) =
-            try store.vault.transaction {
+        let txResult:
+            (
+                processed: Bool,
+                keyAdvanced: Bool,
+                deviceReplaced: Bool,
+                bootstrapped: Bool,
+                bootstrapRejectedStale: Bool
+            ) = try store.vault.transaction {
                 let senderKey = key(item.sender_id)
                 let peerGenKey = "\(key(item.group_id))/\(senderKey)"
                 let prevGen = try store.vault.get(GroupsV2SenderKeys.peerKeyGenKind, peerGenKey).flatMap {
@@ -898,11 +957,12 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                         item, nowMs: nowMs, certNowMs: certNowMs,
                         autoAcceptUnverifiedLargeGroup: largeGroupAutoAccept)
                 else {
-                    return (false, false, false, false)
+                    return (false, false, false, false, false)
                 }
                 let keyAdvanced = payload.keyGeneration > (prevGen ?? 0)
                 let deviceReplaced = prevDevice != nil && prevDevice != incomingDevice
                 var bootstrapped = false
+                var bootstrapRejectedStale = false
                 if let bootstrapBytes = try payload.bootstrapRosterZlibBytes() {
                     // Unconditionally ignore bootstrap_roster_zlib for active members at the current join epoch;
                     // allow verified admin re-bootstrap after kick/leave → re-invite (`R4-P0-5`).
@@ -911,12 +971,20 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
                         guard packet.groupID == key(item.group_id) else {
                             throw GroupsFailure.invalidResponse
                         }
-                        let updated = try membership.bootstrapFromPacketInTransaction(
-                            packet, authenticatedSender: item.sender_id, serverGroup: group)
-                        bootstrapped = (prevApproved == nil) || (updated != prevApproved)
+                        if let serverGroup = group, !serverGroup.isCompactSummary,
+                            packet.epoch < serverGroup.epoch
+                        {
+                            // Stale bootstrap packet from before a back-to-back approveJoin epoch bump:
+                            // keep the valid sender key and immediately re-request at serverGroup.epoch.
+                            bootstrapRejectedStale = true
+                        } else {
+                            let updated = try membership.bootstrapFromPacketInTransaction(
+                                packet, authenticatedSender: item.sender_id, serverGroup: group)
+                            bootstrapped = (prevApproved == nil) || (updated != prevApproved)
+                        }
                     }
                 }
-                return (true, keyAdvanced, deviceReplaced, bootstrapped)
+                return (true, keyAdvanced, deviceReplaced, bootstrapped, bootstrapRejectedStale)
             }
         let activeGroup =
             group.flatMap { (!$0.isCompactSummary && !$0.members.isEmpty) ? $0 : nil }
@@ -924,16 +992,19 @@ final class GroupsV2CryptoWorker: @unchecked Sendable {
             ?? group
         guard txResult.processed, let activeGroup else {
             let shouldClear =
-                txResult.processed && (txResult.keyAdvanced || txResult.deviceReplaced || txResult.bootstrapped)
-            return ([], shouldClear)
+                txResult.processed
+                && (txResult.keyAdvanced || txResult.deviceReplaced || txResult.bootstrapped
+                    || txResult.bootstrapRejectedStale)
+            return ([], shouldClear, txResult.bootstrapRejectedStale)
         }
         // Replay quarantined broadcasts across ALL senders whose keys are now available
         // (essential after initial bootstrap or when a control unlocks another peer's messages).
         let recovered = try replayQuarantined(
             group: activeGroup, senderID: nil, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
         let shouldClear =
-            txResult.keyAdvanced || txResult.deviceReplaced || txResult.bootstrapped || !recovered.isEmpty
-        return (recovered, shouldClear)
+            txResult.keyAdvanced || txResult.deviceReplaced || txResult.bootstrapped
+            || txResult.bootstrapRejectedStale || !recovered.isEmpty
+        return (recovered, shouldClear, txResult.bootstrapRejectedStale)
     }
 
     func replayPendingQuarantined(

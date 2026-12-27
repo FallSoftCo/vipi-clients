@@ -4,6 +4,8 @@ import SwiftUI
 struct ScreenSpot: ViewModifier {
     let asset: String
     var editing = false
+    var maxWidth: CGFloat = 88
+    var maxHeight: CGFloat = 53
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSize
     @State private var hasRoom = false
@@ -13,7 +15,7 @@ struct ScreenSpot: ViewModifier {
             content.frame(maxWidth: .infinity, alignment: .leading)
             if hasRoom && !editing && !typeSize.isAccessibilitySize && verticalSize != .compact {
                 Image(decorative: asset).resizable().scaledToFit()
-                    .frame(width: 88, height: 53)
+                    .frame(width: maxWidth, height: maxHeight)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }

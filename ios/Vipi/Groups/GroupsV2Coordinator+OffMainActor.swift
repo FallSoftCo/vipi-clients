@@ -43,6 +43,8 @@ extension GroupsV2Coordinator {
             applyBootstrappedSKDM(
                 groupID: item.group_id, senderID: item.sender_id,
                 clearThrottle: result.outcome.senderThrottleShouldClear)
+        } else if result.outcome.bootstrapRejectedStale {
+            resetBootstrapThrottle(groupID: item.group_id)
         }
         for msg in result.outcome.messages where !msg.isNonTimelineEvent {
             onCommitted(msg)

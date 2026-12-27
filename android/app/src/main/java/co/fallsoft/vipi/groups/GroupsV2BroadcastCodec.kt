@@ -413,6 +413,30 @@ internal object GroupsV2BroadcastCodec {
             for (uid in approvedIds) {
                 GroupsV2SenderKeys.clearPeerKeyMetadataInTransaction(store.vault, full.id, uid)
             }
+            val skMetaRaw = store.vault.get(GroupsV2SenderKeys.KIND_SK_META, full.id.toString().lowercase(Locale.ROOT))
+            val existingMeta =
+                skMetaRaw?.let { raw ->
+                    GroupsV2SenderKeys.parseStoredRecord("sk_meta_join_approve") {
+                        GroupSenderKeyMeta.parse(GroupsStore.json(raw))
+                    }
+                } ?: GroupSenderKeyMeta(groupId = full.id)
+            val newBootstrapPeers = approvedIds.filter { it != account }.toSet()
+            if (newBootstrapPeers.isNotEmpty()) {
+                store.vault.put(
+                    GroupsV2SenderKeys.KIND_SK_META,
+                    full.id.toString().lowercase(Locale.ROOT),
+                    GroupsStore.bytes(
+                        existingMeta
+                            .copy(
+                                pendingBootstrapPeers =
+                                    existingMeta.pendingBootstrapPeers + newBootstrapPeers,
+                                distributedToDevices =
+                                    existingMeta.distributedToDevices - newBootstrapPeers,
+                            )
+                            .json()
+                    ),
+                )
+            }
             enqueuePendingV2ControlInTransaction(
                 vault = store.vault,
                 groupId = full.id,

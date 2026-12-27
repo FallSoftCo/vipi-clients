@@ -735,15 +735,19 @@ struct GroupConversationView: View {
                             source: state.knownLanguage, target: target,
                             sampleTexts: messages.map(\.text))
                     }
-                ) { _ in
+                ) { showsAvatar in
                     let summary = chat.groupLanguageSummary(group: group, mode: state.immersionMode)
                     let countMembers = group?.effectiveMemberCount ?? 0
+                    let groupTitle = group?.title ?? String(localized: "Group")
                     ConversationStreakLabel(
-                        count: count, scope: .group, headerName: group?.title ?? String(localized: "Group"),
+                        count: count, scope: .group, headerName: groupTitle,
                         headerSubtitle: PeerLearningCopy.groupHeaderSubtitle(
                             memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: false),
                         compactHeaderSubtitle: PeerLearningCopy.groupHeaderSubtitle(
                             memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: true),
+                        avatar: showsAvatar
+                            ? ContactAvatar(peer: groupID, name: groupTitle, size: 32)
+                            : nil,
                         onIdentityTap: {
                             ui.composing = false
                             ui.showInfo = true

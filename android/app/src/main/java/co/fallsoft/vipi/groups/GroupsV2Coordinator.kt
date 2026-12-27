@@ -98,6 +98,7 @@ internal class GroupsV2Coordinator(
         GroupsV2SkdmDistributor(
             v2ApiProvider = { v2Api },
             store = store,
+            membership = membership,
             senderKeys = senderKeys,
             workDispatcher = workDispatcher,
             onPeerRecoveryNeeded = onPeerRecoveryNeeded,
@@ -600,7 +601,11 @@ internal class GroupsV2Coordinator(
         advanceAndAckBroadcastCursor(current.id, cursor, blockedPeers, nowMs)
 
         if (missingKeySenders.isNotEmpty()) {
-            bootstrapRecovery.requestSkdmsThrottled(current.id, missingKeySenders.toList())
+            bootstrapRecovery.requestSkdmsThrottled(
+                groupId = current.id,
+                senderIds = missingKeySenders.toList(),
+                epoch = current.epoch,
+            )
         }
         return newlyReceived
     }

@@ -39,8 +39,11 @@ internal class GroupsV2BootstrapRecovery(
     private val wallClockMs: () -> Long = System::currentTimeMillis,
 ) {
     private val lastAutoBootstrapMonoMs = ConcurrentHashMap<UUID, Long>()
+    private val lastAutoBootstrapEpoch = ConcurrentHashMap<UUID, Int>()
     private val lastQuarantineRequestMonoMs = ConcurrentHashMap<UUID, Long>()
+    private val lastQuarantineRequestEpoch = ConcurrentHashMap<UUID, Int>()
     private val lastSenderRequestMonoMs = ConcurrentHashMap<Pair<UUID, UUID>, Long>()
+    private val lastSenderRequestEpoch = ConcurrentHashMap<Pair<UUID, UUID>, Int>()
     private val lastDetailRefreshMonoMs = ConcurrentHashMap<UUID, Long>()
     private val lastDetailRefreshStatus = ConcurrentHashMap<UUID, Int>()
     private val pendingSyncGroups = ConcurrentHashMap.newKeySet<UUID>()
@@ -50,9 +53,14 @@ internal class GroupsV2BootstrapRecovery(
 
     private fun isThrottled(
         map: ConcurrentHashMap<UUID, Long>,
+        epochMap: ConcurrentHashMap<UUID, Int>,
         groupId: UUID,
+        epoch: Int?,
         nowMono: Long,
-    ): Boolean = isWithinWindow(map[groupId], nowMono, REQUEST_THROTTLE_MS)
+    ): Boolean {
+        if (epoch != null && epoch > (epochMap[groupId] ?: 0)) return false
+        return isWithinWindow(map[groupId], nowMono, REQUEST_THROTTLE_MS)
+    }
 
     fun isBootstrapSyncPending(groupId: UUID): Boolean {
         if (!pendingSyncGroups.contains(groupId)) return false
@@ -67,17 +75,23 @@ internal class GroupsV2BootstrapRecovery(
 
     fun clearGroup(groupId: UUID) {
         lastAutoBootstrapMonoMs.remove(groupId)
+        lastAutoBootstrapEpoch.remove(groupId)
         lastQuarantineRequestMonoMs.remove(groupId)
+        lastQuarantineRequestEpoch.remove(groupId)
         lastDetailRefreshMonoMs.remove(groupId)
         lastDetailRefreshStatus.remove(groupId)
         pendingSyncGroups.remove(groupId)
         lastSenderRequestMonoMs.keys.removeIf { it.first == groupId }
+        lastSenderRequestEpoch.keys.removeIf { it.first == groupId }
     }
 
     fun clearAll() {
         lastAutoBootstrapMonoMs.clear()
+        lastAutoBootstrapEpoch.clear()
         lastQuarantineRequestMonoMs.clear()
+        lastQuarantineRequestEpoch.clear()
         lastSenderRequestMonoMs.clear()
+        lastSenderRequestEpoch.clear()
         lastDetailRefreshMonoMs.clear()
         lastDetailRefreshStatus.clear()
         pendingSyncGroups.clear()
@@ -183,6 +197,15 @@ internal class GroupsV2BootstrapRecovery(
                             record.envelopeId,
                         )
                     }
+                    // If the discarded packet was from an older epoch (back-to-back approveJoin),
+                    // clear bootstrap throttle so the member immediately requests a fresh packet.
+                    if (snapshot.epoch > packet.epoch) {
+                        lastAutoBootstrapMonoMs.remove(groupId)
+                        lastAutoBootstrapEpoch.remove(groupId)
+                        lastSenderRequestMonoMs.keys.removeIf { it.first == groupId }
+                        lastSenderRequestEpoch.keys.removeIf { it.first == groupId }
+                        pendingSyncGroups.remove(groupId)
+                    }
                 }
                 BootstrapPrecheck.Defer -> Unit
                 BootstrapPrecheck.Ready -> {
@@ -217,6 +240,7 @@ internal class GroupsV2BootstrapRecovery(
                     latestSnap = committedSnap
                     bootstrapped = true
                     lastAutoBootstrapMonoMs.remove(groupId)
+                    lastAutoBootstrapEpoch.remove(groupId)
                     pendingSyncGroups.remove(groupId)
                     break
                 }
@@ -306,6 +330,7 @@ internal class GroupsV2BootstrapRecovery(
         groupId: UUID,
         senderIds: List<UUID>,
         force: Boolean = false,
+        epoch: Int? = null,
     ): Boolean {
         val distinct = senderIds.asSequence().filter { it != account }.distinct().toList()
         if (distinct.isEmpty()) return false
@@ -321,15 +346,18 @@ internal class GroupsV2BootstrapRecovery(
             if (force) unblocked
             else
                 unblocked.filter { sid ->
-                    !isWithinWindow(
-                        lastSenderRequestMonoMs[groupId to sid],
-                        nowMono,
-                        REQUEST_THROTTLE_MS,
-                    )
+                    val key = groupId to sid
+                    val epochAdvanced = epoch != null && epoch > (lastSenderRequestEpoch[key] ?: 0)
+                    epochAdvanced ||
+                        !isWithinWindow(lastSenderRequestMonoMs[key], nowMono, REQUEST_THROTTLE_MS)
                 }
         if (toSend.isEmpty()) return false
         for (sid in toSend) {
-            lastSenderRequestMonoMs[groupId to sid] = nowMono
+            val key = groupId to sid
+            lastSenderRequestMonoMs[key] = nowMono
+            if (epoch != null && epoch > 0) {
+                lastSenderRequestEpoch[key] = epoch
+            }
         }
         var sent = false
         for (chunk in toSend.chunked(GroupsV2Api.MAX_SKDM_REQUEST_SENDERS)) {
@@ -355,11 +383,14 @@ internal class GroupsV2BootstrapRecovery(
             }
         if (!needsBootstrap) {
             lastAutoBootstrapMonoMs.remove(group.id)
+            lastAutoBootstrapEpoch.remove(group.id)
             pendingSyncGroups.remove(group.id)
             return false
         }
         val nowMono = monoClockMs()
-        if (!force && isThrottled(lastAutoBootstrapMonoMs, group.id, nowMono)) return false
+        if (!force && isThrottled(lastAutoBootstrapMonoMs, lastAutoBootstrapEpoch, group.id, group.epoch, nowMono)) {
+            return false
+        }
         val full =
             if (!group.isCompactSummary && group.members.isNotEmpty()) group
             else fetchFullDetailThrottled(group.id) ?: return false
@@ -377,8 +408,9 @@ internal class GroupsV2BootstrapRecovery(
                 .toList()
         if (targets.isEmpty()) return false
         lastAutoBootstrapMonoMs[group.id] = nowMono
+        lastAutoBootstrapEpoch[group.id] = maxOf(group.epoch, full.epoch)
         pendingSyncGroups.add(group.id)
-        return requestSkdmsThrottled(full.id, targets, force = force)
+        return requestSkdmsThrottled(full.id, targets, force = force, epoch = maxOf(group.epoch, full.epoch))
     }
 
     suspend fun rerequestQuarantinedSenders(
@@ -418,9 +450,12 @@ internal class GroupsV2BootstrapRecovery(
             }
         if (senders.isEmpty()) return false
         val nowMono = monoClockMs()
-        if (!force && isThrottled(lastQuarantineRequestMonoMs, group.id, nowMono)) return false
+        if (!force && isThrottled(lastQuarantineRequestMonoMs, lastQuarantineRequestEpoch, group.id, group.epoch, nowMono)) {
+            return false
+        }
         lastQuarantineRequestMonoMs[group.id] = nowMono
-        return requestSkdmsThrottled(group.id, senders, force = force)
+        lastQuarantineRequestEpoch[group.id] = group.epoch
+        return requestSkdmsThrottled(group.id, senders, force = force, epoch = group.epoch)
     }
 
     companion object {

@@ -1091,4 +1091,255 @@ extension GroupsV2HardwareTests {
             }
         }
     }
+
+    func testBackToBackThreeMemberApproveJoinBootstrapsBothWithoutManualResync() async throws {
+        let root = makeTempRoot("b2b-approve")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let admin = try HardwarePeer(label: "maya", root: root)
+        let memberA = try HardwarePeer(label: "kenji", root: root)
+        let memberB = try HardwarePeer(label: "alex", root: root)
+        defer {
+            admin.cleanup()
+            memberA.cleanup()
+            memberB.cleanup()
+        }
+        let groupID = UUID()
+        let gid = groupID.uuidString.lowercased()
+        let serverMembers = [
+            admin.member(role: .owner),
+            memberA.member(role: .member),
+            memberB.member(role: .member)
+        ]
+        let serverSnap = GroupSnapshot(
+            id: groupID, title: "Kyoto Trip", epoch: 2, state: "active",
+            members: serverMembers, invitations: [], protocol_version: 2, member_count: 3, max_members: 250)
+        let adminOnlySnap = GroupSnapshot(
+            id: groupID, title: "Kyoto Trip", epoch: 2, state: "active",
+            members: [admin.member(role: .owner)], invitations: [],
+            protocol_version: 2, member_count: 1, max_members: 250)
+        try admin.vault.transaction {
+            let initMembers = [GroupsV2Member(userID: admin.account.uuidString.lowercased(), role: .owner)]
+            let pkt = BootstrapRosterPacket(
+                groupID: gid, epoch: 2, revision: 1, keyGeneration: 1, maxMembers: 250,
+                rosterHash: GroupsV2RosterHash.compute(groupID: gid, revision: 1, members: initMembers),
+                members: initMembers)
+            _ = try admin.membership.bootstrapFromPacketInTransaction(
+                pkt, authenticatedSender: admin.account, serverGroup: adminOnlySnap)
+        }
+        try memberA.store.save(serverSnap)
+        try memberB.store.save(serverSnap)
+
+        let now: Int64 = 1_765_670_400_000
+        let nowISO = makeISO8601(now)
+        let expISO = makeISO8601(now + 7 * 86_400_000)
+        try establishPairwise(from: admin, to: memberA, now: now, oneTimeIndex: 0)
+        try establishPairwise(from: admin, to: memberB, now: now, oneTimeIndex: 1)
+
+        let lock = NSLock()
+        var pendingSKDMs: [UUID: [GroupIncoming]] = [:]
+        var broadcasts: [GroupBroadcastItem] = []
+        var seqCounter = 0
+        var skdmRequestCount = 0
+
+        func makeRelay(for actor: HardwarePeer) -> LocalV2RelayTransport {
+            LocalV2RelayTransport { method, path, query, body in
+                if method == "GET" && path == "/v1/groups/\(gid)" {
+                    return try JSONEncoder().encode(serverSnap)
+                }
+                if method == "POST" && path == "/v1/groups/\(gid)/keys/claim" {
+                    return try JSONSerialization.data(withJSONObject: [
+                        "group_id": gid, "bundles": [], "skipped": []
+                    ])
+                }
+                if method == "POST" && path == "/v1/groups/\(gid)/skdm" {
+                    let obj = try JSONSerialization.jsonObject(with: body ?? Data()) as? [String: Any]
+                    let envs = (obj?["envelopes"] as? [[String: Any]]) ?? []
+                    var delivered: [String] = []
+                    lock.withLock {
+                        for env in envs {
+                            guard let recipStr = env["recipient_id"] as? String,
+                                let recipID = UUID(uuidString: recipStr),
+                                let recipDevStr = env["recipient_device_id"] as? String,
+                                let recipDevID = UUID(uuidString: recipDevStr),
+                                let envIDStr = env["id"] as? String,
+                                let envID = UUID(uuidString: envIDStr),
+                                let ctB64 = env["ciphertext"] as? String,
+                                let ct = Data(base64Encoded: ctB64),
+                                let cipherType = env["cipher_type"] as? Int
+                            else { continue }
+                            pendingSKDMs[recipID, default: []].append(
+                                GroupIncoming(
+                                    id: envID, sender_id: actor.account, sender_device_id: actor.deviceID,
+                                    recipient_device_id: recipDevID, created_at: nowISO,
+                                    cipher_type: cipherType, ciphertext: ct,
+                                    group_id: groupID, group_epoch: 2,
+                                    group_message_id: envID, group_kind: "skdm"))
+                            delivered.append(recipStr)
+                        }
+                    }
+                    return try JSONSerialization.data(withJSONObject: [
+                        "group_id": gid, "epoch": 2,
+                        "delivered": delivered, "skipped_blocked": [], "skipped_stale_device": []
+                    ])
+                }
+                if method == "POST" && path == "/v1/groups/\(gid)/broadcast" {
+                    let obj = try JSONSerialization.jsonObject(with: body ?? Data()) as? [String: Any]
+                    let msgID = UUID(uuidString: (obj?["message_id"] as? String) ?? "") ?? UUID()
+                    let kind = (obj?["kind"] as? String) ?? "message"
+                    let ct = Data(base64Encoded: (obj?["ciphertext"] as? String) ?? "") ?? Data()
+                    let cipherType = (obj?["cipher_type"] as? Int) ?? 7
+                    let seq: Int = lock.withLock {
+                        seqCounter += 1
+                        let next = seqCounter
+                        broadcasts.append(
+                            GroupBroadcastItem(
+                                seq: next, message_id: msgID, sender_id: actor.account,
+                                sender_device_id: actor.deviceID, epoch: 2, kind: kind,
+                                cipher_type: cipherType, ciphertext: ct, attachment_ids: [],
+                                silent: kind == "control",
+                                created_at: nowISO, expires_at: expISO))
+                        return next
+                    }
+                    return try JSONSerialization.data(withJSONObject: [
+                        "admitted": true, "group_id": gid, "message_id": msgID.uuidString.lowercased(),
+                        "seq": seq, "epoch": 2, "kind": kind,
+                        "created_at": nowISO, "expires_at": expISO
+                    ])
+                }
+                if method == "GET" && path == "/v1/groups/\(gid)/broadcast" {
+                    let after = query["after_seq"].flatMap(Int.init) ?? 0
+                    let (slice, latestSeq) = lock.withLock {
+                        (broadcasts.filter { $0.seq > after }, broadcasts.count)
+                    }
+                    let encodedMsgs: [[String: Any]] = slice.map { item in
+                        [
+                            "seq": item.seq,
+                            "message_id": item.message_id.uuidString.lowercased(),
+                            "sender_id": item.sender_id.uuidString.lowercased(),
+                            "sender_device_id": item.sender_device_id.uuidString.lowercased(),
+                            "epoch": item.epoch,
+                            "kind": item.kind,
+                            "cipher_type": item.cipher_type,
+                            "ciphertext": item.ciphertext.base64EncodedString(),
+                            "attachment_ids": [],
+                            "silent": item.silent,
+                            "created_at": item.created_at,
+                            "expires_at": item.expires_at
+                        ]
+                    }
+                    return try JSONSerialization.data(withJSONObject: [
+                        "group_id": gid, "latest_seq": latestSeq, "joined_seq": 0,
+                        "last_acked_seq": 0, "has_more": false, "messages": encodedMsgs
+                    ])
+                }
+                if method == "POST" && path == "/v1/groups/\(gid)/broadcast/ack" {
+                    let obj = try JSONSerialization.jsonObject(with: body ?? Data()) as? [String: Any]
+                    let seq = (obj?["last_acked_seq"] as? Int) ?? 0
+                    return try JSONSerialization.data(withJSONObject: ["last_acked_seq": seq])
+                }
+                if method == "POST" && path == "/v1/groups/\(gid)/skdm-request" {
+                    lock.withLock { skdmRequestCount += 1 }
+                    return try JSONSerialization.data(withJSONObject: [
+                        "group_id": gid,
+                        "requester_id": actor.account.uuidString.lowercased(),
+                        "requester_device_id": actor.deviceID.uuidString.lowercased(),
+                        "notified": [admin.account.uuidString.lowercased()],
+                        "skipped": []
+                    ])
+                }
+                XCTFail("Unexpected relay call: \(method) \(path)")
+                throw GroupsFailure.invalidResponse
+            }
+        }
+
+        let adminCoord = GroupsV2Coordinator(
+            account: admin.account, api: GroupsAPI(transport: makeRelay(for: admin), device: admin.core.device),
+            store: admin.store, membership: admin.membership, core: admin.core,
+            nowMsProvider: { now }, certNowMsProvider: { now })
+        let memberACoord = GroupsV2Coordinator(
+            account: memberA.account, api: GroupsAPI(transport: makeRelay(for: memberA), device: memberA.core.device),
+            store: memberA.store, membership: memberA.membership, core: memberA.core,
+            nowMsProvider: { now }, certNowMsProvider: { now })
+        let memberBCoord = GroupsV2Coordinator(
+            account: memberB.account, api: GroupsAPI(transport: makeRelay(for: memberB), device: memberB.core.device),
+            store: memberB.store, membership: memberB.membership, core: memberB.core,
+            nowMsProvider: { now }, certNowMsProvider: { now })
+        defer {
+            adminCoord.close()
+            memberACoord.close()
+            memberBCoord.close()
+        }
+
+        // Back-to-back approve A (partial roster vs server's 3 members) then immediately approve B!
+        let mA = GroupsV2Member(userID: memberA.account.uuidString.lowercased(), role: .member)
+        let mB = GroupsV2Member(userID: memberB.account.uuidString.lowercased(), role: .member)
+        let adminMember = GroupsV2Member(userID: admin.account.uuidString.lowercased(), role: .owner)
+        let rev1 = [adminMember]
+        let rev2 = [adminMember, mA].sorted { $0.canonicalUserID < $1.canonicalUserID }
+        let rev3 = [adminMember, mA, mB].sorted { $0.canonicalUserID < $1.canonicalUserID }
+        let ctrlA = CompactGroupControl(
+            groupID: gid, action: .add, epoch: 2, fromRevision: 1, toRevision: 2,
+            prevRosterHash: GroupsV2RosterHash.compute(groupID: gid, revision: 1, members: rev1),
+            nextRosterHash: GroupsV2RosterHash.compute(groupID: gid, revision: 2, members: rev2),
+            delta: CompactGroupControlDelta(added: [mA]), actorID: admin.account.uuidString.lowercased())
+        _ = try await adminCoord.broadcastCompactControl(ctrlA, roster: serverSnap, newJoiners: [memberA.account])
+        let metaAfterA = try admin.senderKeys.meta(for: groupID)
+        XCTAssertTrue(metaAfterA?.pending_bootstrap_peers?.contains(memberA.account.uuidString.lowercased()) == true)
+
+        let ctrlB = CompactGroupControl(
+            groupID: gid, action: .add, epoch: 2, fromRevision: 2, toRevision: 3,
+            prevRosterHash: GroupsV2RosterHash.compute(groupID: gid, revision: 2, members: rev2),
+            nextRosterHash: GroupsV2RosterHash.compute(groupID: gid, revision: 3, members: rev3),
+            delta: CompactGroupControlDelta(added: [mB]), actorID: admin.account.uuidString.lowercased())
+        _ = try await adminCoord.broadcastCompactControl(ctrlB, roster: serverSnap, newJoiners: [memberB.account])
+        let metaAfterB = try admin.senderKeys.meta(for: groupID)
+        XCTAssertNil(metaAfterB?.pending_bootstrap_peers, "Both A and B must clear once matching 3-member packet sends")
+
+        // Deliver queued SKDMs to both A and B — ZERO manual sendResyncToMember!
+        let (aEnvs, bEnvs): ([GroupIncoming], [GroupIncoming]) = lock.withLock {
+            let a = pendingSKDMs.removeValue(forKey: memberA.account) ?? []
+            let b = pendingSKDMs.removeValue(forKey: memberB.account) ?? []
+            return (a, b)
+        }
+        for env in aEnvs { _ = try await memberACoord.receiveIncomingSKDMAsync(env, group: serverSnap) }
+        for env in bEnvs { _ = try await memberBCoord.receiveIncomingSKDMAsync(env, group: serverSnap) }
+        XCTAssertNotNil(try memberA.membership.current(groupID), "Member A must bootstrap cleanly")
+        XCTAssertNotNil(try memberB.membership.current(groupID), "Member B must bootstrap cleanly")
+
+        // Admin sends 2 messages -> BOTH A and B decrypt cleanly!
+        let msg1 = GroupMessage(
+            id: UUID(), groupID: groupID, epoch: 2, membershipRevision: 3, sender: admin.account,
+            text: "Booked our ryokan near Kiyomizu-dera!", createdAt: now + 100, delivery: .sending)
+        let msg2 = GroupMessage(
+            id: UUID(), groupID: groupID, epoch: 2, membershipRevision: 3, sender: admin.account,
+            text: "Check-in starts at 3pm on Friday.", createdAt: now + 200, delivery: .sending)
+        _ = try await adminCoord.sendBroadcastMessage(msg1, roster: serverSnap)
+        _ = try await adminCoord.sendBroadcastMessage(msg2, roster: serverSnap)
+        let syncA = try await memberACoord.syncBroadcasts(for: serverSnap)
+        let syncB = try await memberBCoord.syncBroadcasts(for: serverSnap)
+        XCTAssertEqual(Set(syncA.receivedMessages.map { $0.text }), Set([msg1.text, msg2.text]))
+        XCTAssertEqual(Set(syncB.receivedMessages.map { $0.text }), Set([msg1.text, msg2.text]))
+
+        // Verify epoch-bump bypasses 60s bootstrapRequestThrottleMs!
+        let fresh = try HardwarePeer(label: "fresh", root: root)
+        defer { fresh.cleanup() }
+        var nowVal: Int64 = 10_000
+        let freshCoord = GroupsV2Coordinator(
+            account: fresh.account, api: GroupsAPI(transport: makeRelay(for: fresh), device: fresh.core.device),
+            store: fresh.store, membership: fresh.membership, core: fresh.core,
+            nowMsProvider: { nowVal })
+        defer { freshCoord.close() }
+        let req1 = await freshCoord.requestBootstrapIfNeeded(for: serverSnap)
+        XCTAssertTrue(req1)
+        nowVal += 1_000
+        let req2 = await freshCoord.requestBootstrapIfNeeded(for: serverSnap)
+        XCTAssertFalse(req2, "Same epoch must remain throttled inside 60s window")
+        let bumped = GroupSnapshot(
+            id: groupID, title: "Kyoto Trip", epoch: 3, state: "active",
+            members: serverMembers, invitations: [], protocol_version: 2, member_count: 3, max_members: 250)
+        let req3 = await freshCoord.requestBootstrapIfNeeded(for: bumped)
+        XCTAssertTrue(req3, "Epoch advance MUST bypass 60s bootstrap throttle")
+        let finalReqCount = lock.withLock { skdmRequestCount }
+        XCTAssertEqual(finalReqCount, 2)
+    }
 }

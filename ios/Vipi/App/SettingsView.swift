@@ -38,7 +38,7 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 5)
-                    .modifier(ScreenSpot(asset: "SpotSettings"))
+                    .modifier(ScreenSpot(asset: "SpotSettings", maxWidth: 64, maxHeight: 39))
                     if let chat, !authentication.isGuest {
                         AvatarEditor(chat: chat, account: profile.id)
                         Button {
@@ -216,22 +216,34 @@ struct SettingsView: View {
     }
 
     private func identityHeader(profile: ChatProfile, chat: ChatSession?, showEditAffordance: Bool) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             ContactAvatar(
-                peer: profile.id, name: profile.display_name, size: 52,
+                peer: profile.id, name: profile.display_name, size: 50,
                 jpeg: chat?.cachedAvatar(profile.id))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(profile.display_name).font(.headline).foregroundStyle(VipiDesign.ink)
+                    Text(profile.display_name)
+                        .font(.headline)
+                        .foregroundStyle(VipiDesign.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                        .truncationMode(.tail)
                     if showEditAffordance {
                         Image(systemName: "pencil")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(VipiDesign.secondary)
+                            .layoutPriority(1)
                     }
                 }
-                Text("@" + profile.username).font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                Text("@" + profile.username)
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+                    .truncationMode(.tail)
                     .textSelection(.enabled)
             }
+            .layoutPriority(1)
             Spacer(minLength: 0)
         }
         .contentShape(Rectangle())

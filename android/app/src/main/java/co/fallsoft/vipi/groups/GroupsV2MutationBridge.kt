@@ -315,6 +315,10 @@ internal suspend fun applyAndBroadcastV2JoinApproval(
             maxMembers = plan.group.maxMembers,
         )
         v2.senderKeys.clearPeerSenderKeyStateInTransaction(plan.group.id, plan.change.target)
+        v2.senderKeys.markBootstrapNeededPeersInTransaction(
+            plan.group.id,
+            setOf(plan.change.target),
+        )
         enqueuePendingV2ControlInTransaction(
             vault = store.vault,
             groupId = plan.group.id,

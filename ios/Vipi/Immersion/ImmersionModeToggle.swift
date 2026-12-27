@@ -81,6 +81,9 @@ struct ConversationHeaderActions<Identity: View, CallAction: View, Options: View
                 row(actionTitles: false, shortLanguage: false, showsAvatar: true)
                 row(actionTitles: false, shortLanguage: true, showsAvatar: true)
                 row(
+                    actionTitles: false, shortLanguage: true, showsAvatar: true, identityWidth: 112,
+                    leadingPadding: compactPhone ? 2 : 6, actionSpacing: compactPhone ? 0 : 2)
+                row(
                     actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 112,
                     leadingPadding: 8, actionSpacing: compactPhone ? 0 : 2)
                 row(

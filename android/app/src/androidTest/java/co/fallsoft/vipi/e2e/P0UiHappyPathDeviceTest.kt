@@ -601,6 +601,7 @@ class P0UiHappyPathDeviceTest {
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasTestTag("vipi-profile-shell-contact")).fetchSemanticsNodes().isNotEmpty()
             }
+            compose.onNodeWithTag("profile-shell-backdrop-unshared").assertIsDisplayed()
             compose.onNodeWithTag("contact-profile-quick-actions").assertIsDisplayed()
             compose.onNodeWithTag("contact-profile-media-drawer").assertIsDisplayed()
             compose.onNodeWithTag("contact-profile-language-bridge").assertIsDisplayed()
@@ -771,30 +772,17 @@ class P0UiHappyPathDeviceTest {
                             delay(300)
                         }
                     }
+                    // Back-to-back approveJoin for Kenji + Pixel 6 with ZERO sync between them and
+                    // ZERO manual sendResyncToMember — verifies the epoch-bump / partial-roster SKDM race fix live!
                     listOf(kenjiId, guestAccountId).forEach { memberId ->
                         if (!mayaGroups.approved(kyotoGroup.id, memberId)) {
                             val active = requireNotNull(mayaGroups.group(kyotoGroup.id))
                             mayaGroups.approveJoin(active, memberId)
                             log("Maya approveJoin($memberId) -> approved=${mayaGroups.approved(kyotoGroup.id, memberId)} notice=${mayaGroups.notice}")
                         }
-                        // Sync joined member right after its own approveJoin so it receives its epoch
-                        // BootstrapRosterPacket before any subsequent epoch bump.
-                        mayaChat.synchronize()
-                        kenjiChat.synchronize()
-                        mainChat.synchronize()
-                        mayaGroups.refresh()
-                        kenjiGroups.refresh()
-                        myGroups.refresh()
                     }
-                    if (!kenjiGroups.approved(kyotoGroup.id, kenjiId)) {
-                        mayaGroups.sendResyncToMember(kyotoGroup.id, kenjiId)
-                        mayaChat.synchronize()
-                        kenjiChat.synchronize()
-                        kenjiGroups.refresh()
-                        log("After sendResyncToMember(kenji): kenjiApproved=${kenjiGroups.approved(kyotoGroup.id, kenjiId)}")
-                    }
-                    // Also check what pending approvals / bootstrap state exist on Maya, Kenji, Pixel 6
-                    repeat(6) { round ->
+                    // Now sync both joined members — both MUST auto-bootstrap cleanly without manual resync!
+                    repeat(20) { round ->
                         mayaChat.synchronize()
                         kenjiChat.synchronize()
                         mainChat.synchronize()
@@ -818,6 +806,14 @@ class P0UiHappyPathDeviceTest {
                         }
                         delay(300)
                     }
+                    assertTrue(
+                        "Kenji MUST auto-bootstrap after back-to-back approveJoin with ZERO manual sendResyncToMember",
+                        kenjiGroups.approved(kyotoGroup.id, kenjiId),
+                    )
+                    assertTrue(
+                        "Pixel 6 MUST auto-bootstrap after back-to-back approveJoin with ZERO manual sendResyncToMember",
+                        myGroups.approved(kyotoGroup.id, guestAccountId),
+                    )
                     val mayaSnap = requireNotNull(mayaGroups.group(kyotoGroup.id))
                     assertTrue(
                         "Maya send 1 failed: ${mayaGroups.notice}",

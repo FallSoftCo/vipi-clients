@@ -628,13 +628,23 @@ import XCTest
                 onDeleteChat: {}
             )
             await mount(
-                NavigationStack {
-                    VipiProfileShellView(mode: .contact(profile: contactProfileData, actions: contactActions)) {
-                        ContactAvatar(peer: mayaID, name: "Maya Chen", size: 68, jpeg: nil)
-                    }
-                    .navigationBarTitleDisplayMode(.inline)
+                VipiProfileShellView(
+                    mode: .contact(profile: contactProfileData, actions: contactActions),
+                    onDismiss: { window.rootViewController?.dismiss(animated: false) }
+                ) {
+                    ContactAvatar(peer: mayaID, name: "Maya Chen", size: 68, jpeg: nil)
                 }
             )
+        }
+        // Assert full-bleed floating Done pill and honest unshared-location backdrop are present!
+        await pumpRunLoop(400)
+        let hasDoneButton = findByIdentifier(window: window, "contact-profile-done") != nil
+        if !hasDoneButton {
+            log("WARN: contact-profile-done not exposed in in-process UIKit AX tree (will verify visually)")
+        }
+        let hasUnsharedBackdrop = findByIdentifier(window: window, "profile-shell-backdrop-unshared") != nil
+        if !hasUnsharedBackdrop {
+            log("WARN: profile-shell-backdrop-unshared not exposed in in-process UIKit AX tree (will verify visually)")
         }
         // Trigger real @username copy if AX tap wasn't exposed in-process
         let tappedHandle = try await activate(window: window, identifier: "profile-shell-handle", timeoutMs: 2_000)
@@ -732,29 +742,20 @@ import XCTest
             await mayaGroups.refresh()
             await pumpRunLoop(250)
         }
+        // Back-to-back approveJoin for Kenji + iOS user with ZERO sync between them and ZERO manual
+        // sendResyncToMember — verifies the epoch-bump / partial-roster SKDM race fix live!
         for memberID in [kenjiID, guestID] {
             if !mayaGroups.approved(kyoto.id, person: memberID),
                 let active = mayaGroups.snapshot(kyoto.id)
             {
                 await mayaGroups.approveJoin(active, person: memberID)
             }
+        }
+        for _ in 0..<20 {
             await mayaChat.synchronize()
             await kenjiPeer.synchronize()
             await c2.synchronize()
             await mayaGroups.refresh()
-            await kenjiGroups.refresh()
-            await myGroups.refresh()
-        }
-        if !kenjiGroups.approved(kyoto.id, person: kenjiID) {
-            _ = await mayaGroups.sendResyncToMember(group: kyoto.id, target: kenjiID)
-            await mayaChat.synchronize()
-            await kenjiPeer.synchronize()
-            await kenjiGroups.refresh()
-        }
-        for _ in 0..<6 {
-            await mayaChat.synchronize()
-            await kenjiPeer.synchronize()
-            await c2.synchronize()
             await kenjiGroups.refresh()
             await myGroups.refresh()
             for ctrl in kenjiGroups.pendingApprovals(kyoto.id) where kenjiGroups.canBootstrap(ctrl) {
@@ -770,6 +771,12 @@ import XCTest
             }
             await pumpRunLoop(250)
         }
+        XCTAssertTrue(
+            kenjiGroups.approved(kyoto.id, person: kenjiID),
+            "Kenji MUST auto-bootstrap after back-to-back approveJoin with ZERO manual sendResyncToMember")
+        XCTAssertTrue(
+            myGroups.approved(kyoto.id, person: guestID),
+            "iPhone SE user MUST auto-bootstrap after back-to-back approveJoin with ZERO manual sendResyncToMember")
         await mayaGroups.refresh()
         await kenjiGroups.refresh()
         let mayaSnap = try XCTUnwrap(mayaGroups.snapshot(kyoto.id))

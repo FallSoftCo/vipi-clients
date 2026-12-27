@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChangeUsernameDialog
@@ -93,7 +94,13 @@ private fun SettingsIdentityHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(profile.displayName, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    profile.displayName,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 Icon(
                     Icons.Outlined.Edit,
                     contentDescription = null,
@@ -105,6 +112,8 @@ private fun SettingsIdentityHeader(
                 "@" + profile.username,
                 style = MaterialTheme.typography.bodyMedium,
                 color = secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         ScreenSpot(R.drawable.vipi_spot_settings)

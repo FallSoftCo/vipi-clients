@@ -2559,6 +2559,216 @@ class GroupsV2CoordinatorAndAuditUnitTest {
         assertEquals("5 bootstrap envelopes must trigger only 1 GET", 1, stormGets.get())
     }
 
+    @Test
+    fun backToBackThreeMemberApproveJoinAndEpochAdvanceBootstrapsBothWithoutManualResync() =
+        runBlocking {
+            val shared = ConcurrentHashMap<Pair<UUID, UUID>, ByteArray>()
+            val groupId = UUID.randomUUID()
+            val now = 1_765_670_400_000L
+            val admin = JvmV2Party(name = "Maya", role = GroupRole.OWNER, pairwiseShared = shared)
+            val memberA =
+                JvmV2Party(name = "Kenji", role = GroupRole.MEMBER, pairwiseShared = shared)
+            val memberB =
+                JvmV2Party(name = "Alex", role = GroupRole.MEMBER, pairwiseShared = shared)
+            val relay =
+                InMemoryV2Relay(
+                    groupId = groupId,
+                    epoch = 2,
+                    parties = mutableListOf(admin, memberA, memberB),
+                    initialSeq = 0L,
+                )
+            val serverSnap = relay.snapshot(lastAckedSeq = 0L)
+
+            // Admin starts locally approved with ONLY herself ({Maya}, rev=1) while the server
+            // roster already contains all 3 members ({Maya, Kenji, Alex}, epoch=2).
+            val adminInitialSnap =
+                serverSnap.copy(members = listOf(serverSnap.members.first { it.id == admin.id }))
+            bootstrapParties(groupId, admin, listOf(admin), adminInitialSnap)
+            admin.store.save(serverSnap)
+
+            val adminCoord = newCoordinator(admin, relay)
+            val memberACoord = newCoordinator(memberA, relay)
+            val memberBCoord = newCoordinator(memberB, relay)
+
+            // Admin approves Member A first, then IMMEDIATELY approves Member B back-to-back
+            // BEFORE Member A syncs anything — zero manual sendResyncToMember!
+            val ctrlA =
+                GroupsV2BroadcastCodec.buildAndApplyJoinApproveControl(
+                    account = admin.id,
+                    store = admin.store,
+                    membership = admin.membership,
+                    full = serverSnap,
+                    resolved = serverSnap,
+                    approvedIds = setOf(memberA.id),
+                )
+            assertNotNull("Expected ADD control for Member A", ctrlA)
+            val metaAfterA = admin.senderKeys.meta(groupId)
+            assertNotNull(metaAfterA)
+            assertTrue(
+                "Member A must be tracked in pendingBootstrapPeers until full matching roster is sent",
+                memberA.id in metaAfterA!!.pendingBootstrapPeers,
+            )
+
+            // Flush A's control while local approved ({Maya, Kenji}) still doesn't match server ({Maya, Kenji, Alex})
+            flushPendingV2Controls(admin.store, adminCoord, serverSnap, emptySet(), nowMs = now)
+            // Member A MUST still remain in pendingBootstrapPeers because server had 3 members!
+            assertTrue(
+                "Member A must remain pending until matching 3-member bootstrap packet is sent",
+                memberA.id in admin.senderKeys.meta(groupId)!!.pendingBootstrapPeers,
+            )
+
+            // Immediately approve Member B back-to-back (local approved now becomes {Maya, Kenji, Alex} matching server!)
+            val ctrlB =
+                GroupsV2BroadcastCodec.buildAndApplyJoinApproveControl(
+                    account = admin.id,
+                    store = admin.store,
+                    membership = admin.membership,
+                    full = serverSnap,
+                    resolved = serverSnap,
+                    approvedIds = setOf(memberB.id),
+                )
+            assertNotNull("Expected ADD control for Member B", ctrlB)
+            flushPendingV2Controls(admin.store, adminCoord, serverSnap, emptySet(), nowMs = now + 50)
+
+            // After flushing B, pendingBootstrapPeers MUST be empty (both A and B received full matching packet!)
+            assertTrue(
+                "Both A and B must be cleared from pendingBootstrapPeers once matching packet delivered",
+                admin.senderKeys.meta(groupId)!!.pendingBootstrapPeers.isEmpty(),
+            )
+
+            // Deliver queued SKDMs to both Member A and Member B — BOTH must bootstrap cleanly!
+            relay.deliverPendingSkdmsTo(memberA, memberACoord, serverSnap, now + 100)
+            relay.deliverPendingSkdmsTo(memberB, memberBCoord, serverSnap, now + 100)
+            assertNotNull(
+                "Member A must be bootstrapped without manual sendResyncToMember",
+                memberA.membership.current(groupId),
+            )
+            assertNotNull(
+                "Member B must be bootstrapped without manual sendResyncToMember",
+                memberB.membership.current(groupId),
+            )
+            assertTrue(memberA.membership.current(groupId)!!.contains(memberA.id))
+            assertTrue(memberA.membership.current(groupId)!!.contains(memberB.id))
+            assertTrue(memberB.membership.current(groupId)!!.contains(memberA.id))
+            assertTrue(memberB.membership.current(groupId)!!.contains(memberB.id))
+
+            // Admin sends 2 messages + Member B sends 1 message -> BOTH A and B decrypt ALL 3!
+            val adminMsg1 =
+                GroupMessage(
+                    id = UUID.randomUUID(),
+                    group = groupId,
+                    epoch = serverSnap.epoch,
+                    membershipRevision = 3,
+                    sender = admin.id,
+                    text = "Booked our ryokan near Kiyomizu-dera!",
+                    createdAt = now + 200,
+                    delivery = GroupDelivery.QUEUED,
+                )
+            val adminMsg2 =
+                GroupMessage(
+                    id = UUID.randomUUID(),
+                    group = groupId,
+                    epoch = serverSnap.epoch,
+                    membershipRevision = 3,
+                    sender = admin.id,
+                    text = "Check-in starts at 3pm on Friday.",
+                    createdAt = now + 250,
+                    delivery = GroupDelivery.QUEUED,
+                )
+            adminCoord.sendBroadcastMessage(serverSnap, adminMsg1, nowMs = now + 200)
+            adminCoord.sendBroadcastMessage(serverSnap, adminMsg2, nowMs = now + 250)
+
+            memberBCoord.distributeMissingSkdms(serverSnap, nowMs = now + 300)
+            relay.deliverPendingSkdmsTo(admin, adminCoord, serverSnap, now + 310)
+            relay.deliverPendingSkdmsTo(memberA, memberACoord, serverSnap, now + 310)
+            val bMsg =
+                GroupMessage(
+                    id = UUID.randomUUID(),
+                    group = groupId,
+                    epoch = serverSnap.epoch,
+                    membershipRevision = 3,
+                    sender = memberB.id,
+                    text = "I'll grab IC cards at Kyoto Station.",
+                    createdAt = now + 320,
+                    delivery = GroupDelivery.QUEUED,
+                )
+            memberBCoord.sendBroadcastMessage(serverSnap, bMsg, nowMs = now + 320)
+
+            val receivedByA = memberACoord.syncGroupBroadcasts(serverSnap, nowMs = now + 400)
+            val receivedByB = memberBCoord.syncGroupBroadcasts(serverSnap, nowMs = now + 400)
+            assertEquals(
+                setOf(adminMsg1.text, adminMsg2.text, bMsg.text),
+                receivedByA.map { it.text }.toSet(),
+            )
+            assertEquals(
+                setOf(adminMsg1.text, adminMsg2.text),
+                receivedByB.map { it.text }.toSet(),
+            )
+
+            // Also verify GroupsV2BootstrapRecovery NEVER suppresses a request across an epoch bump!
+            val freshMember =
+                JvmV2Party(name = "Fresh", role = GroupRole.MEMBER, pairwiseShared = shared)
+            val clock = AtomicLong(10_000L)
+            val skdmReqCount = AtomicInteger(0)
+            val baseTransport = relay.transportFor(freshMember)
+            val countingRecovery =
+                GroupsV2BootstrapRecovery(
+                    account = freshMember.id,
+                    api =
+                        GroupsAPI(
+                            object : ChatTransport {
+                                override suspend fun request(
+                                    method: String,
+                                    path: String,
+                                    body: JSONObject?,
+                                    device: DeviceCredential?,
+                                    query: Map<String, String>,
+                                ): JSONObject {
+                                    if (method == "POST" && path.endsWith("/skdm-request")) {
+                                        skdmReqCount.incrementAndGet()
+                                        return JSONObject()
+                                            .put("group_id", groupId.toString())
+                                            .put("requester_id", freshMember.id.toString())
+                                            .put(
+                                                "requester_device_id",
+                                                freshMember.device.id.toString(),
+                                            )
+                                            .put(
+                                                "notified",
+                                                JSONArray().put(admin.id.toString()),
+                                            )
+                                            .put("skipped", JSONArray())
+                                    }
+                                    return baseTransport.request(method, path, body, device, query)
+                                }
+                            },
+                            freshMember.device,
+                        ),
+                    store = freshMember.store,
+                    membership = freshMember.membership,
+                    senderKeys = freshMember.senderKeys,
+                    workDispatcher = Dispatchers.Unconfined,
+                    monoClockMs = { clock.get() },
+                    wallClockMs = { now },
+                )
+            assertTrue(
+                "Initial request at epoch=2 must send",
+                countingRecovery.requestBootstrapIfNeeded(serverSnap, emptySet()),
+            )
+            assertEquals(1, skdmReqCount.get())
+            clock.addAndGet(1_000L) // well inside 60s throttle
+            assertFalse(
+                "Duplicate request at SAME epoch=2 must be throttled",
+                countingRecovery.requestBootstrapIfNeeded(serverSnap, emptySet()),
+            )
+            assertEquals(1, skdmReqCount.get())
+            assertTrue(
+                "Request after epoch bump 2->3 MUST NOT be throttled even 1s later",
+                countingRecovery.requestBootstrapIfNeeded(serverSnap.copy(epoch = 3), emptySet()),
+            )
+            assertEquals(2, skdmReqCount.get())
+        }
+
     private fun snapshotWireJson(snap: GroupSnapshot): JSONObject =
         JSONObject()
             .put("id", snap.id.toString())

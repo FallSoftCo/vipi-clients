@@ -18,6 +18,8 @@ struct GroupSenderKeyMeta: Codable, Equatable, Sendable {
     var messages_sent: Int
     var distributed_to_devices: [String: String]
     var needs_rotation: Bool
+    var pending_bootstrap_peers: [String]? = nil
+    var distributed_to_epochs: [String: Int]? = nil
 }
 
 struct GroupSKDMSkipState: Codable, Equatable, Sendable {
@@ -225,7 +227,8 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         try core.store.removeSenderKey(from: local, distributionId: groupID)
         let skdm = try SenderKeyDistributionMessage(
             from: local, distributionId: groupID, store: core.store, context: context)
-        let prevGen = try metaInTransaction(for: groupID)?.key_generation ?? 0
+        let prevMeta = try metaInTransaction(for: groupID)
+        let prevGen = prevMeta?.key_generation ?? 0
         let nextGen = max(prevGen + 1, serverKeyGeneration)
         let fresh = GroupSenderKeyMeta(
             distribution_id: groupID,
@@ -233,7 +236,9 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             created_at_ms: nowMs,
             messages_sent: 0,
             distributed_to_devices: [:],
-            needs_rotation: false)
+            needs_rotation: false,
+            pending_bootstrap_peers: prevMeta?.pending_bootstrap_peers,
+            distributed_to_epochs: nil)
         try vault.put(Self.metaKind, key(groupID), JSONEncoder().encode(fresh))
         try vault.put(Self.messageCountKind, key(groupID), Data("0".utf8))
         return (skdm, fresh)
@@ -437,13 +442,93 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         }
     }
 
-    func recordDistributed(groupID: UUID, delivered: [(userID: UUID, deviceID: UUID)]) throws {
+    /// Persists peers that must receive a matching `BootstrapRosterPacket` once the local approved
+    /// roster matches the server snapshot (prevents back-to-back `approveJoin` starvation).
+    func markBootstrapNeededPeersInTransaction(groupID: UUID, peerIDs: Set<UUID>) throws {
+        let targets = peerIDs.filter { $0 != vault.account }.map(key)
+        guard !targets.isEmpty else { return }
+        for peerKey in targets {
+            if (try? vault.get("blocked", peerKey)) == nil {
+                try vault.remove(Self.skipBackoffKind, "\(key(groupID))/\(peerKey)")
+            }
+        }
+        var existing =
+            try metaInTransaction(for: groupID)
+            ?? GroupSenderKeyMeta(
+                distribution_id: groupID, key_generation: 1, created_at_ms: 0, messages_sent: 0,
+                distributed_to_devices: [:], needs_rotation: false)
+        var pending = Set(existing.pending_bootstrap_peers ?? [])
+        for peerKey in targets {
+            pending.insert(peerKey)
+            existing.distributed_to_devices.removeValue(forKey: peerKey)
+        }
+        existing.pending_bootstrap_peers = pending.sorted()
+        try vault.put(Self.metaKind, key(groupID), JSONEncoder().encode(existing))
+    }
+
+    /// Collects peers needing a matching `BootstrapRosterPacket`: explicit `pending_bootstrap_peers`
+    /// plus members added at/after `priorApprovedEpoch` whose last delivered SKDM predates `currentEpoch`
+    /// (never touching settled older members in large rooms).
+    func peersNeedingBootstrapInTransaction(
+        groupID: UUID,
+        activeMembers: [GroupMember],
+        blockedPeers: Set<UUID>,
+        currentEpoch: Int,
+        priorApprovedEpoch: Int?
+    ) throws -> Set<UUID> {
+        guard let existing = try metaInTransaction(for: groupID) else { return [] }
+        let byID = Dictionary(uniqueKeysWithValues: activeMembers.map { ($0.user_id, $0) })
+        var result = Set<UUID>()
+        for rawID in existing.pending_bootstrap_peers ?? [] {
+            guard let uid = UUID(uuidString: rawID),
+                uid != vault.account,
+                !blockedPeers.contains(uid),
+                let member = byID[uid],
+                member.device_id != nil,
+                (try? vault.get("blocked", key(uid))) == nil
+            else { continue }
+            result.insert(uid)
+        }
+        if let priorApprovedEpoch, currentEpoch > priorApprovedEpoch {
+            let deliveredEpochs = existing.distributed_to_epochs ?? [:]
+            for member in activeMembers {
+                guard member.user_id != vault.account,
+                    member.device_id != nil,
+                    !blockedPeers.contains(member.user_id),
+                    (try? vault.get("blocked", key(member.user_id))) == nil
+                else { continue }
+                let sentEpoch = deliveredEpochs[key(member.user_id)] ?? 0
+                if member.joined_epoch >= priorApprovedEpoch && sentEpoch < currentEpoch {
+                    result.insert(member.user_id)
+                }
+            }
+        }
+        return result
+    }
+
+    func recordDistributed(
+        groupID: UUID,
+        delivered: [(userID: UUID, deviceID: UUID)],
+        epoch: Int? = nil,
+        bootstrappedPeers: Set<UUID> = []
+    ) throws {
         guard !delivered.isEmpty else { return }
         try vault.transaction {
             guard var existing = try metaInTransaction(for: groupID) else { return }
+            var epochs = existing.distributed_to_epochs ?? [:]
             for (userID, deviceID) in delivered {
-                existing.distributed_to_devices[key(userID)] = key(deviceID)
+                let peerKey = key(userID)
+                existing.distributed_to_devices[peerKey] = key(deviceID)
+                if let epoch, epoch > 0 {
+                    epochs[peerKey] = epoch
+                }
                 try vault.remove(Self.skipBackoffKind, skipKey(groupID: groupID, userID: userID))
+            }
+            existing.distributed_to_epochs = epochs.isEmpty ? nil : epochs
+            if !bootstrappedPeers.isEmpty, let priorPending = existing.pending_bootstrap_peers {
+                let cleared = Set(bootstrappedPeers.map(key))
+                let remaining = priorPending.filter { !cleared.contains($0) }
+                existing.pending_bootstrap_peers = remaining.isEmpty ? nil : remaining
             }
             try vault.put(Self.metaKind, key(groupID), JSONEncoder().encode(existing))
         }

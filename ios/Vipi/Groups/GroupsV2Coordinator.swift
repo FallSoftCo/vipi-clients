@@ -40,7 +40,9 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     var onPeerIdentityChanged: ((UUID) -> Void)?
     var onBootstrapStateChanged: ((UUID, Bool) -> Void)?
     private var lastBootstrapRequestAtMs: [UUID: Int64] = [:]
+    private var lastBootstrapRequestEpoch: [UUID: Int] = [:]
     private var lastSenderRequestAtMs: [UUID: [UUID: Int64]] = [:]
+    private var lastSenderRequestEpoch: [UUID: [UUID: Int]] = [:]
     private var lastDetailRefreshAttemptAtMs: [UUID: Int64] = [:]
     private(set) var bootstrapPendingGroupIDs: Set<UUID> = []
 
@@ -91,9 +93,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     func applyBootstrappedSKDM(groupID: UUID, senderID: UUID, clearThrottle: Bool) {
         bootstrapPendingGroupIDs.remove(groupID)
         lastBootstrapRequestAtMs.removeValue(forKey: groupID)
+        lastBootstrapRequestEpoch.removeValue(forKey: groupID)
         if clearThrottle {
             lastSenderRequestAtMs[groupID]?.removeValue(forKey: senderID)
+            lastSenderRequestEpoch[groupID]?.removeValue(forKey: senderID)
         }
+    }
+
+    func resetBootstrapThrottle(groupID: UUID) {
+        lastBootstrapRequestAtMs.removeValue(forKey: groupID)
+        lastBootstrapRequestEpoch.removeValue(forKey: groupID)
+        lastSenderRequestAtMs.removeValue(forKey: groupID)
+        lastSenderRequestEpoch.removeValue(forKey: groupID)
+        bootstrapPendingGroupIDs.remove(groupID)
     }
 
     // MARK: - Broadcast Cursor & Durable Control Outbox
@@ -140,10 +152,14 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 group: group,
                 blocked: blocked,
                 targetSubset: targetSubset,
-                bootstrapTargets: bootstrapPacketZlib != nil ? bootstrapTargets : [],
+                bootstrapTargets: bootstrapTargets,
+                hasBootstrapPacket: bootstrapPacketZlib != nil,
                 nowMs: now,
                 bypassBackoff: bypassBackoff)
         }
+        let effectiveBootstrapZlib = bootstrapPacketZlib ?? prepared.catchUpBootstrapZlib
+        let effectiveBootstrapTargets =
+            effectiveBootstrapZlib != nil ? prepared.effectiveBootstrapTargets : []
         guard !prepared.missing.isEmpty else {
             return GroupSKDMDistributionSummary(rotated: prepared.rotated, delivered: [], skipped: [])
         }
@@ -170,8 +186,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 skdmBytes: prepared.skdmBytes,
                 keyGeneration: prepared.keyGeneration,
                 recipients: prepared.missing,
-                bootstrapPacketZlib: bootstrapPacketZlib,
-                bootstrapTargets: bootstrapTargets,
+                bootstrapPacketZlib: effectiveBootstrapZlib,
+                bootstrapTargets: effectiveBootstrapTargets,
                 nowMs: now)
         }
 
@@ -187,23 +203,13 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 deliveredAll.append(contentsOf: response.delivered)
                 skippedAll.append(contentsOf: response.skipped_blocked)
                 skippedAll.append(contentsOf: response.skipped_stale_device)
-
-                let deliveredPairs: [(userID: UUID, deviceID: UUID)] = response.delivered.compactMap { uid in
-                    deviceByUser[uid].map { (uid, $0) }
-                }
-                var skipEntries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] = []
-                for uid in response.skipped_blocked {
-                    if let devID = deviceByUser[uid] { skipEntries.append((uid, devID, .skippedBlocked)) }
-                }
-                for uid in response.skipped_stale_device {
-                    if let devID = deviceByUser[uid] { skipEntries.append((uid, devID, .staleDevice)) }
-                }
-                let finalSkips = skipEntries
-                try await runVaultWork { worker, isCurrent in
-                    guard isCurrent() else { throw CancellationError() }
-                    try worker.senderKeys.recordDistributed(groupID: group.id, delivered: deliveredPairs)
-                    try worker.senderKeys.recordSkipBackoff(groupID: group.id, entries: finalSkips, nowMs: now)
-                }
+                try await recordSKDMBatchOutcome(
+                    groupID: group.id,
+                    epoch: group.epoch,
+                    response: response,
+                    deviceByUser: deviceByUser,
+                    bootstrappedTargets: effectiveBootstrapZlib != nil ? effectiveBootstrapTargets : [],
+                    nowMs: now)
             } catch is CancellationError {
                 throw CancellationError()
             } catch let failure as ServiceFailure
@@ -234,6 +240,38 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         }
         return GroupSKDMDistributionSummary(
             rotated: prepared.rotated, delivered: deliveredAll, skipped: skippedAll)
+    }
+
+    private func recordSKDMBatchOutcome(
+        groupID: UUID,
+        epoch: Int,
+        response: GroupSKDMBatchResponse,
+        deviceByUser: [UUID: UUID],
+        bootstrappedTargets: Set<UUID>,
+        nowMs: Int64
+    ) async throws {
+        let deliveredPairs: [(userID: UUID, deviceID: UUID)] = response.delivered.compactMap { uid in
+            deviceByUser[uid].map { (uid, $0) }
+        }
+        let deliveredBootstraps =
+            bootstrappedTargets.isEmpty
+            ? Set<UUID>()
+            : Set(response.delivered).intersection(bootstrappedTargets)
+        var skipEntries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] = []
+        for uid in response.skipped_blocked {
+            if let devID = deviceByUser[uid] { skipEntries.append((uid, devID, .skippedBlocked)) }
+        }
+        for uid in response.skipped_stale_device {
+            if let devID = deviceByUser[uid] { skipEntries.append((uid, devID, .staleDevice)) }
+        }
+        let finalSkips = skipEntries
+        try await runVaultWork { worker, isCurrent in
+            guard isCurrent() else { throw CancellationError() }
+            try worker.senderKeys.recordDistributed(
+                groupID: groupID, delivered: deliveredPairs,
+                epoch: epoch, bootstrappedPeers: deliveredBootstraps)
+            try worker.senderKeys.recordSkipBackoff(groupID: groupID, entries: finalSkips, nowMs: nowMs)
+        }
     }
 
     private func claimMissingSessions(
@@ -506,11 +544,11 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             let requestNow = nowMs
             let ordered = filterUnthrottledSenders(
                 Array(missingSenders).sorted { $0.uuidString < $1.uuidString },
-                groupID: group.id, now: requestNow, force: false)
+                groupID: group.id, now: requestNow, force: false, epoch: activeGroup.epoch)
             for start in stride(from: 0, to: ordered.count, by: GroupsAPI.maxSKDMRequestSenders) {
                 let end = min(start + GroupsAPI.maxSKDMRequestSenders, ordered.count)
                 let batch = Array(ordered[start..<end])
-                recordSenderRequests(batch, groupID: group.id, now: requestNow)
+                recordSenderRequests(batch, groupID: group.id, now: requestNow, epoch: activeGroup.epoch)
                 _ = try? await api.requestSKDM(groupID: group.id, senderUserIDs: batch)
             }
         }
@@ -653,11 +691,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         if isBootstrapped {
             bootstrapPendingGroupIDs.remove(item.group_id)
             lastBootstrapRequestAtMs.removeValue(forKey: item.group_id)
+            lastBootstrapRequestEpoch.removeValue(forKey: item.group_id)
             if outcome.senderThrottleShouldClear {
                 // Only clear the per-sender throttle when bootstrapped AND the SKDM actually
                 // advanced keyGeneration, replaced sender device, completed bootstrap, or recovered messages.
                 lastSenderRequestAtMs[item.group_id]?.removeValue(forKey: item.sender_id)
+                lastSenderRequestEpoch[item.group_id]?.removeValue(forKey: item.sender_id)
             }
+        } else if outcome.bootstrapRejectedStale {
+            resetBootstrapThrottle(groupID: item.group_id)
         }
         for msg in outcome.messages where !msg.isNonTimelineEvent {
             onCommitted(msg)
@@ -829,14 +871,18 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     func clearBootstrapState(groupID: UUID) {
         bootstrapPendingGroupIDs.remove(groupID)
         lastBootstrapRequestAtMs.removeValue(forKey: groupID)
+        lastBootstrapRequestEpoch.removeValue(forKey: groupID)
         lastSenderRequestAtMs.removeValue(forKey: groupID)
+        lastSenderRequestEpoch.removeValue(forKey: groupID)
         lastDetailRefreshAttemptAtMs.removeValue(forKey: groupID)
     }
 
     func clearAllBootstrapState() {
         bootstrapPendingGroupIDs.removeAll()
         lastBootstrapRequestAtMs.removeAll()
+        lastBootstrapRequestEpoch.removeAll()
         lastSenderRequestAtMs.removeAll()
+        lastSenderRequestEpoch.removeAll()
         lastDetailRefreshAttemptAtMs.removeAll()
     }
 
@@ -850,18 +896,25 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
     }
 
     private func filterUnthrottledSenders(
-        _ senders: [UUID], groupID: UUID, now: Int64, force: Bool
+        _ senders: [UUID], groupID: UUID, now: Int64, force: Bool, epoch: Int? = nil
     ) -> [UUID] {
         guard !force, let perSender = lastSenderRequestAtMs[groupID] else { return senders }
+        let perSenderEpoch = lastSenderRequestEpoch[groupID]
         return senders.filter { uid in
+            if let epoch, epoch > (perSenderEpoch?[uid] ?? 0) {
+                return true
+            }
             guard let last = perSender[uid] else { return true }
             return now < last || now - last >= Self.bootstrapRequestThrottleMs
         }
     }
 
-    private func recordSenderRequests(_ senders: [UUID], groupID: UUID, now: Int64) {
+    private func recordSenderRequests(_ senders: [UUID], groupID: UUID, now: Int64, epoch: Int? = nil) {
         for uid in senders {
             lastSenderRequestAtMs[groupID, default: [:]][uid] = now
+            if let epoch, epoch > 0 {
+                lastSenderRequestEpoch[groupID, default: [:]][uid] = epoch
+            }
         }
     }
 
@@ -878,7 +931,8 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             return false
         }
         let now = nowMs
-        if !force, let last = lastBootstrapRequestAtMs[group.id],
+        let epochAdvanced = group.epoch > (lastBootstrapRequestEpoch[group.id] ?? 0)
+        if !force, !epochAdvanced, let last = lastBootstrapRequestAtMs[group.id],
             now >= last, now - last < Self.bootstrapRequestThrottleMs
         {
             return false
@@ -893,15 +947,19 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                 return lhs.user_id.uuidString < rhs.user_id.uuidString
             }
             .map(\.user_id)
-        let admins = filterUnthrottledSenders(candidates, groupID: group.id, now: now, force: force)
+        let admins = filterUnthrottledSenders(
+            candidates, groupID: group.id, now: now, force: force, epoch: group.epoch)
         guard !admins.isEmpty else { return false }
         lastBootstrapRequestAtMs[group.id] = now
+        if group.epoch > 0 {
+            lastBootstrapRequestEpoch[group.id] = group.epoch
+        }
         var sentAny = false
         for start in stride(from: 0, to: admins.count, by: GroupsAPI.maxSKDMRequestSenders) {
             guard !Task.isCancelled else { break }
             let end = min(start + GroupsAPI.maxSKDMRequestSenders, admins.count)
             let batch = Array(admins[start..<end])
-            recordSenderRequests(batch, groupID: group.id, now: now)
+            recordSenderRequests(batch, groupID: group.id, now: now, epoch: group.epoch)
             if (try? await api.requestSKDM(groupID: group.id, senderUserIDs: batch)) != nil {
                 sentAny = true
             }
@@ -929,14 +987,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         let blocked = blockedPeersProvider()
         let candidates = senders.subtracting(blocked).subtracting([account]).subtracting(excluding)
             .sorted { $0.uuidString < $1.uuidString }
-        let ordered = filterUnthrottledSenders(candidates, groupID: group.id, now: now, force: force)
+        let ordered = filterUnthrottledSenders(
+            candidates, groupID: group.id, now: now, force: force, epoch: group.epoch)
         guard !ordered.isEmpty else { return false }
         var sentAny = false
         for start in stride(from: 0, to: ordered.count, by: GroupsAPI.maxSKDMRequestSenders) {
             guard !Task.isCancelled else { break }
             let end = min(start + GroupsAPI.maxSKDMRequestSenders, ordered.count)
             let batch = Array(ordered[start..<end])
-            recordSenderRequests(batch, groupID: group.id, now: now)
+            recordSenderRequests(batch, groupID: group.id, now: now, epoch: group.epoch)
             if (try? await api.requestSKDM(groupID: group.id, senderUserIDs: batch)) != nil {
                 sentAny = true
             }
