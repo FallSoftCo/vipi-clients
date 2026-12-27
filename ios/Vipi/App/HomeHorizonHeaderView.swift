@@ -37,6 +37,31 @@ enum HomeHorizonHeaderPolicy {
     /// - Light Mode bright daylight uses dark text with zero mud scrim (16.21:1).
     /// - Light Mode dark skies (Dawn/Golden Hour/Twilight) still render dark status-bar text
     ///   inside SwiftUI `WindowGroup`, so a soft pale mist preserves ≥6.6:1 contrast.
+    /// Computes gradient stops for the Light Mode pale mist so `alpha` holds flat across the
+    /// entire `topInset` status-bar band (keeping Twilight ≥6.6:1 contrast on SE, notched, and
+    /// Dynamic Island iPhones) before fading smoothly to clear over `fadeHeightPt`.
+    nonisolated static func lightMistGradientStops(
+        alpha: Double,
+        topInset: CGFloat,
+        fadeHeightPt: CGFloat = headerLightMistHeightPt
+    ) -> [Gradient.Stop] {
+        let clampedTop = max(0, topInset)
+        let clampedFade = max(0, fadeHeightPt)
+        let total = clampedTop + clampedFade
+        let plateauFraction = total > 0 ? min(max(Double(clampedTop / total), 0), 1) : 0
+        if plateauFraction > 0 {
+            return [
+                .init(color: Color.white.opacity(alpha), location: 0),
+                .init(color: Color.white.opacity(alpha), location: plateauFraction),
+                .init(color: Color.clear, location: 1)
+            ]
+        }
+        return [
+            .init(color: Color.white.opacity(alpha), location: 0),
+            .init(color: Color.clear, location: 1)
+        ]
+    }
+
     nonisolated static func resolveTopScrim(
         darkTheme: Bool,
         skyZenithLuminance: Double
@@ -188,10 +213,10 @@ struct HomeHorizonHeaderView: View {
                         .allowsHitTesting(false)
                     case .lightMist(let alpha):
                         LinearGradient(
-                            colors: [
-                                Color.white.opacity(alpha),
-                                Color.clear
-                            ],
+                            stops: HomeHorizonHeaderPolicy.lightMistGradientStops(
+                                alpha: alpha,
+                                topInset: topInset
+                            ),
                             startPoint: .top,
                             endPoint: .bottom
                         )

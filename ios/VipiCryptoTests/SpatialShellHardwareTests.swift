@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import VipiCore
 import XCTest
 
@@ -767,6 +768,30 @@ final class SpatialShellHardwareTests: XCTestCase {
             HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: true, skyZenithLuminance: twilLum),
             .dark(alpha: HomeHorizonHeaderPolicy.headerScrimTopAlpha)
         )
+        // Light mist must hold full alpha across the entire status-bar inset on SE, notch, and
+        // Dynamic Island so dark status-bar glyphs clear WCAG AA 4.5:1 even over Twilight skies.
+        for inset: CGFloat in [20, 47, 59] {
+            let stops = HomeHorizonHeaderPolicy.lightMistGradientStops(
+                alpha: HomeHorizonHeaderPolicy.headerLightMistTopAlpha,
+                topInset: inset
+            )
+            XCTAssertEqual(stops.count, 3)
+            XCTAssertEqual(stops[0].location, 0, accuracy: 0.0001)
+            XCTAssertEqual(
+                stops[1].location,
+                Double(inset / (inset + HomeHorizonHeaderPolicy.headerLightMistHeightPt)),
+                accuracy: 0.0001
+            )
+            XCTAssertEqual(stops[2].location, 1, accuracy: 0.0001)
+            XCTAssertEqual(stops[0].color, stops[1].color)
+        }
+        let landscapeStops = HomeHorizonHeaderPolicy.lightMistGradientStops(
+            alpha: HomeHorizonHeaderPolicy.headerLightMistTopAlpha,
+            topInset: 0
+        )
+        XCTAssertEqual(landscapeStops.count, 2)
+        XCTAssertEqual(landscapeStops[0].location, 0, accuracy: 0.0001)
+        XCTAssertEqual(landscapeStops[1].location, 1, accuracy: 0.0001)
 
         try withCoordinator { harness in
             let shell = harness.shell

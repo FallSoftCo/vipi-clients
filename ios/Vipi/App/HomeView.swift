@@ -15,7 +15,6 @@ struct HomeView: View {
     @State private var returnedToChats = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
     @Environment(AuthenticationManager.self) private var authentication
     @State private var invitationAttempt = 0
     @State private var pendingGroupJoin: PendingGroupInviteJoin?
@@ -370,12 +369,6 @@ struct HomeView: View {
             } action: { _ in
                 topSafeAreaInset = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
             }
-            .onChange(of: state.targetLanguage) { _, selected in
-                downloadCoordinator.onCompleted = { Task { await chat?.translationOwner?.refreshAvailability() } }
-                downloadCoordinator.request(
-                    languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected,
-                    allowCellular: state.allowCellularDownloads)
-            }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
             .contentMargins(.bottom, 16, for: .scrollContent)
             .safeAreaInset(edge: .bottom, spacing: 0) { spatialOmnibarInset }
@@ -550,9 +543,6 @@ struct HomeView: View {
             }
             .task(id: groupSession?.account) {
                 if let groups = groupSession { await groups.refreshIfStale() }
-            }
-            .task(id: state.targetLanguage) {
-                await LocalVoice.warmDefault(language: state.targetLanguage)
             }
         }
         .modifier(ShareHostHomeModifier(chat: chat, groupSession: groupSession, path: $path))
