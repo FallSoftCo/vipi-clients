@@ -339,6 +339,13 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertNotNil(endCycle0)
         XCTAssertNotNil(startCycle1)
         XCTAssertFalse(endCycle0 === startCycle1)
+        // Oversized dimensions clamp rendered pixels to 4096 even at 3x scale (matching Android MAX_STATIC_LAYER_PX).
+        let oversized = cache.image(
+            sizePt: CGSize(width: 20_000, height: 100), scale: 3, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water)
+        XCTAssertNotNil(oversized)
+        XCTAssertEqual(oversized?.width, 4096)
+        XCTAssertEqual(oversized?.height, 300)
         // LRU cache stays strictly bounded at maxEntries == 4.
         XCTAssertLessThanOrEqual(cache.cachedCount, 4)
     }

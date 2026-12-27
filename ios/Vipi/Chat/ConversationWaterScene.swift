@@ -44,7 +44,7 @@ private struct WaterStaticCacheKey: Hashable, Sendable {
 @MainActor
 final class ConversationWaterStaticCache {
     static let shared = ConversationWaterStaticCache()
-    private static let maxDimensionPt: CGFloat = 4096
+    private static let maxDimensionPx: CGFloat = 4096
     private static let maxTimestampSeconds: TimeInterval = 1_000_000_000
     private var images: [WaterStaticCacheKey: CGImage] = [:]
     private var order: [WaterStaticCacheKey] = []
@@ -75,15 +75,17 @@ final class ConversationWaterStaticCache {
         guard sizePt.width.isFinite, sizePt.height.isFinite, sizePt.width > 1, sizePt.height > 1 else {
             return nil
         }
-        let safeWidth = min(sizePt.width, Self.maxDimensionPt)
-        let safeHeight = min(sizePt.height, Self.maxDimensionPt)
         let safeScale = (scale.isFinite && scale > 0) ? min(max(scale, 1), 3) : 2
+        let maxPt = Self.maxDimensionPx / safeScale
+        let safeWidth = min(sizePt.width, maxPt)
+        let safeHeight = min(sizePt.height, maxPt)
         let safeSeconds =
             (seconds.isFinite && seconds >= 0 && seconds <= Self.maxTimestampSeconds) ? seconds : 8.0
         let cycle = Int((safeSeconds / WaterFishSchool.cycleLength).rounded(.down))
+        let maxPx = Int(Self.maxDimensionPx)
         let key = WaterStaticCacheKey(
-            widthPx: max(1, Int((safeWidth * safeScale).rounded())),
-            heightPx: max(1, Int((safeHeight * safeScale).rounded())),
+            widthPx: min(maxPx, max(1, Int((safeWidth * safeScale).rounded()))),
+            heightPx: min(maxPx, max(1, Int((safeHeight * safeScale).rounded()))),
             scaleMilli: Int((safeScale * 1000).rounded()),
             dark: dark,
             deep: deep,

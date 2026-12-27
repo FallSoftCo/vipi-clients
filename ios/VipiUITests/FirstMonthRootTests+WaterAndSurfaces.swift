@@ -437,14 +437,16 @@ extension FirstMonthRootTests {
         }
         XCTAssertEqual(
             try pixels(before, frame), try pixels(after, frame),
-            "Opaque actual native paragraph pixels stay fixed while water moves")
+            "Opaque actual native paragraph pixels stay fixed over calm resting water")
         let viewport = CGRect(
             x: 4, y: app.navigationBars.firstMatch.frame.maxY + 8, width: app.frame.width - 8,
             height: input.frame.minY - app.navigationBars.firstMatch.frame.maxY - 16)
         XCTAssertGreaterThan(viewport.height, 0)
-        XCTAssertNotEqual(try pixels(before, viewport), try pixels(after, viewport), "Actual decorative scene moves")
+        XCTAssertEqual(
+            try pixels(before, viewport), try pixels(after, viewport),
+            "Resting 1:1 conversation water stays paused at a cached static layer")
         let sample = XCTAttachment(screenshot: after)
-        sample.name = "motion-03-stationary-foreground-moving-water"
+        sample.name = "motion-03-stationary-foreground-calm-water"
         sample.lifetime = .keepAlways
         add(sample)
         // Actual Appearance control, rather than a test-only preference write.
