@@ -33,7 +33,7 @@ enum NotificationServiceReceiptFlush {
     }
 
     static func makeBoundedSession() -> URLSession {
-        NotificationServiceProcessor.makeDefaultSession(
+        NotificationServiceProcessor.makeBoundedSession(
             requestTimeout: maxRequestTimeoutSeconds,
             resourceTimeout: maxResourceTimeoutSeconds
         )
@@ -89,7 +89,10 @@ enum NotificationServiceReceiptFlush {
                 var envelopes: [PreparedSealedEnvelope] = []
                 for (peer, ids) in pendingSealed {
                     let peerKey = peer.uuidString.lowercased()
-                    guard try vault.get("blocked", peerKey) == nil,
+                    let isBlocked = try vault.readTransaction {
+                        try vault.get("blocked", peerKey) != nil
+                    }
+                    guard !isBlocked,
                         try MessageRequests.isTrusted(vault, peer: peer, memoize: false)
                     else { continue }
                     if let cached = try core.cachedOrQueueSealedReceipt(
@@ -363,8 +366,10 @@ enum NotificationServiceReceiptFlush {
                 let display_name: String?
                 let username: String?
             }
-            let contact = try vault.get("contact", inviterKey).flatMap {
-                try? JSONDecoder().decode(ContactInfo.self, from: $0)
+            let contact = try vault.readTransaction {
+                try vault.get("contact", inviterKey).flatMap {
+                    try? JSONDecoder().decode(ContactInfo.self, from: $0)
+                }
             }
             let inviterLabel = NotificationTaxonomy.formatInviterLabel(
                 displayName: contact?.display_name, username: contact?.username)

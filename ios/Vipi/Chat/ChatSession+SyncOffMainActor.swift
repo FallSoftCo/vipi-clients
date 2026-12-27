@@ -544,7 +544,7 @@ extension ChatSession {
     }
 
     func hasDeliverableOutboxItemsAsync() async -> Bool {
-        guard let core, !closed, ready else { return false }
+        guard let core, let vault, !closed, ready else { return false }
         let blockedSnapshot = blockedPeers
         let changedSnapshot = changedIdentities
         let acceptedSnapshot = acceptedPeers
@@ -552,6 +552,7 @@ extension ChatSession {
         let selfAccount = profile?.id
         let nowMs = now
         let coreBox = VaultWorkBox(core)
+        let vaultBox = VaultWorkBox(vault)
         let hasItems = try? await runSyncVaultWork { _ in
             let deliverableDrafts =
                 (try? coreBox.value.journal.pendingDrafts(now: nowMs).contains {
@@ -568,7 +569,7 @@ extension ChatSession {
                     if blockedSnapshot.contains(peer) || changedSnapshot.contains(peer) { return false }
                     if peer == selfAccount || acceptedSnapshot.contains(peer) { return true }
                     if pendingReqSnapshot.contains(peer) { return false }
-                    return (try? MessageRequests.isTrusted(coreBox.value.vault, peer: peer, memoize: false))
+                    return (try? MessageRequests.isTrusted(vaultBox.value, peer: peer, memoize: false))
                         == true
                 }) == true
             return deliverableSealed

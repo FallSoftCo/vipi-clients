@@ -6,7 +6,7 @@ import XCTest
 @testable import Vipi
 
 final class FixInvitesAndSignalReceiptsTests: XCTestCase {
-    private final class StubURLProtocol: URLProtocol, @unchecked Sendable {
+    private final class StubURLProtocol: URLProtocol {
         nonisolated(unsafe) static var handler: ((URLRequest) throws -> (Int, Data))?
         nonisolated(unsafe) static var recordedRequests: [URLRequest] = []
         private static let lock = NSLock()
@@ -51,10 +51,14 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         override func stopLoading() {}
     }
 
-    private func makeStubSession() -> URLSession {
+    private static func makeStubSession() -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
         return URLSession(configuration: config)
+    }
+
+    private func makeStubSession() -> URLSession {
+        Self.makeStubSession()
     }
 
     private func requestBodyData(_ request: URLRequest) -> Data {
@@ -205,13 +209,16 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let aliceKey = Data(repeating: 0x11, count: 32)
-        let bobKey = Data(repeating: 0x22, count: 32)
         let trustRootPriv = PrivateKey.generate()
         let trustRoots = [trustRootPriv.publicKey]
 
-        let aliceVault = try MessageVault(account: alice, directory: root, previewKey: aliceKey)
-        let bobVault = try MessageVault(account: bob, directory: root, previewKey: bobKey)
+        let aliceVault = try MessageVault(account: alice, directory: root)
+        let bobVault = try MessageVault(account: bob, directory: root)
+        defer {
+            KeychainStore.delete(account: "messages-" + alice.uuidString.lowercased())
+            KeychainStore.delete(account: "messages-" + bob.uuidString.lowercased())
+        }
+        let bobKey = try XCTUnwrap(KeychainStore.read(account: "messages-" + bob.uuidString.lowercased()))
         let aliceCore = try MessagingCore(vault: aliceVault, trustRoots: trustRoots)
         let bobCore = try MessagingCore(vault: bobVault, trustRoots: trustRoots)
 
@@ -269,7 +276,15 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
         try? bobVault.close()
 
         let grant = NotificationGrant(account: bob, epoch: UUID(), key: bobKey)
-        var sqliteCheckPassed = false
+        final class BoolBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var storage = false
+            var value: Bool {
+                get { lock.withLock { storage } }
+                set { lock.withLock { storage = newValue } }
+            }
+        }
+        let sqliteCheckPassed = BoolBox()
         StubURLProtocol.handler = { req in
             let path = req.url?.path ?? ""
             if path == "/v1/messages" {
@@ -293,7 +308,7 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
             remainingBudgetSeconds: 2.5,
             trustRoots: trustRoots,
             nowMs: nowMs,
-            sessionFactory: { self.makeStubSession() }
+            sessionFactory: { Self.makeStubSession() }
         )
         XCTAssertTrue(skipped.skippedForBudget)
         XCTAssertTrue(StubURLProtocol.snapshot().isEmpty)
@@ -307,18 +322,19 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
             remainingBudgetSeconds: 10.0,
             trustRoots: trustRoots,
             nowMs: nowMs,
-            sessionFactory: { self.makeStubSession() },
+            sessionFactory: { Self.makeStubSession() },
             onBeforeNetworkRequest: {
                 // Verify we can acquire an immediate write transaction without SQLITE_BUSY!
                 let checkVault = try? MessageVault(account: bob, directory: root, previewKey: bobKey)
                 defer { try? checkVault?.close() }
-                sqliteCheckPassed = (try? checkVault?.transaction { true }) == true
+                sqliteCheckPassed.value = (try? checkVault?.transaction { true }) == true
             }
         )
-        XCTAssertTrue(sqliteCheckPassed)
+        XCTAssertTrue(sqliteCheckPassed.value)
         XCTAssertFalse(flushed.skippedForBudget)
         XCTAssertEqual(flushed.sealedSent, 1)
-        XCTAssertEqual(flushed.serverAcked, 2)
+        // helloID (queued by receiveIncoming) + directAck1 + directAck2 = 3 server ACKs in 1 batch!
+        XCTAssertEqual(flushed.serverAcked, 3)
         let paths = StubURLProtocol.snapshot().compactMap { $0.url?.path }
         XCTAssertEqual(paths, ["/v1/messages", "/v1/messages/receipts"])
 

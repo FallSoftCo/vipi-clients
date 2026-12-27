@@ -162,9 +162,13 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         self.onFinish = onFinish
     }
 
-    static func makeDefaultSession(
-        requestTimeout: TimeInterval = 6,
-        resourceTimeout: TimeInterval = 9
+    static func makeDefaultSession() -> URLSession {
+        makeBoundedSession(requestTimeout: 6, resourceTimeout: 9)
+    }
+
+    static func makeBoundedSession(
+        requestTimeout: TimeInterval,
+        resourceTimeout: TimeInterval
     ) -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
@@ -188,7 +192,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
         let rawKind = request.content.userInfo["kind"] as? String
-        let typedKind = VipiPushKind.parse(rawKind)
+        let typedKind = rawKind == "inbox_changed" ? nil : VipiPushKind.parse(rawKind)
         let wakeMeta = DeferredAlertScheduler.wakePushMetadata(request.content.userInfo)
         let isInbox = wakeMeta.isInboxChanged || typedKind != nil
         let isWakeV1 = wakeMeta.isWakeV1
@@ -436,9 +440,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         startedAt: TimeInterval,
         cancelState: OSAllocatedUnfairLock<Bool>
     ) async {
-        lock.lock()
-        let original = activeRequests[invocationID]?.original
-        lock.unlock()
+        let original = lock.withLock { activeRequests[invocationID]?.original }
         guard let original else { return }
         var body = NotificationTaxonomy.fallbackBody(for: .groupInvite)
         var decrypted = false
@@ -460,9 +462,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             body = enriched.body
             decrypted = enriched.decryptedTitle
         }
-        lock.lock()
-        let pending = activeRequests.removeValue(forKey: invocationID)
-        lock.unlock()
+        let pending = lock.withLock { activeRequests.removeValue(forKey: invocationID) }
         guard let pending else { return }
         let delivered: UNNotificationContent
         if let display = original.mutableCopy() as? UNMutableNotificationContent {
