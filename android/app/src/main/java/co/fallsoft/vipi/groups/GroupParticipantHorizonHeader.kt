@@ -24,7 +24,11 @@ internal fun rememberGroupHorizonProps(
     group: GroupSnapshot?,
     selfAccount: UUID?,
     isActiveMember: Boolean,
-): Triple<Triple<String, String, String>, Pair<String?, co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?>, List<ParticipantHorizonMember>> {
+): Triple<
+    Triple<String, String, String>,
+    Pair<String?, co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?>,
+    List<ParticipantHorizonMember>,
+> {
     val context = LocalContext.current
     val meStore = MeSpaceStore.activeInstanceOrNull()
     val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()

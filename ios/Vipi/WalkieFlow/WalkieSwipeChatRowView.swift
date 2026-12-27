@@ -266,59 +266,59 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                 }
             }
             .clipped()
-    .overlay(alignment: .leading) {
-        if morphVisual.showMorphingVideoCircle, let countdown {
-            WalkieMorphingVideoCircleOverlayView(
-                visualState: morphVisual,
-                countdown: countdown,
-                swipePhase: controller.gestureState.phase,
-                cameraPreviewContent: cameraPreviewContent
+            .overlay(alignment: .leading) {
+                if morphVisual.showMorphingVideoCircle, let countdown {
+                    WalkieMorphingVideoCircleOverlayView(
+                        visualState: morphVisual,
+                        countdown: countdown,
+                        swipePhase: controller.gestureState.phase,
+                        cameraPreviewContent: cameraPreviewContent
+                    )
+                }
+            }
+            .zIndex(morphVisual.showMorphingVideoCircle ? 20 : 0)
+            .gesture(
+                WalkieRowSwipePanGesture(
+                    enabled: !state.selectionMode,
+                    rtl: isRtl,
+                    allowSystemEdgeGuard: state.allowSystemEdgeGuard,
+                    settledLogicalOffsetDp: controller.settledLogicalOffsetDp,
+                    onBegan: handlePanBegan,
+                    onChanged: handlePanChanged,
+                    onEnded: handlePanEnded,
+                    onCancelled: handlePanCancelled
+                )
             )
-        }
-    }
-    .zIndex(morphVisual.showMorphingVideoCircle ? 20 : 0)
-    .gesture(
-        WalkieRowSwipePanGesture(
-            enabled: !state.selectionMode,
-            rtl: isRtl,
-            allowSystemEdgeGuard: state.allowSystemEdgeGuard,
-            settledLogicalOffsetDp: controller.settledLogicalOffsetDp,
-            onBegan: handlePanBegan,
-            onChanged: handlePanChanged,
-            onEnded: handlePanEnded,
-            onCancelled: handlePanCancelled
-        )
-    )
-    .accessibilityIdentifier("walkie-swipe-row-\(state.threadId)")
-    .modifier(
-        WalkieRowAccessibilityModifier(
-            enabled: !state.selectionMode,
-            config: swipeConfig,
-            actions: actions
-        )
-    )
-    .onChange(of: openRowId) { _, nextOpen in
-        if nextOpen != state.threadId && !controller.isDragging && controller.settledLogicalOffsetDp != 0 {
-            withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
-                controller.closeSettledTray()
+            .accessibilityIdentifier("walkie-swipe-row-\(state.threadId)")
+            .modifier(
+                WalkieRowAccessibilityModifier(
+                    enabled: !state.selectionMode,
+                    config: swipeConfig,
+                    actions: actions
+                )
+            )
+            .onChange(of: openRowId) { _, nextOpen in
+                if nextOpen != state.threadId && !controller.isDragging && controller.settledLogicalOffsetDp != 0 {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                        controller.closeSettledTray()
+                    }
+                }
             }
-        }
-    }
-    .task(id: activeCapture?.captureId) {
-        guard activeCapture != nil else { return }
-        while !Task.isCancelled && controller.activeCaptureFor(state.threadId) != nil {
-            try? await Task.sleep(for: .milliseconds(50))
-            guard !Task.isCancelled else { break }
-            if let autoOutcome = controller.onTimerTick(
-                config: swipeConfig,
-                nowMs: Self.currentWallMs()
-            ), let payload = autoOutcome.committedCapture {
-                if !reduceMotion { VipiHaptics.selectionChanged() }
-                actions.onExpressCommitted(payload)
-                break
+            .task(id: activeCapture?.captureId) {
+                guard activeCapture != nil else { return }
+                while !Task.isCancelled && controller.activeCaptureFor(state.threadId) != nil {
+                    try? await Task.sleep(for: .milliseconds(50))
+                    guard !Task.isCancelled else { break }
+                    if let autoOutcome = controller.onTimerTick(
+                        config: swipeConfig,
+                        nowMs: Self.currentWallMs()
+                    ), let payload = autoOutcome.committedCapture {
+                        if !reduceMotion { VipiHaptics.selectionChanged() }
+                        actions.onExpressCommitted(payload)
+                        break
+                    }
+                }
             }
-        }
-    }
     }
 
     private func foregroundRowButton(

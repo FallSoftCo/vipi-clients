@@ -59,13 +59,13 @@ import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
-import java.time.LocalDate
 import co.fallsoft.vipi.horizon.UniversalOmnibarAndAtlas
 import co.fallsoft.vipi.horizon.UniversalOmnibarCallbacks
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import kotlin.math.roundToInt

@@ -123,7 +123,8 @@ object HorizonForegroundBuildingPlanner {
         val expand = input.expandFraction.coerceIn(0f, 1f)
         val baselineY = input.promenadeFootYPt.coerceIn(28f, safeH)
 
-        // 1. Calm unranked seeded shuffle + co-location neighborhood grouping (NEVER shrinking 10+ lots!)
+        // 1. Calm unranked seeded shuffle + co-location neighborhood grouping (NEVER shrinking 10+
+        // lots!)
         val orderedSlots =
             orderSlotsUnrankedWithColocation(
                 rawSlots = input.slots,
@@ -135,12 +136,11 @@ object HorizonForegroundBuildingPlanner {
             buildOrderedDistinctPlaces(orderedSlots, input.primaryPlaceId, input.distinctPlaceIds)
 
         val usedIds = HashSet<String>()
-        val resolvedBuildings =
-            orderedSlots.mapIndexed { idx, slot ->
-                val b = resolveSlotBuilding(slot, idx, usedIds, buildingPack)
-                usedIds += b.id
-                b
-            }
+        val resolvedBuildings = orderedSlots.mapIndexed { idx, slot ->
+            val b = resolveSlotBuilding(slot, idx, usedIds, buildingPack)
+            usedIds += b.id
+            b
+        }
 
         // 2. Dignified readable width (~88-96pt Floor 0, ~118-132pt Floors +0.5/+1), clamped only
         //    by vertical sky/broadcast headroom on ultra-short strips (never shrunk by lot count!).
@@ -248,8 +248,7 @@ object HorizonForegroundBuildingPlanner {
             var bestDistToViewportCenter = Float.MAX_VALUE
             for (candX in candidateXs) {
                 if (candX < -margin || candX > ctx.safeW + margin) continue
-                val peerAnchors =
-                    computeOccupantCharacterXs(slot.occupantPeerIds, candX, widthPt)
+                val peerAnchors = computeOccupantCharacterXs(slot.occupantPeerIds, candX, widthPt)
                 val distToMid = abs(candX - ctx.safeW * 0.5f)
                 if (distToMid < bestDistToViewportCenter) {
                     bestDistToViewportCenter = distToMid
@@ -306,8 +305,9 @@ object HorizonForegroundBuildingPlanner {
                     a == b -> 0
                     a == anchorKey -> -1
                     b == anchorKey -> 1
-                    else -> seededHash64("place:$a", sessionSeed)
-                        .compareTo(seededHash64("place:$b", sessionSeed))
+                    else ->
+                        seededHash64("place:$a", sessionSeed)
+                            .compareTo(seededHash64("place:$b", sessionSeed))
                 }
             }
         val result = ArrayList<HorizonActiveBuildingSlot>(rawSlots.size)
@@ -436,14 +436,13 @@ object HorizonForegroundBuildingPlanner {
         val places = orderedPlaces.mapNotNull { atlas.resolveById(normalizePlaceId(it)) }
         if (places.size < 2) return emptyList()
         val n = places.size
-        val stops =
-            places.mapIndexed { idx, p ->
-                HorizonTimezoneStop(
-                    xFrac = idx.toFloat() / n.toFloat(),
-                    utcOffsetMinutes = p.utcOffsetMinutes,
-                    cityLabel = p.name,
-                )
-            }
+        val stops = places.mapIndexed { idx, p ->
+            HorizonTimezoneStop(
+                xFrac = idx.toFloat() / n.toFloat(),
+                utcOffsetMinutes = p.utcOffsetMinutes,
+                cityLabel = p.name,
+            )
+        }
         val first = places.first()
         return stops + HorizonTimezoneStop(1f, first.utcOffsetMinutes, first.name)
     }
@@ -490,15 +489,19 @@ object HorizonForegroundBuildingPlanner {
         usedIds: Set<String>,
         pack: HorizonBuildingPack,
     ): HorizonPackBuilding {
-        slot.explicitBuildingId?.trim()?.takeIf { it.isNotEmpty() }?.let { id ->
-            pack.byId(id)?.let { return it }
-        }
+        slot.explicitBuildingId
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { id ->
+                pack.byId(id)?.let {
+                    return it
+                }
+            }
         val normPlace = normalizePlaceId(slot.placeId)
         val candidates = candidateIdsForStructure(slot.structureWire, normPlace, pack)
-        val fresh =
-            candidates.firstNotNullOfOrNull { id ->
-                pack.byId(id)?.takeIf { it.id !in usedIds }
-            }
+        val fresh = candidates.firstNotNullOfOrNull { id ->
+            pack.byId(id)?.takeIf { it.id !in usedIds }
+        }
         if (fresh != null) return fresh
         val anyCandidate =
             candidates.getOrNull(ordinal % candidates.size.coerceAtLeast(1))?.let(pack::byId)
@@ -516,12 +519,20 @@ object HorizonForegroundBuildingPlanner {
             "sleeping" -> {
                 val homeCatIds = pack.byCategory(HorizonBuildingCategory.HOME).map { it.id }
                 val regional = regionalHomeForPlace(normPlace, pack)
-                listOf(regional) + homeCatIds + listOf("brooklyn_brownstone_stoop", "london_mews_house")
+                listOf(regional) +
+                    homeCatIds +
+                    listOf("brooklyn_brownstone_stoop", "london_mews_house")
             }
             "cafe_bakery" ->
                 if (normPlace.startsWith("jp/"))
                     listOf("kyoto_machiya_teahouse", "neighborhood_bakery", "night_diner")
-                else listOf("neighborhood_bakery", "night_diner", "vinyl_record_store", "cozy_cinema")
+                else
+                    listOf(
+                        "neighborhood_bakery",
+                        "night_diner",
+                        "vinyl_record_store",
+                        "cozy_cinema",
+                    )
             "office" ->
                 listOf(
                     "artisan_pottery_studio",
@@ -533,10 +544,17 @@ object HorizonForegroundBuildingPlanner {
             "library" ->
                 if (normPlace.startsWith("kr/"))
                     listOf("seoul_hanok_pavilion", "corner_bookshop", "university_hall")
-                else listOf("corner_bookshop", "university_hall", "neighborhood_school", "rooftop_observatory")
+                else
+                    listOf(
+                        "corner_bookshop",
+                        "university_hall",
+                        "neighborhood_school",
+                        "rooftop_observatory",
+                    )
             "park" ->
                 when {
-                    normPlace.startsWith("jp/") -> listOf("eastern_temple", "greenhouse_conservatory")
+                    normPlace.startsWith("jp/") ->
+                        listOf("eastern_temple", "greenhouse_conservatory")
                     normPlace.startsWith("in/") -> listOf("hindu_mandir", "greenhouse_conservatory")
                     else -> listOf("greenhouse_conservatory", "flower_florist")
                 }

@@ -18,7 +18,10 @@ class OnboardingStateTest {
         assertEquals(OnboardingState.GUEST, OnboardingState.resolve(null, isGuest = true))
         assertEquals(OnboardingState.ACTIVE, OnboardingState.resolve(null, isGuest = false))
         assertEquals(OnboardingState.GUEST, OnboardingState.resolve("", isGuest = true))
-        assertEquals(OnboardingState.ACTIVE, OnboardingState.resolve("unknown_future", isGuest = false))
+        assertEquals(
+            OnboardingState.ACTIVE,
+            OnboardingState.resolve("unknown_future", isGuest = false),
+        )
 
         assertTrue(OnboardingState.IDENTITY_REQUIRED.requiresIdentitySetup)
         assertFalse(OnboardingState.GUEST.requiresIdentitySetup)
@@ -76,7 +79,10 @@ class OnboardingStateTest {
 
     @Test
     fun validateDisplayNameEnforcesOneToEightyCodePoints() {
-        assertEquals(DisplayNameValidation.Empty, IdentityOnboardingPolicy.validateDisplayName("   "))
+        assertEquals(
+            DisplayNameValidation.Empty,
+            IdentityOnboardingPolicy.validateDisplayName("   "),
+        )
         assertEquals(
             DisplayNameValidation.Valid("Rjun Iyer"),
             IdentityOnboardingPolicy.validateDisplayName("  Rjun Iyer  "),

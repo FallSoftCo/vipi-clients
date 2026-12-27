@@ -30,6 +30,7 @@ extension FullTranslationCacheTests {
         let retry = try XCTUnwrap(second.retryReading(identity))
         XCTAssertNil(second.retryReading(identity))  // repeated tap shares the same pending work
         await retry.value
+        await second.flushPendingCacheWrites()
         XCTAssertFalse(second.readingRetryPending(for: identity))
         let updated = try XCTUnwrap(second.translation(for: identity))
         XCTAssertEqual(updated.readingState?.status, .available)
@@ -367,7 +368,8 @@ extension FullTranslationCacheTests {
         let current = ConversationImmersion(
             modelStatus: { _ in .installed },
             fullTranslationTimeout: .milliseconds(80),
-            identify: { _ in nil })
+            identify: { _ in nil },
+            isForegroundActive: { true })
         await current.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
         current.attachCache(vault)
         defer { current.close() }
@@ -375,7 +377,12 @@ extension FullTranslationCacheTests {
         // First timeout triggers automatic retry without failing immediately; second attempt succeeds.
         let recoverable = current.identity(messageID: "recover-1", text: "Good morning!")
         let recoverTask = Task { await current.translatedMessage(for: recoverable) }
-        _ = try await request(current)  // Let attempt 1 time out at ~80ms
+        let firstAttempt = try await request(current)  // Let attempt 1 time out at ~80ms
+        let clearDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while current.request?.id == firstAttempt.id && ContinuousClock.now < clearDeadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNotEqual(current.request?.id, firstAttempt.id, "Attempt 1 must time out before retry")
         let attempt2 = try await complete(
             current, id: recoverable.messageID, text: recoverable.text, target: "¡Buenos días!")
         let recovered = await recoverTask.value

@@ -413,7 +413,11 @@ internal object GroupsV2BroadcastCodec {
             for (uid in approvedIds) {
                 GroupsV2SenderKeys.clearPeerKeyMetadataInTransaction(store.vault, full.id, uid)
             }
-            val skMetaRaw = store.vault.get(GroupsV2SenderKeys.KIND_SK_META, full.id.toString().lowercase(Locale.ROOT))
+            val skMetaRaw =
+                store.vault.get(
+                    GroupsV2SenderKeys.KIND_SK_META,
+                    full.id.toString().lowercase(Locale.ROOT),
+                )
             val existingMeta =
                 skMetaRaw?.let { raw ->
                     GroupsV2SenderKeys.parseStoredRecord("sk_meta_join_approve") {

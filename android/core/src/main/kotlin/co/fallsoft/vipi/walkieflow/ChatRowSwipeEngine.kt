@@ -21,7 +21,9 @@ data class ChatRowSwipeConfig(
     val reduceMotion: Boolean = false,
     val supportsCallMe: Boolean = (threadKind == ChatThreadKind.DIRECT && isTrusted && !isGuest),
 ) {
-    /** Strictly enforces that `"Call me"` leading swipe only exists on trusted non-guest 1:1 rows. */
+    /**
+     * Strictly enforces that `"Call me"` leading swipe only exists on trusted non-guest 1:1 rows.
+     */
     val effectiveSupportsCallMe: Boolean
         get() = supportsCallMe && threadKind == ChatThreadKind.DIRECT && isTrusted && !isGuest
 
@@ -261,8 +263,7 @@ object ChatRowSwipeEngine {
         }
         val sign = directionSign(config.isRtl)
         val pullDp =
-            logicalLeadingDeltaDp(rawDxDp, config.isRtl)
-                .coerceIn(0, config.expressMaxRubberbandDp)
+            logicalLeadingDeltaDp(rawDxDp, config.isRtl).coerceIn(0, config.expressMaxRubberbandDp)
         val prevPeak = state.peakExpressMode
 
         val nextPeak: ExpressCaptureMode?
@@ -307,7 +308,8 @@ object ChatRowSwipeEngine {
                     cancelZone = true
                 }
             }
-            config.effectiveSupportsCallMe && pullDp >= WalkieFlowPolicy.CALL_ME_REVEAL_THRESHOLD_DP -> {
+            config.effectiveSupportsCallMe &&
+                pullDp >= WalkieFlowPolicy.CALL_ME_REVEAL_THRESHOLD_DP -> {
                 nextPeak = null
                 nextActive = null
                 nextPhase = ChatRowSwipePhase.CALL_ME_ARMED

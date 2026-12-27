@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
@@ -41,11 +38,9 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.CollabPlansOverlaysHost
-import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.ConversationSearch
-import co.fallsoft.vipi.chat.HorizonCompactThreadControls
 import co.fallsoft.vipi.chat.ConversationSearchSheet
-import co.fallsoft.vipi.chat.ConversationWindowInsets
+import co.fallsoft.vipi.chat.HorizonCompactThreadControls
 import co.fallsoft.vipi.chat.JumpBackAnchor
 import co.fallsoft.vipi.chat.JumpBackAnchorPolicy
 import co.fallsoft.vipi.chat.JumpBackSource
@@ -62,7 +57,6 @@ import co.fallsoft.vipi.chat.currentReadingAnchorMessageId
 import co.fallsoft.vipi.chat.formatGroupHeaderSubtitle
 import co.fallsoft.vipi.chat.groupMemberLanguageContexts
 import co.fallsoft.vipi.chat.scheduleMessageReminderWithFeedback
-import co.fallsoft.vipi.chat.streakCounts
 import co.fallsoft.vipi.chat.timelineItemIndexForId
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation

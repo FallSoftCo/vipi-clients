@@ -18,7 +18,6 @@ import co.fallsoft.vipi.mirror.MirrorPolicy
 import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
 import co.fallsoft.vipi.mirror.MirrorViewAngle
 import co.fallsoft.vipi.mirror.drawMirrorLayer
-import kotlin.math.roundToInt
 
 /**
  * Shared Compose `DrawScope` painter & 360° cyclic promenade adapter for foreground active routine
@@ -72,8 +71,10 @@ object HorizonForegroundBuildingPainter {
         val activePeers = state.peers.mapNotNull { p -> p.resolvedStructure(0L)?.let { p to it } }
         if (activePeers.isNotEmpty()) {
             val placeOffset = if (selfBuildingId != null && distinctPlaceIds.size >= 2) 1 else 0
-            // Co-locate at most 2 peers sharing the exact same (placeId, structureWire, explicitBuilding)
-            val grouped = LinkedHashMap<String, MutableList<Pair<HorizonPeerPresence, HorizonStructureId>>>()
+            // Co-locate at most 2 peers sharing the exact same (placeId, structureWire,
+            // explicitBuilding)
+            val grouped =
+                LinkedHashMap<String, MutableList<Pair<HorizonPeerPresence, HorizonStructureId>>>()
             activePeers.forEachIndexed { idx, (peer, structId) ->
                 val explicitBldg = state.peerBuildingIds[peer.peerId]?.trim().orEmpty()
                 val peerPlace =
@@ -91,10 +92,9 @@ object HorizonForegroundBuildingPainter {
             for ((bucketKey, members) in grouped) {
                 val firstPeer = members.first().first
                 val structId = members.first().second
-                val explicitBldg =
-                    members.firstNotNullOfOrNull { (p, _) ->
-                        state.peerBuildingIds[p.peerId]?.trim()?.takeIf { it.isNotEmpty() }
-                    }
+                val explicitBldg = members.firstNotNullOfOrNull { (p, _) ->
+                    state.peerBuildingIds[p.peerId]?.trim()?.takeIf { it.isNotEmpty() }
+                }
                 val slotPlace = bucketKey.substringBefore('|').ifEmpty { state.placeId }
                 val matchingOrbX =
                     layout.peerOrbs.firstOrNull { it.peerId == firstPeer.peerId }?.centerXPt
@@ -148,8 +148,9 @@ object HorizonForegroundBuildingPainter {
     }
 
     /**
-     * 360° cyclic sky column wash across multi-timezone ring stops (`stop[P] == stop[0]` at `1.0` so
-     * panning past the last place wraps smoothly back into the first place's sky with zero seam!).
+     * 360° cyclic sky column wash across multi-timezone ring stops (`stop[P] == stop[0]` at `1.0`
+     * so panning past the last place wraps smoothly back into the first place's sky with zero
+     * seam!).
      */
     fun DrawScope.drawCyclicTimezoneSkyColumns(
         stops: List<HorizonTimezoneStop>,
@@ -163,8 +164,9 @@ object HorizonForegroundBuildingPainter {
         val first = sorted.first()
         val last = sorted.last()
         val cyclicStops =
-            if (sorted.size >= 2 &&
-                (last.xFrac < 0.999f || last.utcOffsetMinutes != first.utcOffsetMinutes)
+            if (
+                sorted.size >= 2 &&
+                    (last.xFrac < 0.999f || last.utcOffsetMinutes != first.utcOffsetMinutes)
             ) {
                 sorted.mapIndexed { idx, s ->
                     s.copy(xFrac = idx.toFloat() / sorted.size.toFloat())
@@ -175,7 +177,11 @@ object HorizonForegroundBuildingPainter {
         val circ = worldCircumferencePx.coerceAtLeast(size.width.coerceAtLeast(1f))
         var x = 0f
         while (x < size.width) {
-            val ringPx = HorizonForegroundBuildingPlanner.positiveMod(x + columnWidthPx * 0.5f + panOffsetPx, circ)
+            val ringPx =
+                HorizonForegroundBuildingPlanner.positiveMod(
+                    x + columnWidthPx * 0.5f + panOffsetPx,
+                    circ,
+                )
             val frac = (ringPx / circ).coerceIn(0f, 1f)
             val s = HorizonTimezonePanorama.sampleSkyColumn(frac, utcMinutes, cyclicStops)
             drawRect(
@@ -192,8 +198,8 @@ object HorizonForegroundBuildingPainter {
     }
 
     /**
-     * 360° cyclic multi-place panorama renderer: wraps `2..N` neighborhood biomes seamlessly
-     * around `worldCircumferencePx` as `panOffsetPx` scrolls, and mounts physical
+     * 360° cyclic multi-place panorama renderer: wraps `2..N` neighborhood biomes seamlessly around
+     * `worldCircumferencePx` as `panOffsetPx` scrolls, and mounts physical
      * `connectors-pack-v1.json.gz` terrain connectors across EVERY seam — including the `last →
      * first` wrap-around biome seam!
      */
@@ -212,21 +218,21 @@ object HorizonForegroundBuildingPainter {
         if (placeIds.isEmpty()) return
         val count = placeIds.size
         val circPx = (worldCircumferencePt * pxPerPt).coerceAtLeast(size.width.coerceAtLeast(1f))
-        val wrappedPanPx = HorizonForegroundBuildingPlanner.positiveMod(panOffsetPt * pxPerPt, circPx)
+        val wrappedPanPx =
+            HorizonForegroundBuildingPlanner.positiveMod(panOffsetPt * pxPerPt, circPx)
         val segW = circPx / count.toFloat()
         val primaryOffset =
             HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(placeIds.first())?.utcOffsetMinutes
                 ?: 0
         val anchorUtc = localMinuteOfDay - primaryOffset
-        val terrains =
-            placeIds.map { pid ->
-                val surface =
-                    HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)?.foregroundSurface
-                        ?: "brownstone_sidewalk"
-                HorizonFlattenedWorldPainter.terrainWireName(
-                    HorizonFlattenedWorldPainter.terrainStyleFor(surface)
-                )
-            }
+        val terrains = placeIds.map { pid ->
+            val surface =
+                HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)?.foregroundSurface
+                    ?: "brownstone_sidewalk"
+            HorizonFlattenedWorldPainter.terrainWireName(
+                HorizonFlattenedWorldPainter.terrainStyleFor(surface)
+            )
+        }
 
         val featherPx = minOf(segW * 0.24f, 34f * pxPerPt).coerceAtLeast(8f * pxPerPt)
         for (idx in 0 until count) {
@@ -260,7 +266,8 @@ object HorizonForegroundBuildingPainter {
             }
         }
 
-        // Physical terrain connectors across ALL seams, including seam 0 (last -> first wrap-around!)
+        // Physical terrain connectors across ALL seams, including seam 0 (last -> first
+        // wrap-around!)
         val groundYPx = viewport.promenadeFootYPt * pxPerPt
         val connWidthPx = (88f * pxPerPt).coerceAtMost(segW * 0.55f)
         for (seamIdx in 0 until count) {
@@ -451,8 +458,7 @@ object HorizonForegroundBuildingPainter {
         val selfPlacements = plan.placements.filter { it.isSelf }
         val anchorXs =
             if (selfPlacements.isNotEmpty()) selfPlacements.map { it.selfCharacterCenterXPt }
-            else if (plan.totalLotCount == 0) listOf(layout.canvasWidthPt * 0.48f)
-            else emptyList()
+            else if (plan.totalLotCount == 0) listOf(layout.canvasWidthPt * 0.48f) else emptyList()
         if (anchorXs.isEmpty()) return
 
         val wash = layout.skyWash

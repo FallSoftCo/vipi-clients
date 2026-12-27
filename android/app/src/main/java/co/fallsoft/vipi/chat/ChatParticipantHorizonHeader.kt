@@ -15,8 +15,8 @@ import java.util.UUID
 
 /**
  * Resolves the self + peer Horizon inputs for a 1:1 thread and delegates to the unified
- * [co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader] stage. Always renders even if
- * the thread is blocked or a message request so header navigation controls NEVER disappear.
+ * [co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader] stage. Always renders even if the
+ * thread is blocked or a message request so header navigation controls NEVER disappear.
  */
 @Composable
 internal fun rememberDirectHorizonProps(
@@ -24,7 +24,11 @@ internal fun rememberDirectHorizonProps(
     peer: UUID,
     isMessageRequest: Boolean,
     blocked: Boolean,
-): Triple<Triple<String, String, String>, Pair<String?, co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?>, List<ParticipantHorizonMember>> {
+): Triple<
+    Triple<String, String, String>,
+    Pair<String?, co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?>,
+    List<ParticipantHorizonMember>,
+> {
     val context = LocalContext.current
     val meStore = MeSpaceStore.activeInstanceOrNull()
     val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()

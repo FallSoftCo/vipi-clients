@@ -3,8 +3,8 @@ package co.fallsoft.vipi.auth
 import java.util.Locale
 
 /**
- * Canonical server-driven account onboarding state returned by `GET /v1/me`,
- * `POST /v1/guest/claim`, and `POST /v1/me/complete-identity`.
+ * Canonical server-driven account onboarding state returned by `GET /v1/me`, `POST
+ * /v1/guest/claim`, and `POST /v1/me/complete-identity`.
  *
  * Routing is driven strictly by this enum—never by display-name or username heuristics.
  */
@@ -23,8 +23,7 @@ enum class OnboardingState(val wire: String) {
          */
         fun resolve(raw: String?, isGuest: Boolean): OnboardingState {
             val normalized = raw?.trim()
-            return entries.firstOrNull { it.wire == normalized }
-                ?: if (isGuest) GUEST else ACTIVE
+            return entries.firstOrNull { it.wire == normalized } ?: if (isGuest) GUEST else ACTIVE
         }
     }
 }
@@ -101,8 +100,8 @@ object IdentityOnboardingPolicy {
     }
 
     /**
-     * Converts a suggested handle into a clean human-readable display name:
-     * `cedar_brook_48291` -> `"Cedar Brook"`, `cedar_brook` -> `"Cedar Brook"`.
+     * Converts a suggested handle into a clean human-readable display name: `cedar_brook_48291` ->
+     * `"Cedar Brook"`, `cedar_brook` -> `"Cedar Brook"`.
      */
     fun displayNameFromHandle(handle: String): String {
         val normalized = handle.trim().lowercase(Locale.ROOT).removePrefix("@")
@@ -116,7 +115,9 @@ object IdentityOnboardingPolicy {
                 words.joinToString(" ") { word ->
                     word.replaceFirstChar { ch -> ch.titlecase(Locale.ROOT) }
                 }
-            sanitizeDisplayName(candidate)?.let { return it }
+            sanitizeDisplayName(candidate)?.let {
+                return it
+            }
         }
         return DEFAULT_FALLBACK_DISPLAY_NAME
     }

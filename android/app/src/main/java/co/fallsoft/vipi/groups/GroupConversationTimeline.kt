@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
@@ -49,7 +48,6 @@ import co.fallsoft.vipi.chat.computeGroupBurstFlags
 import co.fallsoft.vipi.chat.latestGroupReactionCornerHintMessageId
 import co.fallsoft.vipi.chat.rememberOverlayBlurModifiers
 import co.fallsoft.vipi.chat.timelineItemIndexForId
-import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures

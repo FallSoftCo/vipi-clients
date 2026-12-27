@@ -132,15 +132,11 @@ private fun MeHomeStyleMiniatureTile(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
         ) {
             Canvas(
-                modifier =
-                    Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(12.dp))
             ) {
-                val skyTop =
-                    if (colors.isDark) Color(0xFF28223A) else Color(0xFFF6E7D6)
-                val skyHorizon =
-                    if (colors.isDark) Color(0xFF47374C) else Color(0xFFFCEFE2)
-                val groundCol =
-                    if (colors.isDark) Color(0xFF332A34) else Color(0xFFD9C7B4)
+                val skyTop = if (colors.isDark) Color(0xFF28223A) else Color(0xFFF6E7D6)
+                val skyHorizon = if (colors.isDark) Color(0xFF47374C) else Color(0xFFFCEFE2)
+                val groundCol = if (colors.isDark) Color(0xFF332A34) else Color(0xFFD9C7B4)
                 val footY = size.height * 0.86f
                 drawRect(
                     brush = Brush.verticalGradient(listOf(skyTop, skyHorizon), 0f, footY),

@@ -2,7 +2,6 @@ package co.fallsoft.vipi
 
 import android.graphics.Bitmap
 import android.os.Build
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -10,13 +9,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,25 +26,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader
@@ -93,7 +85,9 @@ class UxUpgradeProofDeviceTest {
         compose.waitForIdle()
         Thread.sleep(280)
         val bmp: Bitmap =
-            requireNotNull(automation.takeScreenshot()) { "uiAutomation.takeScreenshot() returned null" }
+            requireNotNull(automation.takeScreenshot()) {
+                "uiAutomation.takeScreenshot() returned null"
+            }
         val outDir = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
         val file = File(outDir, "$name.png")
         FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -196,9 +190,12 @@ class UxUpgradeProofDeviceTest {
                                 SampleChatTimeline(
                                     bubbles =
                                         listOf(
-                                            false to "Just landed in Kyoto — the light along Kamo River is unreal right now.",
-                                            true to "Send a photo when you reach Gion! Did the rain clear up?",
-                                            false to "Completely clear. Grabbed matcha near Ninenzaka and waiting for sunset.",
+                                            false to
+                                                "Just landed in Kyoto — the light along Kamo River is unreal right now.",
+                                            true to
+                                                "Send a photo when you reach Gion! Did the rain clear up?",
+                                            false to
+                                                "Completely clear. Grabbed matcha near Ninenzaka and waiting for sunset.",
                                         )
                                 )
                             }
@@ -229,7 +226,8 @@ class UxUpgradeProofDeviceTest {
                                             ParticipantHorizonMember(
                                                 userId = kenjiId.toString(),
                                                 displayName = "Kenji Sato",
-                                                explicitPlaceId = "ch/bernese_oberland/lauterbrunnen",
+                                                explicitPlaceId =
+                                                    "ch/bernese_oberland/lauterbrunnen",
                                             ),
                                         ),
                                     backControl = { HorizonBackPillButton { backTaps++ } },
@@ -277,7 +275,8 @@ class UxUpgradeProofDeviceTest {
                                             .padding(horizontal = 14.dp, vertical = 8.dp),
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        modifier =
+                                            Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
@@ -299,8 +298,10 @@ class UxUpgradeProofDeviceTest {
                                 SampleChatTimeline(
                                     bubbles =
                                         listOf(
-                                            false to "Maya: Dinner reservation confirmed for 7:30pm near Pontocho Alley!",
-                                            false to "Kenji: Perfect, I'll grab train passes for Arashiyama tomorrow morning.",
+                                            false to
+                                                "Maya: Dinner reservation confirmed for 7:30pm near Pontocho Alley!",
+                                            false to
+                                                "Kenji: Perfect, I'll grab train passes for Arashiyama tomorrow morning.",
                                             true to "Love this plan. Counting down the days!",
                                         )
                                 )
@@ -310,13 +311,14 @@ class UxUpgradeProofDeviceTest {
                     3,
                     4 ->
                         Column(
-                            Modifier.fillMaxSize()
-                                .background(palette.canvas)
-                                .padding(top = 52.dp)
+                            Modifier.fillMaxSize().background(palette.canvas).padding(top = 52.dp)
                         ) {
                             Text(
                                 "Chats",
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                style =
+                                    MaterialTheme.typography.headlineSmall.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                 color = palette.ink,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                             )
@@ -327,7 +329,8 @@ class UxUpgradeProofDeviceTest {
                                     "Pull past \"Call me\" → live Walkie PTT (waveform + timer + pulse)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = palette.secondary,
-                                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp),
+                                modifier =
+                                    Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp),
                             )
                             HorizontalDivider(color = palette.outline.copy(alpha = 0.25f))
                             val mayaState =
@@ -342,10 +345,7 @@ class UxUpgradeProofDeviceTest {
                                 )
                             WalkieSwipeChatRow(
                                 state = mayaState,
-                                actions =
-                                    WalkieSwipeRowActions(
-                                        onCallMeTap = { callMeTaps++ }
-                                    ),
+                                actions = WalkieSwipeRowActions(onCallMeTap = { callMeTaps++ }),
                                 controller = mayaRowController,
                                 openRowId = "peer-maya",
                             ) {
@@ -383,7 +383,10 @@ class UxUpgradeProofDeviceTest {
         compose.onNodeWithTag("conversation-identity-pill").performClick()
         assertEquals("Identity pill MUST consume touch & NOT open Broadcasts", 1, identityTaps)
         assertTrue(
-            compose.onAllNodesWithTag("chat-participant-scoped-broadcasts-modal").fetchSemanticsNodes().isEmpty()
+            compose
+                .onAllNodesWithTag("chat-participant-scoped-broadcasts-modal")
+                .fetchSemanticsNodes()
+                .isEmpty()
         )
         saveScreenshot("ux_proof_pixel6_panel1_dm")
 
@@ -395,13 +398,19 @@ class UxUpgradeProofDeviceTest {
         // Panel 3: Floor 0 Chat List settled open on "Call me" (tap-confirm, NOT auto-triggered!)
         val mayaCfg =
             WalkieSwipeRowUiState(
-                threadId = "peer-maya",
-                displayName = "Maya Chen",
-                supportsCallMe = true,
-            ).toSwipeConfig(isRtl = false, reduceMotion = false)
+                    threadId = "peer-maya",
+                    displayName = "Maya Chen",
+                    supportsCallMe = true,
+                )
+                .toSwipeConfig(isRtl = false, reduceMotion = false)
         compose.runOnUiThread {
             activePanel = 3
-            mayaRowController.onDragBegan(mayaCfg, startXInRowDp = 80, rowWidthDp = 412, nowMs = 1_000L)
+            mayaRowController.onDragBegan(
+                mayaCfg,
+                startXInRowDp = 80,
+                rowWidthDp = 412,
+                nowMs = 1_000L,
+            )
             mayaRowController.onDragDelta(mayaCfg, rawDxDp = 82, rawDyDp = 0, nowMs = 1_080L)
             mayaRowController.onDragEnded(mayaCfg, nowMs = 1_150L)
         }
@@ -416,7 +425,12 @@ class UxUpgradeProofDeviceTest {
         // Panel 4: Floor 0 Chat List pulled past "Call me" into live Walkie PTT!
         compose.runOnUiThread {
             activePanel = 4
-            mayaRowController.onDragBegan(mayaCfg, startXInRowDp = 80, rowWidthDp = 412, nowMs = 2_000L)
+            mayaRowController.onDragBegan(
+                mayaCfg,
+                startXInRowDp = 80,
+                rowWidthDp = 412,
+                nowMs = 2_000L,
+            )
             mayaRowController.onDragDelta(mayaCfg, rawDxDp = 136, rawDyDp = 0, nowMs = 2_050L)
             mayaRowController.onTimerTick(mayaCfg, nowMs = 3_450L)
         }

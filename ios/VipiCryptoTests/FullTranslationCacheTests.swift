@@ -38,6 +38,7 @@ import VipiCore
         XCTAssertEqual(pending.text, text)
         await owner.finish(pending, translation: target)
         let returned = await task.value
+        await owner.flushPendingCacheWrites()
         return try XCTUnwrap(returned)
     }
     func testCompleteResultSurvivesOwnerAndVaultReopenWithoutAnotherSDKRequest() async throws {
@@ -100,6 +101,7 @@ import VipiCore
         )
         await second.finish(pending, translation: "Guarda mi mensaje original.")
         let result = await task.value
+        await second.flushPendingCacheWrites()
         XCTAssertEqual(result?.practiceText, "Guarda mi mensaje original.")
         XCTAssertNotEqual(
             try store.transaction { try store.get("full-message-translation", key) }, Data("invalid cache payload".utf8)
@@ -256,6 +258,7 @@ import VipiCore
             XCTAssertNil(result)
             XCTAssertLessThanOrEqual(first.residentStateCount, 2)
         }
+        await first.flushPendingCacheWrites()
         XCTAssertEqual(try vault.transaction { try vault.ids("full-message-translation-failure").count }, 5)
         XCTAssertEqual(try vault.transaction { try vault.ids("full-message-translation").count }, 0)
         first.close()
@@ -307,6 +310,7 @@ import VipiCore
             })
         await writer.configure(pair: .init(source: "en", target: "zh"), mode: .fullMessages)
         writer.attachCache(vault)
+        defer { writer.close() }
         let value = try await complete(writer, id: "expanded", text: source, target: practice)
         XCTAssertTrue(value.original.utf8.elementsEqual(source.utf8))
         XCTAssertEqual(value.practiceText, practice)

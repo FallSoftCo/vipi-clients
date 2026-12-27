@@ -39,7 +39,8 @@ class HorizonForegroundBuildingPlannerTest {
                     )
                 }
 
-        // Floor +0.5/+1 expanded: every building keeps dignified ~118-132pt width (NEVER squeezed onto 1 screen!)
+        // Floor +0.5/+1 expanded: every building keeps dignified ~118-132pt width (NEVER squeezed
+        // onto 1 screen!)
         val expanded =
             HorizonForegroundBuildingPlanner.plan(
                 HorizonForegroundBuildingInput(
@@ -89,7 +90,10 @@ class HorizonForegroundBuildingPlannerTest {
         for (p in slim92.placements) {
             assertEquals(76f, p.baselineYPt, 0.01f)
             assertTrue("Slim roof topY=${p.topYPt} must stay >= 5pt", p.topYPt >= 5f)
-            assertTrue("Slim width must stay readable (>= 64pt), got ${p.targetWidthPt}", p.targetWidthPt >= 64f)
+            assertTrue(
+                "Slim width must stay readable (>= 64pt), got ${p.targetWidthPt}",
+                p.targetWidthPt >= 64f,
+            )
         }
     }
 
@@ -152,7 +156,12 @@ class HorizonForegroundBuildingPlannerTest {
             atFullLoop.placements.map { it.slotId },
         )
         atZero.placements.zip(atFullLoop.placements).forEach { (p0, p1) ->
-            assertEquals("Full 360 loop must align identically for ${p0.slotId}", p0.centerXPt, p1.centerXPt, 0.05f)
+            assertEquals(
+                "Full 360 loop must align identically for ${p0.slotId}",
+                p0.centerXPt,
+                p1.centerXPt,
+                0.05f,
+            )
         }
 
         // Negative pan wraps seamlessly past zero to the last lot
@@ -172,7 +181,11 @@ class HorizonForegroundBuildingPlannerTest {
     fun unrankedDeterministicOrderingGroupsColocatedFriendsAndShufflesBySeed() {
         val rawSlots =
             listOf(
-                HorizonActiveBuildingSlot(slotId = "self", placeId = "us/nyc/brooklyn/williamsburg", isSelf = true),
+                HorizonActiveBuildingSlot(
+                    slotId = "self",
+                    placeId = "us/nyc/brooklyn/williamsburg",
+                    isSelf = true,
+                ),
                 HorizonActiveBuildingSlot(slotId = "p1", placeId = "jp/kyoto/higashiyama/gion"),
                 HorizonActiveBuildingSlot(slotId = "p2", placeId = "gb/london"),
                 HorizonActiveBuildingSlot(slotId = "p3", placeId = "jp/kyoto/higashiyama/gion"),
@@ -194,30 +207,50 @@ class HorizonForegroundBuildingPlannerTest {
                 "us/nyc/brooklyn/williamsburg",
                 sessionSeed = 20261227L,
             )
-        assertEquals("Same seed must be deterministic", run1.map { it.slotId }, run2.map { it.slotId })
+        assertEquals(
+            "Same seed must be deterministic",
+            run1.map { it.slotId },
+            run2.map { it.slotId },
+        )
         assertEquals("Self remains anchored first", "self", run1.first().slotId)
 
         // Co-located Kyoto friends (p1, p3) stay adjacent; London friends (p2, p8) stay adjacent
-        val kyotoIdx = run1.mapIndexedNotNull { idx, s -> if (s.slotId in setOf("p1", "p3")) idx else null }
+        val kyotoIdx = run1.mapIndexedNotNull { idx, s ->
+            if (s.slotId in setOf("p1", "p3")) idx else null
+        }
         assertEquals(2, kyotoIdx.size)
-        assertEquals("Co-located Kyoto friends must sit adjacent", 1, abs(kyotoIdx[1] - kyotoIdx[0]))
+        assertEquals(
+            "Co-located Kyoto friends must sit adjacent",
+            1,
+            abs(kyotoIdx[1] - kyotoIdx[0]),
+        )
 
-        val londonIdx = run1.mapIndexedNotNull { idx, s -> if (s.slotId in setOf("p2", "p8")) idx else null }
+        val londonIdx = run1.mapIndexedNotNull { idx, s ->
+            if (s.slotId in setOf("p2", "p8")) idx else null
+        }
         assertEquals(2, londonIdx.size)
-        assertEquals("Co-located London friends must sit adjacent", 1, abs(londonIdx[1] - londonIdx[0]))
+        assertEquals(
+            "Co-located London friends must sit adjacent",
+            1,
+            abs(londonIdx[1] - londonIdx[0]),
+        )
 
         // Different session seeds vary the calm unranked neighborhood order
         val orders =
             (1L..12L)
                 .map { seed ->
                     HorizonForegroundBuildingPlanner.orderSlotsUnrankedWithColocation(
-                        rawSlots,
-                        "us/nyc/brooklyn/williamsburg",
-                        sessionSeed = seed,
-                    ).map { it.slotId }
+                            rawSlots,
+                            "us/nyc/brooklyn/williamsburg",
+                            sessionSeed = seed,
+                        )
+                        .map { it.slotId }
                 }
                 .toSet()
-        assertTrue("Different seeds must produce varied unranked orders (got ${orders.size})", orders.size >= 3)
+        assertTrue(
+            "Different seeds must produce varied unranked orders (got ${orders.size})",
+            orders.size >= 3,
+        )
         // Cross-platform hash parity anchor
         assertNotEquals(
             HorizonForegroundBuildingPlanner.seededHash64("slot:p1", 1L),
@@ -276,8 +309,14 @@ class HorizonForegroundBuildingPlannerTest {
         val lon = plan.placements.first { it.slotId == "lon" }
         val kyo = plan.placements.first { it.slotId == "kyo" }
 
-        assertTrue("London night building must glow brightly: ${lon.nightGlow}", lon.nightGlow > 0.90f)
-        assertTrue("NYC dusk building differs from London night: ${nyc.nightGlow}", nyc.nightGlow < lon.nightGlow)
+        assertTrue(
+            "London night building must glow brightly: ${lon.nightGlow}",
+            lon.nightGlow > 0.90f,
+        )
+        assertTrue(
+            "NYC dusk building differs from London night: ${nyc.nightGlow}",
+            nyc.nightGlow < lon.nightGlow,
+        )
         assertTrue(
             "Kyoto morning (${kyo.localMinuteOfDay}m) must glow softly (<0.35), got ${kyo.nightGlow}",
             kyo.nightGlow < 0.35f && kyo.nightGlow < nyc.nightGlow,
@@ -312,7 +351,11 @@ class HorizonForegroundBuildingPlannerTest {
     fun allSixteenRealHomeStylesAreDiscoveredAndRoutedAcrossAllHomeHours() {
         val pack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1
         val realHomeCategory = pack.byCategory(HorizonBuildingCategory.HOME)
-        assertEquals("buildings-pack-v1 must contain 16 dedicated home styles", 16, realHomeCategory.size)
+        assertEquals(
+            "buildings-pack-v1 must contain 16 dedicated home styles",
+            16,
+            realHomeCategory.size,
+        )
         assertEquals("buildings-pack-v1 must contain 70 total buildings", 70, pack.buildings.size)
 
         val availableHomes = MeRoutinePlacementResolver.availableHomeBuildings(pack)
@@ -332,7 +375,8 @@ class HorizonForegroundBuildingPlannerTest {
                 daytimeAnchor = MeDaytimeAnchor.WORK_FROM_HOME,
                 daytimeStartMinute = 540,
                 daytimeEndMinute = 1050,
-                eveningAnchors = listOf(MeEveningAnchor.COOKING_DINNER, MeEveningAnchor.READING_WIND_DOWN),
+                eveningAnchors =
+                    listOf(MeEveningAnchor.COOKING_DINNER, MeEveningAnchor.READING_WIND_DOWN),
                 slowerWeekends = true,
                 sleepStartMinute = 1350,
                 homeBuildingId = chosenHomeId,

@@ -584,8 +584,8 @@ final class EtiquetteHardwareTests: XCTestCase {
         let request = UNNotificationRequest(identifier: "wake-test", content: content, trigger: nil)
         processor.didReceive(request) { result in
             XCTAssertEqual(result.title, String(localized: "Vipi"))
-            XCTAssertEqual(result.body, String(localized: "You have a new message."))
-            XCTAssertEqual(result.categoryIdentifier, "")
+            XCTAssertEqual(result.body, NotificationTaxonomy.fallbackBody(for: .dmMessage))
+            XCTAssertEqual(result.categoryIdentifier, VipiPushKind.dmMessage.rawValue)
             delivered.fulfill()
         }
 
@@ -1213,7 +1213,7 @@ final class EtiquetteHardwareTests: XCTestCase {
             XCTAssertFalse(capture.touchedVault)
             XCTAssertEqual(capture.outcome, .wakeFallback)
             XCTAssertEqual(delivered.title, String(localized: "Vipi"))
-            XCTAssertEqual(delivered.body, String(localized: "You have a new message."))
+            XCTAssertEqual(delivered.body, NotificationTaxonomy.fallbackBody(for: .dmMessage))
         }
 
         // 2) Background push (`didReceiveRemoteNotification`) triggers `backgroundInboxSync` for all wake-v1 keys.

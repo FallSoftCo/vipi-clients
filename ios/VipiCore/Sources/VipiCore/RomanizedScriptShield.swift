@@ -271,9 +271,14 @@ public enum RomanizedScriptShield {
         "gamsahamnida": "ko", "sawasdee": "th", "shalom": "he"
     ]
 
-    private static let protectedRegex = try! NSRegularExpression(
-        pattern:
-            #"(?s)```.*?```|`[^`\r\n]*`|(?i:https?://|www\.)\S+|[\p{L}\p{N}_.+%-]+@[\p{L}\p{N}_.-]+\.[\p{L}]{2,}|[@#][\p{L}\p{N}_]+"#
+    private static let protectedCodeUrlRegex = try! NSRegularExpression(
+        pattern: #"(?s)```(?:[^`]|`(?!``))*```|`[^`\r\n]*`|(?i:https?://|www\.)\S+"#
+    )
+    private static let protectedEmailRegex = try! NSRegularExpression(
+        pattern: #"(?<![\p{L}\p{N}_.+%-])[\p{L}\p{N}_.+%-]+@[\p{L}\p{N}_.-]+\.[\p{L}]{2,}"#
+    )
+    private static let protectedMentionRegex = try! NSRegularExpression(
+        pattern: #"[@#][\p{L}\p{N}_]+"#
     )
     private static let wordRegex = try! NSRegularExpression(pattern: #"[A-Za-z0-9']+"#)
     private static let greeklishDigitRegex = try! NSRegularExpression(
@@ -286,6 +291,25 @@ public enum RomanizedScriptShield {
         return regex.firstMatch(in: value, range: range) != nil
     }
 
+    private static func stripProtectedTokens(from text: String) -> String {
+        var stripped = text
+        if stripped.contains("`") || stripped.contains("://")
+            || stripped.range(of: "www.", options: .caseInsensitive) != nil
+        {
+            stripped = protectedCodeUrlRegex.stringByReplacingMatches(
+                in: stripped, range: NSRange(location: 0, length: (stripped as NSString).length), withTemplate: " ")
+        }
+        if stripped.contains("@") {
+            stripped = protectedEmailRegex.stringByReplacingMatches(
+                in: stripped, range: NSRange(location: 0, length: (stripped as NSString).length), withTemplate: " ")
+        }
+        if stripped.contains("@") || stripped.contains("#") {
+            stripped = protectedMentionRegex.stringByReplacingMatches(
+                in: stripped, range: NSRange(location: 0, length: (stripped as NSString).length), withTemplate: " ")
+        }
+        return stripped
+    }
+
     public static func assess(
         _ text: String,
         rawHypotheses: [(String, Double)] = [],
@@ -295,9 +319,7 @@ public enum RomanizedScriptShield {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !containsNonLatinLetters(trimmed), containsAnyLetter(trimmed) else { return nil }
 
-        let nsTrimmed = trimmed as NSString
-        let stripped = protectedRegex.stringByReplacingMatches(
-            in: trimmed, range: NSRange(location: 0, length: nsTrimmed.length), withTemplate: " ")
+        let stripped = stripProtectedTokens(from: trimmed)
         let nsStripped = stripped as NSString
         let words: [String] = wordRegex.matches(
             in: stripped, range: NSRange(location: 0, length: nsStripped.length)

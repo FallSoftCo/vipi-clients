@@ -404,8 +404,7 @@ private fun Modifier.walkieRowPointerGesture(
             } else if (settled < 0) {
                 val trayW = -settled
                 val insideTrailingTray =
-                    if (latestConfig.isRtl) startXDp < trayW
-                    else (rowWidthDp - startXDp) < trayW
+                    if (latestConfig.isRtl) startXDp < trayW else (rowWidthDp - startXDp) < trayW
                 if (insideTrailingTray) return@awaitEachGesture
             }
             val started =
@@ -457,8 +456,7 @@ private fun CallMeLeadingTrayButton(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bgColor =
-        if (armed) palette.action else palette.action.copy(alpha = 0.72f)
+    val bgColor = if (armed) palette.action else palette.action.copy(alpha = 0.72f)
     val fgColor = palette.onAction
     Box(
         modifier =

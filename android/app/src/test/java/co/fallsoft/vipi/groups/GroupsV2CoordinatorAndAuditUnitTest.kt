@@ -2609,7 +2609,8 @@ class GroupsV2CoordinatorAndAuditUnitTest {
                 memberA.id in metaAfterA!!.pendingBootstrapPeers,
             )
 
-            // Flush A's control while local approved ({Maya, Kenji}) still doesn't match server ({Maya, Kenji, Alex})
+            // Flush A's control while local approved ({Maya, Kenji}) still doesn't match server
+            // ({Maya, Kenji, Alex})
             flushPendingV2Controls(admin.store, adminCoord, serverSnap, emptySet(), nowMs = now)
             // Member A MUST still remain in pendingBootstrapPeers because server had 3 members!
             assertTrue(
@@ -2617,7 +2618,8 @@ class GroupsV2CoordinatorAndAuditUnitTest {
                 memberA.id in admin.senderKeys.meta(groupId)!!.pendingBootstrapPeers,
             )
 
-            // Immediately approve Member B back-to-back (local approved now becomes {Maya, Kenji, Alex} matching server!)
+            // Immediately approve Member B back-to-back (local approved now becomes {Maya, Kenji,
+            // Alex} matching server!)
             val ctrlB =
                 GroupsV2BroadcastCodec.buildAndApplyJoinApproveControl(
                     account = admin.id,
@@ -2628,9 +2630,16 @@ class GroupsV2CoordinatorAndAuditUnitTest {
                     approvedIds = setOf(memberB.id),
                 )
             assertNotNull("Expected ADD control for Member B", ctrlB)
-            flushPendingV2Controls(admin.store, adminCoord, serverSnap, emptySet(), nowMs = now + 50)
+            flushPendingV2Controls(
+                admin.store,
+                adminCoord,
+                serverSnap,
+                emptySet(),
+                nowMs = now + 50,
+            )
 
-            // After flushing B, pendingBootstrapPeers MUST be empty (both A and B received full matching packet!)
+            // After flushing B, pendingBootstrapPeers MUST be empty (both A and B received full
+            // matching packet!)
             assertTrue(
                 "Both A and B must be cleared from pendingBootstrapPeers once matching packet delivered",
                 admin.senderKeys.meta(groupId)!!.pendingBootstrapPeers.isEmpty(),
@@ -2705,7 +2714,8 @@ class GroupsV2CoordinatorAndAuditUnitTest {
                 receivedByB.map { it.text }.toSet(),
             )
 
-            // Also verify GroupsV2BootstrapRecovery NEVER suppresses a request across an epoch bump!
+            // Also verify GroupsV2BootstrapRecovery NEVER suppresses a request across an epoch
+            // bump!
             val freshMember =
                 JvmV2Party(name = "Fresh", role = GroupRole.MEMBER, pairwiseShared = shared)
             val clock = AtomicLong(10_000L)

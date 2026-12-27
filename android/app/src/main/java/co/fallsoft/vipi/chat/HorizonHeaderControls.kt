@@ -10,7 +10,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Anchor
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,7 +44,8 @@ internal fun HorizonBackPillButton(onBack: () -> Unit) {
     val backDesc = stringResource(R.string.nav_back)
     HorizonFloatingCircleButton(
         onClick = onBack,
-        modifier = Modifier.testTag("conversation-back").semantics { contentDescription = backDesc },
+        modifier =
+            Modifier.testTag("conversation-back").semantics { contentDescription = backDesc },
     ) {
         Icon(
             Icons.AutoMirrored.Outlined.ArrowBack,
@@ -208,7 +208,9 @@ internal fun RowScope.HorizonCompactThreadControls(
     }
 }
 
-/** Tiny helper wrapper for compact `32dp` call button inside the floating Horizon action capsule. */
+/**
+ * Tiny helper wrapper for compact `32dp` call button inside the floating Horizon action capsule.
+ */
 @Composable
 internal fun HorizonCompactActionIconSlot(content: @Composable () -> Unit) {
     androidx.compose.foundation.layout.Box(

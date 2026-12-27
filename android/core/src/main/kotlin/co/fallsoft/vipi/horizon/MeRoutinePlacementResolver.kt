@@ -76,7 +76,7 @@ object MeRoutinePlacementResolver {
      * "home"` fallbacks deduplicated by `id`.
      */
     fun availableHomeBuildings(
-        pack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
+        pack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1
     ): List<HorizonPackBuilding> {
         val seen = HashSet<String>()
         val result = ArrayList<HorizonPackBuilding>()
@@ -101,7 +101,9 @@ object MeRoutinePlacementResolver {
     ): Pair<String, HorizonBuildingCategory> {
         val explicitId = config.homeBuildingId.trim()
         if (explicitId.isNotEmpty()) {
-            pack.byId(explicitId)?.let { return it.id to it.category }
+            pack.byId(explicitId)?.let {
+                return it.id to it.category
+            }
         }
         val regionalId = regionalHomeBuildingId(placeId, atlas)
         val resolved = pack.byId(regionalId)
@@ -145,7 +147,8 @@ object MeRoutinePlacementResolver {
         val basePlace =
             liveOverride?.placeIdOverride ?: config.primaryPlaceId ?: DEFAULT_PREVIEW_PLACE_ID
         val homeSpec = effectiveHomeBuilding(config, basePlace, atlas, buildingPack)
-        val hasCustomHome = config.homeBuildingId.trim().let { it.isNotEmpty() && buildingPack.byId(it) != null }
+        val hasCustomHome =
+            config.homeBuildingId.trim().let { it.isNotEmpty() && buildingPack.byId(it) != null }
 
         if (isWithinQuietWindow(normMin, config.sleepStartMinute, effectiveWake)) {
             return MeResolvedRoutinePlacement(
@@ -197,7 +200,10 @@ object MeRoutinePlacementResolver {
             anchor = eveAnchor,
             placeId = basePlace,
             homeSpec = homeSpec,
-            routeWindDownHome = preSleepWindDown || (eveAnchor == MeEveningAnchor.READING_WIND_DOWN && (hasCustomHome || isWeekend)),
+            routeWindDownHome =
+                preSleepWindDown ||
+                    (eveAnchor == MeEveningAnchor.READING_WIND_DOWN &&
+                        (hasCustomHome || isWeekend)),
         )
     }
 

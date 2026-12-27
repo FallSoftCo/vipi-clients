@@ -96,18 +96,21 @@ internal object ParticipantChatHorizonPolicy {
     fun placeForParticipant(userId: String, explicitPlaceId: String? = null): String {
         val explicit = explicitPlaceId?.trim()?.takeIf { it.isNotEmpty() }
         if (explicit != null) return HorizonFlattenedWorldPainter.normalizePlaceId(explicit)
-        val hash = HorizonForegroundBuildingPlanner.seededHash64("peer-place:${userId.lowercase()}", 0L)
+        val hash =
+            HorizonForegroundBuildingPlanner.seededHash64("peer-place:${userId.lowercase()}", 0L)
         return curatedWorldPlaces[(hash % curatedWorldPlaces.size.toULong()).toInt()]
     }
 
     fun avatarSlotForParticipant(userId: String): Int {
-        val hash = HorizonForegroundBuildingPlanner.seededHash64("peer-slot:${userId.lowercase()}", 0L)
+        val hash =
+            HorizonForegroundBuildingPlanner.seededHash64("peer-slot:${userId.lowercase()}", 0L)
         return (hash % 12uL).toInt()
     }
 
     fun zoneForParticipant(userId: String, localMinuteOfDay: Int): HorizonPresenceZone {
         val normMin = Math.floorMod(localMinuteOfDay, 1440)
-        val hash = HorizonForegroundBuildingPlanner.seededHash64("peer-zone:${userId.lowercase()}", 0L)
+        val hash =
+            HorizonForegroundBuildingPlanner.seededHash64("peer-zone:${userId.lowercase()}", 0L)
         val variant = (hash % 3uL).toInt()
         return when {
             normMin < 360 || normMin >= 1365 -> HorizonPresenceZone.SLEEPING
@@ -177,8 +180,8 @@ internal object ParticipantChatHorizonPolicy {
  * - Fixed `116dp` content stage below the status bar (never collapses on message scroll).
  * - Top atmospheric gradient scrim (`0.22f -> Transparent` over `44dp`) ensures crisp contrast
  *   across bright day, golden-hour, and night skies.
- * - Floating frosted warm-paper/glass Back, Identity, and Action pills consume their own touches
- *   so they NEVER leak into Participant-Scoped Broadcasts.
+ * - Floating frosted warm-paper/glass Back, Identity, and Action pills consume their own touches so
+ *   they NEVER leak into Participant-Scoped Broadcasts.
  * - Always renders even if [participants] is empty so navigation controls NEVER disappear.
  */
 @Composable
@@ -268,10 +271,7 @@ internal fun ParticipantChatHorizonHeader(
 
     Box(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .height(totalHeightDp)
-                .testTag("chat-participant-horizon-banner")
+            modifier.fillMaxWidth().height(totalHeightDp).testTag("chat-participant-horizon-banner")
     ) {
         LivingHorizonCanvas(
             state =
@@ -397,8 +397,7 @@ internal fun HorizonFloatingIdentityPill(
         )
     val pillHeight = if (hasSubtitle) 40.dp else 36.dp
     val cornerRadius = pillHeight / 2
-    val base =
-        modifier.height(pillHeight).widthIn(min = 44.dp)
+    val base = modifier.height(pillHeight).widthIn(min = 44.dp)
     if (onClick != null) {
         Surface(
             onClick = onClick,
@@ -635,8 +634,7 @@ private fun ParticipantScopedBroadcastsDialog(
                     Floor1BroadcastsUiState(
                         deck = scopedDeck,
                         keepsakeLedger =
-                            broadcastsStore?.localState?.ritualKeepsakes
-                                ?: RitualKeepsakeLedger(),
+                            broadcastsStore?.localState?.ritualKeepsakes ?: RitualKeepsakeLedger(),
                         selfUserId = selfUserId,
                         initialFocusedSenderId = focusedPeerId,
                         horizonPeers = horizonPeers,

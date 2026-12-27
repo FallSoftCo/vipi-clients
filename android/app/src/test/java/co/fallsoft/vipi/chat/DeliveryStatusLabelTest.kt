@@ -25,7 +25,10 @@ class DeliveryStatusLabelTest {
         assertEquals(R.string.delivery_sent, deliveryLabelRes("accepted", outgoing = true))
         assertEquals(R.string.delivery_delivered, deliveryLabelRes("delivered", outgoing = true))
         assertEquals(R.string.delivery_read, deliveryLabelRes("read", outgoing = true))
-        assertEquals(R.string.delivery_unknown, deliveryLabelRes("unexpected_state", outgoing = true))
+        assertEquals(
+            R.string.delivery_unknown,
+            deliveryLabelRes("unexpected_state", outgoing = true),
+        )
         assertFalse(shouldShowMessageStatusText("accepted", outgoing = true, error = false))
         assertFalse(shouldShowMessageStatusText("read", outgoing = true, error = false))
         assertTrue(shouldShowMessageStatusText("failed", outgoing = true, error = true))

@@ -74,7 +74,8 @@ final class UxUpgradeProofHardwareTests: XCTestCase {
                 ) {
                     HorizonFloatingBackButton {}
                 } identityControl: {
-                    HorizonFloatingIdentityPill {} content: {
+                    HorizonFloatingIdentityPill {
+                    } content: {
                         ContactAvatar(peer: mayaId, name: "Maya Chen", size: 28, jpeg: nil)
                         Text("Maya Chen")
                             .font(.system(size: 15, weight: .semibold))
@@ -132,7 +133,8 @@ final class UxUpgradeProofHardwareTests: XCTestCase {
                 ) {
                     HorizonFloatingBackButton {}
                 } identityControl: {
-                    HorizonFloatingIdentityPill(hasSubtitle: true) {} content: {
+                    HorizonFloatingIdentityPill(hasSubtitle: true) {
+                    } content: {
                         ContactAvatar(peer: kyotoId, name: "Kyoto Trip", size: 28, jpeg: nil)
                         VStack(alignment: .leading, spacing: -1) {
                             Text("Kyoto Trip")

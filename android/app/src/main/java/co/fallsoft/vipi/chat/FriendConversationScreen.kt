@@ -130,6 +130,177 @@ internal val LocalFriendConversationGuestHooks =
     androidx.compose.runtime.compositionLocalOf { FriendConversationGuestHooks() }
 
 @Composable
+private fun rememberRevealAndObserveTimeline(
+    list: androidx.compose.foundation.lazy.LazyListState,
+    peer: UUID,
+    messages: () -> List<ChatItem>,
+    isFollowingLatest: () -> Boolean,
+    positioningLatest: Boolean,
+    motionEnabled: Boolean,
+    onFollowingLatestChange: (Boolean) -> Unit,
+    onPositioningChanged: (Boolean) -> Unit,
+): suspend (Boolean) -> Unit {
+    val messageTextInset = with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() }
+    val revealNewest: suspend (Boolean) -> Unit = { animateScroll ->
+        revealNewestTimelineMessage(
+            list,
+            messages,
+            isFollowingLatest,
+            messageTextInset,
+            motionEnabled,
+            animateScroll,
+            onPositioningChanged,
+        )
+    }
+    DirectTimelineScrollObservers(
+        list = list,
+        peer = peer,
+        messages = messages(),
+        followingLatest = isFollowingLatest(),
+        positioningLatest = positioningLatest,
+        onFollowingLatestChange = onFollowingLatestChange,
+        onRevealNewest = { animate -> revealNewest(animate) },
+    )
+    return revealNewest
+}
+
+@Composable
+private fun rememberDirectPhotoRepository(
+    context: android.content.Context,
+    photoOwner: UUID?,
+): AttachmentRepository? =
+    remember(photoOwner) {
+        if (photoOwner != null) AttachmentRepository(context.applicationContext, photoOwner)
+        else null
+    }
+
+@Composable
+private fun rememberLifecycleResumedState(lifecycle: androidx.lifecycle.LifecycleOwner) =
+    remember(lifecycle) {
+        mutableStateOf(lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+
+@Composable
+private fun ResetScrollOnKeys(
+    scrollState: androidx.compose.foundation.ScrollState,
+    vararg keys: Any?,
+) {
+    LaunchedEffect(*keys) { scrollState.scrollTo(0) }
+}
+
+private suspend fun finishDirectSendAndReveal(
+    requestSync: () -> Unit,
+    scope: kotlinx.coroutines.CoroutineScope,
+    list: androidx.compose.foundation.lazy.LazyListState,
+    reveal: suspend () -> Unit,
+) {
+    finishDirectSendOnComposeScope(requestSync, scope) {
+        list.stopScroll()
+        withFrameNanos {}
+        reveal()
+    }
+}
+
+private fun commitDirectSendFeedback(
+    chat: ChatSession,
+    peer: UUID,
+    canOfferReplyNotification: Boolean,
+    notificationEducation: ReplyNotificationEducation?,
+    clearError: () -> Unit,
+    resetToLatest: () -> Unit,
+    refresh: () -> Unit,
+) {
+    if (canOfferReplyNotification) notificationEducation?.committedUserSend(chat.name(peer))
+    chat.composerActivity(peer, false)
+    clearError()
+    resetToLatest()
+    refresh()
+}
+
+private data class DirectTextSendEnv(
+    val context: android.content.Context,
+    val chat: ChatSession,
+    val peer: UUID,
+    val loaded: Boolean,
+    val draftActions: MessageActionDraft,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val inFlight: androidx.compose.runtime.MutableState<Boolean>,
+    val currentText: () -> String,
+    val clearText: () -> Unit,
+    val onCommitted: () -> Unit,
+    val onError: (String?) -> Unit,
+    val onFinish: suspend () -> Unit,
+)
+
+private fun buildDirectTextSender(
+    env: DirectTextSendEnv
+): (co.fallsoft.vipi.immersion.FullMessageTranslation?, EtiquetteSendSelection) -> Unit =
+    { prepared, etiquetteSelection ->
+        launchGuardedDirectSend(env.scope, env.inFlight) {
+            sendDirectConversationText(
+                env.context,
+                env.chat,
+                env.peer,
+                env.currentText(),
+                env.loaded,
+                env.draftActions,
+                prepared,
+                etiquetteSelection,
+                env.clearText,
+                env.onCommitted,
+                env.onError,
+                env.onFinish,
+            )
+        }
+    }
+
+@Composable
+private fun rememberImeVisible(
+    keyboardInsets: WindowInsets,
+    viewDensity: androidx.compose.ui.unit.Density,
+): androidx.compose.runtime.State<Boolean> =
+    remember(keyboardInsets, viewDensity) {
+        derivedStateOf { keyboardInsets.getBottom(viewDensity) > 0 }
+    }
+
+private fun buildDirectMediaSender(
+    context: android.content.Context,
+    chat: ChatSession,
+    peer: UUID,
+    draftActions: MessageActionDraft,
+    currentText: () -> String,
+    clearText: () -> Unit,
+    onCommitted: () -> Unit,
+    onFinish: suspend () -> Unit,
+): suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
+    { manifest, captionOverride, closePreview ->
+        sendDirectConversationMedia(
+            context,
+            chat,
+            peer,
+            manifest,
+            captionOverride,
+            currentText(),
+            draftActions,
+            closePreview,
+            clearText,
+            onCommitted,
+            onFinish,
+        )
+    }
+
+@Composable
+private fun DirectChatModeStripSlot(
+    visible: Boolean,
+    page: Int,
+    counts: ChatArtifactCounts,
+    onSelectPage: (ChatArtifactPage) -> Unit,
+    compact: Boolean,
+) {
+    if (visible) DirectChatModeStrip(page, counts, onSelectPage, compact)
+}
+
+@Composable
 internal fun FriendConversationScreen(
     chat: ChatSession,
     peer: UUID,
@@ -189,11 +360,7 @@ internal fun FriendConversationScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val photoOwner = chat.profile?.id
-    val photoRepository =
-        remember(photoOwner) {
-            if (photoOwner != null) AttachmentRepository(context.applicationContext, photoOwner)
-            else null
-        }
+    val photoRepository = rememberDirectPhotoRepository(context, photoOwner)
     val focusManager = LocalFocusManager.current
     val translation = chat.translationFor(conversation)
     val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
@@ -210,10 +377,7 @@ internal fun FriendConversationScreen(
             scope,
         )
     val lifecycle = LocalLifecycleOwner.current
-    var foreground by
-        remember(lifecycle) {
-            mutableStateOf(lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-        }
+    var foreground by rememberLifecycleResumedState(lifecycle)
     val peerTyping = foreground && chat.isPeerTyping(peer)
     var composing by remember { mutableStateOf(false) }
     var showLanguageBridge by remember(peer) { mutableStateOf(false) }
@@ -221,9 +385,15 @@ internal fun FriendConversationScreen(
     var revealCueVisit by remember(peer) { mutableStateOf(RevealCueVisitState()) }
     var topBarHeightPx by remember { mutableIntStateOf(0) }
     val composerStatusScroll = rememberScrollState()
-    LaunchedEffect(peer, error, chat.notice, speech.error, messageTooLong, rejectedDraftEdit) {
-        composerStatusScroll.scrollTo(0)
-    }
+    ResetScrollOnKeys(
+        composerStatusScroll,
+        peer,
+        error,
+        chat.notice,
+        speech.error,
+        messageTooLong,
+        rejectedDraftEdit,
+    )
     DirectConversationLifecycleEffects(
         chat = chat,
         peer = peer,
@@ -239,27 +409,17 @@ internal fun FriendConversationScreen(
     )
     val list = rememberLazyListState()
     val motionEnabled = rememberVipiMotionEnabled()
-    val messageTextInset = with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() }
-    suspend fun revealNewestMessage(animateScroll: Boolean = motionEnabled) {
-        revealNewestTimelineMessage(
-            list = list,
-            messages = { messages },
-            isFollowingLatest = { followingLatest },
-            messageTextInset = messageTextInset,
-            motionEnabled = motionEnabled,
-            animateScroll = animateScroll,
-            onPositioningChanged = { positioningLatest = it },
+    val revealNewestMessage =
+        rememberRevealAndObserveTimeline(
+            list,
+            peer,
+            { messages },
+            { followingLatest },
+            positioningLatest,
+            motionEnabled,
+            { followingLatest = it },
+            { positioningLatest = it },
         )
-    }
-    DirectTimelineScrollObservers(
-        list = list,
-        peer = peer,
-        messages = messages,
-        followingLatest = followingLatest,
-        positioningLatest = positioningLatest,
-        onFollowingLatestChange = { followingLatest = it },
-        onRevealNewest = { animate -> revealNewestMessage(animate) },
-    )
     fun refresh() {
         scope.launch {
             refreshDirectConversationAsync(
@@ -347,7 +507,7 @@ internal fun FriendConversationScreen(
     LaunchedEffect(messages.lastOrNull()?.id, jumpRevision, peerTyping) {
         // Let appended rows and IME constraints measure before choosing the tail.
         withFrameNanos {}
-        if (followingLatest && messages.isNotEmpty()) revealNewestMessage()
+        if (followingLatest && messages.isNotEmpty()) revealNewestMessage(motionEnabled)
     }
     DirectConversationMarkReadEffect(
         context = context,
@@ -364,7 +524,8 @@ internal fun FriendConversationScreen(
         peer = peer,
         list = list,
         messages = messages,
-        messageTextInset = messageTextInset,
+        messageTextInset =
+            with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() },
         foreground = foreground,
         overlayOpen = overlayOpen,
         isMessageRequest = isMessageRequest,
@@ -411,67 +572,59 @@ internal fun FriendConversationScreen(
                     hasStatus,
                     maxWidth,
                 )
-            suspend fun finishDirectSend() {
-                finishDirectSendOnComposeScope(chat::requestSynchronize, scope) {
-                    list.stopScroll()
-                    withFrameNanos {}
-                    revealNewestMessage()
+            val finishDirectSend: suspend () -> Unit = {
+                finishDirectSendAndReveal(chat::requestSynchronize, scope, list) {
+                    revealNewestMessage(motionEnabled)
                 }
             }
-            fun recordDirectSendCommitted() {
-                if (canOfferReplyNotification)
-                    notificationEducation?.committedUserSend(chat.name(peer))
-                chat.composerActivity(peer, false)
-                error = null
+            fun resetToLatestAndJump() {
                 followingLatest = true
                 newMessagesBelow = 0
                 qol.jumpBackAnchor = null
                 jumpRevision++
-                refresh()
             }
-            fun sendText(
-                prepared: co.fallsoft.vipi.immersion.FullMessageTranslation?,
-                etiquetteSelection: EtiquetteSendSelection,
-            ) =
-                launchGuardedDirectSend(scope, sendEnqueueInFlight) {
-                    sendDirectConversationText(
-                        context,
-                        chat,
-                        peer,
-                        text,
-                        loaded,
-                        draftActions,
-                        prepared,
-                        etiquetteSelection,
-                        { text = "" },
-                        ::recordDirectSendCommitted,
-                        { error = it },
-                        ::finishDirectSend,
-                    )
-                }
-            val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
-                { manifest, captionOverride, closePreview ->
-                    sendDirectConversationMedia(
-                        context,
-                        chat,
-                        peer,
-                        manifest,
-                        captionOverride,
-                        text,
-                        draftActions,
-                        closePreview,
-                        { text = "" },
-                        ::recordDirectSendCommitted,
-                        ::finishDirectSend,
-                    )
-                }
+            fun recordDirectSendCommitted() {
+                commitDirectSendFeedback(
+                    chat,
+                    peer,
+                    canOfferReplyNotification,
+                    notificationEducation,
+                    { error = null },
+                    ::resetToLatestAndJump,
+                    ::refresh,
+                )
+            }
+            val sendEnv =
+                DirectTextSendEnv(
+                    context,
+                    chat,
+                    peer,
+                    loaded,
+                    draftActions,
+                    scope,
+                    sendEnqueueInFlight,
+                    { text },
+                    { text = "" },
+                    ::recordDirectSendCommitted,
+                    { error = it },
+                    finishDirectSend,
+                )
+            val sendText = buildDirectTextSender(sendEnv)
+            val sendMedia =
+                buildDirectMediaSender(
+                    context,
+                    chat,
+                    peer,
+                    draftActions,
+                    { text },
+                    { text = "" },
+                    ::recordDirectSendCommitted,
+                    finishDirectSend,
+                )
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
             val artifactsEnabled = drawerAllowed && !blocked && !chat.isGuest
             val localGuestOutgoingCount = rememberLocalGuestOutgoingCount(messages, chat.isGuest)
-            val imeVisible by
-                remember(keyboardInsets, viewDensity) {
-                    derivedStateOf { keyboardInsets.getBottom(viewDensity) > 0 }
-                }
+            val imeVisible by rememberImeVisible(keyboardInsets, viewDensity)
             val artifactPager =
                 rememberChatArtifactPagerController(
                     chat.streakVault,
@@ -552,12 +705,16 @@ internal fun FriendConversationScreen(
                 bottomBar = {
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
                         Column {
-                            val showStrip = artifactsEnabled && !imeVisible && !voiceActive && !(metrics.landscapeCompact && composing)
-                            if (showStrip) DirectChatModeStrip(
-                                pagerState.currentPage,
-                                artifactCounts,
-                                selectArtifactPage,
-                                metrics.landscapeCompact,
+                            DirectChatModeStripSlot(
+                                visible =
+                                    artifactsEnabled &&
+                                        !imeVisible &&
+                                        !voiceActive &&
+                                        !(metrics.landscapeCompact && composing),
+                                page = pagerState.currentPage,
+                                counts = artifactCounts,
+                                onSelectPage = selectArtifactPage,
+                                compact = metrics.landscapeCompact,
                             )
                             FriendConversationComposer(
                                 FriendComposerContext(
@@ -605,7 +762,7 @@ internal fun FriendConversationScreen(
                                     { error = it },
                                     { composing = it },
                                     sendMedia,
-                                    ::sendText,
+                                    sendText,
                                 ),
                                 FriendComposerNavActions(
                                     onNotificationPermission,
@@ -714,12 +871,7 @@ internal fun FriendConversationScreen(
                             FriendTimelineActions(
                                 ::acceptRequest,
                                 { followingLatest = it },
-                                {
-                                    followingLatest = true
-                                    newMessagesBelow = 0
-                                    qol.jumpBackAnchor = null
-                                    jumpRevision++
-                                },
+                                ::resetToLatestAndJump,
                                 ::earlier,
                                 dialogs::openReport,
                                 { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
@@ -760,7 +912,30 @@ internal fun FriendConversationScreen(
                 scope,
                 { selectArtifactPage(ChatArtifactPage.CHAT) },
             )
-            if (dialogs.showContactProfile) DirectContactProfileHost(DirectContactProfileParams(chat, peer, conversation, messages, source, target, blocked, isMessageRequest, drawerAllowed, dialogs, requestDialogs, qol, translation, switcher, onConversationLanguage, { showLanguageBridge = true }, { error = it }, { dialogs.showContactProfile = false }))
+            if (dialogs.showContactProfile) {
+                val profileParams =
+                    DirectContactProfileParams(
+                        chat,
+                        peer,
+                        conversation,
+                        messages,
+                        source,
+                        target,
+                        blocked,
+                        isMessageRequest,
+                        drawerAllowed,
+                        dialogs,
+                        requestDialogs,
+                        qol,
+                        translation,
+                        switcher,
+                        onConversationLanguage,
+                        { showLanguageBridge = true },
+                        { error = it },
+                        { dialogs.showContactProfile = false },
+                    )
+                DirectContactProfileHost(profileParams)
+            }
             ChatGrammarOverlayHost(gestures, speech, target, audio)
         }
     }

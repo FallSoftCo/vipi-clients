@@ -179,7 +179,9 @@ private fun rememberProfileUsernameFeedback(
                         PROFILE_USERNAME_MAX_LENGTH,
                     )
             )
-        PROFILE_USERNAME_REGEX.matches(username) && availability != null && !availability.available ->
+        PROFILE_USERNAME_REGEX.matches(username) &&
+            availability != null &&
+            !availability.available ->
             ProfileFieldFeedback(
                 message =
                     when (availability.reason) {

@@ -502,6 +502,13 @@ internal data class ChatsInboxSpatialHooks(
 )
 
 @Composable
+private fun ClearRevealOnScroll(listState: LazyListState, mgmt: InboxManagementUiState) {
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) mgmt.revealedKey = null
+    }
+}
+
+@Composable
 internal fun ChatsInbox(
     model: VipiModel,
     listState: LazyListState,
@@ -590,7 +597,7 @@ internal fun ChatsInbox(
     val snackbarHost = remember { SnackbarHostState() }
     var callMePeer by remember(chat) { mutableStateOf<UUID?>(null) }
     val walkieHooks = rememberInboxWalkieHooks(chat, scope, snackbarHost) { callMePeer = it }
-    LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) mgmt.revealedKey = null }
+    ClearRevealOnScroll(listState, mgmt)
     val pinLimitMessage = stringResource(R.string.inbox_pin_limit_reached, ChatListRules.MAX_PINNED)
     val ownerSkippedMessage = stringResource(R.string.inbox_bulk_leave_owner_skipped)
     val activeSelected = pruneAndFilterSelected(visibleRows, mgmt.selectedKeys)
@@ -820,12 +827,22 @@ internal fun ChatsInbox(
                             ) {
                                 val rowCtx =
                                     buildInboxRowBindingContext(
-                                        model, chat, groups, isGuest, acceptedPeerSet,
-                                        activeGroupIds, streaks, groupStreaks, mgmt, view,
-                                    ) {
-                                        scope.launch { snackbarHost.showSnackbar(pinLimitMessage) }
-                                    }
-                                        .copy(walkieHooks = walkieHooks)
+                                            model,
+                                            chat,
+                                            groups,
+                                            isGuest,
+                                            acceptedPeerSet,
+                                            activeGroupIds,
+                                            streaks,
+                                            groupStreaks,
+                                            mgmt,
+                                            view,
+                                        ) {
+                                            scope.launch {
+                                                snackbarHost.showSnackbar(pinLimitMessage)
+                                            }
+                                        }
+                                        .withWalkie(walkieHooks)
                                 inboxManagedRowsSection(
                                     rowCtx,
                                     visibleRows,
@@ -844,21 +861,16 @@ internal fun ChatsInbox(
                                 ) {
                                     mgmt.showingArchived = true
                                 }
-                                if (
-                                    shouldShowInboxInviteCard(canInvite, searchQuery) &&
-                                        !mgmt.selectMode
-                                ) {
-                                    item("inbox-invite") {
-                                        InboxInviteCard(
-                                            inviteBusy,
-                                            inviteError,
-                                            motionEnabled,
-                                            vipiAnimateItem(motionEnabled),
-                                            inviteCardEndPadding,
-                                            ::shareInvite,
-                                        )
-                                    }
-                                }
+                                inboxInviteRowIfVisible(
+                                    visible =
+                                        shouldShowInboxInviteCard(canInvite, searchQuery) &&
+                                            !mgmt.selectMode,
+                                    busy = inviteBusy,
+                                    error = inviteError,
+                                    motionEnabled = motionEnabled,
+                                    endPadding = inviteCardEndPadding,
+                                    onShare = ::shareInvite,
+                                )
                             } else if (archivedRows.isNotEmpty() && chat != null && !isGuest) {
                                 inboxArchivedEntryItem(
                                     showArchivedRow,
@@ -916,6 +928,29 @@ internal fun ChatsInbox(
     InboxCallMeSheetHost(chat, callMePeer, scope, snackbarHost) { callMePeer = null }
     InboxDialogsSlot(chat, groups, mgmt, snackbarHost, ownerSkippedMessage)
     InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+}
+
+private fun InboxRowBindingContext.withWalkie(hooks: InboxWalkieHooks) = copy(walkieHooks = hooks)
+
+private fun LazyListScope.inboxInviteRowIfVisible(
+    visible: Boolean,
+    busy: Boolean,
+    error: Boolean,
+    motionEnabled: Boolean,
+    endPadding: androidx.compose.ui.unit.Dp,
+    onShare: () -> Unit,
+) {
+    if (!visible) return
+    item("inbox-invite") {
+        InboxInviteCard(
+            busy,
+            error,
+            motionEnabled,
+            vipiAnimateItem(motionEnabled),
+            endPadding,
+            onShare,
+        )
+    }
 }
 
 private fun buildInboxRowBindingContext(

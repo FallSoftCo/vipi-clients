@@ -456,7 +456,9 @@ internal class GroupsV2SenderKeys(
         )
     }
 
-    /** Records peers whose `BootstrapRosterPacket` must be delivered once the roster matches server. */
+    /**
+     * Records peers whose `BootstrapRosterPacket` must be delivered once the roster matches server.
+     */
     internal fun markBootstrapNeededPeersInTransaction(groupId: UUID, peerIds: Set<UUID>) {
         val targets = peerIds.filter { it != vault.account }.toSet()
         if (targets.isEmpty()) return
@@ -477,8 +479,8 @@ internal class GroupsV2SenderKeys(
 
     /**
      * Collects peers awaiting a matching `BootstrapRosterPacket`: explicit [pendingBootstrapPeers]
-     * plus members added at/after [priorApprovedEpoch] whose last delivered SKDM predates [currentEpoch]
-     * (never touching settled older members in large rooms).
+     * plus members added at/after [priorApprovedEpoch] whose last delivered SKDM predates
+     * [currentEpoch] (never touching settled older members in large rooms).
      */
     internal fun peersNeedingBootstrapInTransaction(
         groupId: UUID,

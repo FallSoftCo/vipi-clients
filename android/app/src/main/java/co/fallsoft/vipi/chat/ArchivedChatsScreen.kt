@@ -51,7 +51,6 @@ import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupPreferences
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
-import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiAnimateItem
 import java.util.UUID

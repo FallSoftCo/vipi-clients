@@ -757,7 +757,10 @@ class Floor0WalkieThreadFlowVectorsCoreTest {
     fun callMeLeadingSwipeGoldenVectorsAndAntiAccidentInvariants() {
         val c = root.obj("constants")
         assertEquals(WalkieFlowPolicy.CALL_ME_TRAY_WIDTH_DP, c.int("call_me_tray_width_dp"))
-        assertEquals(WalkieFlowPolicy.CALL_ME_REVEAL_THRESHOLD_DP, c.int("call_me_reveal_threshold_dp"))
+        assertEquals(
+            WalkieFlowPolicy.CALL_ME_REVEAL_THRESHOLD_DP,
+            c.int("call_me_reveal_threshold_dp"),
+        )
         assertEquals(WalkieFlowPolicy.CALL_ME_WALKIE_DETENT_DP, c.int("call_me_walkie_detent_dp"))
         assertEquals(
             WalkieFlowPolicy.CALL_ME_WALKIE_CANCEL_HYSTERESIS_DP,
@@ -809,11 +812,20 @@ class Floor0WalkieThreadFlowVectorsCoreTest {
                     elapsedCaptureMs = item.long("elapsed_capture_ms"),
                 )
             assertEquals(name, item.str("expected_release_kind"), outcome.kind.wire)
-            assertEquals(name, item.int("expected_settled_logical_dp"), outcome.settledLogicalOffsetDp)
-            assertEquals(name, item.int("expected_settled_visual_dp"), outcome.settledVisualOffsetXSignedDp)
+            assertEquals(
+                name,
+                item.int("expected_settled_logical_dp"),
+                outcome.settledLogicalOffsetDp,
+            )
+            assertEquals(
+                name,
+                item.int("expected_settled_visual_dp"),
+                outcome.settledVisualOffsetXSignedDp,
+            )
         }
 
-        // Accessibility catalog places "Call me" FIRST on eligible 1:1 rows and omits it on groups/untrusted/guests
+        // Accessibility catalog places "Call me" FIRST on eligible 1:1 rows and omits it on
+        // groups/untrusted/guests
         val directActions =
             ChatRowSwipeEngine.accessibilityActions(
                 ChatRowSwipeConfig(threadId = "peer-maya", threadKind = ChatThreadKind.DIRECT)

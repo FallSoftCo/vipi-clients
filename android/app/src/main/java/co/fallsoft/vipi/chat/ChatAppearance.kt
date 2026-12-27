@@ -292,7 +292,11 @@ internal fun ChatMessageMetadata(
     )
 }
 
-internal fun shouldShowMessageStatusText(state: String, outgoing: Boolean, error: Boolean): Boolean =
+internal fun shouldShowMessageStatusText(
+    state: String,
+    outgoing: Boolean,
+    error: Boolean,
+): Boolean =
     error ||
         state == "imported" ||
         (outgoing && state !in setOf("queued", "pending", "accepted", "delivered", "read"))

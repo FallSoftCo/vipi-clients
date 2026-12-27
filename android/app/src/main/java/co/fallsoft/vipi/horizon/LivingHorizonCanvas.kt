@@ -105,6 +105,26 @@ data class LivingHorizonActions(
  * full-screen behind Floor `+1` Broadcasts bottom-toolbar dock).
  */
 @Composable
+private fun rememberForegroundBuildingPlan(
+    state: LivingHorizonUiState,
+    layout: HorizonSceneLayout,
+    placeViewport: HorizonPlaceSceneViewport,
+    distinctPlaces: List<String>,
+    activeStudioScene: Boolean,
+    effectivePanPt: Float,
+): HorizonForegroundBuildingPlan =
+    remember(state, layout, placeViewport, distinctPlaces, activeStudioScene, effectivePanPt) {
+        HorizonForegroundBuildingPainter.buildForegroundPlan(
+            state = state,
+            layout = layout,
+            placeViewport = placeViewport,
+            distinctPlaceIds = distinctPlaces,
+            activeStudioScene = activeStudioScene,
+            effectivePanOffsetPt = effectivePanPt,
+        )
+    }
+
+@Composable
 fun LivingHorizonCanvas(
     state: LivingHorizonUiState,
     actions: LivingHorizonActions,
@@ -219,16 +239,14 @@ fun LivingHorizonCanvas(
                 )
             }
         val foregroundPlan =
-            remember(state, layout, placeViewport, distinctPlaces, activeStudioScene, effectivePanPt) {
-                HorizonForegroundBuildingPainter.buildForegroundPlan(
-                    state = state,
-                    layout = layout,
-                    placeViewport = placeViewport,
-                    distinctPlaceIds = distinctPlaces,
-                    activeStudioScene = activeStudioScene,
-                    effectivePanOffsetPt = effectivePanPt,
-                )
-            }
+            rememberForegroundBuildingPlan(
+                state,
+                layout,
+                placeViewport,
+                distinctPlaces,
+                activeStudioScene,
+                effectivePanPt,
+            )
         val orderedDistinctPlaces =
             if (foregroundPlan.orderedPlaceIds.size >= 2) foregroundPlan.orderedPlaceIds
             else distinctPlaces

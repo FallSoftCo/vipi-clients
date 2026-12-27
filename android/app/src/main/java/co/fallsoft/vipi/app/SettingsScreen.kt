@@ -53,10 +53,10 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChangeUsernameDialog
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ContactAvatar
+import co.fallsoft.vipi.chat.EditDisplayNameDialog
 import co.fallsoft.vipi.chat.HumanReportStore
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
-import co.fallsoft.vipi.chat.EditDisplayNameDialog
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.notifications.NotificationSetup

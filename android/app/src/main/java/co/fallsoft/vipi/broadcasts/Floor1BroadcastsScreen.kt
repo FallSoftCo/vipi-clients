@@ -137,6 +137,20 @@ internal data class BroadcastToolbarContact(
  * Daily Rituals are completely stripped from Floor `+1` (surfacing contextually on Floor `0`).
  */
 @Composable
+private fun rememberStageApronBrush(horizonGlowArgb: Long): Brush =
+    remember(horizonGlowArgb) {
+        val apronTop = Color(horizonGlowArgb)
+        val apronBottom =
+            Color(
+                red = (apronTop.red * 0.34f).coerceIn(0.08f, 0.32f),
+                green = (apronTop.green * 0.30f).coerceIn(0.06f, 0.28f),
+                blue = (apronTop.blue * 0.36f).coerceIn(0.09f, 0.34f),
+                alpha = 1f,
+            )
+        Brush.verticalGradient(listOf(apronTop, apronBottom))
+    }
+
+@Composable
 internal fun Floor1BroadcastsScreen(
     state: Floor1BroadcastsUiState,
     actions: Floor1BroadcastsActions,
@@ -245,25 +259,19 @@ internal fun Floor1BroadcastsScreen(
             )
         val anchorXFrac =
             rememberStageForegroundAnchorXFrac(
-                fullWidthPt, horizonUiState, horizonLayout, state.placeId, state.peerPlaceIds, focusedSenderId,
+                fullWidthPt,
+                horizonUiState,
+                horizonLayout,
+                state.placeId,
+                state.peerPlaceIds,
+                focusedSenderId,
             )
-        val apronTop = Color(horizonLayout.skyWash.horizonGlowArgb)
-        val apronBottom =
-            Color(
-                red = (apronTop.red * 0.34f).coerceIn(0.08f, 0.32f),
-                green = (apronTop.green * 0.30f).coerceIn(0.06f, 0.28f),
-                blue = (apronTop.blue * 0.36f).coerceIn(0.09f, 0.34f),
-                alpha = 1f,
-            )
+        val apronBrush = rememberStageApronBrush(horizonLayout.skyWash.horizonGlowArgb)
 
         // 1. Continuous full-screen spatial backdrop: elevated Living Horizon stage in the upper
         //    54% (so buildings & spotlighted street friends stand cleanly visible right above the
         //    postcard!) flowing seamlessly into a grounded promenade apron behind the bottom dock.
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(apronTop, apronBottom)))
-        ) {
+        Box(modifier = Modifier.fillMaxSize().background(apronBrush)) {
             LivingHorizonCanvas(
                 state = horizonUiState,
                 actions =

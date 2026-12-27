@@ -23,7 +23,8 @@ class Fix456OnboardingAndProfileTest {
                 File("qa/protocol/guest-vectors-v1.json"),
             )
         val file =
-            candidates.firstOrNull(File::exists) ?: error("Missing qa/protocol/guest-vectors-v1.json")
+            candidates.firstOrNull(File::exists)
+                ?: error("Missing qa/protocol/guest-vectors-v1.json")
         return JSONObject(file.readText(Charsets.UTF_8))
     }
 

@@ -39,6 +39,7 @@ import XCTest
                 value = ["id": input["device_id"]!, "active": true]
             case "/v1/devices/chat-features": value = ["version": 1]
             case "/v1/keys": value = ["revision": 1, "remaining": 20]
+            case "/v1/entitlements": value = ["tier": "free", "base": ["active": true, "access_source": "free"]]
             case "/v1/messages/pending":
                 pages.append(query["after"])
                 if query["after"] == nil {
@@ -53,6 +54,13 @@ import XCTest
                     throw ServiceFailure(status: 404, code: "recipient_unavailable")
                 }
                 value = ["state": "accepted"]
+            case "/v1/messages/receipts":
+                let input = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(body)) as? [String: Any])
+                let ids = try XCTUnwrap(input["message_ids"] as? [String])
+                for id in ids {
+                    acknowledged.append("/v1/messages/\(id.lowercased())/receipt")
+                }
+                value = ["acknowledged_ids": ids]
             default:
                 guard path.hasSuffix("/receipt") else {
                     XCTFail("Unexpected request \(path)")

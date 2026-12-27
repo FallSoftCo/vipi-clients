@@ -135,7 +135,8 @@ object WalkieSwipeRowMath {
         supportsCallMe: Boolean = false,
     ): WalkieMorphingCircleVisualState {
         val walkieDetent =
-            if (supportsCallMe) co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.CALL_ME_WALKIE_DETENT_DP
+            if (supportsCallMe)
+                co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.CALL_ME_WALKIE_DETENT_DP
             else co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.WALKIE_DETENT_DP
         val clampedAudio = audioLevel.coerceIn(0f, 1f)
         val showPulse =
@@ -156,10 +157,10 @@ object WalkieSwipeRowMath {
             else co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_DETENT_DP
         val videoCancel =
             if (supportsCallMe)
-                co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+                co.fallsoft.vipi.walkieflow.WalkieFlowPolicy
+                    .CALL_ME_VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
             else co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
-        val preEscalationStart =
-            if (supportsCallMe) 148 else MORPH_PRE_ESCALATION_START_DP
+        val preEscalationStart = if (supportsCallMe) 148 else MORPH_PRE_ESCALATION_START_DP
         val morph =
             when (phase) {
                 ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE -> {
@@ -173,11 +174,12 @@ object WalkieSwipeRowMath {
                 ChatRowSwipePhase.EXPRESS_WALKIE_PTT -> {
                     if (logicalOffsetDp <= preEscalationStart) 0f
                     else {
-                        val span =
-                            (videoDetent - preEscalationStart).coerceAtLeast(1).toFloat()
+                        val span = (videoDetent - preEscalationStart).coerceAtLeast(1).toFloat()
                         val t =
-                            ((logicalOffsetDp - preEscalationStart).toFloat() / span)
-                                .coerceIn(0f, 1f)
+                            ((logicalOffsetDp - preEscalationStart).toFloat() / span).coerceIn(
+                                0f,
+                                1f,
+                            )
                         0.38f * t
                     }
                 }

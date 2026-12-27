@@ -186,4 +186,16 @@ final class RomanizedScriptCoreTests: XCTestCase {
                 fullSentenceTranslation: "Caminamos por la orilla del río",
                 targetLanguage: "es"))
     }
+
+    func testAssessStripsProtectedTokensInLinearTimeOnLongInputs() {
+        let longPlain = String(repeating: "a", count: 32_768)
+        let start = ContinuousClock.now
+        XCTAssertNil(RomanizedScriptShield.assess(longPlain))
+        XCTAssertNil(RomanizedScriptShield.assess(longPlain + "@"))
+        XCTAssertNil(RomanizedScriptShield.assess(longPlain + "@example.com"))
+        let elapsed = ContinuousClock.now - start
+        XCTAssertLessThan(elapsed, .seconds(1), "Protected-token stripping must remain linear on 32KB inputs")
+        XCTAssertNil(RomanizedScriptShield.assess("namaste@example.com"))
+        XCTAssertNil(RomanizedScriptShield.assess("@namaste #shukran https://example.com/privet `spasibo`"))
+    }
 }

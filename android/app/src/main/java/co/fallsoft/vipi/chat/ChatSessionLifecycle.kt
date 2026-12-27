@@ -868,7 +868,9 @@ internal suspend fun changeProfileDisplayName(
         session.profile = updated
         session.onboardingState = updated.onboardingState
         session.needsIdentitySetup = updated.onboardingState.requiresIdentitySetup
-        session.vaultWork.run { session.sessionRecords.write(session.profileCacheKey, updated.json()) }
+        session.vaultWork.run {
+            session.sessionRecords.write(session.profileCacheKey, updated.json())
+        }
         true
     } catch (error: CancellationException) {
         throw error

@@ -22,11 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
@@ -81,7 +79,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -180,9 +177,10 @@ class P0UiHappyPathDeviceTest {
     }
 
     private fun setModelChat(model: VipiModel, chat: ChatSession?) {
-        val field = VipiModel::class.java.getDeclaredField("chat\$delegate").apply {
-            isAccessible = true
-        }
+        val field =
+            VipiModel::class.java.getDeclaredField("chat\$delegate").apply {
+                isAccessible = true
+            }
         @Suppress("UNCHECKED_CAST") val state = field.get(model) as MutableState<Any?>
         state.value = chat
     }
@@ -219,7 +217,8 @@ class P0UiHappyPathDeviceTest {
                 httpJson(
                     "$ctrlUrl/mint-token",
                     "POST",
-                    JSONObject().put("subject", "user_${label}_${UUID.randomUUID().toString().take(8)}"),
+                    JSONObject()
+                        .put("subject", "user_${label}_${UUID.randomUUID().toString().take(8)}"),
                 )
             }
         val subject = minted.getString("subject")
@@ -255,7 +254,8 @@ class P0UiHappyPathDeviceTest {
 
         val closeables = mutableListOf<ChatSession>()
         try {
-            // Seed Maya Chen & Kenji Sato as real PG16 users with real keys (unique usernames -> idempotent).
+            // Seed Maya Chen & Kenji Sato as real PG16 users with real keys (unique usernames ->
+            // idempotent).
             val mayaUsername = "maya_px6_$runSuffix"
             val (mayaChat, _) =
                 runBlocking {
@@ -291,7 +291,8 @@ class P0UiHappyPathDeviceTest {
             log("Seeded peers maya=$mayaId (@$defaultPeerUsername), kenji=$kenjiId")
 
             // =========================================================================
-            // FLOW 1: Live Guest Claim -> Router -> Finish your profile -> Cold Relaunch -> Continue
+            // FLOW 1: Live Guest Claim -> Router -> Finish your profile -> Cold Relaunch ->
+            // Continue
             // =========================================================================
             val guestDeviceId = UUID.randomUUID()
             val guestDeviceSecret = randomDeviceSecret()
@@ -328,14 +329,17 @@ class P0UiHappyPathDeviceTest {
                             "X-Vipi-Device-Secret" to guestDeviceSecret,
                         ),
                 )
-            log("Claimed guest -> ${claimResp.optJSONObject("user")?.optString("onboarding_state")}")
+            log(
+                "Claimed guest -> ${claimResp.optJSONObject("user")?.optString("onboarding_state")}"
+            )
 
             val pgAfterClaim = httpJson("$ctrlUrl/pg/user?subject=$claimSub")
             assertEquals("IDENTITY_REQUIRED", pgAfterClaim.getString("onboarding_state"))
             assertEquals(guestAccountId.toString(), pgAfterClaim.getString("id"))
 
             val mainCtx = isolatedContext(base, "px6main")
-            // Seed the real guest vault's service-device + registered-device (mirrors GuestChatCoordinator)
+            // Seed the real guest vault's service-device + registered-device (mirrors
+            // GuestChatCoordinator)
             val claimProfileJson = claimResp.optJSONObject("profile") ?: claimResp
             val claimSubHash =
                 java.security.MessageDigest.getInstance("SHA-256")
@@ -377,7 +381,8 @@ class P0UiHappyPathDeviceTest {
                     )
                 }
             }
-            // Cold relaunch mid-setup: fresh ChatSession calls GET /v1/me -> STILL IDENTITY_REQUIRED
+            // Cold relaunch mid-setup: fresh ChatSession calls GET /v1/me -> STILL
+            // IDENTITY_REQUIRED
             val mainChat = ChatSession(mainCtx, mainTransport, claimSub)
             closeables += mainChat
             runBlocking {
@@ -390,10 +395,13 @@ class P0UiHappyPathDeviceTest {
                 }
             }
 
-            // Route using VipiApp's exact rule: needsIdentitySetup -> Screen.PROFILE -> ProfileSetupScreen
-            var activeScreen by mutableStateOf(
-                if (mainChat.needsProfile || mainChat.needsIdentitySetup) Screen.PROFILE else Screen.HOME
-            )
+            // Route using VipiApp's exact rule: needsIdentitySetup -> Screen.PROFILE ->
+            // ProfileSetupScreen
+            var activeScreen by
+                mutableStateOf(
+                    if (mainChat.needsProfile || mainChat.needsIdentitySetup) Screen.PROFILE
+                    else Screen.HOME
+                )
             val flowStage = mutableStateOf("flow1")
             val showSelfShell = mutableStateOf(false)
             val showSelfEditDialog = mutableStateOf(false)
@@ -480,13 +488,20 @@ class P0UiHappyPathDeviceTest {
                             "flow4_group" -> {
                                 val gid = targetGroupId.value
                                 val groups = mainChat.groups
-                                val trans = gid?.let { mainChat.translationFor(ConversationRef.Group(it)) }
+                                val trans = gid?.let {
+                                    mainChat.translationFor(ConversationRef.Group(it))
+                                }
                                 if (gid != null && groups != null && trans != null) {
                                     GroupConversationScreen(
                                         chat = mainChat,
                                         session = groups,
                                         groupID = gid,
-                                        people = listOfNotNull(mayaChat.profile, kenjiChat.profile, mainChat.profile),
+                                        people =
+                                            listOfNotNull(
+                                                mayaChat.profile,
+                                                kenjiChat.profile,
+                                                mainChat.profile,
+                                            ),
                                         translation = trans,
                                         source = "en",
                                         target = "es",
@@ -511,8 +526,15 @@ class P0UiHappyPathDeviceTest {
                 compose.onNodeWithTag("profile-name").fetchSemanticsNode().config.toString()
             val userNodeText =
                 compose.onNodeWithTag("profile-username").fetchSemanticsNode().config.toString()
-            assertFalse("Name MUST NOT be Guest", nameNodeText.contains("TextSubstitution=Guest") || nameNodeText.contains("EditableText=[Guest]"))
-            assertFalse("Username MUST NOT be g_<hex>", Regex("g_[0-9a-f]{12}").containsMatchIn(userNodeText))
+            assertFalse(
+                "Name MUST NOT be Guest",
+                nameNodeText.contains("TextSubstitution=Guest") ||
+                    nameNodeText.contains("EditableText=[Guest]"),
+            )
+            assertFalse(
+                "Username MUST NOT be g_<hex>",
+                Regex("g_[0-9a-f]{12}").containsMatchIn(userNodeText),
+            )
             postScreenshot(ctrlUrl, "flow1_finish_profile")
 
             // Type confirmed name + clean username & wait for live availability check
@@ -522,9 +544,16 @@ class P0UiHappyPathDeviceTest {
             compose.onNodeWithTag("profile-username").performScrollTo().performTextClearance()
             compose.onNodeWithTag("profile-username").performTextInput(chosenHandle)
             compose.waitUntil(10_000) {
-                compose.onAllNodesWithText("Available", substring = false).fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodesWithText("Available", substring = false)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
-            compose.onNodeWithTag("profile-submit").performScrollTo().assertIsEnabled().performClick()
+            compose
+                .onNodeWithTag("profile-submit")
+                .performScrollTo()
+                .assertIsEnabled()
+                .performClick()
             compose.waitUntil(15_000) {
                 !mainChat.needsIdentitySetup && mainChat.profile != null && !mainChat.busy
             }
@@ -541,7 +570,9 @@ class P0UiHappyPathDeviceTest {
                 "username_changed_at MUST be NULL right after complete-identity",
                 pgAfterComplete.isNull("username_changed_at"),
             )
-            log("FLOW 1 PASS: Guest claim -> Finish your profile -> Cold Relaunch -> Continue -> ACTIVE (username_changed_at=NULL)")
+            log(
+                "FLOW 1 PASS: Guest claim -> Finish your profile -> Cold Relaunch -> Continue -> ACTIVE (username_changed_at=NULL)"
+            )
 
             // =========================================================================
             // FLOW 2: Tap-Name Display Name Edit (Settings & VipiProfileShell(.Self))
@@ -584,10 +615,13 @@ class P0UiHappyPathDeviceTest {
             compose.onNodeWithTag("profile-shell-display-name-edit").performClick()
             compose.onNodeWithTag("edit-display-name-input").assertIsDisplayed()
             compose.onNodeWithTag("edit-display-name-cancel").performClick()
-            log("FLOW 2 PASS: Zero redundant Display name row, Settings + Self shell tap-name -> PATCH /v1/me -> Maya Chen-Lin")
+            log(
+                "FLOW 2 PASS: Zero redundant Display name row, Settings + Self shell tap-name -> PATCH /v1/me -> Maya Chen-Lin"
+            )
 
             // =========================================================================
-            // FLOW 3: 1:1 Chat Header Tap -> VipiProfileShell(.Contact) + Clipboard + Share Toggle + Blocked
+            // FLOW 3: 1:1 Chat Header Tap -> VipiProfileShell(.Contact) + Clipboard + Share Toggle
+            // + Blocked
             // =========================================================================
             runBlocking {
                 withContext(Dispatchers.Main.immediate) {
@@ -599,13 +633,19 @@ class P0UiHappyPathDeviceTest {
             compose.waitForIdle()
             compose.onNodeWithTag("conversation-identity-trigger").performClick()
             compose.waitUntil(5_000) {
-                compose.onAllNodes(hasTestTag("vipi-profile-shell-contact")).fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodes(hasTestTag("vipi-profile-shell-contact"))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
             compose.onNodeWithTag("profile-shell-backdrop-unshared").assertIsDisplayed()
             compose.onNodeWithTag("contact-profile-quick-actions").assertIsDisplayed()
             compose.onNodeWithTag("contact-profile-media-drawer").assertIsDisplayed()
             compose.onNodeWithTag("contact-profile-language-bridge").assertIsDisplayed()
-            compose.onNodeWithTag("contact-profile-privacy-safety").performScrollTo().assertIsDisplayed()
+            compose
+                .onNodeWithTag("contact-profile-privacy-safety")
+                .performScrollTo()
+                .assertIsDisplayed()
 
             // Tap @username -> verify OS clipboard contains "@<peer_username>"
             compose.onNodeWithTag("profile-shell-handle").performScrollTo().performClick()
@@ -626,26 +666,38 @@ class P0UiHappyPathDeviceTest {
                 }
             toggle.performClick()
             compose.waitForIdle()
-            val afterClick =
-                if (initiallyOn) isOff() else isOn()
+            val afterClick = if (initiallyOn) isOff() else isOn()
             compose.onNodeWithTag("contact-profile-share-language-toggle").assert(afterClick)
             // Dismiss sheet via real device back
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
             device.pressBack()
             compose.waitUntil(5_000) {
-                compose.onAllNodes(hasTestTag("vipi-profile-shell-contact")).fetchSemanticsNodes().isEmpty()
+                compose
+                    .onAllNodes(hasTestTag("vipi-profile-shell-contact"))
+                    .fetchSemanticsNodes()
+                    .isEmpty()
             }
             // Re-open and verify persisted state
             compose.onNodeWithTag("conversation-identity-trigger").performClick()
             compose.waitUntil(5_000) {
-                compose.onAllNodes(hasTestTag("vipi-profile-shell-contact")).fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodes(hasTestTag("vipi-profile-shell-contact"))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
-            compose.onNodeWithTag("contact-profile-share-language-toggle").performScrollTo().assert(afterClick)
+            compose
+                .onNodeWithTag("contact-profile-share-language-toggle")
+                .performScrollTo()
+                .assert(afterClick)
 
-            // Block peer & verify tapping header still opens VipiProfileShell(.Contact) showing Unblock
+            // Block peer & verify tapping header still opens VipiProfileShell(.Contact) showing
+            // Unblock
             device.pressBack()
             compose.waitUntil(5_000) {
-                compose.onAllNodes(hasTestTag("vipi-profile-shell-contact")).fetchSemanticsNodes().isEmpty()
+                compose
+                    .onAllNodes(hasTestTag("vipi-profile-shell-contact"))
+                    .fetchSemanticsNodes()
+                    .isEmpty()
             }
             runBlocking {
                 withContext(Dispatchers.Main.immediate) {
@@ -655,94 +707,107 @@ class P0UiHappyPathDeviceTest {
             compose.waitForIdle()
             compose.onNodeWithTag("conversation-identity-trigger").performClick()
             compose.waitUntil(5_000) {
-                compose.onAllNodes(hasTestTag("vipi-profile-shell-contact")).fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodes(hasTestTag("vipi-profile-shell-contact"))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
             compose.onNodeWithTag("contact-profile-block").performScrollTo().assertIsDisplayed()
-            compose.onNode(hasTestTag("contact-profile-block").and(hasText("Unblock", substring = true))).assertIsDisplayed()
+            compose
+                .onNode(
+                    hasTestTag("contact-profile-block").and(hasText("Unblock", substring = true))
+                )
+                .assertIsDisplayed()
             device.pressBack()
             runBlocking {
                 withContext(Dispatchers.Main.immediate) {
                     mainChat.setBlocked(false, mayaId)
                 }
             }
-            log("FLOW 3 PASS: 1:1 header -> VipiProfileShell(.Contact), clipboard=@$mayaUsername, share toggle persisted, blocked shows Unblock")
+            log(
+                "FLOW 3 PASS: 1:1 header -> VipiProfileShell(.Contact), clipboard=@$mayaUsername, share toggle persisted, blocked shows Unblock"
+            )
 
             // =========================================================================
-            // FLOW 4: HomeGroupInvitationsSection Tap Accept -> Live Production GroupConversationScreen
+            // FLOW 4: HomeGroupInvitationsSection Tap Accept -> Live Production
+            // GroupConversationScreen
             // =========================================================================
             val mayaGroups = requireNotNull(mayaChat.groups)
             val kenjiGroups = requireNotNull(kenjiChat.groups)
             val myGroups = requireNotNull(mainChat.groups)
 
-            val kyotoGroup =
-                runBlocking {
-                    withContext(Dispatchers.Main.immediate) {
-                        mayaChat.find("kenji_$runSuffix")
-                        mayaChat.find(chosenHandle)
-                        kenjiChat.find(mayaUsername)
-                        mainChat.find(mayaUsername)
-                        mainChat.find("kenji_$runSuffix")
-                        // Establish Maya <-> Kenji as friends (accepted 1:1 contact) so Groups v2
-                        // BootstrapRosterPacket from Maya auto-bootstraps Kenji cleanly.
-                        mayaChat.sendWithFeatures(
-                            "Hey Kenji — planning Kyoto!",
-                            kenjiId,
-                            co.fallsoft.vipi.chat.ChatFeatures.EMPTY,
-                            silent = false,
-                        )
-                        mayaChat.synchronize()
-                        kenjiChat.synchronize()
-                        co.fallsoft.vipi.chat.MessageRequests.accept(
-                            requireNotNull(kenjiChat.sessionVault),
-                            mayaId,
-                        )
-                        co.fallsoft.vipi.chat.MessageRequests.accept(
-                            requireNotNull(mainChat.sessionVault),
-                            mayaId,
-                        )
-                        co.fallsoft.vipi.chat.MessageRequests.accept(
-                            requireNotNull(mayaChat.sessionVault),
-                            kenjiId,
-                        )
-                        val created =
-                            requireNotNull(mayaGroups.create("Kyoto Trip", setOf(kenjiId, guestAccountId))) {
-                                "Maya failed creating Kyoto Trip: ${mayaGroups.notice}"
-                            }
-                        assertTrue(
-                            "Maya failed inviting Kenji: ${mayaGroups.notice}",
-                            mayaGroups.invite(requireNotNull(mayaGroups.group(created.id)), kenjiId),
-                        )
-                        assertTrue(
-                            "Maya failed inviting Pixel 6 user: ${mayaGroups.notice}",
-                            mayaGroups.invite(requireNotNull(mayaGroups.group(created.id)), guestAccountId),
-                        )
-                        // Kenji accepts first so he can send a message in Kyoto Trip
-                        withTimeout(15_000) {
-                            while (kenjiGroups.invitations.none { it.group == created.id }) {
-                                kenjiGroups.refresh()
-                                delay(250)
-                            }
+            val kyotoGroup = runBlocking {
+                withContext(Dispatchers.Main.immediate) {
+                    mayaChat.find("kenji_$runSuffix")
+                    mayaChat.find(chosenHandle)
+                    kenjiChat.find(mayaUsername)
+                    mainChat.find(mayaUsername)
+                    mainChat.find("kenji_$runSuffix")
+                    // Establish Maya <-> Kenji as friends (accepted 1:1 contact) so Groups v2
+                    // BootstrapRosterPacket from Maya auto-bootstraps Kenji cleanly.
+                    mayaChat.sendWithFeatures(
+                        "Hey Kenji — planning Kyoto!",
+                        kenjiId,
+                        co.fallsoft.vipi.chat.ChatFeatures.EMPTY,
+                        silent = false,
+                    )
+                    mayaChat.synchronize()
+                    kenjiChat.synchronize()
+                    co.fallsoft.vipi.chat.MessageRequests.accept(
+                        requireNotNull(kenjiChat.sessionVault),
+                        mayaId,
+                    )
+                    co.fallsoft.vipi.chat.MessageRequests.accept(
+                        requireNotNull(mainChat.sessionVault),
+                        mayaId,
+                    )
+                    co.fallsoft.vipi.chat.MessageRequests.accept(
+                        requireNotNull(mayaChat.sessionVault),
+                        kenjiId,
+                    )
+                    val created =
+                        requireNotNull(
+                            mayaGroups.create("Kyoto Trip", setOf(kenjiId, guestAccountId))
+                        ) {
+                            "Maya failed creating Kyoto Trip: ${mayaGroups.notice}"
                         }
-                        val kenjiInvite = kenjiGroups.invitations.first { it.group == created.id }
-                        kenjiGroups.answer(kenjiInvite, accept = true)
-                        kenjiGroups.refresh()
-                        mayaGroups.refresh()
-                        myGroups.refresh()
-                        created
-                    }
-                }
-            val myInvite =
-                runBlocking {
-                    withContext(Dispatchers.Main.immediate) {
-                        withTimeout(15_000) {
-                            while (myGroups.invitations.none { it.group == kyotoGroup.id }) {
-                                myGroups.refresh()
-                                delay(250)
-                            }
+                    assertTrue(
+                        "Maya failed inviting Kenji: ${mayaGroups.notice}",
+                        mayaGroups.invite(requireNotNull(mayaGroups.group(created.id)), kenjiId),
+                    )
+                    assertTrue(
+                        "Maya failed inviting Pixel 6 user: ${mayaGroups.notice}",
+                        mayaGroups.invite(
+                            requireNotNull(mayaGroups.group(created.id)),
+                            guestAccountId,
+                        ),
+                    )
+                    // Kenji accepts first so he can send a message in Kyoto Trip
+                    withTimeout(15_000) {
+                        while (kenjiGroups.invitations.none { it.group == created.id }) {
+                            kenjiGroups.refresh()
+                            delay(250)
                         }
-                        myGroups.invitations.first { it.group == kyotoGroup.id }
                     }
+                    val kenjiInvite = kenjiGroups.invitations.first { it.group == created.id }
+                    kenjiGroups.answer(kenjiInvite, accept = true)
+                    kenjiGroups.refresh()
+                    mayaGroups.refresh()
+                    myGroups.refresh()
+                    created
                 }
+            }
+            val myInvite = runBlocking {
+                withContext(Dispatchers.Main.immediate) {
+                    withTimeout(15_000) {
+                        while (myGroups.invitations.none { it.group == kyotoGroup.id }) {
+                            myGroups.refresh()
+                            delay(250)
+                        }
+                    }
+                    myGroups.invitations.first { it.group == kyotoGroup.id }
+                }
+            }
             val inviteSuffix = myInvite.id.toString().lowercase()
             compose.runOnIdle { flowStage.value = "flow4_inbox" }
             compose.waitUntil(10_000) {
@@ -761,7 +826,8 @@ class P0UiHappyPathDeviceTest {
             }
             compose.onNodeWithText("Kyoto Trip").assertIsDisplayed()
 
-            // After our account joined, Maya (admin) refreshes until all 3 members appear, approves both,
+            // After our account joined, Maya (admin) refreshes until all 3 members appear, approves
+            // both,
             // sends a 2-message burst, and Kenji sends 1 message (real E2EE!).
             runBlocking {
                 withContext(Dispatchers.Main.immediate) {
@@ -773,15 +839,19 @@ class P0UiHappyPathDeviceTest {
                         }
                     }
                     // Back-to-back approveJoin for Kenji + Pixel 6 with ZERO sync between them and
-                    // ZERO manual sendResyncToMember — verifies the epoch-bump / partial-roster SKDM race fix live!
+                    // ZERO manual sendResyncToMember — verifies the epoch-bump / partial-roster
+                    // SKDM race fix live!
                     listOf(kenjiId, guestAccountId).forEach { memberId ->
                         if (!mayaGroups.approved(kyotoGroup.id, memberId)) {
                             val active = requireNotNull(mayaGroups.group(kyotoGroup.id))
                             mayaGroups.approveJoin(active, memberId)
-                            log("Maya approveJoin($memberId) -> approved=${mayaGroups.approved(kyotoGroup.id, memberId)} notice=${mayaGroups.notice}")
+                            log(
+                                "Maya approveJoin($memberId) -> approved=${mayaGroups.approved(kyotoGroup.id, memberId)} notice=${mayaGroups.notice}"
+                            )
                         }
                     }
-                    // Now sync both joined members — both MUST auto-bootstrap cleanly without manual resync!
+                    // Now sync both joined members — both MUST auto-bootstrap cleanly without
+                    // manual resync!
                     repeat(20) { round ->
                         mayaChat.synchronize()
                         kenjiChat.synchronize()
@@ -796,7 +866,9 @@ class P0UiHappyPathDeviceTest {
                                 "kenjiApproved=${kenjiGroups.approved(kyotoGroup.id, kenjiId)} kenjiPending=${kp.size} " +
                                 "myApproved=${myGroups.approved(kyotoGroup.id, guestAccountId)} myPending=${mp.size}"
                         )
-                        kp.forEach { if (kenjiGroups.canBootstrap(it)) kenjiGroups.confirmBootstrap(it) }
+                        kp.forEach {
+                            if (kenjiGroups.canBootstrap(it)) kenjiGroups.confirmBootstrap(it)
+                        }
                         mp.forEach { if (myGroups.canBootstrap(it)) myGroups.confirmBootstrap(it) }
                         if (
                             kenjiGroups.approved(kyotoGroup.id, kenjiId) &&
@@ -837,16 +909,17 @@ class P0UiHappyPathDeviceTest {
                     var kenjiSent =
                         kenjiGroups.send(kenjiSnap, "I'll grab IC cards at Kyoto Station.")
                     if (!kenjiSent) {
-                        log("Kenji send blocked (${kenjiGroups.notice}); checking kenjiApproved=${kenjiGroups.approved(kyotoGroup.id, kenjiId)} pending=${kenjiGroups.pendingApprovals(kyotoGroup.id).size}")
+                        log(
+                            "Kenji send blocked (${kenjiGroups.notice}); checking kenjiApproved=${kenjiGroups.approved(kyotoGroup.id, kenjiId)} pending=${kenjiGroups.pendingApprovals(kyotoGroup.id).size}"
+                        )
                         // Re-try after confirming any pending controls from Maya
                         kenjiChat.synchronize()
                         kenjiGroups.refresh()
-                        kenjiGroups
-                            .pendingApprovals(kyotoGroup.id)
-                            .forEach { if (kenjiGroups.canBootstrap(it)) kenjiGroups.confirmBootstrap(it) }
+                        kenjiGroups.pendingApprovals(kyotoGroup.id).forEach {
+                            if (kenjiGroups.canBootstrap(it)) kenjiGroups.confirmBootstrap(it)
+                        }
                         val snap2 = requireNotNull(kenjiGroups.group(kyotoGroup.id))
-                        kenjiSent =
-                            kenjiGroups.send(snap2, "I'll grab IC cards at Kyoto Station.")
+                        kenjiSent = kenjiGroups.send(snap2, "I'll grab IC cards at Kyoto Station.")
                     }
                     assertTrue(
                         "Kenji send failed: ${kenjiGroups.notice}",
@@ -861,7 +934,9 @@ class P0UiHappyPathDeviceTest {
                             myGroups.refresh()
                             val msgs = myGroups.messages(kyotoGroup.id)
                             if (msgs.size >= 3) break
-                            log("Pixel 6 waiting for 3 E2EE msgs: got=${msgs.size} myNotice=${myGroups.notice}")
+                            log(
+                                "Pixel 6 waiting for 3 E2EE msgs: got=${msgs.size} myNotice=${myGroups.notice}"
+                            )
                             delay(400)
                         }
                     }
@@ -874,16 +949,26 @@ class P0UiHappyPathDeviceTest {
             }
             compose.waitForIdle()
             Thread.sleep(900)
-            // Verify real E2EE decrypted messages are in GroupsSession AND rendered with outer burst attribution.
+            // Verify real E2EE decrypted messages are in GroupsSession AND rendered with outer
+            // burst attribution.
             val decryptedMsgs = myGroups.messages(kyotoGroup.id)
-            assertTrue("Expected 3 decrypted E2EE messages in Kyoto Trip, got ${decryptedMsgs.size}", decryptedMsgs.size >= 3)
+            assertTrue(
+                "Expected 3 decrypted E2EE messages in Kyoto Trip, got ${decryptedMsgs.size}",
+                decryptedMsgs.size >= 3,
+            )
             assertTrue(decryptedMsgs.any { it.text.contains("ryokan", ignoreCase = true) })
             assertTrue(decryptedMsgs.any { it.text.contains("Check-in", ignoreCase = true) })
             assertTrue(decryptedMsgs.any { it.text.contains("IC cards", ignoreCase = true) })
-            compose.onNode(hasText("Maya Chen", substring = true), useUnmergedTree = true).assertIsDisplayed()
-            compose.onNode(hasText("Kenji Sato", substring = true), useUnmergedTree = true).assertIsDisplayed()
+            compose
+                .onNode(hasText("Maya Chen", substring = true), useUnmergedTree = true)
+                .assertIsDisplayed()
+            compose
+                .onNode(hasText("Kenji Sato", substring = true), useUnmergedTree = true)
+                .assertIsDisplayed()
             postScreenshot(ctrlUrl, "flow4_group_chat")
-            log("FLOW 4 PASS: HomeGroupInvitationsSection Accept -> Kyoto Trip -> real production GroupConversationScreen with burst attribution!")
+            log(
+                "FLOW 4 PASS: HomeGroupInvitationsSection Accept -> Kyoto Trip -> real production GroupConversationScreen with burst attribution!"
+            )
         } finally {
             VipiTrustRoot.testExtraPublicKeyBase64 = null
             closeables.asReversed().forEach { runCatching { it.close() } }

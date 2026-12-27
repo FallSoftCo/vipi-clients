@@ -71,9 +71,9 @@ import co.fallsoft.vipi.ui.vipiPalette
 import java.util.UUID
 
 /**
- * Shared living-profile data model rendered identically for BOTH `VipiProfileShellMode.Self`
- * (Floor `-1` `"Me"`) and `VipiProfileShellMode.Contact` (1:1 conversation header sheet).
- * Any future `"Me"` feature added here automatically appears on contacts whenever shared.
+ * Shared living-profile data model rendered identically for BOTH `VipiProfileShellMode.Self` (Floor
+ * `-1` `"Me"`) and `VipiProfileShellMode.Contact` (1:1 conversation header sheet). Any future
+ * `"Me"` feature added here automatically appears on contacts whenever shared.
  */
 data class VipiLivingProfileData(
     val id: UUID,
@@ -137,8 +137,8 @@ internal sealed interface VipiProfileShellMode {
 }
 
 /**
- * Shared Core hero + identity + calm editorial metadata line reused verbatim by BOTH
- * Floor `-1` `"Me"` and 1:1 Contact profile sheets.
+ * Shared Core hero + identity + calm editorial metadata line reused verbatim by BOTH Floor `-1`
+ * `"Me"` and 1:1 Contact profile sheets.
  */
 @Composable
 fun VipiProfileShellHeaderCore(
@@ -151,8 +151,7 @@ fun VipiProfileShellHeaderCore(
 ) {
     val palette = vipiPalette()
     Column(modifier = modifier.fillMaxWidth()) {
-        val hasSharedTime =
-            editableDisplayName || !profile.localTimeLabel.isNullOrBlank()
+        val hasSharedTime = editableDisplayName || !profile.localTimeLabel.isNullOrBlank()
         // Soft golden-hour dusk (~5:45 PM) when a contact has not shared their local time.
         val effectiveMinute =
             (if (hasSharedTime) profile.localMinuteOfDay else 1065).coerceIn(0, 1439)
@@ -254,8 +253,8 @@ private fun ProfileShellBackdropHero(
 }
 
 /**
- * Honest atmospheric Horizon sky wash with gentle abstract rolling mist and horizon curves.
- * Used when `placeId == null` so Vipi never renders a false city skyline (e.g. Brooklyn Bridge).
+ * Honest atmospheric Horizon sky wash with gentle abstract rolling mist and horizon curves. Used
+ * when `placeId == null` so Vipi never renders a false city skyline (e.g. Brooklyn Bridge).
  */
 @Composable
 private fun UnsharedLocationHorizonBackdrop(
@@ -409,37 +408,39 @@ private fun ProfileShellMetaRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        profile.username?.takeIf { it.isNotBlank() }?.let { rawHandle ->
-            val handleText = "@${rawHandle.removePrefix("@")}"
-            Row(
-                modifier =
-                    Modifier.clip(RoundedCornerShape(8.dp))
-                        .clickable {
-                            val cm =
-                                context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                    as? ClipboardManager
-                            cm?.setPrimaryClip(ClipData.newPlainText("username", handleText))
-                            VipiHaptics.selectionTick(view)
-                            Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
-                        }
-                        .padding(vertical = 2.dp)
-                        .testTag("profile-shell-handle"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = handleText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
-                    contentDescription = stringResource(R.string.profile_copy_handle),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(14.dp),
-                )
+        profile.username
+            ?.takeIf { it.isNotBlank() }
+            ?.let { rawHandle ->
+                val handleText = "@${rawHandle.removePrefix("@")}"
+                Row(
+                    modifier =
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                val cm =
+                                    context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText("username", handleText))
+                                VipiHaptics.selectionTick(view)
+                                Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(vertical = 2.dp)
+                            .testTag("profile-shell-handle"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = handleText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.profile_copy_handle),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
-        }
         if (profile.isGuest) {
             Text(
                 text = "· ${stringResource(R.string.profile_guest_badge)}",
@@ -452,8 +453,8 @@ private fun ProfileShellMetaRow(
 }
 
 /**
- * Calm, borderless single-line editorial metadata directly beneath `@username`
- * (e.g. `Williamsburg · 9:41 AM · Japanese`). Zero bordered capsule pill soup.
+ * Calm, borderless single-line editorial metadata directly beneath `@username` (e.g. `Williamsburg
+ * · 9:41 AM · Japanese`). Zero bordered capsule pill soup.
  */
 @Composable
 private fun ProfileShellEditorialMetaLine(profile: VipiLivingProfileData) {

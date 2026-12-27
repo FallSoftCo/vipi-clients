@@ -712,7 +712,9 @@ internal constructor(
                 immersionMode,
             )
             chat!!.start()
-            if (!deletion.active && (chat?.needsProfile == true || chat?.needsIdentitySetup == true)) {
+            if (
+                !deletion.active && (chat?.needsProfile == true || chat?.needsIdentitySetup == true)
+            ) {
                 navigate(Screen.PROFILE)
             } else if (pendingClaimPreservePeer != null && !authentication.isGuest) {
                 finishIdentityOnboarding()

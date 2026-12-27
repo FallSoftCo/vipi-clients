@@ -32,7 +32,6 @@ import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,7 +39,8 @@ import org.junit.Test
 
 /**
  * Pure-JVM Java2D foreground active building painter mirroring [HorizonForegroundBuildingPainter]
- * 1:1 and generating `/home/ai/.gemini/antigravity-cli/brain/.../ux_eval_foreground_active_buildings_proof.png`.
+ * 1:1 and generating
+ * `/home/ai/.gemini/antigravity-cli/brain/.../ux_eval_foreground_active_buildings_proof.png`.
  */
 internal object SpatialStudioForegroundBuildingAwtPainter {
     fun enableHighQuality(g: Graphics2D) {
@@ -422,7 +422,8 @@ class SpatialStudioForegroundBuildingsProofTest {
         )
         renderFloor0Panel(g, 92, 204, 1092, selfFox)
 
-        // Panel 2 (Top-Right): Floor +0.5 Unfolded Multi-Timezone Panorama (Williamsburg -> London -> Kyoto)
+        // Panel 2 (Top-Right): Floor +0.5 Unfolded Multi-Timezone Panorama (Williamsburg -> London
+        // -> Kyoto)
         drawPanelShell(
             g,
             1268,
@@ -444,7 +445,8 @@ class SpatialStudioForegroundBuildingsProofTest {
         )
         renderFloor1BroadcastsPanel(g, 92, 934, 1092)
 
-        // Panel 4 (Bottom-Right): "Me" Beat 4 Your Rhythm — Visual Home Style Picker + Unified Day-Scrub Preview
+        // Panel 4 (Bottom-Right): "Me" Beat 4 Your Rhythm — Visual Home Style Picker + Unified
+        // Day-Scrub Preview
         drawPanelShell(
             g,
             1268,
@@ -470,10 +472,28 @@ class SpatialStudioForegroundBuildingsProofTest {
         title: String,
     ) {
         g.color = Color(0xFF, 0xFC, 0xF7)
-        g.fill(RoundRectangle2D.Double(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble(), 36.0, 36.0))
+        g.fill(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                y.toDouble(),
+                w.toDouble(),
+                h.toDouble(),
+                36.0,
+                36.0,
+            )
+        )
         g.color = Color(0xE2, 0xD6, 0xC8)
         g.stroke = BasicStroke(2f)
-        g.draw(RoundRectangle2D.Double(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble(), 36.0, 36.0))
+        g.draw(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                y.toDouble(),
+                w.toDouble(),
+                h.toDouble(),
+                36.0,
+                36.0,
+            )
+        )
         g.color = SpatialStudioProofGraphics.INK
         g.font = Font("Serif", Font.BOLD, 22)
         g.drawString(title, x + 28, y + 42)
@@ -527,17 +547,48 @@ class SpatialStudioForegroundBuildingsProofTest {
         // Contextual Daily Ritual whisper strip nestled right below the Horizon strip
         val ritualY = stripBottomY + 14
         g.color = Color(0xFB, 0xF3, 0xE8)
-        g.fill(RoundRectangle2D.Double(x.toDouble(), ritualY.toDouble(), wPx.toDouble(), 64.0, 32.0, 32.0))
+        g.fill(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                ritualY.toDouble(),
+                wPx.toDouble(),
+                64.0,
+                32.0,
+                32.0,
+            )
+        )
         g.color = Color(0xE4, 0xC9, 0xB0)
         g.stroke = BasicStroke(1.5f)
-        g.draw(RoundRectangle2D.Double(x.toDouble(), ritualY.toDouble(), wPx.toDouble(), 64.0, 32.0, 32.0))
+        g.draw(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                ritualY.toDouble(),
+                wPx.toDouble(),
+                64.0,
+                32.0,
+                32.0,
+            )
+        )
         g.color = Color(0xD9, 0x82, 0x5B)
         g.fill(Ellipse2D.Double((x + 20).toDouble(), (ritualY + 20).toDouble(), 24.0, 24.0))
         g.color = SpatialStudioProofGraphics.INK
         g.font = Font("Serif", Font.ITALIC, 22)
-        g.drawString("Good morning — share a quiet coffee note on your Horizon", x + 58, ritualY + 40)
+        g.drawString(
+            "Good morning — share a quiet coffee note on your Horizon",
+            x + 58,
+            ritualY + 40,
+        )
         g.color = Color(0xBC, 0x5A, 0x52)
-        g.fill(RoundRectangle2D.Double((x + wPx - 140).toDouble(), (ritualY + 12).toDouble(), 124.0, 40.0, 20.0, 20.0))
+        g.fill(
+            RoundRectangle2D.Double(
+                (x + wPx - 140).toDouble(),
+                (ritualY + 12).toDouble(),
+                124.0,
+                40.0,
+                20.0,
+                20.0,
+            )
+        )
         g.color = Color.WHITE
         g.font = Font("SansSerif", Font.BOLD, 17)
         g.drawString("Share", x + wPx - 102, ritualY + 38)
@@ -552,13 +603,36 @@ class SpatialStudioForegroundBuildingsProofTest {
         var rowY = ritualY + 84
         for ((idx, row) in chats.withIndex()) {
             g.color = Color(0xFF, 0xFD, 0xFA)
-            g.fill(RoundRectangle2D.Double(x.toDouble(), rowY.toDouble(), wPx.toDouble(), 78.0, 22.0, 22.0))
+            g.fill(
+                RoundRectangle2D.Double(
+                    x.toDouble(),
+                    rowY.toDouble(),
+                    wPx.toDouble(),
+                    78.0,
+                    22.0,
+                    22.0,
+                )
+            )
             g.color = Color(0xEC, 0xE2, 0xD6)
-            g.draw(RoundRectangle2D.Double(x.toDouble(), rowY.toDouble(), wPx.toDouble(), 78.0, 22.0, 22.0))
+            g.draw(
+                RoundRectangle2D.Double(
+                    x.toDouble(),
+                    rowY.toDouble(),
+                    wPx.toDouble(),
+                    78.0,
+                    22.0,
+                    22.0,
+                )
+            )
             val ens = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(idx + 2)
             SpatialStudioForegroundBuildingAwtPainter.drawMirrorPortraitCircleAwt(
                 g = g,
-                identity = MirrorIdentityDescriptor(revision = 1L, speciesId = ens.speciesId, parts = ens.parts),
+                identity =
+                    MirrorIdentityDescriptor(
+                        revision = 1L,
+                        speciesId = ens.speciesId,
+                        parts = ens.parts,
+                    ),
                 cxPx = x + 44.0,
                 cyPx = rowY + 39.0,
                 radiusPx = 24.0,
@@ -589,7 +663,9 @@ class SpatialStudioForegroundBuildingsProofTest {
             LivingHorizonUiState(
                 expandFraction = 1.0f,
                 fullFillHeightDp = 268f,
-                localMinuteOfDay = 1080, // 18:00 Williamsburg Golden Hour -> 23:00 London Night -> 08:00 Kyoto Morning
+                localMinuteOfDay =
+                    1080, // 18:00 Williamsburg Golden Hour -> 23:00 London Night -> 08:00 Kyoto
+                // Morning
                 placeId = "us/nyc/brooklyn/williamsburg",
                 peerPlaceIds = listOf("gb/london", "jp/kyoto/higashiyama/gion"),
                 selfActiveBuildingId = "brooklyn_brownstone_stoop",
@@ -688,8 +764,25 @@ class SpatialStudioForegroundBuildingsProofTest {
             )
 
         val totalPanelHPx = 736
-        g.paint = GradientPaint(x.toFloat(), y.toFloat(), Color(0x3A, 0x2B, 0x46), x.toFloat(), (y + totalPanelHPx).toFloat(), Color(0x1E, 0x17, 0x28))
-        g.fill(RoundRectangle2D.Double(x.toDouble(), y.toDouble(), wPx.toDouble(), totalPanelHPx.toDouble(), 30.0, 30.0))
+        g.paint =
+            GradientPaint(
+                x.toFloat(),
+                y.toFloat(),
+                Color(0x3A, 0x2B, 0x46),
+                x.toFloat(),
+                (y + totalPanelHPx).toFloat(),
+                Color(0x1E, 0x17, 0x28),
+            )
+        g.fill(
+            RoundRectangle2D.Double(
+                x.toDouble(),
+                y.toDouble(),
+                wPx.toDouble(),
+                totalPanelHPx.toDouble(),
+                30.0,
+                30.0,
+            )
+        )
 
         val (layout, viewport) =
             SpatialStudioProofHorizonRenderer.drawLiveHorizonViewport(
@@ -706,7 +799,8 @@ class SpatialStudioForegroundBuildingsProofTest {
                 state = uiState,
                 layout = layout,
                 placeViewport = viewport,
-                distinctPlaceIds = listOf("jp/kyoto/higashiyama/gion", "us/nyc/brooklyn/williamsburg"),
+                distinctPlaceIds =
+                    listOf("jp/kyoto/higashiyama/gion", "us/nyc/brooklyn/williamsburg"),
                 activeStudioScene = true,
             )
         val anchorFrac =
@@ -716,7 +810,8 @@ class SpatialStudioForegroundBuildingsProofTest {
                 fgPlan.peerCharacterXOverrides,
             )
 
-        // Warm Broadcast Postcard tethered directly to Hana standing in front of Kyoto Machiya Teahouse
+        // Warm Broadcast Postcard tethered directly to Hana standing in front of Kyoto Machiya
+        // Teahouse
         val cardX = x + 36
         val cardY = y + (stageH * pxPerPt).roundToInt() + 26
         val cardW = wPx - 72
@@ -731,15 +826,38 @@ class SpatialStudioForegroundBuildingsProofTest {
             }
         g.color = Color(0xFF, 0xF9, 0xF0)
         g.fill(tail)
-        g.fill(RoundRectangle2D.Double(cardX.toDouble(), cardY.toDouble(), cardW.toDouble(), cardH.toDouble(), 30.0, 30.0))
+        g.fill(
+            RoundRectangle2D.Double(
+                cardX.toDouble(),
+                cardY.toDouble(),
+                cardW.toDouble(),
+                cardH.toDouble(),
+                30.0,
+                30.0,
+            )
+        )
         g.color = Color(0xE8, 0xB8, 0x82)
         g.stroke = BasicStroke(2f)
-        g.draw(RoundRectangle2D.Double(cardX.toDouble(), cardY.toDouble(), cardW.toDouble(), cardH.toDouble(), 30.0, 30.0))
+        g.draw(
+            RoundRectangle2D.Double(
+                cardX.toDouble(),
+                cardY.toDouble(),
+                cardW.toDouble(),
+                cardH.toDouble(),
+                30.0,
+                30.0,
+            )
+        )
 
         val hanaEns = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(6)
         SpatialStudioForegroundBuildingAwtPainter.drawMirrorPortraitCircleAwt(
             g = g,
-            identity = MirrorIdentityDescriptor(revision = 1L, speciesId = hanaEns.speciesId, parts = hanaEns.parts),
+            identity =
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = hanaEns.speciesId,
+                    parts = hanaEns.parts,
+                ),
             cxPx = cardX + 46.0,
             cyPx = cardY + 46.0,
             radiusPx = 24.0,
@@ -749,7 +867,11 @@ class SpatialStudioForegroundBuildingsProofTest {
         g.font = Font("SansSerif", Font.BOLD, 21)
         g.drawString("Hana Sato  ·  Gion, Kyoto · 20:30", cardX + 84, cardY + 44)
         g.font = Font("Serif", Font.PLAIN, 25)
-        g.drawString("“Late-night udon by the machiya lantern — rain on the flagstones.”", cardX + 30, cardY + 96)
+        g.drawString(
+            "“Late-night udon by the machiya lantern — rain on the flagstones.”",
+            cardX + 30,
+            cardY + 96,
+        )
         g.color = Color(0x7A, 0x55, 0x48)
         g.font = Font("SansSerif", Font.BOLD, 16)
         g.drawString("♥ 4   🏮 2   ·   Reply to Hana", cardX + 30, cardY + 132)
@@ -757,10 +879,23 @@ class SpatialStudioForegroundBuildingsProofTest {
         // Bottom contact face-strip dock
         val dockY = cardY + cardH + 16
         g.color = Color(0x2B, 0x21, 0x35, 235)
-        g.fill(RoundRectangle2D.Double((cardX + 120).toDouble(), dockY.toDouble(), (cardW - 240).toDouble(), 56.0, 28.0, 28.0))
+        g.fill(
+            RoundRectangle2D.Double(
+                (cardX + 120).toDouble(),
+                dockY.toDouble(),
+                (cardW - 240).toDouble(),
+                56.0,
+                28.0,
+                28.0,
+            )
+        )
         g.color = Color(0xFF, 0xE5, 0xB4)
         g.font = Font("SansSerif", Font.BOLD, 17)
-        g.drawString("● Hana (Gion)     ○ Maya (Williamsburg)     + Share Note", cardX + 170, dockY + 35)
+        g.drawString(
+            "● Hana (Gion)     ○ Maya (Williamsburg)     + Share Note",
+            cardX + 170,
+            dockY + 35,
+        )
     }
 
     private fun renderMeBeat4HomePickerPanel(
@@ -812,7 +947,16 @@ class SpatialStudioForegroundBuildingsProofTest {
             val px = x + idx * (pillW + 12)
             val active = idx == 3
             g.color = if (active) Color(0xBC, 0x5A, 0x52) else Color(0xF6, 0xEE, 0xE4)
-            g.fill(RoundRectangle2D.Double(px.toDouble(), scrubY.toDouble(), pillW.toDouble(), 48.0, 24.0, 24.0))
+            g.fill(
+                RoundRectangle2D.Double(
+                    px.toDouble(),
+                    scrubY.toDouble(),
+                    pillW.toDouble(),
+                    48.0,
+                    24.0,
+                    24.0,
+                )
+            )
             g.color = if (active) Color.WHITE else SpatialStudioProofGraphics.INK
             g.font = Font("SansSerif", Font.BOLD, 17)
             g.drawString(label, px + 56, scrubY + 31)
@@ -836,10 +980,28 @@ class SpatialStudioForegroundBuildingsProofTest {
             val tx = x + idx * (tileW + 12)
             val selected = bldg.id == "swiss_alpine_chalet"
             g.color = if (selected) Color(0xFA, 0xEB, 0xE4) else Color(0xFF, 0xFC, 0xF8)
-            g.fill(RoundRectangle2D.Double(tx.toDouble(), tileY.toDouble(), tileW.toDouble(), tileH.toDouble(), 26.0, 26.0))
+            g.fill(
+                RoundRectangle2D.Double(
+                    tx.toDouble(),
+                    tileY.toDouble(),
+                    tileW.toDouble(),
+                    tileH.toDouble(),
+                    26.0,
+                    26.0,
+                )
+            )
             g.color = if (selected) Color(0xBC, 0x5A, 0x52) else Color(0xDF, 0xD2, 0xC4)
             g.stroke = BasicStroke(if (selected) 3.5f else 1.5f)
-            g.draw(RoundRectangle2D.Double(tx.toDouble(), tileY.toDouble(), tileW.toDouble(), tileH.toDouble(), 26.0, 26.0))
+            g.draw(
+                RoundRectangle2D.Double(
+                    tx.toDouble(),
+                    tileY.toDouble(),
+                    tileW.toDouble(),
+                    tileH.toDouble(),
+                    26.0,
+                    26.0,
+                )
+            )
 
             // Miniature sky + ground + live HorizonPackBuilding render
             val artX = tx + 12
@@ -847,10 +1009,32 @@ class SpatialStudioForegroundBuildingsProofTest {
             val artW = tileW - 24
             val artH = 132
             val footY = artY + (artH * 0.86)
-            g.paint = GradientPaint(artX.toFloat(), artY.toFloat(), Color(0xF6, 0xE6, 0xD4), artX.toFloat(), footY.toFloat(), Color(0xFC, 0xEF, 0xE2))
-            g.fill(RoundRectangle2D.Double(artX.toDouble(), artY.toDouble(), artW.toDouble(), artH.toDouble(), 18.0, 18.0))
+            g.paint =
+                GradientPaint(
+                    artX.toFloat(),
+                    artY.toFloat(),
+                    Color(0xF6, 0xE6, 0xD4),
+                    artX.toFloat(),
+                    footY.toFloat(),
+                    Color(0xFC, 0xEF, 0xE2),
+                )
+            g.fill(
+                RoundRectangle2D.Double(
+                    artX.toDouble(),
+                    artY.toDouble(),
+                    artW.toDouble(),
+                    artH.toDouble(),
+                    18.0,
+                    18.0,
+                )
+            )
             g.color = Color(0xD9, 0xC7, 0xB4)
-            g.fillRect(artX, footY.roundToInt(), artW, (artY + artH - footY.roundToInt()).coerceAtLeast(4))
+            g.fillRect(
+                artX,
+                footY.roundToInt(),
+                artW,
+                (artY + artH - footY.roundToInt()).coerceAtLeast(4),
+            )
             SpatialStudioForegroundBuildingAwtPainter.drawSinglePackBuildingAwt(
                 g = g,
                 building = bldg,
@@ -869,15 +1053,38 @@ class SpatialStudioForegroundBuildingsProofTest {
 
         // Routine summary chips below Home Style picker
         val chipsY = tileY + tileH + 24
-        val chips = listOf("Morning · Home (07:30)", "Daytime · Remote Work", "Quiet Sanctuary · 22:30–07:30")
+        val chips =
+            listOf(
+                "Morning · Home (07:30)",
+                "Daytime · Remote Work",
+                "Quiet Sanctuary · 22:30–07:30",
+            )
         var cxChip = x
         for (chip in chips) {
             val cw = chip.length * 11 + 36
             g.color = Color(0xF6, 0xEC, 0xE2)
-            g.fill(RoundRectangle2D.Double(cxChip.toDouble(), chipsY.toDouble(), cw.toDouble(), 48.0, 24.0, 24.0))
+            g.fill(
+                RoundRectangle2D.Double(
+                    cxChip.toDouble(),
+                    chipsY.toDouble(),
+                    cw.toDouble(),
+                    48.0,
+                    24.0,
+                    24.0,
+                )
+            )
             g.color = Color(0xBC, 0x5A, 0x52)
             g.stroke = BasicStroke(1.5f)
-            g.draw(RoundRectangle2D.Double(cxChip.toDouble(), chipsY.toDouble(), cw.toDouble(), 48.0, 24.0, 24.0))
+            g.draw(
+                RoundRectangle2D.Double(
+                    cxChip.toDouble(),
+                    chipsY.toDouble(),
+                    cw.toDouble(),
+                    48.0,
+                    24.0,
+                    24.0,
+                )
+            )
             g.color = SpatialStudioProofGraphics.INK
             g.font = Font("SansSerif", Font.BOLD, 16)
             g.drawString(chip, cxChip + 18, chipsY + 30)

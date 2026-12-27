@@ -388,7 +388,16 @@ internal class GroupsV2BootstrapRecovery(
             return false
         }
         val nowMono = monoClockMs()
-        if (!force && isThrottled(lastAutoBootstrapMonoMs, lastAutoBootstrapEpoch, group.id, group.epoch, nowMono)) {
+        if (
+            !force &&
+                isThrottled(
+                    lastAutoBootstrapMonoMs,
+                    lastAutoBootstrapEpoch,
+                    group.id,
+                    group.epoch,
+                    nowMono,
+                )
+        ) {
             return false
         }
         val full =
@@ -410,7 +419,12 @@ internal class GroupsV2BootstrapRecovery(
         lastAutoBootstrapMonoMs[group.id] = nowMono
         lastAutoBootstrapEpoch[group.id] = maxOf(group.epoch, full.epoch)
         pendingSyncGroups.add(group.id)
-        return requestSkdmsThrottled(full.id, targets, force = force, epoch = maxOf(group.epoch, full.epoch))
+        return requestSkdmsThrottled(
+            full.id,
+            targets,
+            force = force,
+            epoch = maxOf(group.epoch, full.epoch),
+        )
     }
 
     suspend fun rerequestQuarantinedSenders(
@@ -450,7 +464,16 @@ internal class GroupsV2BootstrapRecovery(
             }
         if (senders.isEmpty()) return false
         val nowMono = monoClockMs()
-        if (!force && isThrottled(lastQuarantineRequestMonoMs, lastQuarantineRequestEpoch, group.id, group.epoch, nowMono)) {
+        if (
+            !force &&
+                isThrottled(
+                    lastQuarantineRequestMonoMs,
+                    lastQuarantineRequestEpoch,
+                    group.id,
+                    group.epoch,
+                    nowMono,
+                )
+        ) {
             return false
         }
         lastQuarantineRequestMonoMs[group.id] = nowMono

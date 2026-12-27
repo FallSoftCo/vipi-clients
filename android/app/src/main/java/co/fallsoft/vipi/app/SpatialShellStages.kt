@@ -50,6 +50,11 @@ import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CustomSoundSettingsSection
+import co.fallsoft.vipi.chat.EditDisplayNameDialog
+import co.fallsoft.vipi.chat.VipiLivingProfileData
+import co.fallsoft.vipi.chat.VipiProfileSelfActions
+import co.fallsoft.vipi.chat.VipiProfileShell
+import co.fallsoft.vipi.chat.VipiProfileShellMode
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
 import co.fallsoft.vipi.mebot.MeBotContact
@@ -61,11 +66,6 @@ import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityMode
 import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
-import co.fallsoft.vipi.chat.EditDisplayNameDialog
-import co.fallsoft.vipi.chat.VipiLivingProfileData
-import co.fallsoft.vipi.chat.VipiProfileSelfActions
-import co.fallsoft.vipi.chat.VipiProfileShell
-import co.fallsoft.vipi.chat.VipiProfileShellMode
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
 import java.time.ZoneId
@@ -374,16 +374,14 @@ internal fun SpatialFloorMinus1Stage(
                         val placeId = coordinator.meStore.horizonRhythm.primaryPlaceId
                         val place =
                             if (
-                                placeId != null ||
-                                    coordinator.meStore.activeDailyOverride != null
+                                placeId != null || coordinator.meStore.activeDailyOverride != null
                             ) {
                                 coordinator.meStore.effectiveHorizonPlaceDisplayName()
                             } else null
                         VipiLivingProfileData(
                             id = ownProfile?.id ?: UUID(0L, 0L),
                             displayName =
-                                ownProfile?.displayName?.ifBlank { ownProfile.username }
-                                    ?: "You",
+                                ownProfile?.displayName?.ifBlank { ownProfile.username } ?: "You",
                             username = ownProfile?.username,
                             isGuest = ownProfile?.isGuest == true,
                             placeId = placeId,

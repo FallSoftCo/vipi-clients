@@ -41,10 +41,34 @@ class ParticipantChatHorizonPolicyTest {
             BroadcastsDeckEngine.buildBroadcastDeck(
                 records =
                     listOf(
-                        makeRecord("00000000-0000-4000-8000-000000000001", selfId, "Me", "Morning coffee", nowMs - 10_000L),
-                        makeRecord("00000000-0000-4000-8000-000000000002", peerInChat, "Maya", "Rain in Brooklyn", nowMs - 20_000L),
-                        makeRecord("00000000-0000-4000-8000-000000000003", peerInGroup, "Kenji", "Walk in Gion", nowMs - 30_000L),
-                        makeRecord("00000000-0000-4000-8000-000000000004", outsider, "Stranger", "Should NOT leak", nowMs - 5_000L),
+                        makeRecord(
+                            "00000000-0000-4000-8000-000000000001",
+                            selfId,
+                            "Me",
+                            "Morning coffee",
+                            nowMs - 10_000L,
+                        ),
+                        makeRecord(
+                            "00000000-0000-4000-8000-000000000002",
+                            peerInChat,
+                            "Maya",
+                            "Rain in Brooklyn",
+                            nowMs - 20_000L,
+                        ),
+                        makeRecord(
+                            "00000000-0000-4000-8000-000000000003",
+                            peerInGroup,
+                            "Kenji",
+                            "Walk in Gion",
+                            nowMs - 30_000L,
+                        ),
+                        makeRecord(
+                            "00000000-0000-4000-8000-000000000004",
+                            outsider,
+                            "Stranger",
+                            "Should NOT leak",
+                            nowMs - 5_000L,
+                        ),
                     ),
                 nowMs = nowMs,
                 localZoneId = "UTC",
@@ -67,7 +91,11 @@ class ParticipantChatHorizonPolicyTest {
         assertFalse(outsider in dmSenders)
         assertFalse(peerInGroup in dmSenders)
         assertEquals(dmScoped.cards.size, dmScoped.horizonPreview.count)
-        assertTrue(dmScoped.horizonPreview.topSenderOrbs.all { it.senderId != outsider && it.senderId != peerInGroup })
+        assertTrue(
+            dmScoped.horizonPreview.topSenderOrbs.all {
+                it.senderId != outsider && it.senderId != peerInGroup
+            }
+        )
 
         // Group thread scoped strictly to self + Maya + Kenji
         val groupScoped =
@@ -102,8 +130,12 @@ class ParticipantChatHorizonPolicyTest {
         assertEquals(48f, ParticipantChatHorizonPolicy.HEADER_SCRIM_HEIGHT_PT, 0.001f)
         assertEquals(0.30f, ParticipantChatHorizonPolicy.HEADER_SCRIM_TOP_ALPHA, 0.001f)
         assertEquals(0.88f, ParticipantChatHorizonPolicy.HEADER_PILL_SURFACE_ALPHA, 0.001f)
-        assertFalse(ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome = true))
-        assertTrue(ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome = false))
+        assertFalse(
+            ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome = true)
+        )
+        assertTrue(
+            ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome = false)
+        )
         assertTrue(ParticipantChatHorizonPolicy.shouldRenderHeader(participantCount = 0))
         assertTrue(ParticipantChatHorizonPolicy.shouldRenderHeader(participantCount = 3))
     }

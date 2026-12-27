@@ -891,8 +891,7 @@ internal class ChatSession(
 
     suspend fun checkUsernameAvailability(
         username: String
-    ): co.fallsoft.vipi.auth.UsernameAvailabilityResult? =
-        fetchUsernameAvailability(this, username)
+    ): co.fallsoft.vipi.auth.UsernameAvailabilityResult? = fetchUsernameAvailability(this, username)
 
     suspend fun changeDisplayName(displayName: String): Boolean =
         changeProfileDisplayName(this, displayName)
