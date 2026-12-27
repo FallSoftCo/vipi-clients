@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PhoneCallback
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Videocam
@@ -117,7 +118,7 @@ fun WalkieSwipeChatRow(
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     LaunchedEffect(openRowId, state.selectionMode) {
-        if (state.selectionMode || (openRowId != null && openRowId != state.threadId)) {
+        if (state.selectionMode || openRowId != state.threadId) {
             if (!controller.isDragging && controller.settledLogicalOffsetDp != 0) {
                 controller.closeSettledTray()
             }
@@ -163,6 +164,7 @@ fun WalkieSwipeChatRow(
             elapsedMs = countdown?.elapsedMs ?: 0L,
             reduceMotion = reduceMotion,
             displayName = state.displayName,
+            supportsCallMe = swipeConfig.effectiveSupportsCallMe,
         )
     val customA11yActions = rememberWalkieRowAccessibilityActions(swipeConfig, actions)
 
@@ -190,16 +192,34 @@ fun WalkieSwipeChatRow(
                     )
         ) {
             if (animatedLogicalPx > 0.5f) {
-                ExpressLeadingBackdrop(
-                    phase = controller.gestureState.phase,
-                    countdown = countdown,
-                    audioLevel = state.liveAudioLevel,
-                    captionsEnabled = state.captionsEnabled,
-                    transcriptPreview = activeCapture?.liveTranscriptPreview.orEmpty(),
-                    reduceMotion = reduceMotion,
-                    palette = palette,
-                    modifier = Modifier.align(Alignment.CenterStart).fillMaxSize(),
-                )
+                val showCallMeTray =
+                    swipeConfig.effectiveSupportsCallMe &&
+                        (controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_PEEK ||
+                            controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_ARMED)
+                if (showCallMeTray) {
+                    CallMeLeadingTrayButton(
+                        threadId = state.threadId,
+                        armed = controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_ARMED,
+                        palette = palette,
+                        onTap = {
+                            controller.closeSettledTray()
+                            onOpenRowIdChange(null)
+                            actions.onCallMeTap()
+                        },
+                        modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight(),
+                    )
+                } else {
+                    ExpressLeadingBackdrop(
+                        phase = controller.gestureState.phase,
+                        countdown = countdown,
+                        audioLevel = state.liveAudioLevel,
+                        captionsEnabled = state.captionsEnabled,
+                        transcriptPreview = activeCapture?.liveTranscriptPreview.orEmpty(),
+                        reduceMotion = reduceMotion,
+                        palette = palette,
+                        modifier = Modifier.align(Alignment.CenterStart).fillMaxSize(),
+                    )
+                }
             } else if (animatedLogicalPx < -0.5f) {
                 TriageTrailingTray(
                     threadId = state.threadId,
@@ -259,6 +279,7 @@ fun WalkieSwipeChatRow(
 
 private fun emitRowHaptic(view: android.view.View, cue: WalkieRowHapticCue?) {
     when (cue) {
+        WalkieRowHapticCue.CALL_ME_ARM -> VipiHaptics.swipeThresholdArm(view)
         WalkieRowHapticCue.WALKIE_START -> VipiHaptics.voiceRecordStart(view)
         WalkieRowHapticCue.VIDEO_CIRCLE_LOCK -> VipiHaptics.voiceLockSnap(view)
         WalkieRowHapticCue.CANCEL_ZONE_WARN -> VipiHaptics.voiceDiscard(view)
@@ -373,6 +394,20 @@ private fun Modifier.walkieRowPointerGesture(
 
             val rowWidthDp = with(density) { coords.size.width.toDp().value.roundToInt() }
             val startXDp = with(density) { down.position.x.toDp().value.roundToInt() }
+            // Never intercept taps landing inside an open settled tray ("Call me" or Triage).
+            val settled = controller.settledLogicalOffsetDp
+            if (settled > 0) {
+                val insideLeadingTray =
+                    if (latestConfig.isRtl) (rowWidthDp - startXDp) < settled
+                    else startXDp < settled
+                if (insideLeadingTray) return@awaitEachGesture
+            } else if (settled < 0) {
+                val trayW = -settled
+                val insideTrailingTray =
+                    if (latestConfig.isRtl) startXDp < trayW
+                    else (rowWidthDp - startXDp) < trayW
+                if (insideTrailingTray) return@awaitEachGesture
+            }
             val started =
                 controller.onDragBegan(
                     config = latestConfig,
@@ -407,9 +442,53 @@ private fun dispatchReleaseOutcome(
             onOpenRowIdChange(null)
             actions.onExpressCancelled()
         }
+        ChatRowReleaseKind.SETTLED_CALL_ME_OPEN,
         ChatRowReleaseKind.SETTLED_TRIAGE_OPEN -> onOpenRowIdChange(threadId)
         ChatRowReleaseKind.DISCARDED_TOO_SHORT,
         ChatRowReleaseKind.DISMISSED_NOOP -> onOpenRowIdChange(null)
+    }
+}
+
+@Composable
+private fun CallMeLeadingTrayButton(
+    threadId: String,
+    armed: Boolean,
+    palette: VipiPalette,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bgColor =
+        if (armed) palette.action else palette.action.copy(alpha = 0.72f)
+    val fgColor = palette.onAction
+    Box(
+        modifier =
+            modifier
+                .width(WalkieFlowPolicy.CALL_ME_TRAY_WIDTH_DP.dp)
+                .background(bgColor)
+                .testTag("inbox-swipe-call-me-$threadId")
+                .clickable(onClick = onTap),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.PhoneCallback,
+                contentDescription = null,
+                tint = fgColor,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = stringResource(R.string.floor0_swipe_call_me),
+                color = fgColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -443,9 +522,9 @@ private fun ExpressLeadingBackdrop(
 
     Row(
         modifier =
-            modifier.background(containerColor).padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier.background(containerColor).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector =
@@ -535,6 +614,7 @@ private fun rememberWalkieRowAccessibilityActions(
     config: ChatRowSwipeConfig,
     actions: WalkieSwipeRowActions,
 ): List<CustomAccessibilityAction> {
+    val callMeLabel = stringResource(R.string.floor0_swipe_call_me)
     val walkieLabel = stringResource(R.string.floor0_walkie_a11y_action)
     val videoLabel = stringResource(R.string.floor0_video_circle_a11y_action)
     val pinLabel =
@@ -557,8 +637,10 @@ private fun rememberWalkieRowAccessibilityActions(
         )
 
     return remember(
+        config.effectiveSupportsCallMe,
         config.isTrusted,
         config.isGuest,
+        callMeLabel,
         walkieLabel,
         videoLabel,
         pinLabel,
@@ -568,6 +650,14 @@ private fun rememberWalkieRowAccessibilityActions(
         actions,
     ) {
         buildList {
+            if (config.effectiveSupportsCallMe) {
+                add(
+                    CustomAccessibilityAction(callMeLabel) {
+                        actions.onCallMeTap()
+                        true
+                    }
+                )
+            }
             if (config.isTrusted && !config.isGuest) {
                 add(
                     CustomAccessibilityAction(walkieLabel) {

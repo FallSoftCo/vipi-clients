@@ -33,6 +33,60 @@ import org.junit.Test
 class Floor0WalkieFlowUiUnitTest {
 
     @Test
+    fun callMeTapConfirmSettleAndPullPastIntoWalkieControllerFlow() {
+        val session = WalkieFlowSessionState()
+        val controller = WalkieSwipeRowController(session)
+        val uiState =
+            WalkieSwipeRowUiState(
+                threadId = "peer-maya",
+                displayName = "Maya Chen",
+                supportsCallMe = true,
+            )
+        val cfg = uiState.toSwipeConfig(isRtl = false, reduceMotion = false)
+
+        // 1. Partial swipe < 52dp -> CALL_ME_PEEK -> dismissed noop (0dp)
+        assertTrue(controller.onDragBegan(cfg, startXInRowDp = 64, rowWidthDp = 390, nowMs = 1_000L))
+        assertNull(controller.onDragDelta(cfg, rawDxDp = 40, rawDyDp = 0, nowMs = 1_050L))
+        assertEquals(ChatRowSwipePhase.CALL_ME_PEEK, controller.gestureState.phase)
+        assertEquals(ChatRowReleaseKind.DISMISSED_NOOP, controller.onDragEnded(cfg, nowMs = 1_100L).kind)
+        assertEquals(0, controller.settledLogicalOffsetDp)
+
+        // 2. Swipe 52..115dp -> CALL_ME_ARMED -> settles open at +92dp (NEVER auto-fires or records!)
+        assertTrue(controller.onDragBegan(cfg, startXInRowDp = 64, rowWidthDp = 390, nowMs = 2_000L))
+        assertEquals(
+            WalkieRowHapticCue.CALL_ME_ARM,
+            controller.onDragDelta(cfg, rawDxDp = 76, rawDyDp = 0, nowMs = 2_050L),
+        )
+        assertEquals(ChatRowSwipePhase.CALL_ME_ARMED, controller.gestureState.phase)
+        assertNull(controller.activeCaptureFor("peer-maya"))
+        val settled = controller.onDragEnded(cfg, nowMs = 2_100L)
+        assertEquals(ChatRowReleaseKind.SETTLED_CALL_ME_OPEN, settled.kind)
+        assertEquals(92, settled.settledLogicalOffsetDp)
+        assertEquals(92, controller.settledLogicalOffsetDp)
+        assertNull(controller.activeCaptureFor("peer-maya"))
+
+        // 3. Continue pulling right from settled +92dp tray past 116dp -> Walkie PTT starts!
+        assertTrue(controller.onDragBegan(cfg, startXInRowDp = 120, rowWidthDp = 390, nowMs = 3_000L))
+        assertEquals(
+            WalkieRowHapticCue.WALKIE_START,
+            controller.onDragDelta(cfg, rawDxDp = 32, rawDyDp = 0, nowMs = 3_050L),
+        )
+        assertEquals(ChatRowSwipePhase.EXPRESS_WALKIE_PTT, controller.gestureState.phase)
+        assertEquals(ExpressCaptureMode.WALKIE_PTT, controller.activeCaptureFor("peer-maya")?.mode)
+
+        // 4. Pull back below hysteresis (88dp) -> EXPRESS_CANCEL_ZONE (NEVER drops back to CALL_ME_ARMED!)
+        assertEquals(
+            WalkieRowHapticCue.CANCEL_ZONE_WARN,
+            controller.onDragDelta(cfg, rawDxDp = -10, rawDyDp = 0, nowMs = 3_200L),
+        )
+        assertEquals(ChatRowSwipePhase.EXPRESS_CANCEL_ZONE, controller.gestureState.phase)
+        val cancelled = controller.onDragEnded(cfg, nowMs = 3_400L)
+        assertEquals(ChatRowReleaseKind.CANCELLED_IN_CANCEL_ZONE, cancelled.kind)
+        assertEquals(0, cancelled.settledLogicalOffsetDp)
+        assertNull(controller.activeCaptureFor("peer-maya"))
+    }
+
+    @Test
     fun leadingSwipeWalkiePttHysteresisCancelAndEscalationTo15sVideoCircle() {
         val session = WalkieFlowSessionState()
         val controller = WalkieSwipeRowController(session)
@@ -42,6 +96,7 @@ class Floor0WalkieFlowUiUnitTest {
                 displayName = "Maya Lin",
                 captionsEnabled = true,
                 captionLanguageTag = "en",
+                supportsCallMe = false,
             )
         val config = uiState.toSwipeConfig(isRtl = false, reduceMotion = false)
 
@@ -128,7 +183,7 @@ class Floor0WalkieFlowUiUnitTest {
     @Test
     fun hardCapAutoCommitEnforces15sVideoCircleAnd30sWalkiePttCeilings() {
         val controller = WalkieSwipeRowController()
-        val uiState = WalkieSwipeRowUiState(threadId = "peer-kenji", displayName = "Kenji Sato")
+        val uiState = WalkieSwipeRowUiState(threadId = "peer-kenji", displayName = "Kenji Sato", supportsCallMe = false)
         val config = uiState.toSwipeConfig(isRtl = false, reduceMotion = false)
 
         // Video Circle auto-commits strictly at 15,000 ms even while held.
@@ -159,7 +214,7 @@ class Floor0WalkieFlowUiUnitTest {
     @Test
     fun systemBackEdgeGuardAndRtlMirroringProtect20DpLeadingInsetInLtrAndRtl() {
         val controller = WalkieSwipeRowController()
-        val uiState = WalkieSwipeRowUiState(threadId = "peer-noor", displayName = "Noor")
+        val uiState = WalkieSwipeRowUiState(threadId = "peer-noor", displayName = "Noor", supportsCallMe = false)
         val ltrConfig = uiState.toSwipeConfig(isRtl = false, reduceMotion = false)
         val rtlConfig = uiState.toSwipeConfig(isRtl = true, reduceMotion = false)
 
@@ -221,8 +276,8 @@ class Floor0WalkieFlowUiUnitTest {
         val rowB = WalkieSwipeRowController(sharedSession)
         val rowGuest = WalkieSwipeRowController(sharedSession)
 
-        val cfgA = WalkieSwipeRowUiState("maya", "Maya").toSwipeConfig(false, false)
-        val cfgB = WalkieSwipeRowUiState("sofia", "Sofia").toSwipeConfig(false, false)
+        val cfgA = WalkieSwipeRowUiState("maya", "Maya", supportsCallMe = false).toSwipeConfig(false, false)
+        val cfgB = WalkieSwipeRowUiState("sofia", "Sofia", supportsCallMe = false).toSwipeConfig(false, false)
         val cfgGuest =
             WalkieSwipeRowUiState("guest-1", "Guest", isTrusted = false, isGuest = true)
                 .toSwipeConfig(false, true)

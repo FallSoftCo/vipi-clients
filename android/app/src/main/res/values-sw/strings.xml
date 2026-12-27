@@ -2187,4 +2187,5 @@
     <string name="profile_action_sound" formatted="false">Sauti</string>
     <string name="profile_section_privacy_safety" formatted="false">Faragha na Usalama</string>
     <string name="contact_profile_open_desc" formatted="false">Fungua wasifu</string>
+    <string name="floor0_swipe_call_me">Nipigie</string>
 </resources>

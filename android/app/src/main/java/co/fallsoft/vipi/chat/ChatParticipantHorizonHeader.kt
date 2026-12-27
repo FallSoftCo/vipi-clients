@@ -14,23 +14,17 @@ import java.time.LocalTime
 import java.util.UUID
 
 /**
- * Fixed slim `92dp` Participant-Filtered Chat Horizon pinned at the top of 1:1 conversations
- * (never collapses on message scroll). Filtered strictly to `You + peer`, opening the full-screen
- * Participant-Scoped Broadcasts overlay on tap.
+ * Resolves the self + peer Horizon inputs for a 1:1 thread and delegates to the unified
+ * [co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader] stage. Always renders even if
+ * the thread is blocked or a message request so header navigation controls NEVER disappear.
  */
 @Composable
-internal fun DirectParticipantHorizonHeader(
+internal fun rememberDirectHorizonProps(
     chat: ChatSession,
     peer: UUID,
     isMessageRequest: Boolean,
     blocked: Boolean,
-    compactLandscapeIme: Boolean = false,
-    pageIndex: Int = 0,
-    voicePlayback: co.fallsoft.vipi.media.VoiceNotePlaybackController? = null,
-) {
-    voicePlayback?.let { co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it) }
-    if (pageIndex != ChatArtifactPage.CHAT.index) return
-    if (isMessageRequest || blocked || compactLandscapeIme) return
+): Triple<Triple<String, String, String>, Pair<String?, co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?>, List<ParticipantHorizonMember>> {
     val context = LocalContext.current
     val meStore = MeSpaceStore.activeInstanceOrNull()
     val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()
@@ -52,19 +46,43 @@ internal fun DirectParticipantHorizonHeader(
         peerProfile?.displayName?.ifBlank { peerProfile.username } ?: peer.toString().take(6)
     val selfId = chat.profile?.id?.toString()?.lowercase() ?: "self"
     val selfName = chat.profile?.displayName?.ifBlank { "You" } ?: "You"
-
-    ParticipantChatHorizonBanner(
-        selfUserId = selfId,
-        selfDisplayName = selfName,
-        selfPlaceId = selfRoutine.neighborhoodId,
-        selfActiveBuildingId = selfRoutine.buildingId,
-        selfMirrorIdentity = selfIdentity,
-        participants =
+    val participants =
+        if (isMessageRequest || blocked) emptyList()
+        else
             listOf(
                 ParticipantHorizonMember(
                     userId = peer.toString().lowercase(),
                     displayName = peerName,
                 )
-            ),
+            )
+    return Triple(
+        Triple(selfId, selfName, selfRoutine.neighborhoodId),
+        Pair(selfRoutine.buildingId, selfIdentity),
+        participants,
+    )
+}
+
+@Composable
+internal fun DirectParticipantHorizonHeader(
+    chat: ChatSession,
+    peer: UUID,
+    isMessageRequest: Boolean,
+    blocked: Boolean,
+    compactLandscapeIme: Boolean = false,
+    pageIndex: Int = 0,
+    voicePlayback: co.fallsoft.vipi.media.VoiceNotePlaybackController? = null,
+) {
+    voicePlayback?.let { co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it) }
+    if (pageIndex != ChatArtifactPage.CHAT.index) return
+    if (isMessageRequest || blocked || compactLandscapeIme) return
+    val (selfMeta, selfScene, participants) =
+        rememberDirectHorizonProps(chat, peer, isMessageRequest, blocked)
+    ParticipantChatHorizonBanner(
+        selfUserId = selfMeta.first,
+        selfDisplayName = selfMeta.second,
+        selfPlaceId = selfMeta.third,
+        selfActiveBuildingId = selfScene.first,
+        selfMirrorIdentity = selfScene.second,
+        participants = participants,
     )
 }

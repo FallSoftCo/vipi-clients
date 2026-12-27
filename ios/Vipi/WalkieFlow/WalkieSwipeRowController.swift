@@ -5,6 +5,7 @@ import VipiCore
 
 /// Semantic haptic cue emitted by `WalkieSwipeRowController` across detent crossings and releases.
 public enum WalkieRowHapticCue: String, Equatable, Sendable {
+    case callMeArm
     case walkieStart
     case videoCircleLock
     case cancelZoneWarn
@@ -42,6 +43,7 @@ public struct WalkieSwipeRowUiState: Equatable, Sendable {
     public let liveAudioLevel: CGFloat
     public let selectionMode: Bool
     public let allowSystemEdgeGuard: Bool
+    public let supportsCallMe: Bool
 
     public init(
         threadId: String,
@@ -58,7 +60,8 @@ public struct WalkieSwipeRowUiState: Equatable, Sendable {
         captionLanguageTag: String? = nil,
         liveAudioLevel: CGFloat = 0.62,
         selectionMode: Bool = false,
-        allowSystemEdgeGuard: Bool = true
+        allowSystemEdgeGuard: Bool = true,
+        supportsCallMe: Bool? = nil
     ) {
         self.threadId = threadId
         self.displayName = displayName
@@ -75,6 +78,7 @@ public struct WalkieSwipeRowUiState: Equatable, Sendable {
         self.liveAudioLevel = liveAudioLevel
         self.selectionMode = selectionMode
         self.allowSystemEdgeGuard = allowSystemEdgeGuard
+        self.supportsCallMe = supportsCallMe ?? (threadKind == .direct && isTrusted && !isGuest)
     }
 
     public func toSwipeConfig(isRtl: Bool, reduceMotion: Bool) -> ChatRowSwipeConfig {
@@ -93,7 +97,8 @@ public struct WalkieSwipeRowUiState: Equatable, Sendable {
             captionsEnabled: captionsEnabled,
             captionLanguageTag: captionLanguageTag,
             allowSystemEdgeGuard: allowSystemEdgeGuard,
-            reduceMotion: reduceMotion
+            reduceMotion: reduceMotion,
+            supportsCallMe: supportsCallMe
         )
     }
 }
@@ -102,6 +107,7 @@ public struct WalkieSwipeRowUiState: Equatable, Sendable {
 @MainActor
 public struct WalkieSwipeRowActions {
     public let onOpenThread: () -> Void
+    public let onCallMeTap: () -> Void
     public let onExpressCommitted: (CommittedExpressCapture) -> Void
     public let onExpressCancelled: () -> Void
     public let onQuickWalkieAction: () -> Void
@@ -110,6 +116,7 @@ public struct WalkieSwipeRowActions {
 
     public init(
         onOpenThread: @escaping () -> Void = {},
+        onCallMeTap: @escaping () -> Void = {},
         onExpressCommitted: @escaping (CommittedExpressCapture) -> Void = { _ in },
         onExpressCancelled: @escaping () -> Void = {},
         onQuickWalkieAction: @escaping () -> Void = {},
@@ -117,6 +124,7 @@ public struct WalkieSwipeRowActions {
         onTriageAction: @escaping (TriageActionKind) -> Void = { _ in }
     ) {
         self.onOpenThread = onOpenThread
+        self.onCallMeTap = onCallMeTap
         self.onExpressCommitted = onExpressCommitted
         self.onExpressCancelled = onExpressCancelled
         self.onQuickWalkieAction = onQuickWalkieAction
@@ -156,10 +164,13 @@ public enum WalkieSwipeRowMath: Sendable {
         audioLevel: CGFloat,
         elapsedMs: Int64,
         reduceMotion: Bool,
-        displayName: String
+        displayName: String,
+        supportsCallMe: Bool = false
     ) -> WalkieMorphingCircleVisualState {
         let clampedAudio = min(1.0, max(0.0, audioLevel))
-        let showPulse = phase == .expressWalkiePtt && logicalOffsetDp >= WalkieFlowPolicy.walkieDetentDp
+        let walkieDetent =
+            supportsCallMe ? WalkieFlowPolicy.callMeWalkieDetentDp : WalkieFlowPolicy.walkieDetentDp
+        let showPulse = phase == .expressWalkiePtt && logicalOffsetDp >= walkieDetent
         let pulseWave: CGFloat =
             reduceMotion
             ? 0.5
@@ -171,8 +182,15 @@ public enum WalkieSwipeRowMath: Sendable {
         let pulseAlpha: CGFloat =
             showPulse ? min(0.68, max(0.18, 0.20 + 0.44 * clampedAudio)) : 0.0
 
-        let videoDetent = WalkieFlowPolicy.videoCircleDetentDp
-        let videoCancel = WalkieFlowPolicy.videoCircleCancelHysteresisDp
+        let videoDetent =
+            supportsCallMe
+            ? WalkieFlowPolicy.callMeVideoCircleDetentDp
+            : WalkieFlowPolicy.videoCircleDetentDp
+        let videoCancel =
+            supportsCallMe
+            ? WalkieFlowPolicy.callMeVideoCircleCancelHysteresisDp
+            : WalkieFlowPolicy.videoCircleCancelHysteresisDp
+        let preEscalationStart = supportsCallMe ? 148 : morphPreEscalationStartDp
         let morph: CGFloat
         switch phase {
         case .expressVideoCircle:
@@ -184,11 +202,11 @@ public enum WalkieSwipeRowMath: Sendable {
                 morph = 0.62 + 0.38 * t
             }
         case .expressWalkiePtt:
-            if logicalOffsetDp <= morphPreEscalationStartDp {
+            if logicalOffsetDp <= preEscalationStart {
                 morph = 0.0
             } else {
-                let span = CGFloat(max(1, videoDetent - morphPreEscalationStartDp))
-                let t = min(1.0, max(0.0, CGFloat(logicalOffsetDp - morphPreEscalationStartDp) / span))
+                let span = CGFloat(max(1, videoDetent - preEscalationStart))
+                let t = min(1.0, max(0.0, CGFloat(logicalOffsetDp - preEscalationStart) / span))
                 morph = 0.38 * t
             }
         case .expressCancelZone:
@@ -293,6 +311,7 @@ public final class WalkieSwipeRowController {
     public private(set) var gestureState: ChatRowGestureState = ChatRowSwipeEngine.initialState()
     public private(set) var isDragging = false
     public private(set) var settledLogicalOffsetDp = 0
+    private var dragStartSettledLogicalOffsetDp = 0
     public private(set) var startXInRowDp = 100
     public private(set) var rowWidthDp = 375
     public private(set) var captureNowMs: Int64 = 0
@@ -351,6 +370,7 @@ public final class WalkieSwipeRowController {
         self.rowWidthDp = max(1, rowWidthDp)
         self.captureNowMs = nowMs
         self.lastHapticCue = nil
+        self.dragStartSettledLogicalOffsetDp = settledLogicalOffsetDp
         self.isDragging = true
         self.gestureState = ChatRowSwipeEngine.initialState()
         return true
@@ -368,7 +388,9 @@ public final class WalkieSwipeRowController {
         let previousPhase = gestureState.phase
         let sign = ChatRowSwipeEngine.directionSign(isRtl: config.isRtl)
         let effectiveRawDx =
-            settledLogicalOffsetDp != 0 ? (rawDxDp + settledLogicalOffsetDp * sign) : rawDxDp
+            dragStartSettledLogicalOffsetDp != 0
+            ? (rawDxDp + dragStartSettledLogicalOffsetDp * sign)
+            : rawDxDp
         let next = ChatRowSwipeEngine.onDragStep(
             state: gestureState,
             config: config,
@@ -378,9 +400,6 @@ public final class WalkieSwipeRowController {
             rowWidthDp: rowWidthDp
         )
         gestureState = next
-        if next.directionLock == .express && settledLogicalOffsetDp != 0 {
-            settledLogicalOffsetDp = 0
-        }
         return syncSessionAndHaptics(previousPhase: previousPhase, next: next, config: config, nowMs: nowMs)
     }
 
@@ -392,6 +411,10 @@ public final class WalkieSwipeRowController {
     ) -> WalkieRowHapticCue? {
         var cue: WalkieRowHapticCue?
         switch next.phase {
+        case .callMeArmed:
+            if previousPhase != .callMeArmed && !config.reduceMotion {
+                cue = .callMeArm
+            }
         case .expressWalkiePtt:
             if activeCaptureFor(config.threadId) == nil {
                 _ = coordinator.state.startCapture(config: config, mode: .walkiePtt, nowMs: nowMs)
@@ -452,6 +475,23 @@ public final class WalkieSwipeRowController {
         }
         captureNowMs = nowMs
         switch gestureState.phase {
+        case .callMeArmed:
+            let outcome = ChatRowSwipeEngine.onGestureRelease(
+                state: gestureState,
+                config: config,
+                elapsedCaptureMs: 0
+            )
+            isDragging = false
+            dragStartSettledLogicalOffsetDp = 0
+            settledLogicalOffsetDp = outcome.settledLogicalOffsetDp
+            gestureState = ChatRowGestureState(
+                directionLock: gestureState.directionLock,
+                phase: .callMeArmed,
+                logicalOffsetDp: outcome.settledLogicalOffsetDp,
+                visualTranslationXSignedDp: outcome.settledVisualOffsetXSignedDp
+            )
+            lastReleaseOutcome = outcome
+            return outcome
         case .expressCancelZone:
             _ = coordinator.state.cancelActiveCapture()
             resetGestureToIdle()
@@ -484,6 +524,16 @@ public final class WalkieSwipeRowController {
         default:
             if activeCaptureFor(config.threadId) != nil {
                 _ = coordinator.state.cancelActiveCapture()
+            }
+            if gestureState.directionLock == .unlocked && dragStartSettledLogicalOffsetDp != 0 {
+                isDragging = false
+                dragStartSettledLogicalOffsetDp = 0
+                return ChatRowReleaseOutcome(
+                    kind: .dismissedNoop,
+                    settledLogicalOffsetDp: settledLogicalOffsetDp,
+                    settledVisualOffsetXSignedDp:
+                        settledLogicalOffsetDp * ChatRowSwipeEngine.directionSign(isRtl: config.isRtl)
+                )
             }
             resetGestureToIdle()
             let outcome = ChatRowReleaseOutcome(
@@ -546,6 +596,7 @@ public final class WalkieSwipeRowController {
 
     private func resetGestureToIdle() {
         isDragging = false
+        dragStartSettledLogicalOffsetDp = 0
         settledLogicalOffsetDp = 0
         gestureState = ChatRowSwipeEngine.initialState()
     }

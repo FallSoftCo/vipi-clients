@@ -24,6 +24,7 @@ import kotlin.math.sin
 
 /** Semantic haptic cue emitted by [WalkieSwipeRowController] on detent crossings and releases. */
 enum class WalkieRowHapticCue {
+    CALL_ME_ARM,
     WALKIE_START,
     VIDEO_CIRCLE_LOCK,
     CANCEL_ZONE_WARN,
@@ -63,6 +64,7 @@ data class WalkieSwipeRowUiState(
     val liveAudioLevel: Float = 0.62f,
     val selectionMode: Boolean = false,
     val allowSystemEdgeGuard: Boolean = true,
+    val supportsCallMe: Boolean = (threadKind == ChatThreadKind.DIRECT && isTrusted && !isGuest),
 ) {
     fun toSwipeConfig(isRtl: Boolean, reduceMotion: Boolean): ChatRowSwipeConfig =
         ChatRowSwipeConfig(
@@ -81,12 +83,14 @@ data class WalkieSwipeRowUiState(
             captionLanguageTag = captionLanguageTag,
             allowSystemEdgeGuard = allowSystemEdgeGuard,
             reduceMotion = reduceMotion,
+            supportsCallMe = supportsCallMe,
         )
 }
 
 /** Action callbacks emitted by [WalkieSwipeChatRow]. */
 data class WalkieSwipeRowActions(
     val onOpenThread: () -> Unit = {},
+    val onCallMeTap: () -> Unit = {},
     val onExpressCommitted: (CommittedExpressCapture) -> Unit = {},
     val onExpressCancelled: () -> Unit = {},
     val onQuickWalkieAction: () -> Unit = {},
@@ -128,11 +132,14 @@ object WalkieSwipeRowMath {
         elapsedMs: Long,
         reduceMotion: Boolean,
         displayName: String,
+        supportsCallMe: Boolean = false,
     ): WalkieMorphingCircleVisualState {
+        val walkieDetent =
+            if (supportsCallMe) co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.CALL_ME_WALKIE_DETENT_DP
+            else co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.WALKIE_DETENT_DP
         val clampedAudio = audioLevel.coerceIn(0f, 1f)
         val showPulse =
-            phase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT &&
-                logicalOffsetDp >= co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.WALKIE_DETENT_DP
+            phase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT && logicalOffsetDp >= walkieDetent
         val pulseWave =
             if (reduceMotion) 0.5f
             else (sin(elapsedMs.coerceAtLeast(0L).toDouble() / 130.0) * 0.5 + 0.5).toFloat()
@@ -143,9 +150,16 @@ object WalkieSwipeRowMath {
         val pulseAlpha =
             if (showPulse) (0.20f + 0.44f * clampedAudio).coerceIn(0.18f, 0.68f) else 0f
 
-        val videoDetent = co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_DETENT_DP
+        val videoDetent =
+            if (supportsCallMe)
+                co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_DETENT_DP
+            else co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_DETENT_DP
         val videoCancel =
-            co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+            if (supportsCallMe)
+                co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+            else co.fallsoft.vipi.walkieflow.WalkieFlowPolicy.VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+        val preEscalationStart =
+            if (supportsCallMe) 148 else MORPH_PRE_ESCALATION_START_DP
         val morph =
             when (phase) {
                 ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE -> {
@@ -157,12 +171,12 @@ object WalkieSwipeRowMath {
                     }
                 }
                 ChatRowSwipePhase.EXPRESS_WALKIE_PTT -> {
-                    if (logicalOffsetDp <= MORPH_PRE_ESCALATION_START_DP) 0f
+                    if (logicalOffsetDp <= preEscalationStart) 0f
                     else {
                         val span =
-                            (videoDetent - MORPH_PRE_ESCALATION_START_DP).coerceAtLeast(1).toFloat()
+                            (videoDetent - preEscalationStart).coerceAtLeast(1).toFloat()
                         val t =
-                            ((logicalOffsetDp - MORPH_PRE_ESCALATION_START_DP).toFloat() / span)
+                            ((logicalOffsetDp - preEscalationStart).toFloat() / span)
                                 .coerceIn(0f, 1f)
                         0.38f * t
                     }
@@ -277,6 +291,8 @@ class WalkieSwipeRowController(
     var settledLogicalOffsetDp by mutableIntStateOf(0)
         private set
 
+    private var dragStartSettledLogicalOffsetDp = 0
+
     var startXInRowDp by mutableIntStateOf(100)
         private set
 
@@ -334,6 +350,7 @@ class WalkieSwipeRowController(
         this.rowWidthDp = rowWidthDp.coerceAtLeast(1)
         this.captureNowMs = nowMs
         this.lastHapticCue = null
+        this.dragStartSettledLogicalOffsetDp = settledLogicalOffsetDp
         this.isDragging = true
         this.gestureState = ChatRowSwipeEngine.initialState()
         return true
@@ -349,8 +366,9 @@ class WalkieSwipeRowController(
         captureNowMs = nowMs
         val previousPhase = gestureState.phase
         val effectiveRawDx =
-            if (settledLogicalOffsetDp != 0) {
-                rawDxDp + settledLogicalOffsetDp * ChatRowSwipeEngine.directionSign(config.isRtl)
+            if (dragStartSettledLogicalOffsetDp != 0) {
+                rawDxDp +
+                    dragStartSettledLogicalOffsetDp * ChatRowSwipeEngine.directionSign(config.isRtl)
             } else {
                 rawDxDp
             }
@@ -364,9 +382,6 @@ class WalkieSwipeRowController(
                 rowWidthDp = rowWidthDp,
             )
         gestureState = next
-        if (next.directionLock == SwipeDirectionLock.EXPRESS && settledLogicalOffsetDp != 0) {
-            settledLogicalOffsetDp = 0
-        }
         return syncSessionAndHaptics(previousPhase, next, config, nowMs)
     }
 
@@ -378,6 +393,11 @@ class WalkieSwipeRowController(
     ): WalkieRowHapticCue? {
         var cue: WalkieRowHapticCue? = null
         when (next.phase) {
+            ChatRowSwipePhase.CALL_ME_ARMED -> {
+                if (previousPhase != ChatRowSwipePhase.CALL_ME_ARMED && !config.reduceMotion) {
+                    cue = WalkieRowHapticCue.CALL_ME_ARM
+                }
+            }
             ChatRowSwipePhase.EXPRESS_WALKIE_PTT -> {
                 if (activeCaptureFor(config.threadId) == null) {
                     sessionState.startCapture(config, ExpressCaptureMode.WALKIE_PTT, nowMs)
@@ -445,6 +465,26 @@ class WalkieSwipeRowController(
         }
         captureNowMs = nowMs
         return when (gestureState.phase) {
+            ChatRowSwipePhase.CALL_ME_ARMED -> {
+                val outcome =
+                    ChatRowSwipeEngine.onGestureRelease(
+                        state = gestureState,
+                        config = config,
+                        elapsedCaptureMs = 0L,
+                    )
+                isDragging = false
+                dragStartSettledLogicalOffsetDp = 0
+                settledLogicalOffsetDp = outcome.settledLogicalOffsetDp
+                gestureState =
+                    gestureState.copy(
+                        phase = ChatRowSwipePhase.CALL_ME_ARMED,
+                        logicalOffsetDp = outcome.settledLogicalOffsetDp,
+                        visualTranslationXSignedDp = outcome.settledVisualOffsetXSignedDp,
+                        emitsDetentHaptic = false,
+                    )
+                lastReleaseOutcome = outcome
+                outcome
+            }
             ChatRowSwipePhase.EXPRESS_CANCEL_ZONE -> {
                 sessionState.cancelActiveCapture()
                 resetGestureToIdle()
@@ -479,6 +519,19 @@ class WalkieSwipeRowController(
             else -> {
                 if (activeCaptureFor(config.threadId) != null) {
                     sessionState.cancelActiveCapture()
+                }
+                if (
+                    gestureState.directionLock == SwipeDirectionLock.UNLOCKED &&
+                        dragStartSettledLogicalOffsetDp != 0
+                ) {
+                    isDragging = false
+                    dragStartSettledLogicalOffsetDp = 0
+                    return ChatRowReleaseOutcome(
+                        kind = ChatRowReleaseKind.DISMISSED_NOOP,
+                        settledLogicalOffsetDp = settledLogicalOffsetDp,
+                        settledVisualOffsetXSignedDp =
+                            settledLogicalOffsetDp * ChatRowSwipeEngine.directionSign(config.isRtl),
+                    )
                 }
                 resetGestureToIdle()
                 ChatRowReleaseOutcome(
@@ -544,6 +597,7 @@ class WalkieSwipeRowController(
 
     private fun resetGestureToIdle() {
         isDragging = false
+        dragStartSettledLogicalOffsetDp = 0
         settledLogicalOffsetDp = 0
         gestureState = ChatRowSwipeEngine.initialState()
     }

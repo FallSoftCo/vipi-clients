@@ -2170,4 +2170,5 @@
     <string name="profile_action_sound" formatted="false">提示音</string>
     <string name="profile_section_privacy_safety" formatted="false">隱私與安全</string>
     <string name="contact_profile_open_desc" formatted="false">開啟個人資料</string>
+    <string name="floor0_swipe_call_me">打給我</string>
 </resources>

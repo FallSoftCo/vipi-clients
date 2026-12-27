@@ -2170,4 +2170,5 @@
     <string name="profile_action_sound" formatted="false">소리</string>
     <string name="profile_section_privacy_safety" formatted="false">개인정보 및 안전</string>
     <string name="contact_profile_open_desc" formatted="false">프로필 열기</string>
+    <string name="floor0_swipe_call_me">전화해 줘</string>
 </resources>

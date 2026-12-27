@@ -20,6 +20,14 @@ public enum WalkieFlowPolicy: Sendable {
     public static let videoCircleCancelHysteresisDp = 88
     public static let expressMaxRubberbandDp = 180
 
+    public static let callMeTrayWidthDp = 92
+    public static let callMeRevealThresholdDp = 52
+    public static let callMeWalkieDetentDp = 116
+    public static let callMeWalkieCancelHysteresisDp = 88
+    public static let callMeVideoCircleDetentDp = 184
+    public static let callMeVideoCircleCancelHysteresisDp = 140
+    public static let callMeExpressMaxRubberbandDp = 228
+
     public static let triageRevealThresholdDp = 64
     public static let triageTrayWidthDp = 148
     public static let triageGuestRevealThresholdDp = 34
@@ -151,6 +159,8 @@ public enum TriageActionKind: String, CaseIterable, Equatable, Hashable, Sendabl
 
 public enum ChatRowSwipePhase: String, CaseIterable, Equatable, Hashable, Sendable {
     case idle = "idle"
+    case callMePeek = "call_me_peek"
+    case callMeArmed = "call_me_armed"
     case expressPeek = "express_peek"
     case expressWalkiePtt = "express_walkie_ptt"
     case expressVideoCircle = "express_video_circle"

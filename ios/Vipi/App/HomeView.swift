@@ -37,6 +37,9 @@ struct HomeView: View {
     @State private var selectionMode = false
     @State private var selectedIDs: Set<HomeDestination> = []
     @State private var openSwipeID: HomeDestination?
+    @State private var openWalkieRowID: String?
+    @State private var walkieStore = HomeInboxWalkieControllerStore()
+    @State private var callMeTarget: HomeCallMeTarget?
     @State private var showPinLimitNotice = false
     @State private var pendingDestructive: [InboxConversation] = []
     @State private var showDestructiveConfirm = false
@@ -459,6 +462,8 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showingSettings) {
                 SettingsView(chat: chat)
             }
+            .onScrollPhaseChange { _, phase in if phase.isScrolling { openWalkieRowID = nil } }
+            .sheet(item: $callMeTarget) { HomeCallMeSheetHostView(chat: chat, peer: $0.id) { bulkError = $0 } }
             .sheet(isPresented: $choosingLanguage) {
                 NavigationStack {
                     PracticeLanguagePicker()
@@ -1055,34 +1060,23 @@ struct HomeView: View {
     }
     private func inboxSwipeRow(_ conversation: InboxConversation, chat: ChatSession) -> some View {
         let prefs = conversation.listPrefs(chat: chat)
-        let showsUnread = ChatListRules.showsUnread(
-            realUnread: conversation.realUnreadCount, manualUnread: prefs.manual_unread)
-        let actions = InboxRowActions(
-            isPinned: prefs.isPinned, isMuted: prefs.muted, isArchived: prefs.archived, showsUnread: showsUnread,
-            isGroup: conversation.isGroup, isGuest: chat.isGuestAccount,
+        return HomeInboxWalkieRowView(
+            conversation: conversation,
+            chat: chat,
+            selectionMode: selectionMode,
+            isSelected: selectedIDs.contains(conversation.id),
+            walkieStore: walkieStore,
+            openWalkieRowID: $openWalkieRowID,
+            onToggleSelect: {
+                if !selectedIDs.insert(conversation.id).inserted { selectedIDs.remove(conversation.id) }
+            },
             onOpen: { path.append(conversation.id) },
-            onTogglePin: {
-                if InboxListLayout.togglePin(conversation, chat: chat) == .pinLimitReached { showPinLimitNotice = true }
-            },
-            onToggleRead: { InboxListLayout.toggleRead(conversation, markUnread: !showsUnread, chat: chat) },
-            onToggleMute: {
-                InboxListLayout.toggleMute(conversation, muted: !prefs.muted, chat: chat)
-            },
-            onToggleArchive: {
-                InboxListLayout.toggleArchive(conversation, archived: !prefs.archived, chat: chat)
-            },
+            onCallMe: { callMeTarget = HomeCallMeTarget(id: $0) },
+            onPinLimit: { showPinLimitNotice = true },
             onRequestDestructive: {
                 pendingDestructive = [conversation]
                 showDestructiveConfirm = true
             }
-        )
-        return HomeInboxSwipeRow(
-            id: conversation.id, accessibilityID: conversation.accessibilityID, selectionMode: selectionMode,
-            isSelected: selectedIDs.contains(conversation.id),
-            onToggleSelect: {
-                if !selectedIDs.insert(conversation.id).inserted { selectedIDs.remove(conversation.id) }
-            },
-            openSwipeID: $openSwipeID, actions: actions
         ) {
             switch conversation {
             case .friend(let thread):

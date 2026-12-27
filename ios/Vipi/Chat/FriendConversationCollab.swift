@@ -114,9 +114,9 @@ extension FriendConversationView {
             ui.headerViewport == 0 || ui.headerViewport >= 360
         {
             Image(systemName: "phone.fill")
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(VipiDesign.ink)
-                .frame(width: 44, height: 44)
+                .frame(width: 28, height: 32)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if chat.isGuestAccount {

@@ -231,6 +231,17 @@ struct WalkieRowAccessibilityModifier: ViewModifier {
     func body(content: Content) -> some View {
         if !enabled {
             content
+        } else if config.effectiveSupportsCallMe {
+            triageModified(content)
+                .accessibilityAction(named: Text("Walkie-talkie")) {
+                    actions.onQuickWalkieAction()
+                }
+                .accessibilityAction(named: Text("Video circle")) {
+                    actions.onQuickVideoCircleAction()
+                }
+                .accessibilityAction(named: Text("Call me")) {
+                    actions.onCallMeTap()
+                }
         } else if config.isTrusted && !config.isGuest {
             triageModified(content)
                 .accessibilityAction(named: Text("Walkie-talkie")) {

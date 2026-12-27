@@ -205,7 +205,11 @@ extension FriendConversationView {
             if ui.blockBusy {
                 ProgressView()
             } else {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 28, height: 32)
+                    .contentShape(Rectangle())
                     .background { CopyOriginalMenuCapture(context: ui.copyOriginal) }
             }
         }.controlSize(.large).disabled(ui.blockBusy).accessibilityLabel("Conversation options").accessibilityIdentifier(

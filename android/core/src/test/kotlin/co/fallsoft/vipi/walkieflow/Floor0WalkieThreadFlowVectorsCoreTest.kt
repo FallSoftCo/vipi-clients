@@ -243,6 +243,7 @@ class Floor0WalkieThreadFlowVectorsCoreTest {
                     hasPtChannelEntitlement = c.bool("has_pt_channel_entitlement"),
                     allowSystemEdgeGuard = c.bool("allow_system_edge_guard"),
                     reduceMotion = c.bool("reduce_motion"),
+                    supportsCallMe = false,
                 )
             var state = ChatRowSwipeEngine.initialState()
             val startX = c.int("start_x_dp")
@@ -299,6 +300,7 @@ class Floor0WalkieThreadFlowVectorsCoreTest {
                     hasPtChannelEntitlement = c.bool("has_pt_channel_entitlement"),
                     captionsEnabled = c.bool("captions_enabled"),
                     captionLanguageTag = c.optStr("caption_language_tag"),
+                    supportsCallMe = false,
                 )
             var state = ChatRowSwipeEngine.initialState()
             for (stepRaw in c.arr("steps")) {
@@ -393,6 +395,7 @@ class Floor0WalkieThreadFlowVectorsCoreTest {
                             isMuted = c.bool("is_muted"),
                             isArchived = c.bool("is_archived"),
                             isUnread = c.bool("is_unread"),
+                            supportsCallMe = false,
                         )
                     val actions = ChatRowSwipeEngine.accessibilityActions(config)
                     assertEquals(
@@ -748,6 +751,107 @@ class Floor0WalkieThreadFlowVectorsCoreTest {
             assertEquals(name, expectedCommitted, actualCommitted)
             assertEquals(name, c.bool("expected_is_completely_clean"), session.isCompletelyClean)
         }
+    }
+
+    @Test
+    fun callMeLeadingSwipeGoldenVectorsAndAntiAccidentInvariants() {
+        val c = root.obj("constants")
+        assertEquals(WalkieFlowPolicy.CALL_ME_TRAY_WIDTH_DP, c.int("call_me_tray_width_dp"))
+        assertEquals(WalkieFlowPolicy.CALL_ME_REVEAL_THRESHOLD_DP, c.int("call_me_reveal_threshold_dp"))
+        assertEquals(WalkieFlowPolicy.CALL_ME_WALKIE_DETENT_DP, c.int("call_me_walkie_detent_dp"))
+        assertEquals(
+            WalkieFlowPolicy.CALL_ME_WALKIE_CANCEL_HYSTERESIS_DP,
+            c.int("call_me_walkie_cancel_hysteresis_dp"),
+        )
+        assertEquals(
+            WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_DETENT_DP,
+            c.int("call_me_video_circle_detent_dp"),
+        )
+        assertEquals(
+            WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP,
+            c.int("call_me_video_circle_cancel_hysteresis_dp"),
+        )
+        assertEquals(
+            WalkieFlowPolicy.CALL_ME_EXPRESS_MAX_RUBBERBAND_DP,
+            c.int("call_me_express_max_rubberband_dp"),
+        )
+
+        val cases = root.arr("call_me_swipe_cases")
+        assertTrue(cases.isNotEmpty())
+        for (raw in cases) {
+            val item = raw as BroadcastJson.ObjVal
+            val name = item.str("name")
+            val cfg =
+                ChatRowSwipeConfig(
+                    threadId = item.str("thread_id"),
+                    threadKind = requireNotNull(ChatThreadKind.fromWire(item.str("thread_kind"))),
+                    isRtl = item.bool("is_rtl"),
+                    isTrusted = item.bool("is_trusted"),
+                    isGuest = item.bool("is_guest"),
+                    supportsCallMe = item.bool("supports_call_me"),
+                )
+            var state = ChatRowSwipeEngine.initialState()
+            for (stepRaw in item.arr("steps")) {
+                val step = stepRaw as BroadcastJson.ObjVal
+                state =
+                    ChatRowSwipeEngine.onDragStep(
+                        state = state,
+                        config = cfg,
+                        rawDxDp = step.int("dx_dp"),
+                        rawDyDp = step.int("dy_dp"),
+                    )
+            }
+            assertEquals(name, item.str("expected_phase"), state.phase.wire)
+            val outcome =
+                ChatRowSwipeEngine.onGestureRelease(
+                    state = state,
+                    config = cfg,
+                    elapsedCaptureMs = item.long("elapsed_capture_ms"),
+                )
+            assertEquals(name, item.str("expected_release_kind"), outcome.kind.wire)
+            assertEquals(name, item.int("expected_settled_logical_dp"), outcome.settledLogicalOffsetDp)
+            assertEquals(name, item.int("expected_settled_visual_dp"), outcome.settledVisualOffsetXSignedDp)
+        }
+
+        // Accessibility catalog places "Call me" FIRST on eligible 1:1 rows and omits it on groups/untrusted/guests
+        val directActions =
+            ChatRowSwipeEngine.accessibilityActions(
+                ChatRowSwipeConfig(threadId = "peer-maya", threadKind = ChatThreadKind.DIRECT)
+            )
+        assertEquals("call_me", directActions.first().id)
+        assertEquals("Call me", directActions.first().label)
+
+        val groupActions =
+            ChatRowSwipeEngine.accessibilityActions(
+                ChatRowSwipeConfig(
+                    threadId = "group-kyoto",
+                    threadKind = ChatThreadKind.GROUP,
+                    supportsCallMe = true,
+                )
+            )
+        assertTrue(groupActions.none { it.id == "call_me" })
+
+        val untrustedActions =
+            ChatRowSwipeEngine.accessibilityActions(
+                ChatRowSwipeConfig(
+                    threadId = "peer-stranger",
+                    threadKind = ChatThreadKind.DIRECT,
+                    isTrusted = false,
+                    supportsCallMe = true,
+                )
+            )
+        assertTrue(untrustedActions.none { it.id == "call_me" })
+
+        val guestActions =
+            ChatRowSwipeEngine.accessibilityActions(
+                ChatRowSwipeConfig(
+                    threadId = "peer-guest",
+                    threadKind = ChatThreadKind.DIRECT,
+                    isGuest = true,
+                    supportsCallMe = true,
+                )
+            )
+        assertTrue(guestActions.none { it.id == "call_me" })
     }
 
     @Test

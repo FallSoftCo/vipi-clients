@@ -1,18 +1,38 @@
 package co.fallsoft.vipi.broadcasts
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -44,6 +64,18 @@ internal data class ParticipantHorizonMember(
  */
 internal object ParticipantChatHorizonPolicy {
     const val FIXED_HEIGHT_PT: Float = 92f
+    const val HEADER_CONTENT_HEIGHT_PT: Float = 116f
+    const val HEADER_SCRIM_HEIGHT_PT: Float = 48f
+    const val HEADER_SCRIM_TOP_ALPHA: Float = 0.30f
+    const val HEADER_PILL_SURFACE_ALPHA: Float = 0.88f
+    const val ALWAYS_RENDER_HEADER_WHEN_EMPTY: Boolean = true
+
+    /** Ensures floating header chrome taps NEVER leak through to open Participant Broadcasts. */
+    fun shouldOpenBroadcastsFromTap(hitFloatingChrome: Boolean): Boolean = !hitFloatingChrome
+
+    /** Always renders the Horizon-as-Header even when a thread temporarily has 0 other peers. */
+    fun shouldRenderHeader(participantCount: Int): Boolean =
+        ALWAYS_RENDER_HEADER_WHEN_EMPTY || participantCount > 0
 
     private val curatedWorldPlaces: List<String> =
         listOf(
@@ -140,6 +172,296 @@ internal object ParticipantChatHorizonPolicy {
 }
 
 /**
+ * Unified full-bleed **Horizon-as-Header** stage for 1:1 and Group Chat threads:
+ * - Sky extends seamlessly behind the status bar (`WindowInsets.statusBars`).
+ * - Fixed `116dp` content stage below the status bar (never collapses on message scroll).
+ * - Top atmospheric gradient scrim (`0.22f -> Transparent` over `44dp`) ensures crisp contrast
+ *   across bright day, golden-hour, and night skies.
+ * - Floating frosted warm-paper/glass Back, Identity, and Action pills consume their own touches
+ *   so they NEVER leak into Participant-Scoped Broadcasts.
+ * - Always renders even if [participants] is empty so navigation controls NEVER disappear.
+ */
+@Composable
+internal fun ParticipantChatHorizonHeader(
+    selfUserId: String,
+    selfDisplayName: String,
+    selfPlaceId: String,
+    selfActiveBuildingId: String?,
+    selfMirrorIdentity: MirrorIdentityDescriptor?,
+    participants: List<ParticipantHorizonMember>,
+    modifier: Modifier = Modifier,
+    broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
+    backControl: @Composable () -> Unit,
+    identityControl: @Composable () -> Unit,
+    trailingControls: @Composable RowScope.() -> Unit,
+) {
+    if (!ParticipantChatHorizonPolicy.shouldRenderHeader(participants.size)) return
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val totalHeightDp = statusBarTopDp + ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT.dp
+    val totalHeightPt = totalHeightDp.value
+    val now = LocalTime.now()
+    val today = LocalDate.now()
+    val minuteOfDay = now.hour * 60 + now.minute
+    val daySeed = today.toEpochDay()
+
+    val expandedBroadcastsOpenState = remember { mutableStateOf(false) }
+    var expandedBroadcastsOpen by expandedBroadcastsOpenState
+    var focusedPeerId by remember { mutableStateOf<String?>(null) }
+
+    // Ensure crisp light status-bar icons over the full-bleed sky & top atmospheric scrim,
+    // and ALWAYS restore based on the app surface luminance when leaving the chat screen.
+    val surfaceIsDark =
+        (0.299f * MaterialTheme.colorScheme.background.red +
+            0.587f * MaterialTheme.colorScheme.background.green +
+            0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
+    val statusBarController =
+        remember(view) {
+            generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
+                .filterIsInstance<android.app.Activity>()
+                .firstOrNull()
+                ?.window
+                ?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        }
+    androidx.compose.runtime.SideEffect {
+        statusBarController?.isAppearanceLightStatusBars = false
+    }
+    androidx.compose.runtime.DisposableEffect(statusBarController, surfaceIsDark) {
+        onDispose {
+            statusBarController?.isAppearanceLightStatusBars = !surfaceIsDark
+        }
+    }
+
+    val peerPlaceMap =
+        remember(participants) {
+            participants.associate { p ->
+                p.userId.lowercase() to
+                    ParticipantChatHorizonPolicy.placeForParticipant(p.userId, p.explicitPlaceId)
+            }
+        }
+    val horizonPeers =
+        remember(participants, minuteOfDay) {
+            participants.map { p ->
+                val normId = p.userId.lowercase()
+                HorizonPeerPresence(
+                    peerId = normId,
+                    displayName = p.displayName,
+                    zone = ParticipantChatHorizonPolicy.zoneForParticipant(normId, minuteOfDay),
+                    avatarSlot = ParticipantChatHorizonPolicy.avatarSlotForParticipant(normId),
+                )
+            }
+        }
+    val peerPlaceIds = remember(peerPlaceMap) { peerPlaceMap.values.distinct() }
+    val participantIdSet =
+        remember(participants, selfUserId) {
+            (participants.map { it.userId.lowercase() } + selfUserId.lowercase()).toSet()
+        }
+
+    val openScopedBroadcasts: (String?, Boolean) -> Unit = { initialSender, hitFloatingChrome ->
+        if (ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome)) {
+            VipiHaptics.selectionTick(view)
+            focusedPeerId = initialSender ?: horizonPeers.firstOrNull()?.peerId
+            expandedBroadcastsOpen = true
+        }
+    }
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(totalHeightDp)
+                .testTag("chat-participant-horizon-banner")
+    ) {
+        LivingHorizonCanvas(
+            state =
+                LivingHorizonUiState(
+                    expandFraction = 0.30f,
+                    fullFillHeightDp = totalHeightPt,
+                    fixedHeightPt = totalHeightPt,
+                    localMinuteOfDay = minuteOfDay,
+                    peers = horizonPeers,
+                    showInSpaceBroadcastStrip = false,
+                    placeId = selfPlaceId,
+                    peerPlaceIds = peerPlaceIds,
+                    peerPlaceByPeerId = peerPlaceMap,
+                    selfActiveBuildingId = selfActiveBuildingId,
+                    selfMirrorIdentity = selfMirrorIdentity,
+                    sessionSeed = daySeed,
+                    enableWrapAroundPan = true,
+                ),
+            actions =
+                LivingHorizonActions(
+                    onPeerOrbTapped = { peerId -> openScopedBroadcasts(peerId, false) },
+                    onCanvasTapped = { openScopedBroadcasts(null, false) },
+                    onToggleHorizonStage = { openScopedBroadcasts(null, false) },
+                ),
+        )
+        // Subtle top atmospheric scrim for crisp status-bar + floating-pill contrast over any sky.
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(statusBarTopDp + ParticipantChatHorizonPolicy.HEADER_SCRIM_HEIGHT_PT.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors =
+                                listOf(
+                                    Color.Black.copy(
+                                        alpha = ParticipantChatHorizonPolicy.HEADER_SCRIM_TOP_ALPHA
+                                    ),
+                                    Color.Transparent,
+                                )
+                        )
+                    )
+        )
+        // Floating frosted warm-paper/glass controls pinned below status bar on top of the sky.
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                backControl()
+                identityControl()
+            }
+            HorizonFloatingPillCapsule(content = trailingControls)
+        }
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(0.75.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(Color.Black.copy(alpha = 0.12f))
+        )
+    }
+
+    if (expandedBroadcastsOpen) {
+        ParticipantScopedBroadcastsDialog(
+            selfUserId = selfUserId,
+            selfDisplayName = selfDisplayName,
+            selfPlaceId = selfPlaceId,
+            horizonPeers = horizonPeers,
+            peerPlaceIds = peerPlaceIds,
+            participantIdSet = participantIdSet,
+            focusedPeerId = focusedPeerId,
+            broadcastsStore = broadcastsStore,
+            onDismiss = { expandedBroadcastsOpen = false },
+        )
+    }
+}
+
+@Composable
+internal fun HorizonFloatingCircleButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val pillColor =
+        MaterialTheme.colorScheme.surface.copy(
+            alpha = ParticipantChatHorizonPolicy.HEADER_PILL_SURFACE_ALPHA
+        )
+    Box(modifier = modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = pillColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp,
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+            modifier = Modifier.size(36.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) { content() }
+        }
+    }
+}
+
+@Composable
+internal fun HorizonFloatingIdentityPill(
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    hasSubtitle: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val pillColor =
+        MaterialTheme.colorScheme.surface.copy(
+            alpha = ParticipantChatHorizonPolicy.HEADER_PILL_SURFACE_ALPHA
+        )
+    val pillHeight = if (hasSubtitle) 40.dp else 36.dp
+    val cornerRadius = pillHeight / 2
+    val base =
+        modifier.height(pillHeight).widthIn(min = 44.dp)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(cornerRadius),
+            color = pillColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp,
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+            modifier = base,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 5.dp, end = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                content = content,
+            )
+        }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(cornerRadius),
+            color = pillColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp,
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+            modifier = base.clickable(enabled = true, onClick = {}),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 5.dp, end = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun HorizonFloatingPillCapsule(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val pillColor =
+        MaterialTheme.colorScheme.surface.copy(
+            alpha = ParticipantChatHorizonPolicy.HEADER_PILL_SURFACE_ALPHA
+        )
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = pillColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 3.dp,
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+        modifier = modifier.height(36.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            content = content,
+        )
+    }
+}
+
+/**
  * Fixed slim `92dp` Participant-Filtered Chat Horizon header pinned inside 1:1 and Group Chat
  * threads (never collapses on message scroll). Supports 360° wrap-around drag panning and unfolds
  * on tap into the full-screen Participant-Scoped Broadcasts overlay (`Floor1BroadcastsScreen`).
@@ -152,8 +474,8 @@ internal fun ParticipantChatHorizonBanner(
     selfActiveBuildingId: String?,
     selfMirrorIdentity: MirrorIdentityDescriptor?,
     participants: List<ParticipantHorizonMember>,
-    broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
     modifier: Modifier = Modifier,
+    broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
 ) {
     if (participants.isEmpty()) return
     val view = LocalView.current
@@ -162,7 +484,8 @@ internal fun ParticipantChatHorizonBanner(
     val minuteOfDay = now.hour * 60 + now.minute
     val daySeed = today.toEpochDay()
 
-    var expandedBroadcastsOpen by remember { mutableStateOf(false) }
+    val expandedBroadcastsOpenState = remember { mutableStateOf(false) }
+    var expandedBroadcastsOpen by expandedBroadcastsOpenState
     var focusedPeerId by remember { mutableStateOf<String?>(null) }
 
     val peerPlaceMap =
@@ -231,134 +554,159 @@ internal fun ParticipantChatHorizonBanner(
             modifier =
                 Modifier.fillMaxWidth()
                     .height(0.75.dp)
-                    .align(androidx.compose.ui.Alignment.BottomCenter)
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.10f))
+                    .align(Alignment.BottomCenter)
+                    .background(Color.Black.copy(alpha = 0.10f))
         )
     }
 
     if (expandedBroadcastsOpen) {
-        val rawDeck =
-            remember(broadcastsStore?.localState) {
-                broadcastsStore?.currentDeck()
-                    ?: BroadcastsDeckEngine.buildBroadcastDeck(
-                        records = emptyList(),
-                        nowMs = System.currentTimeMillis(),
-                        localZoneId = java.time.ZoneId.systemDefault().id,
-                        selfUserId = selfUserId,
-                    )
-            }
-        val scopedDeck =
-            remember(rawDeck, participantIdSet, selfUserId) {
-                ParticipantChatHorizonPolicy.filterDeckToParticipants(
-                    deck = rawDeck,
-                    allowedParticipantIds = participantIdSet,
+        ParticipantScopedBroadcastsDialog(
+            selfUserId = selfUserId,
+            selfDisplayName = selfDisplayName,
+            selfPlaceId = selfPlaceId,
+            horizonPeers = horizonPeers,
+            peerPlaceIds = peerPlaceIds,
+            participantIdSet = participantIdSet,
+            focusedPeerId = focusedPeerId,
+            broadcastsStore = broadcastsStore,
+            onDismiss = { expandedBroadcastsOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun ParticipantScopedBroadcastsDialog(
+    selfUserId: String,
+    selfDisplayName: String,
+    selfPlaceId: String,
+    horizonPeers: List<HorizonPeerPresence>,
+    peerPlaceIds: List<String>,
+    participantIdSet: Set<String>,
+    focusedPeerId: String?,
+    broadcastsStore: BroadcastsLocalStore?,
+    onDismiss: () -> Unit,
+) {
+    val rawDeck =
+        remember(broadcastsStore?.localState) {
+            broadcastsStore?.currentDeck()
+                ?: BroadcastsDeckEngine.buildBroadcastDeck(
+                    records = emptyList(),
+                    nowMs = System.currentTimeMillis(),
+                    localZoneId = java.time.ZoneId.systemDefault().id,
                     selfUserId = selfUserId,
                 )
-            }
-        Dialog(
-            onDismissRequest = { expandedBroadcastsOpen = false },
-            properties =
-                DialogProperties(
-                    usePlatformDefaultWidth = false,
-                    decorFitsSystemWindows = false,
-                ),
+        }
+    val scopedDeck =
+        remember(rawDeck, participantIdSet, selfUserId) {
+            ParticipantChatHorizonPolicy.filterDeckToParticipants(
+                deck = rawDeck,
+                allowedParticipantIds = participantIdSet,
+                selfUserId = selfUserId,
+            )
+        }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+    ) {
+        var verticalDragDy by remember { mutableFloatStateOf(0f) }
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .testTag("chat-participant-scoped-broadcasts-modal")
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragStart = { verticalDragDy = 0f },
+                            onVerticalDrag = { _, dragAmount -> verticalDragDy += dragAmount },
+                            onDragEnd = {
+                                if (verticalDragDy < -56.dp.toPx()) {
+                                    onDismiss()
+                                }
+                                verticalDragDy = 0f
+                            },
+                        )
+                    }
         ) {
-            var verticalDragDy by remember { mutableStateOf(0f) }
-            Box(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .testTag("chat-participant-scoped-broadcasts-modal")
-                        .pointerInput(Unit) {
-                            detectVerticalDragGestures(
-                                onDragStart = { verticalDragDy = 0f },
-                                onVerticalDrag = { _, dragAmount -> verticalDragDy += dragAmount },
-                                onDragEnd = {
-                                    if (verticalDragDy < -56.dp.toPx()) {
-                                        expandedBroadcastsOpen = false
-                                    }
-                                    verticalDragDy = 0f
-                                },
+            Floor1BroadcastsScreen(
+                state =
+                    Floor1BroadcastsUiState(
+                        deck = scopedDeck,
+                        keepsakeLedger =
+                            broadcastsStore?.localState?.ritualKeepsakes
+                                ?: RitualKeepsakeLedger(),
+                        selfUserId = selfUserId,
+                        initialFocusedSenderId = focusedPeerId,
+                        horizonPeers = horizonPeers,
+                        placeId = selfPlaceId,
+                        peerPlaceIds = peerPlaceIds,
+                    ),
+                actions =
+                    Floor1BroadcastsActions(
+                        onReturnToHorizon = onDismiss,
+                        onCardSeen = { broadcastsStore?.markBroadcastSeen(it) },
+                        onPublishStatusNote = { rawText, emoji ->
+                            val store = broadcastsStore ?: return@Floor1BroadcastsActions
+                            val nowMs = System.currentTimeMillis()
+                            val clean = store.sanitizeStatusDraft(rawText).first
+                            val env =
+                                BroadcastInnerEnvelope(
+                                    broadcastId = UUID.randomUUID().toString(),
+                                    sentAtMs = nowMs,
+                                    expiresAtMs =
+                                        nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
+                                    audienceSubsetId = "circle.close",
+                                    keyEpoch = 1,
+                                    content = BroadcastInnerContent.StatusNote(clean, emoji),
+                                )
+                            store.ingestDecryptedRecord(
+                                DecryptedBroadcastRecord(
+                                    authenticatedSenderId = selfUserId,
+                                    senderDisplayName = selfDisplayName,
+                                    envelope = env,
+                                    receivedAtMs = nowMs,
+                                    isSeen = true,
+                                ),
+                                nowMs,
                             )
-                        }
-            ) {
-                Floor1BroadcastsScreen(
-                    state =
-                        Floor1BroadcastsUiState(
-                            deck = scopedDeck,
-                            keepsakeLedger =
-                                broadcastsStore?.localState?.ritualKeepsakes
-                                    ?: RitualKeepsakeLedger(),
-                            selfUserId = selfUserId,
-                            initialFocusedSenderId = focusedPeerId,
-                            horizonPeers = horizonPeers,
-                            placeId = selfPlaceId,
-                            peerPlaceIds = peerPlaceIds,
-                        ),
-                    actions =
-                        Floor1BroadcastsActions(
-                            onReturnToHorizon = { expandedBroadcastsOpen = false },
-                            onCardSeen = { broadcastsStore?.markBroadcastSeen(it) },
-                            onPublishStatusNote = { rawText, emoji ->
-                                val store = broadcastsStore ?: return@Floor1BroadcastsActions
-                                val nowMs = System.currentTimeMillis()
-                                val clean = store.sanitizeStatusDraft(rawText).first
-                                val env =
-                                    BroadcastInnerEnvelope(
-                                        broadcastId = UUID.randomUUID().toString(),
-                                        sentAtMs = nowMs,
-                                        expiresAtMs =
-                                            nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
-                                        audienceSubsetId = "circle.close",
-                                        keyEpoch = 1,
-                                        content = BroadcastInnerContent.StatusNote(clean, emoji),
-                                    )
-                                store.ingestDecryptedRecord(
-                                    DecryptedBroadcastRecord(
-                                        authenticatedSenderId = selfUserId,
-                                        senderDisplayName = selfDisplayName,
-                                        envelope = env,
-                                        receivedAtMs = nowMs,
-                                        isSeen = true,
-                                    ),
-                                    nowMs,
+                        },
+                        onPublishVoicePostcard = { durationMs, waveform ->
+                            val store = broadcastsStore ?: return@Floor1BroadcastsActions
+                            val nowMs = System.currentTimeMillis()
+                            val env =
+                                BroadcastInnerEnvelope(
+                                    broadcastId = UUID.randomUUID().toString(),
+                                    sentAtMs = nowMs,
+                                    expiresAtMs =
+                                        nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
+                                    audienceSubsetId = "circle.close",
+                                    keyEpoch = 1,
+                                    content =
+                                        BroadcastInnerContent.VoicePostcard(
+                                            mediaBlobId = UUID.randomUUID().toString(),
+                                            mediaSha256 = "0".repeat(64),
+                                            mimeType = "audio/ogg",
+                                            durationMs = durationMs.coerceIn(1_000L, 60_000L),
+                                            waveformSamples =
+                                                waveform.ifEmpty { listOf(28, 52, 64, 41) },
+                                            transcriptHint = null,
+                                        ),
                                 )
-                            },
-                            onPublishVoicePostcard = { durationMs, waveform ->
-                                val store = broadcastsStore ?: return@Floor1BroadcastsActions
-                                val nowMs = System.currentTimeMillis()
-                                val env =
-                                    BroadcastInnerEnvelope(
-                                        broadcastId = UUID.randomUUID().toString(),
-                                        sentAtMs = nowMs,
-                                        expiresAtMs =
-                                            nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
-                                        audienceSubsetId = "circle.close",
-                                        keyEpoch = 1,
-                                        content =
-                                            BroadcastInnerContent.VoicePostcard(
-                                                mediaBlobId = UUID.randomUUID().toString(),
-                                                mediaSha256 = "0".repeat(64),
-                                                mimeType = "audio/ogg",
-                                                durationMs = durationMs.coerceIn(1_000L, 60_000L),
-                                                waveformSamples =
-                                                    waveform.ifEmpty { listOf(28, 52, 64, 41) },
-                                                transcriptHint = null,
-                                            ),
-                                    )
-                                store.ingestDecryptedRecord(
-                                    DecryptedBroadcastRecord(
-                                        authenticatedSenderId = selfUserId,
-                                        senderDisplayName = selfDisplayName,
-                                        envelope = env,
-                                        receivedAtMs = nowMs,
-                                        isSeen = true,
-                                    ),
-                                    nowMs,
-                                )
-                            },
-                        ),
-                )
-            }
+                            store.ingestDecryptedRecord(
+                                DecryptedBroadcastRecord(
+                                    authenticatedSenderId = selfUserId,
+                                    senderDisplayName = selfDisplayName,
+                                    envelope = env,
+                                    receivedAtMs = nowMs,
+                                    isSeen = true,
+                                ),
+                                nowMs,
+                            )
+                        },
+                    ),
+            )
         }
     }
 }

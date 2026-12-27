@@ -205,9 +205,10 @@ struct ChatNavigationPopGuard: UIViewRepresentable {
     func updateUIView(_ uiView: GuardView, context: Context) { uiView.attachIfNeeded() }
     static func dismantleUIView(_ uiView: GuardView, coordinator: ()) { uiView.restore() }
 
-    @MainActor final class GuardView: UIView {
+    @MainActor final class GuardView: UIView, UIGestureRecognizerDelegate {
         private weak var guardedNav: UINavigationController?
         private var previousContentPopEnabled: Bool?
+        private weak var previousPopDelegate: UIGestureRecognizerDelegate?
 
         init() {
             super.init(frame: .zero)
@@ -237,6 +238,14 @@ struct ChatNavigationPopGuard: UIViewRepresentable {
         func attachIfNeeded() {
             guard window != nil else { return }
             guard let nav = findNavigationController() else { return }
+            // Keep interactive leading screen-edge swipe-back alive even when the native bar is hidden.
+            if let pop = nav.interactivePopGestureRecognizer {
+                if previousPopDelegate == nil && pop.delegate !== self {
+                    previousPopDelegate = pop.delegate
+                }
+                pop.delegate = self
+                if !pop.isEnabled { pop.isEnabled = true }
+            }
             // Suppress "< Chats" text on pushed conversation headers so 375pt iPhone SE nav bars never collide.
             for vc in nav.viewControllers.dropLast() {
                 if vc.navigationItem.backButtonDisplayMode != .minimal {
@@ -255,7 +264,15 @@ struct ChatNavigationPopGuard: UIViewRepresentable {
             #endif
         }
 
+        override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let nav = findNavigationController() else { return false }
+            return nav.viewControllers.count > 1
+        }
+
         func restore() {
+            if let nav = guardedNav, let pop = nav.interactivePopGestureRecognizer, pop.delegate === self {
+                pop.delegate = previousPopDelegate
+            }
             #if compiler(>=6.2)
             if #available(iOS 26.0, *), let nav = guardedNav, let previous = previousContentPopEnabled {
                 nav.interactiveContentPopGestureRecognizer?.isEnabled = previous
@@ -263,6 +280,7 @@ struct ChatNavigationPopGuard: UIViewRepresentable {
             #endif
             guardedNav = nil
             previousContentPopEnabled = nil
+            previousPopDelegate = nil
         }
 
         private func findNavigationController() -> UINavigationController? {

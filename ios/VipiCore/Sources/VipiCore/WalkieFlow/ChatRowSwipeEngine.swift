@@ -17,6 +17,7 @@ public struct ChatRowSwipeConfig: Equatable, Hashable, Sendable {
     public let captionLanguageTag: String?
     public let allowSystemEdgeGuard: Bool
     public let reduceMotion: Bool
+    public let supportsCallMe: Bool
 
     public init(
         threadId: String,
@@ -33,7 +34,8 @@ public struct ChatRowSwipeConfig: Equatable, Hashable, Sendable {
         captionsEnabled: Bool = true,
         captionLanguageTag: String? = nil,
         allowSystemEdgeGuard: Bool = false,
-        reduceMotion: Bool = false
+        reduceMotion: Bool = false,
+        supportsCallMe: Bool? = nil
     ) {
         self.threadId = threadId
         self.threadKind = threadKind
@@ -50,6 +52,42 @@ public struct ChatRowSwipeConfig: Equatable, Hashable, Sendable {
         self.captionLanguageTag = captionLanguageTag
         self.allowSystemEdgeGuard = allowSystemEdgeGuard
         self.reduceMotion = reduceMotion
+        self.supportsCallMe = supportsCallMe ?? (threadKind == .direct && isTrusted && !isGuest)
+    }
+
+    /// Strictly enforces that `"Call me"` leading swipe only exists on trusted non-guest 1:1 rows.
+    public var effectiveSupportsCallMe: Bool {
+        supportsCallMe && threadKind == .direct && isTrusted && !isGuest
+    }
+
+    public var walkieDetentDp: Int {
+        effectiveSupportsCallMe
+            ? WalkieFlowPolicy.callMeWalkieDetentDp
+            : WalkieFlowPolicy.walkieDetentDp
+    }
+
+    public var walkieCancelHysteresisDp: Int {
+        effectiveSupportsCallMe
+            ? WalkieFlowPolicy.callMeWalkieCancelHysteresisDp
+            : WalkieFlowPolicy.walkieCancelHysteresisDp
+    }
+
+    public var videoCircleDetentDp: Int {
+        effectiveSupportsCallMe
+            ? WalkieFlowPolicy.callMeVideoCircleDetentDp
+            : WalkieFlowPolicy.videoCircleDetentDp
+    }
+
+    public var videoCircleCancelHysteresisDp: Int {
+        effectiveSupportsCallMe
+            ? WalkieFlowPolicy.callMeVideoCircleCancelHysteresisDp
+            : WalkieFlowPolicy.videoCircleCancelHysteresisDp
+    }
+
+    public var expressMaxRubberbandDp: Int {
+        effectiveSupportsCallMe
+            ? WalkieFlowPolicy.callMeExpressMaxRubberbandDp
+            : WalkieFlowPolicy.expressMaxRubberbandDp
     }
 
     public func resolvedWalkieRail() -> WalkieTransportRail {
@@ -106,6 +144,7 @@ public struct ChatRowGestureState: Equatable, Hashable, Sendable {
 
 public enum ChatRowReleaseKind: String, CaseIterable, Equatable, Hashable, Sendable {
     case dismissedNoop = "dismissed_noop"
+    case settledCallMeOpen = "settled_call_me_open"
     case cancelledInCancelZone = "cancelled_in_cancel_zone"
     case discardedTooShort = "discarded_too_short"
     case committedWalkiePtt = "committed_walkie_ptt"
@@ -162,7 +201,16 @@ public enum ChatRowSwipeEngine: Sendable {
         config: ChatRowSwipeConfig
     ) -> [ChatRowAccessibilityAction] {
         var actions: [ChatRowAccessibilityAction] = []
-        actions.reserveCapacity(6)
+        actions.reserveCapacity(7)
+        if config.effectiveSupportsCallMe {
+            actions.append(
+                ChatRowAccessibilityAction(
+                    id: "call_me",
+                    label: "Call me",
+                    category: "call_me"
+                )
+            )
+        }
         if config.isTrusted && !config.isGuest {
             actions.append(
                 ChatRowAccessibilityAction(
@@ -294,12 +342,17 @@ public enum ChatRowSwipeEngine: Sendable {
         }
         let sign = directionSign(isRtl: config.isRtl)
         let rawPull = logicalLeadingDeltaDp(rawDxDp: rawDxDp, isRtl: config.isRtl)
-        let pullDp = min(WalkieFlowPolicy.expressMaxRubberbandDp, max(0, rawPull))
-        let evaluation = evaluateExpressDetents(pullDp: pullDp, prevPeak: state.peakExpressMode)
+        let pullDp = min(config.expressMaxRubberbandDp, max(0, rawPull))
+        let evaluation = evaluateExpressDetents(
+            pullDp: pullDp,
+            prevPeak: state.peakExpressMode,
+            config: config
+        )
         let crossedDetent =
             !config.reduceMotion
             && evaluation.phase != state.phase
-            && (evaluation.phase == .expressWalkiePtt
+            && (evaluation.phase == .callMeArmed
+                || evaluation.phase == .expressWalkiePtt
                 || evaluation.phase == .expressVideoCircle
                 || evaluation.phase == .expressCancelZone)
         let rail = evaluation.active == .walkiePtt ? config.resolvedWalkieRail() : nil
@@ -331,9 +384,10 @@ public enum ChatRowSwipeEngine: Sendable {
 
     private static func evaluateExpressDetents(
         pullDp: Int,
-        prevPeak: ExpressCaptureMode?
+        prevPeak: ExpressCaptureMode?,
+        config: ChatRowSwipeConfig
     ) -> ExpressDetentEvaluation {
-        if pullDp >= WalkieFlowPolicy.videoCircleDetentDp {
+        if pullDp >= config.videoCircleDetentDp {
             return ExpressDetentEvaluation(
                 peak: .videoCircle,
                 active: .videoCircle,
@@ -342,7 +396,7 @@ public enum ChatRowSwipeEngine: Sendable {
             )
         }
         if prevPeak == .videoCircle {
-            if pullDp >= WalkieFlowPolicy.videoCircleCancelHysteresisDp {
+            if pullDp >= config.videoCircleCancelHysteresisDp {
                 return ExpressDetentEvaluation(
                     peak: .videoCircle,
                     active: .videoCircle,
@@ -357,7 +411,7 @@ public enum ChatRowSwipeEngine: Sendable {
                 cancelZone: true
             )
         }
-        if pullDp >= WalkieFlowPolicy.walkieDetentDp {
+        if pullDp >= config.walkieDetentDp {
             return ExpressDetentEvaluation(
                 peak: .walkiePtt,
                 active: .walkiePtt,
@@ -366,7 +420,7 @@ public enum ChatRowSwipeEngine: Sendable {
             )
         }
         if prevPeak == .walkiePtt {
-            if pullDp >= WalkieFlowPolicy.walkieCancelHysteresisDp {
+            if pullDp >= config.walkieCancelHysteresisDp {
                 return ExpressDetentEvaluation(
                     peak: .walkiePtt,
                     active: .walkiePtt,
@@ -380,6 +434,11 @@ public enum ChatRowSwipeEngine: Sendable {
                 phase: .expressCancelZone,
                 cancelZone: true
             )
+        }
+        if config.effectiveSupportsCallMe {
+            let phase: ChatRowSwipePhase =
+                pullDp >= WalkieFlowPolicy.callMeRevealThresholdDp ? .callMeArmed : .callMePeek
+            return ExpressDetentEvaluation(peak: nil, active: nil, phase: phase, cancelZone: false)
         }
         return ExpressDetentEvaluation(peak: nil, active: nil, phase: .expressPeek, cancelZone: false)
     }
@@ -424,6 +483,13 @@ public enum ChatRowSwipeEngine: Sendable {
     ) -> ChatRowReleaseOutcome {
         let sign = directionSign(isRtl: config.isRtl)
         switch state.phase {
+        case .callMeArmed:
+            let settledLogical = WalkieFlowPolicy.callMeTrayWidthDp
+            return ChatRowReleaseOutcome(
+                kind: .settledCallMeOpen,
+                settledLogicalOffsetDp: settledLogical,
+                settledVisualOffsetXSignedDp: settledLogical * sign
+            )
         case .expressCancelZone:
             return ChatRowReleaseOutcome(
                 kind: .cancelledInCancelZone,

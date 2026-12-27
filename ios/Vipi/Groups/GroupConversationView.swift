@@ -52,16 +52,81 @@ struct GroupConversationView: View {
             initialValue: GroupConversationUIState(
                 immersion: chat.translationFor(.group(groupID)) ?? ConversationImmersion()))
     }
+    @ViewBuilder
+    private var groupHorizonHeader: some View {
+        let inputs = resolveGroupHorizonInputs(
+            chat: chat, group: group, selfAccount: groups.account, isActiveMember: isActiveMember)
+        let summary = chat.groupLanguageSummary(group: group, mode: state.immersionMode)
+        let countMembers = group?.effectiveMemberCount ?? 0
+        let groupTitle = group?.title ?? String(localized: "Group")
+        ParticipantChatHorizonHeaderView(
+            selfUserId: inputs.selfUserId,
+            selfDisplayName: inputs.selfDisplayName,
+            selfPlaceId: inputs.selfPlaceId,
+            selfActiveBuildingId: inputs.selfActiveBuildingId,
+            selfMirrorIdentity: inputs.selfMirrorIdentity,
+            participants: inputs.participants
+        ) {
+            HorizonFloatingBackButton { dismiss() }
+        } identityControl: {
+            HorizonFloatingIdentityPill(hasSubtitle: true) {
+                ui.composing = false
+                ui.showInfo = true
+            } content: {
+                ContactAvatar(peer: groupID, name: groupTitle, size: 28)
+                VStack(alignment: .leading, spacing: -1) {
+                    Text(groupTitle)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(VipiDesign.ink)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if let subtitle = PeerLearningCopy.groupHeaderSubtitle(
+                        memberCount: countMembers,
+                        languageCount: summary.distinctLanguageCount,
+                        compact: true
+                    ), !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(VipiDesign.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+        } trailingControls: {
+            HorizonCompactThreadControlsView(
+                mode: state.immersionMode,
+                autoplay: ui.autoplay.enabled,
+                toggleMode: toggleMode,
+                toggleAutoplay: toggleAutoplay,
+                language: languageSelection,
+                onDownloadRequested: { target in
+                    ui.bindDownloadCompletion()
+                    ui.downloadCoordinator.request(
+                        languages: [state.knownLanguage, target],
+                        source: state.knownLanguage, target: target,
+                        sampleTexts: messages.map(\.text))
+                }
+            )
+            Button {
+                ui.composing = false
+                ui.showInfo = true
+            } label: {
+                Image(systemName: "person.3")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 28, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Group info")
+            .accessibilityIdentifier("conversation-group-info")
+        }
+    }
     private var conversationBody: some View {
         VStack(spacing: 0) {
+            groupHorizonHeader
             if ui.footerMode == .chat {
                 groupTopBannerStack
-                GroupParticipantHorizonHeaderView(
-                    chat: chat,
-                    group: group,
-                    selfAccount: groups.account,
-                    isActiveMember: isActiveMember
-                )
             }
             VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
                 jumpToGroupMessage(id, source: .mediaDrawer)
@@ -80,6 +145,7 @@ struct GroupConversationView: View {
                         conversation: conversationRef.storageKey,
                         vaultWork: groups.vaultWork))
         }
+        .ignoresSafeArea(edges: .top)
         .environment(ui.voiceNotePlayback)
         .onChange(of: isActiveMember) { _, active in
             if !active { ui.footerMode = .chat }
@@ -124,7 +190,7 @@ struct GroupConversationView: View {
                 if ui.headerViewport != $0 { ui.headerViewport = $0 }
             }
             .navigationTitle(group?.title ?? "Group").navigationBarTitleDisplayMode(.inline)
-            .toolbar { groupToolbar }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: Bindable(ui).showGesturesGuide) {
                 ChatGesturesGuideSheet {
                     ui.gesturesGuideDismissed = true
@@ -727,53 +793,6 @@ struct GroupConversationView: View {
             Button("Try opening saved message") { groups.retryHeld(groupID) }
         }.padding(16).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
     }
-    @ToolbarContentBuilder private var groupToolbar: some ToolbarContent {
-        ToolbarItem(placement: VipiDesign.hasNarrowPadToolbar(ui.headerViewport) ? .topBarTrailing : .principal) {
-            ConversationStreakReader(vault: groups.store.vault, scope: .group, id: groupID, revision: groups.revision) {
-                count in
-                ConversationHeaderActions(
-                    viewportWidth: ui.headerViewport, mode: state.immersionMode, autoplay: ui.autoplay.enabled,
-                    toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection,
-                    onDownloadRequested: { target in
-                        ui.bindDownloadCompletion()
-                        ui.downloadCoordinator.request(
-                            languages: [state.knownLanguage, target],
-                            source: state.knownLanguage, target: target,
-                            sampleTexts: messages.map(\.text))
-                    }
-                ) { showsAvatar in
-                    let summary = chat.groupLanguageSummary(group: group, mode: state.immersionMode)
-                    let countMembers = group?.effectiveMemberCount ?? 0
-                    let groupTitle = group?.title ?? String(localized: "Group")
-                    ConversationStreakLabel(
-                        count: count, scope: .group, headerName: groupTitle,
-                        headerSubtitle: PeerLearningCopy.groupHeaderSubtitle(
-                            memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: false),
-                        compactHeaderSubtitle: PeerLearningCopy.groupHeaderSubtitle(
-                            memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: true),
-                        avatar: showsAvatar
-                            ? ContactAvatar(peer: groupID, name: groupTitle, size: 32)
-                            : nil,
-                        onIdentityTap: {
-                            ui.composing = false
-                            ui.showInfo = true
-                        })
-                } options: {
-                    Button {
-                        ui.composing = false
-                        ui.showInfo = true
-                    } label: {
-                        Image(systemName: "person.3").resizable().scaledToFit()
-                            .frame(width: 22, height: 20)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Group info")
-                    .accessibilityIdentifier("conversation-group-info")
-                }
-            }
-        }
-    }
-
     private func configureGroupImmersion() async {
         chat.activateConversation(conversationRef)
         await chat.configureTranslation(

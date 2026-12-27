@@ -7,6 +7,58 @@ import XCTest
 
 @MainActor
 final class WalkieFlowHardwareTests: XCTestCase {
+    func testCallMeTapConfirmSettleAndPullPastIntoWalkieControllerFlow() {
+        let coordinator = WalkieFlowSessionCoordinator()
+        let controller = WalkieSwipeRowController(coordinator: coordinator)
+        let uiState = WalkieSwipeRowUiState(
+            threadId: "peer-maya", displayName: "Maya Chen", supportsCallMe: true
+        )
+        let cfg = uiState.toSwipeConfig(isRtl: false, reduceMotion: false)
+
+        // 1. Partial swipe < 52pt -> CALL_ME_PEEK -> dismissed noop (0pt)
+        XCTAssertTrue(
+            controller.onDragBegan(config: cfg, startXInRowDp: 64, rowWidthDp: 375, nowMs: 1_000))
+        XCTAssertNil(controller.onDragDelta(config: cfg, rawDxDp: 40, rawDyDp: 0, nowMs: 1_050))
+        XCTAssertEqual(controller.gestureState.phase, .callMePeek)
+        XCTAssertEqual(controller.onDragEnded(config: cfg, nowMs: 1_100).kind, .dismissedNoop)
+        XCTAssertEqual(controller.settledLogicalOffsetDp, 0)
+
+        // 2. Swipe 52..115pt -> CALL_ME_ARMED -> settles open at +92pt (NEVER auto-fires!)
+        XCTAssertTrue(
+            controller.onDragBegan(config: cfg, startXInRowDp: 64, rowWidthDp: 375, nowMs: 2_000))
+        XCTAssertEqual(
+            controller.onDragDelta(config: cfg, rawDxDp: 76, rawDyDp: 0, nowMs: 2_050),
+            .callMeArm
+        )
+        XCTAssertEqual(controller.gestureState.phase, .callMeArmed)
+        XCTAssertNil(controller.activeCaptureFor("peer-maya"))
+        let settled = controller.onDragEnded(config: cfg, nowMs: 2_100)
+        XCTAssertEqual(settled.kind, .settledCallMeOpen)
+        XCTAssertEqual(settled.settledLogicalOffsetDp, 92)
+        XCTAssertEqual(controller.settledLogicalOffsetDp, 92)
+
+        // 3. Continue pulling right from settled +92pt tray past 116pt -> Walkie PTT starts!
+        XCTAssertTrue(
+            controller.onDragBegan(config: cfg, startXInRowDp: 120, rowWidthDp: 375, nowMs: 3_000))
+        XCTAssertEqual(
+            controller.onDragDelta(config: cfg, rawDxDp: 32, rawDyDp: 0, nowMs: 3_050),
+            .walkieStart
+        )
+        XCTAssertEqual(controller.gestureState.phase, .expressWalkiePtt)
+        XCTAssertEqual(controller.activeCaptureFor("peer-maya")?.mode, .walkiePtt)
+
+        // 4. Pull back below hysteresis (88pt) -> EXPRESS_CANCEL_ZONE (NEVER drops back to CALL_ME_ARMED!)
+        XCTAssertEqual(
+            controller.onDragDelta(config: cfg, rawDxDp: -10, rawDyDp: 0, nowMs: 3_200),
+            .cancelZoneWarn
+        )
+        XCTAssertEqual(controller.gestureState.phase, .expressCancelZone)
+        let cancelled = controller.onDragEnded(config: cfg, nowMs: 3_400)
+        XCTAssertEqual(cancelled.kind, .cancelledInCancelZone)
+        XCTAssertEqual(cancelled.settledLogicalOffsetDp, 0)
+        XCTAssertNil(controller.activeCaptureFor("peer-maya"))
+    }
+
     func testLeadingSwipeWalkiePttHysteresisCancelAnd15sVideoCircleEscalation() {
         let coordinator = WalkieFlowSessionCoordinator()
         let controller = WalkieSwipeRowController(coordinator: coordinator)
@@ -15,7 +67,8 @@ final class WalkieFlowHardwareTests: XCTestCase {
             displayName: "Maya Lin",
             hasPtChannelEntitlement: true,
             captionsEnabled: true,
-            captionLanguageTag: "en"
+            captionLanguageTag: "en",
+            supportsCallMe: false
         )
         let config = uiState.toSwipeConfig(isRtl: false, reduceMotion: false)
 
@@ -92,7 +145,8 @@ final class WalkieFlowHardwareTests: XCTestCase {
 
     func testHardCapAutoCommitEnforces15sVideoCircleAnd30sWalkiePttLimits() {
         let controller = WalkieSwipeRowController()
-        let uiState = WalkieSwipeRowUiState(threadId: "peer-kenji", displayName: "Kenji Sato")
+        let uiState = WalkieSwipeRowUiState(
+            threadId: "peer-kenji", displayName: "Kenji Sato", supportsCallMe: false)
         let config = uiState.toSwipeConfig(isRtl: false, reduceMotion: false)
 
         controller.onDragBegan(config: config, startXInRowDp: 80, rowWidthDp: 375, nowMs: 10_000)
@@ -116,7 +170,8 @@ final class WalkieFlowHardwareTests: XCTestCase {
 
     func testInteractivePopBackEdgeGuardAndRtlMirroringOnCompact375PtWidth() {
         let controller = WalkieSwipeRowController()
-        let uiState = WalkieSwipeRowUiState(threadId: "peer-noor", displayName: "Noor")
+        let uiState = WalkieSwipeRowUiState(
+            threadId: "peer-noor", displayName: "Noor", supportsCallMe: false)
         let ltrConfig = uiState.toSwipeConfig(isRtl: false, reduceMotion: false)
         let rtlConfig = uiState.toSwipeConfig(isRtl: true, reduceMotion: false)
 
@@ -162,9 +217,9 @@ final class WalkieFlowHardwareTests: XCTestCase {
         let shared = WalkieFlowSessionCoordinator()
         let rowA = WalkieSwipeRowController(coordinator: shared)
         let rowB = WalkieSwipeRowController(coordinator: shared)
-        let cfgA = WalkieSwipeRowUiState(threadId: "maya", displayName: "Maya")
+        let cfgA = WalkieSwipeRowUiState(threadId: "maya", displayName: "Maya", supportsCallMe: false)
             .toSwipeConfig(isRtl: false, reduceMotion: false)
-        let cfgB = WalkieSwipeRowUiState(threadId: "sofia", displayName: "Sofia")
+        let cfgB = WalkieSwipeRowUiState(threadId: "sofia", displayName: "Sofia", supportsCallMe: false)
             .toSwipeConfig(isRtl: false, reduceMotion: false)
 
         rowA.onDragBegan(config: cfgA, startXInRowDp: 80, rowWidthDp: 375, nowMs: 1_000)

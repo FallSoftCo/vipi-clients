@@ -295,7 +295,8 @@ final class Floor0WalkieThreadFlowVectorTests: XCTestCase {
                 isIosPlatform: try Self.bool(c, "is_ios_platform"),
                 hasPtChannelEntitlement: try Self.bool(c, "has_pt_channel_entitlement"),
                 allowSystemEdgeGuard: try Self.bool(c, "allow_system_edge_guard"),
-                reduceMotion: try Self.bool(c, "reduce_motion")
+                reduceMotion: try Self.bool(c, "reduce_motion"),
+                supportsCallMe: false
             )
             var state = ChatRowSwipeEngine.initialState()
             let startX = try Self.int(c, "start_x_dp")
@@ -388,7 +389,8 @@ final class Floor0WalkieThreadFlowVectorTests: XCTestCase {
                 isIosPlatform: try Self.bool(c, "is_ios_platform"),
                 hasPtChannelEntitlement: try Self.bool(c, "has_pt_channel_entitlement"),
                 captionsEnabled: try Self.bool(c, "captions_enabled"),
-                captionLanguageTag: Self.optStr(c, "caption_language_tag")
+                captionLanguageTag: Self.optStr(c, "caption_language_tag"),
+                supportsCallMe: false
             )
             var state = ChatRowSwipeEngine.initialState()
             for stepRaw in try Self.arr(c, "steps") {
@@ -482,7 +484,8 @@ final class Floor0WalkieThreadFlowVectorTests: XCTestCase {
                     isPinned: try Self.bool(c, "is_pinned"),
                     isMuted: try Self.bool(c, "is_muted"),
                     isArchived: try Self.bool(c, "is_archived"),
-                    isUnread: try Self.bool(c, "is_unread")
+                    isUnread: try Self.bool(c, "is_unread"),
+                    supportsCallMe: false
                 )
                 let actions = ChatRowSwipeEngine.accessibilityActions(config: config)
                 let expectedIds =
@@ -759,6 +762,114 @@ final class Floor0WalkieThreadFlowVectorTests: XCTestCase {
                 name
             )
         }
+    }
+
+    func testCallMeLeadingSwipeGoldenVectorsAndAntiAccidentInvariants() throws {
+        let root = try Self.loadVectors()
+        let c = try Self.obj(root, "constants")
+        XCTAssertEqual(WalkieFlowPolicy.callMeTrayWidthDp, try Self.int(c, "call_me_tray_width_dp"))
+        XCTAssertEqual(
+            WalkieFlowPolicy.callMeRevealThresholdDp,
+            try Self.int(c, "call_me_reveal_threshold_dp")
+        )
+        XCTAssertEqual(
+            WalkieFlowPolicy.callMeWalkieDetentDp,
+            try Self.int(c, "call_me_walkie_detent_dp")
+        )
+        XCTAssertEqual(
+            WalkieFlowPolicy.callMeWalkieCancelHysteresisDp,
+            try Self.int(c, "call_me_walkie_cancel_hysteresis_dp")
+        )
+        XCTAssertEqual(
+            WalkieFlowPolicy.callMeVideoCircleDetentDp,
+            try Self.int(c, "call_me_video_circle_detent_dp")
+        )
+        XCTAssertEqual(
+            WalkieFlowPolicy.callMeVideoCircleCancelHysteresisDp,
+            try Self.int(c, "call_me_video_circle_cancel_hysteresis_dp")
+        )
+        XCTAssertEqual(
+            WalkieFlowPolicy.callMeExpressMaxRubberbandDp,
+            try Self.int(c, "call_me_express_max_rubberband_dp")
+        )
+
+        let cases = try Self.arr(root, "call_me_swipe_cases")
+        XCTAssertFalse(cases.isEmpty)
+        for raw in cases {
+            guard case .objVal(let item) = raw else { continue }
+            let name = try Self.str(item, "name")
+            let kind = try XCTUnwrap(ChatThreadKind(rawValue: try Self.str(item, "thread_kind")))
+            let cfg = ChatRowSwipeConfig(
+                threadId: try Self.str(item, "thread_id"),
+                threadKind: kind,
+                isRtl: try Self.bool(item, "is_rtl"),
+                isTrusted: try Self.bool(item, "is_trusted"),
+                isGuest: try Self.bool(item, "is_guest"),
+                supportsCallMe: try Self.bool(item, "supports_call_me")
+            )
+            var state = ChatRowSwipeEngine.initialState()
+            for stepRaw in try Self.arr(item, "steps") {
+                guard case .objVal(let step) = stepRaw else { continue }
+                state = ChatRowSwipeEngine.onDragStep(
+                    state: state,
+                    config: cfg,
+                    rawDxDp: try Self.int(step, "dx_dp"),
+                    rawDyDp: try Self.int(step, "dy_dp")
+                )
+            }
+            XCTAssertEqual(state.phase.rawValue, try Self.str(item, "expected_phase"), name)
+            let outcome = ChatRowSwipeEngine.onGestureRelease(
+                state: state,
+                config: cfg,
+                elapsedCaptureMs: try Self.int64(item, "elapsed_capture_ms")
+            )
+            XCTAssertEqual(outcome.kind.rawValue, try Self.str(item, "expected_release_kind"), name)
+            XCTAssertEqual(
+                outcome.settledLogicalOffsetDp,
+                try Self.int(item, "expected_settled_logical_dp"),
+                name
+            )
+            XCTAssertEqual(
+                outcome.settledVisualOffsetXSignedDp,
+                try Self.int(item, "expected_settled_visual_dp"),
+                name
+            )
+        }
+
+        let directActions = ChatRowSwipeEngine.accessibilityActions(
+            config: ChatRowSwipeConfig(threadId: "peer-maya", threadKind: .direct)
+        )
+        XCTAssertEqual(directActions.first?.id, "call_me")
+        XCTAssertEqual(directActions.first?.label, "Call me")
+
+        let groupActions = ChatRowSwipeEngine.accessibilityActions(
+            config: ChatRowSwipeConfig(
+                threadId: "group-kyoto",
+                threadKind: .group,
+                supportsCallMe: true
+            )
+        )
+        XCTAssertFalse(groupActions.contains(where: { $0.id == "call_me" }))
+
+        let untrustedActions = ChatRowSwipeEngine.accessibilityActions(
+            config: ChatRowSwipeConfig(
+                threadId: "peer-stranger",
+                threadKind: .direct,
+                isTrusted: false,
+                supportsCallMe: true
+            )
+        )
+        XCTAssertFalse(untrustedActions.contains(where: { $0.id == "call_me" }))
+
+        let guestActions = ChatRowSwipeEngine.accessibilityActions(
+            config: ChatRowSwipeConfig(
+                threadId: "peer-guest",
+                threadKind: .direct,
+                isGuest: true,
+                supportsCallMe: true
+            )
+        )
+        XCTAssertFalse(guestActions.contains(where: { $0.id == "call_me" }))
     }
 
     private static func applySessionOp(

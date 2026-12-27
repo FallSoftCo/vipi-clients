@@ -43,6 +43,7 @@ import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.CollabPlansOverlaysHost
 import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.ConversationSearch
+import co.fallsoft.vipi.chat.HorizonCompactThreadControls
 import co.fallsoft.vipi.chat.ConversationSearchSheet
 import co.fallsoft.vipi.chat.ConversationWindowInsets
 import co.fallsoft.vipi.chat.JumpBackAnchor
@@ -239,70 +240,78 @@ internal fun GroupConversationTopBar(
                 sharedLanguageCount = groupLanguageCount,
             )
         }
+    val (selfMeta, selfScene, participants) =
+        rememberGroupHorizonProps(
+            chat = chat,
+            group = group,
+            selfAccount = session.account,
+            isActiveMember = session.isActive(groupID) && group?.role(session.account) != null,
+        )
     Column(Modifier.fillMaxWidth()) {
-        ConversationHeader(
-            group?.title ?: "Group",
-            groupID,
-            audio.enabled,
-            true,
-            subtitle = groupHeaderSubtitle?.full,
-            compactSubtitle = groupHeaderSubtitle?.compact,
-            onIdentityClick = onInfo,
-            identityClickLabel = stringResource(R.string.group_field_info),
-            streak =
-                streakCounts(session.store.vault, true, listOf(groupID), session.revision)[groupID]
-                    ?: 0,
-            groupStreak = true,
-            onAutoplay = {
-                if (GroupsV2LargeRoomGuard.allowsContinuousTtsAutoplay(group)) {
-                    audio.setAutoplayEnabled(!audio.enabled)
-                } else {
-                    audio.setAutoplayEnabled(false)
-                }
-            },
-            mode = translation.mode,
-            onMode = {
-                audio.stopPlayback()
-                changeMode(
-                    if (translation.mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
-                    else ImmersionMode.FULL_MESSAGES
+        co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
+            selfUserId = selfMeta.first,
+            selfDisplayName = selfMeta.second,
+            selfPlaceId = selfMeta.third,
+            selfActiveBuildingId = selfScene.first,
+            selfMirrorIdentity = selfScene.second,
+            participants = participants,
+            backControl = { co.fallsoft.vipi.chat.HorizonBackPillButton(onBack) },
+            identityControl = {
+                co.fallsoft.vipi.chat.HorizonIdentityPillContent(
+                    name = group?.title ?: "Group",
+                    peerId = groupID,
+                    subtitle = groupHeaderSubtitle?.compact,
+                    onClick = onInfo,
+                    clickLabel = stringResource(R.string.group_field_info),
                 )
             },
-            minHeight = 56.dp,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
-                    .statusBarsPadding(),
-            languageSource = source,
-            languageTarget = target,
-            languageDefaultTarget = defaultTarget,
-            languageUsesDefault = targetUsesDefault,
-            onLanguage = { selected ->
-                switcher.switchLanguage(selected, messages.map { it.text }) { onLanguage(selected) }
-            },
-            onUseDefaultLanguage = {
-                switcher.switchLanguage(
-                    defaultTarget,
-                    messages.map { it.text },
-                    onUseDefaultLanguage,
+            trailingControls = {
+                HorizonCompactThreadControls(
+                    languageSource = source,
+                    languageTarget = target,
+                    languageDefaultTarget = defaultTarget,
+                    languageUsesDefault = targetUsesDefault,
+                    onLanguage = { selected ->
+                        switcher.switchLanguage(selected, messages.map { it.text }) {
+                            onLanguage(selected)
+                        }
+                    },
+                    onUseDefaultLanguage = {
+                        switcher.switchLanguage(
+                            defaultTarget,
+                            messages.map { it.text },
+                            onUseDefaultLanguage,
+                        )
+                    },
+                    mode = translation.mode,
+                    onMode = {
+                        audio.stopPlayback()
+                        changeMode(
+                            if (translation.mode == ImmersionMode.FULL_MESSAGES)
+                                ImmersionMode.NEW_WORD
+                            else ImmersionMode.FULL_MESSAGES
+                        )
+                    },
+                    autoplay = audio.enabled,
+                    audioAvailable = true,
+                    onAutoplay = {
+                        if (GroupsV2LargeRoomGuard.allowsContinuousTtsAutoplay(group)) {
+                            audio.setAutoplayEnabled(!audio.enabled)
+                        } else {
+                            audio.setAutoplayEnabled(false)
+                        }
+                    },
                 )
-            },
-            overflowActionCount = 1,
-            back = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
-                }
-            },
-            overflow = {
                 var groupMenuOpen by remember { mutableStateOf(false) }
                 Box {
                     IconButton(
                         onClick = { groupMenuOpen = true },
-                        modifier = Modifier.testTag("group-conversation-options"),
+                        modifier = Modifier.size(32.dp).testTag("group-conversation-options"),
                     ) {
                         Icon(
                             Icons.Outlined.MoreVert,
                             stringResource(R.string.chat_options_content_desc),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                     DropdownMenu(

@@ -98,5 +98,13 @@ class ParticipantChatHorizonPolicyTest {
             )
         assertEquals("us/nyc/brooklyn/williamsburg", explicit)
         assertEquals(92f, ParticipantChatHorizonPolicy.FIXED_HEIGHT_PT, 0.001f)
+        assertEquals(116f, ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT, 0.001f)
+        assertEquals(48f, ParticipantChatHorizonPolicy.HEADER_SCRIM_HEIGHT_PT, 0.001f)
+        assertEquals(0.30f, ParticipantChatHorizonPolicy.HEADER_SCRIM_TOP_ALPHA, 0.001f)
+        assertEquals(0.88f, ParticipantChatHorizonPolicy.HEADER_PILL_SURFACE_ALPHA, 0.001f)
+        assertFalse(ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome = true))
+        assertTrue(ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome = false))
+        assertTrue(ParticipantChatHorizonPolicy.shouldRenderHeader(participantCount = 0))
+        assertTrue(ParticipantChatHorizonPolicy.shouldRenderHeader(participantCount = 3))
     }
 }

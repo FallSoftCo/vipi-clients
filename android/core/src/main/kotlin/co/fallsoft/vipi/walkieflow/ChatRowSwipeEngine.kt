@@ -19,7 +19,37 @@ data class ChatRowSwipeConfig(
     val captionLanguageTag: String? = null,
     val allowSystemEdgeGuard: Boolean = false,
     val reduceMotion: Boolean = false,
+    val supportsCallMe: Boolean = (threadKind == ChatThreadKind.DIRECT && isTrusted && !isGuest),
 ) {
+    /** Strictly enforces that `"Call me"` leading swipe only exists on trusted non-guest 1:1 rows. */
+    val effectiveSupportsCallMe: Boolean
+        get() = supportsCallMe && threadKind == ChatThreadKind.DIRECT && isTrusted && !isGuest
+
+    val walkieDetentDp: Int
+        get() =
+            if (effectiveSupportsCallMe) WalkieFlowPolicy.CALL_ME_WALKIE_DETENT_DP
+            else WalkieFlowPolicy.WALKIE_DETENT_DP
+
+    val walkieCancelHysteresisDp: Int
+        get() =
+            if (effectiveSupportsCallMe) WalkieFlowPolicy.CALL_ME_WALKIE_CANCEL_HYSTERESIS_DP
+            else WalkieFlowPolicy.WALKIE_CANCEL_HYSTERESIS_DP
+
+    val videoCircleDetentDp: Int
+        get() =
+            if (effectiveSupportsCallMe) WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_DETENT_DP
+            else WalkieFlowPolicy.VIDEO_CIRCLE_DETENT_DP
+
+    val videoCircleCancelHysteresisDp: Int
+        get() =
+            if (effectiveSupportsCallMe) WalkieFlowPolicy.CALL_ME_VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+            else WalkieFlowPolicy.VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP
+
+    val expressMaxRubberbandDp: Int
+        get() =
+            if (effectiveSupportsCallMe) WalkieFlowPolicy.CALL_ME_EXPRESS_MAX_RUBBERBAND_DP
+            else WalkieFlowPolicy.EXPRESS_MAX_RUBBERBAND_DP
+
     fun resolvedWalkieRail(): WalkieTransportRail =
         if (isIosPlatform && hasPtChannelEntitlement) {
             WalkieTransportRail.PT_CHANNEL_MANAGER
@@ -46,6 +76,7 @@ data class ChatRowGestureState(
 
 enum class ChatRowReleaseKind(val wire: String) {
     DISMISSED_NOOP("dismissed_noop"),
+    SETTLED_CALL_ME_OPEN("settled_call_me_open"),
     CANCELLED_IN_CANCEL_ZONE("cancelled_in_cancel_zone"),
     DISCARDED_TOO_SHORT("discarded_too_short"),
     COMMITTED_WALKIE_PTT("committed_walkie_ptt"),
@@ -89,7 +120,15 @@ object ChatRowSwipeEngine {
 
     /** Stable VoiceOver / TalkBack custom action catalog for a Chat List row. */
     fun accessibilityActions(config: ChatRowSwipeConfig): List<ChatRowAccessibilityAction> {
-        val actions = ArrayList<ChatRowAccessibilityAction>(6)
+        val actions = ArrayList<ChatRowAccessibilityAction>(7)
+        if (config.effectiveSupportsCallMe) {
+            actions +=
+                ChatRowAccessibilityAction(
+                    id = "call_me",
+                    label = "Call me",
+                    category = "call_me",
+                )
+        }
         if (config.isTrusted && !config.isGuest) {
             actions +=
                 ChatRowAccessibilityAction(
@@ -223,7 +262,7 @@ object ChatRowSwipeEngine {
         val sign = directionSign(config.isRtl)
         val pullDp =
             logicalLeadingDeltaDp(rawDxDp, config.isRtl)
-                .coerceIn(0, WalkieFlowPolicy.EXPRESS_MAX_RUBBERBAND_DP)
+                .coerceIn(0, config.expressMaxRubberbandDp)
         val prevPeak = state.peakExpressMode
 
         val nextPeak: ExpressCaptureMode?
@@ -232,7 +271,7 @@ object ChatRowSwipeEngine {
         val cancelZone: Boolean
 
         when {
-            pullDp >= WalkieFlowPolicy.VIDEO_CIRCLE_DETENT_DP -> {
+            pullDp >= config.videoCircleDetentDp -> {
                 nextPeak = ExpressCaptureMode.VIDEO_CIRCLE
                 nextActive = ExpressCaptureMode.VIDEO_CIRCLE
                 nextPhase = ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE
@@ -240,7 +279,7 @@ object ChatRowSwipeEngine {
             }
             prevPeak == ExpressCaptureMode.VIDEO_CIRCLE -> {
                 nextPeak = ExpressCaptureMode.VIDEO_CIRCLE
-                if (pullDp >= WalkieFlowPolicy.VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP) {
+                if (pullDp >= config.videoCircleCancelHysteresisDp) {
                     nextActive = ExpressCaptureMode.VIDEO_CIRCLE
                     nextPhase = ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE
                     cancelZone = false
@@ -250,7 +289,7 @@ object ChatRowSwipeEngine {
                     cancelZone = true
                 }
             }
-            pullDp >= WalkieFlowPolicy.WALKIE_DETENT_DP -> {
+            pullDp >= config.walkieDetentDp -> {
                 nextPeak = ExpressCaptureMode.WALKIE_PTT
                 nextActive = ExpressCaptureMode.WALKIE_PTT
                 nextPhase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT
@@ -258,7 +297,7 @@ object ChatRowSwipeEngine {
             }
             prevPeak == ExpressCaptureMode.WALKIE_PTT -> {
                 nextPeak = ExpressCaptureMode.WALKIE_PTT
-                if (pullDp >= WalkieFlowPolicy.WALKIE_CANCEL_HYSTERESIS_DP) {
+                if (pullDp >= config.walkieCancelHysteresisDp) {
                     nextActive = ExpressCaptureMode.WALKIE_PTT
                     nextPhase = ChatRowSwipePhase.EXPRESS_WALKIE_PTT
                     cancelZone = false
@@ -267,6 +306,18 @@ object ChatRowSwipeEngine {
                     nextPhase = ChatRowSwipePhase.EXPRESS_CANCEL_ZONE
                     cancelZone = true
                 }
+            }
+            config.effectiveSupportsCallMe && pullDp >= WalkieFlowPolicy.CALL_ME_REVEAL_THRESHOLD_DP -> {
+                nextPeak = null
+                nextActive = null
+                nextPhase = ChatRowSwipePhase.CALL_ME_ARMED
+                cancelZone = false
+            }
+            config.effectiveSupportsCallMe -> {
+                nextPeak = null
+                nextActive = null
+                nextPhase = ChatRowSwipePhase.CALL_ME_PEEK
+                cancelZone = false
             }
             else -> {
                 nextPeak = null
@@ -279,7 +330,8 @@ object ChatRowSwipeEngine {
         val crossedDetent =
             !config.reduceMotion &&
                 nextPhase != state.phase &&
-                (nextPhase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT ||
+                (nextPhase == ChatRowSwipePhase.CALL_ME_ARMED ||
+                    nextPhase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT ||
                     nextPhase == ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE ||
                     nextPhase == ChatRowSwipePhase.EXPRESS_CANCEL_ZONE)
 
@@ -350,6 +402,14 @@ object ChatRowSwipeEngine {
     ): ChatRowReleaseOutcome {
         val sign = directionSign(config.isRtl)
         return when (state.phase) {
+            ChatRowSwipePhase.CALL_ME_ARMED -> {
+                val settledLogical = WalkieFlowPolicy.CALL_ME_TRAY_WIDTH_DP
+                ChatRowReleaseOutcome(
+                    kind = ChatRowReleaseKind.SETTLED_CALL_ME_OPEN,
+                    settledLogicalOffsetDp = settledLogical,
+                    settledVisualOffsetXSignedDp = settledLogical * sign,
+                )
+            }
             ChatRowSwipePhase.EXPRESS_CANCEL_ZONE ->
                 ChatRowReleaseOutcome(
                     kind = ChatRowReleaseKind.CANCELLED_IN_CANCEL_ZONE,

@@ -185,14 +185,51 @@ struct FriendConversationView: View {
     }
     @ViewBuilder
     private var directChatTopChrome: some View {
+        let inputs = resolveDirectHorizonInputs(
+            chat: chat, peer: peer, isMessageRequest: isMessageRequest, blocked: blocked)
+        ParticipantChatHorizonHeaderView(
+            selfUserId: inputs.selfUserId,
+            selfDisplayName: inputs.selfDisplayName,
+            selfPlaceId: inputs.selfPlaceId,
+            selfActiveBuildingId: inputs.selfActiveBuildingId,
+            selfMirrorIdentity: inputs.selfMirrorIdentity,
+            participants: inputs.participants
+        ) {
+            HorizonFloatingBackButton { dismiss() }
+        } identityControl: {
+            HorizonFloatingIdentityPill {
+                ui.showContactProfile = true
+            } content: {
+                ContactAvatar(
+                    peer: peer, name: chat.name(peer), size: 28, jpeg: chat.cachedAvatar(peer))
+                Text(chat.name(peer))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        } trailingControls: {
+            HorizonCompactThreadControlsView(
+                mode: state.immersionMode,
+                autoplay: ui.autoplay.enabled,
+                toggleMode: toggleMode,
+                toggleAutoplay: toggleAutoplay,
+                language: languageSelection,
+                onDownloadRequested: { target in
+                    ui.bindDownloadCompletion()
+                    ui.downloadCoordinator.request(
+                        languages: [state.knownLanguage, target],
+                        source: state.knownLanguage, target: target,
+                        sampleTexts: ui.messages.map(\.text))
+                }
+            )
+            directHeaderCallButton
+                .frame(width: 28, height: 32)
+            conversationOptions
+                .frame(width: 28, height: 32)
+        }
         if ui.footerMode == .chat {
             topStatusBanner
-            DirectParticipantHorizonHeaderView(
-                chat: chat,
-                peer: peer,
-                isMessageRequest: isMessageRequest,
-                blocked: blocked
-            )
         }
     }
     private var presentedConversation: some View {
@@ -206,6 +243,7 @@ struct FriendConversationView: View {
             directMainContent
                 .clipped()
         }
+        .ignoresSafeArea(edges: .top)
         .environment(ui.voiceNotePlayback)
         .background {
             ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)
@@ -264,37 +302,7 @@ struct FriendConversationView: View {
             if ui.headerViewport != $0 { ui.headerViewport = $0 }
         }
         .navigationTitle(chat.name(peer)).navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: VipiDesign.hasNarrowPadToolbar(ui.headerViewport) ? .topBarTrailing : .principal) {
-                ConversationStreakReader(vault: chat.feedbackVault, scope: .direct, id: peer, revision: chat.revision) {
-                    count in
-                    ConversationHeaderActions(
-                        viewportWidth: ui.headerViewport, mode: state.immersionMode, autoplay: ui.autoplay.enabled,
-                        toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection,
-                        onDownloadRequested: { target in
-                            ui.bindDownloadCompletion()
-                            ui.downloadCoordinator.request(
-                                languages: [state.knownLanguage, target],
-                                source: state.knownLanguage, target: target,
-                                sampleTexts: ui.messages.map(\.text))
-                        }
-                    ) { showsAvatar in
-                        ConversationStreakLabel(
-                            count: count, scope: .direct, headerName: chat.name(peer),
-                            headerSubtitle: directHeaderSubtitle, compactHeaderSubtitle: directCompactHeaderSubtitle,
-                            avatar: showsAvatar
-                                ? ContactAvatar(
-                                    peer: peer, name: chat.name(peer), size: 28, jpeg: chat.cachedAvatar(peer))
-                                : nil,
-                            onIdentityTap: { ui.showContactProfile = true })
-                    } callAction: {
-                        directHeaderCallButton
-                    } options: {
-                        conversationOptions
-                    }
-                }
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .alert(
             blocked ? "Unblock \(chat.name(peer))?" : "Block \(chat.name(peer))?",
             isPresented: Bindable(ui).confirmBlock

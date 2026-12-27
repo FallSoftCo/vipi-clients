@@ -207,98 +207,118 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             audioLevel: state.liveAudioLevel,
             elapsedMs: countdown?.elapsedMs ?? 0,
             reduceMotion: reduceMotion,
-            displayName: state.displayName
+            displayName: state.displayName,
+            supportsCallMe: swipeConfig.effectiveSupportsCallMe
         )
 
-        ZStack {
-            if logicalDp > 0 {
-                WalkieExpressLeadingBackdropView(
-                    phase: controller.gestureState.phase,
-                    countdown: countdown,
-                    audioLevel: state.liveAudioLevel,
-                    captionsEnabled: state.captionsEnabled,
-                    transcriptPreview: activeCapture?.liveTranscriptPreview ?? "",
-                    reduceMotion: reduceMotion
-                )
-            } else if logicalDp < 0 {
-                WalkieTriageTrailingTrayView(
-                    config: swipeConfig,
-                    onSelect: { kind in
-                        withVipiAnimation(
-                            VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
-                        ) {
-                            controller.closeSettledTray()
-                        }
-                        openRowId = nil
-                        actions.onTriageAction(kind)
+        foregroundRowButton(logicalDp: logicalDp, morphVisual: morphVisual)
+            .background(VipiDesign.surface.opacity(logicalDp != 0 ? 0.98 : 0.001))
+            .offset(x: visualX)
+            .animation(
+                controller.isDragging
+                    ? nil
+                    : (reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy),
+                value: visualX
+            )
+            .background {
+                if logicalDp > 0 {
+                    let showCallMeTray =
+                        swipeConfig.effectiveSupportsCallMe
+                        && (controller.gestureState.phase == .callMePeek
+                            || controller.gestureState.phase == .callMeArmed)
+                    if showCallMeTray {
+                        WalkieCallMeLeadingTrayView(
+                            threadId: state.threadId,
+                            armed: controller.gestureState.phase == .callMeArmed,
+                            onTap: {
+                                withVipiAnimation(
+                                    VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                                ) {
+                                    controller.closeSettledTray()
+                                }
+                                openRowId = nil
+                                actions.onCallMeTap()
+                            }
+                        )
+                    } else {
+                        WalkieExpressLeadingBackdropView(
+                            phase: controller.gestureState.phase,
+                            countdown: countdown,
+                            audioLevel: state.liveAudioLevel,
+                            captionsEnabled: state.captionsEnabled,
+                            transcriptPreview: activeCapture?.liveTranscriptPreview ?? "",
+                            reduceMotion: reduceMotion
+                        )
                     }
-                )
+                } else if logicalDp < 0 {
+                    WalkieTriageTrailingTrayView(
+                        config: swipeConfig,
+                        onSelect: { kind in
+                            withVipiAnimation(
+                                VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                            ) {
+                                controller.closeSettledTray()
+                            }
+                            openRowId = nil
+                            actions.onTriageAction(kind)
+                        }
+                    )
+                }
             }
-
-            foregroundRowButton(logicalDp: logicalDp, morphVisual: morphVisual)
-                .background(VipiDesign.surface.opacity(logicalDp != 0 ? 0.98 : 0.001))
-                .offset(x: visualX)
-                .animation(
-                    controller.isDragging
-                        ? nil
-                        : (reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy),
-                    value: visualX
-                )
-        }
-        .clipped()
-        .overlay(alignment: .leading) {
-            if morphVisual.showMorphingVideoCircle, let countdown {
-                WalkieMorphingVideoCircleOverlayView(
-                    visualState: morphVisual,
-                    countdown: countdown,
-                    swipePhase: controller.gestureState.phase,
-                    cameraPreviewContent: cameraPreviewContent
-                )
-            }
-        }
-        .zIndex(morphVisual.showMorphingVideoCircle ? 20 : 0)
-        .gesture(
-            WalkieRowSwipePanGesture(
-                enabled: !state.selectionMode,
-                rtl: isRtl,
-                allowSystemEdgeGuard: state.allowSystemEdgeGuard,
-                settledLogicalOffsetDp: controller.settledLogicalOffsetDp,
-                onBegan: handlePanBegan,
-                onChanged: handlePanChanged,
-                onEnded: handlePanEnded,
-                onCancelled: handlePanCancelled
+            .clipped()
+    .overlay(alignment: .leading) {
+        if morphVisual.showMorphingVideoCircle, let countdown {
+            WalkieMorphingVideoCircleOverlayView(
+                visualState: morphVisual,
+                countdown: countdown,
+                swipePhase: controller.gestureState.phase,
+                cameraPreviewContent: cameraPreviewContent
             )
+        }
+    }
+    .zIndex(morphVisual.showMorphingVideoCircle ? 20 : 0)
+    .gesture(
+        WalkieRowSwipePanGesture(
+            enabled: !state.selectionMode,
+            rtl: isRtl,
+            allowSystemEdgeGuard: state.allowSystemEdgeGuard,
+            settledLogicalOffsetDp: controller.settledLogicalOffsetDp,
+            onBegan: handlePanBegan,
+            onChanged: handlePanChanged,
+            onEnded: handlePanEnded,
+            onCancelled: handlePanCancelled
         )
-        .accessibilityIdentifier("walkie-swipe-row-\(state.threadId)")
-        .modifier(
-            WalkieRowAccessibilityModifier(
-                enabled: !state.selectionMode,
+    )
+    .accessibilityIdentifier("walkie-swipe-row-\(state.threadId)")
+    .modifier(
+        WalkieRowAccessibilityModifier(
+            enabled: !state.selectionMode,
+            config: swipeConfig,
+            actions: actions
+        )
+    )
+    .onChange(of: openRowId) { _, nextOpen in
+        if nextOpen != state.threadId && !controller.isDragging && controller.settledLogicalOffsetDp != 0 {
+            withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                controller.closeSettledTray()
+            }
+        }
+    }
+    .task(id: activeCapture?.captureId) {
+        guard activeCapture != nil else { return }
+        while !Task.isCancelled && controller.activeCaptureFor(state.threadId) != nil {
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { break }
+            if let autoOutcome = controller.onTimerTick(
                 config: swipeConfig,
-                actions: actions
-            )
-        )
-        .onChange(of: openRowId) { _, nextOpen in
-            if nextOpen != state.threadId && !controller.isDragging && controller.settledLogicalOffsetDp != 0 {
-                withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
-                    controller.closeSettledTray()
-                }
+                nowMs: Self.currentWallMs()
+            ), let payload = autoOutcome.committedCapture {
+                if !reduceMotion { VipiHaptics.selectionChanged() }
+                actions.onExpressCommitted(payload)
+                break
             }
         }
-        .task(id: activeCapture?.captureId) {
-            guard activeCapture != nil else { return }
-            while !Task.isCancelled && controller.activeCaptureFor(state.threadId) != nil {
-                try? await Task.sleep(for: .milliseconds(50))
-                guard !Task.isCancelled else { break }
-                if let autoOutcome = controller.onTimerTick(
-                    config: swipeConfig,
-                    nowMs: Self.currentWallMs()
-                ), let payload = autoOutcome.committedCapture {
-                    if !reduceMotion { VipiHaptics.selectionChanged() }
-                    actions.onExpressCommitted(payload)
-                    break
-                }
-            }
-        }
+    }
     }
 
     private func foregroundRowButton(
@@ -367,7 +387,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         case .cancelledInCancelZone:
             openRowId = nil
             actions.onExpressCancelled()
-        case .settledTriageOpen:
+        case .settledCallMeOpen, .settledTriageOpen:
             openRowId = state.threadId
         case .discardedTooShort, .dismissedNoop:
             openRowId = nil
@@ -382,11 +402,41 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     private func emitHaptic(_ cue: WalkieRowHapticCue?) {
         guard !reduceMotion, let cue else { return }
         switch cue {
+        case .callMeArm: VipiHaptics.swipeThresholdArm()
         case .walkieStart: VipiHaptics.voiceRecordStart()
         case .videoCircleLock: VipiHaptics.voiceLockSnap()
         case .cancelZoneWarn: VipiHaptics.voiceDiscard()
         case .triageArm: VipiHaptics.swipeThresholdArm()
         case .captureCommit: VipiHaptics.selectionChanged()
+        }
+    }
+}
+
+private struct WalkieCallMeLeadingTrayView: View {
+    let threadId: String
+    let armed: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onTap) {
+                VStack(spacing: 4) {
+                    Image(systemName: "phone.arrow.down.left")
+                        .font(.body.weight(.semibold))
+                    Text("Call me")
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(VipiDesign.onHighlight)
+                .frame(width: CGFloat(WalkieFlowPolicy.callMeTrayWidthDp))
+                .frame(maxHeight: .infinity)
+                .background(armed ? VipiDesign.highlight : VipiDesign.highlight.opacity(0.72))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("inbox-swipe-call-me-\(threadId)")
+            Spacer(minLength: 0)
         }
     }
 }
@@ -417,7 +467,7 @@ private struct WalkieExpressLeadingBackdropView: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Image(systemName: isCancel ? "xmark" : (isVideo ? "video" : "mic"))
                 .font(.body.weight(.semibold))
                 .foregroundStyle(contentColor)
@@ -452,7 +502,7 @@ private struct WalkieExpressLeadingBackdropView: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(containerColor)

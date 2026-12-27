@@ -47,7 +47,14 @@
     "plus_sheet_max_total_tiles": 12,
     "plus_sheet_max_sparkle_dots": 2,
     "motion_spring_ms": 280,
-    "motion_reduced_fade_ms": 120
+    "motion_reduced_fade_ms": 120,
+    "call_me_tray_width_dp": 92,
+    "call_me_reveal_threshold_dp": 52,
+    "call_me_walkie_detent_dp": 116,
+    "call_me_walkie_cancel_hysteresis_dp": 88,
+    "call_me_video_circle_detent_dp": 184,
+    "call_me_video_circle_cancel_hysteresis_dp": 140,
+    "call_me_express_max_rubberband_dp": 228
   },
   "rtl_locale_cases": [
     {
@@ -1029,7 +1036,7 @@
       "has_pt_channel_entitlement": true,
       "captions_enabled": true,
       "caption_language_tag": "ja",
-      "transcript_preview": "山頂に着いたよ",
+      "transcript_preview": "\u5c71\u9802\u306b\u7740\u3044\u305f\u3088",
       "steps": [
         {
           "dx_dp": 75,
@@ -1044,7 +1051,7 @@
       "expected_committed_duration_ms": 14250,
       "expected_transport_rail": "pt_channel_manager",
       "expected_app_group_sound_compatible": true,
-      "expected_caption_preview": "山頂に着いたよ",
+      "expected_caption_preview": "\u5c71\u9802\u306b\u7740\u3044\u305f\u3088",
       "expected_video_aspect_ratio": null,
       "expected_revealed_triage_actions": []
     },
@@ -1178,7 +1185,7 @@
       "has_pt_channel_entitlement": true,
       "captions_enabled": true,
       "caption_language_tag": "ar",
-      "transcript_preview": "صباح الخير",
+      "transcript_preview": "\u0635\u0628\u0627\u062d \u0627\u0644\u062e\u064a\u0631",
       "steps": [
         {
           "dx_dp": -150,
@@ -1193,7 +1200,7 @@
       "expected_committed_duration_ms": 8750,
       "expected_transport_rail": null,
       "expected_app_group_sound_compatible": false,
-      "expected_caption_preview": "صباح الخير",
+      "expected_caption_preview": "\u0635\u0628\u0627\u062d \u0627\u0644\u062e\u064a\u0631",
       "expected_video_aspect_ratio": "1:1",
       "expected_revealed_triage_actions": []
     },
@@ -2537,6 +2544,244 @@
       "expected_active_ripple_peers": [],
       "expected_committed_recipients_and_modes": [],
       "expected_is_completely_clean": true
+    }
+  ],
+  "call_me_swipe_cases": [
+    {
+      "name": "call_me_partial_peek_dismisses_noop",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 51,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 0,
+      "expected_phase": "call_me_peek",
+      "expected_release_kind": "dismissed_noop",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_armed_settles_open_never_autofires",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 52,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 0,
+      "expected_phase": "call_me_armed",
+      "expected_release_kind": "settled_call_me_open",
+      "expected_settled_logical_dp": 92,
+      "expected_settled_visual_dp": 92
+    },
+    {
+      "name": "call_me_armed_just_below_walkie_115dp",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 115,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 0,
+      "expected_phase": "call_me_armed",
+      "expected_release_kind": "settled_call_me_open",
+      "expected_settled_logical_dp": 92,
+      "expected_settled_visual_dp": 92
+    },
+    {
+      "name": "call_me_rtl_armed_mirrors_visual_offset",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": true,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": -72,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 0,
+      "expected_phase": "call_me_armed",
+      "expected_release_kind": "settled_call_me_open",
+      "expected_settled_logical_dp": 92,
+      "expected_settled_visual_dp": -92
+    },
+    {
+      "name": "call_me_pull_past_116dp_starts_walkie_ptt",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 60,
+          "dy_dp": 0
+        },
+        {
+          "dx_dp": 116,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 1200,
+      "expected_phase": "express_walkie_ptt",
+      "expected_release_kind": "committed_walkie_ptt",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_walkie_pullback_below_88dp_cancels_never_call_me",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 124,
+          "dy_dp": 0
+        },
+        {
+          "dx_dp": 87,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 1200,
+      "expected_phase": "express_cancel_zone",
+      "expected_release_kind": "cancelled_in_cancel_zone",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_video_circle_detent_184dp",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 120,
+          "dy_dp": 0
+        },
+        {
+          "dx_dp": 184,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 2000,
+      "expected_phase": "express_video_circle",
+      "expected_release_kind": "committed_video_circle",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_video_circle_pullback_139dp_cancels_never_call_me",
+      "thread_id": "peer-maya",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 190,
+          "dy_dp": 0
+        },
+        {
+          "dx_dp": 139,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 2000,
+      "expected_phase": "express_cancel_zone",
+      "expected_release_kind": "cancelled_in_cancel_zone",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_group_row_forces_walkie_48dp_never_call_me",
+      "thread_id": "group-kyoto",
+      "thread_kind": "group",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 60,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 1000,
+      "expected_phase": "express_walkie_ptt",
+      "expected_release_kind": "committed_walkie_ptt",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_untrusted_direct_rejected",
+      "thread_id": "peer-stranger",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": false,
+      "is_guest": false,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 72,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 0,
+      "expected_phase": "rejected_untrusted",
+      "expected_release_kind": "dismissed_noop",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
+    },
+    {
+      "name": "call_me_guest_direct_rejected",
+      "thread_id": "peer-guest",
+      "thread_kind": "direct",
+      "is_rtl": false,
+      "is_trusted": true,
+      "is_guest": true,
+      "supports_call_me": true,
+      "steps": [
+        {
+          "dx_dp": 72,
+          "dy_dp": 0
+        }
+      ],
+      "elapsed_capture_ms": 0,
+      "expected_phase": "rejected_untrusted",
+      "expected_release_kind": "dismissed_noop",
+      "expected_settled_logical_dp": 0,
+      "expected_settled_visual_dp": 0
     }
   ]
 }

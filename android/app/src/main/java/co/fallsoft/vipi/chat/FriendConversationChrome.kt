@@ -314,102 +314,106 @@ internal fun FriendConversationTopBar(
             if (isMessageRequest || blocked) null
             else formatDirectHeaderSubtitle(context, source, target, peerLearningContext)
         }
+    val (selfMeta, selfScene, participants) =
+        rememberDirectHorizonProps(chat, peer, isMessageRequest, blocked)
     Column(Modifier.fillMaxWidth().onSizeChanged { onTopBarHeightChanged(it.height) }) {
-        ConversationHeader(
-            chat.name(peer),
-            peer,
-            audio?.enabled == true,
-            audio != null,
-            subtitle = if (isMessageRequest) requestHandle else learningSubtitle?.full,
-            compactSubtitle = if (isMessageRequest) null else learningSubtitle?.compact,
-            onIdentityClick = if (onOpenLanguageBridge != null) onOpenLanguageBridge else null,
-            identityClickLabel =
-                if (onOpenLanguageBridge != null)
-                    stringResource(R.string.contact_profile_open_desc)
-                else null,
-            streak = streakCounts(chat.streakVault, false, listOf(peer), chat.revision)[peer] ?: 0,
-            onAutoplay = {
-                val enable = audio?.enabled != true
-                audio?.setAutoplayEnabled(enable)
-                if (enable && audio?.enabled == true)
-                    Toast.makeText(context, R.string.autoplay_on_notice, Toast.LENGTH_SHORT).show()
-            },
-            mode = mode,
-            onMode =
-                onImmersionMode?.let { change ->
-                    {
-                        audio?.stopPlayback()
-                        change(
-                            if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
-                            else ImmersionMode.FULL_MESSAGES
-                        )
-                    }
-                },
-            minHeight =
-                if (compact) compactBarHeight else TopAppBarDefaults.TopAppBarExpandedHeight,
-            languageSource = source,
-            languageTarget = target,
-            languageDefaultTarget = chat.defaultTargetLanguage(),
-            languageUsesDefault = targetUsesDefault,
-            onLanguage =
-                onConversationLanguage?.let { select ->
-                    { selected ->
-                        switcher.switchLanguage(selected, messages.map { it.text }) {
-                            select(selected)
-                        }
-                    }
-                },
-            onUseDefaultLanguage =
-                onUseDefaultConversationLanguage?.let { reset ->
-                    {
-                        switcher.switchLanguage(
-                            chat.defaultTargetLanguage(),
-                            messages.map { it.text },
-                            reset,
-                        )
-                    }
-                },
-            modifier =
-                Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
-                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                    .padding(horizontal = 4.dp),
-            callButton =
-                if (!isMessageRequest && !blocked) {
-                    { DirectCallHeaderButton(chat, peer, onOpenCallMe, onError) }
-                } else null,
-            back = {
-                IconButton(onBack, Modifier.size(48.dp)) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
-                }
-            },
-        ) {
-            Box {
-                IconButton(
-                    onClick = onOpenOptions,
-                    enabled = !blockBusy,
-                    modifier = Modifier.size(48.dp).testTag("conversation-options"),
-                ) {
-                    if (blockBusy)
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else
-                        Icon(
-                            Icons.Outlined.MoreVert,
-                            stringResource(R.string.chat_options_content_desc),
-                        )
-                }
-                FriendConversationOptionsMenu(
-                    chat = chat,
-                    peer = peer,
-                    messages = messages,
-                    blocked = blocked,
-                    isMessageRequest = isMessageRequest,
-                    options = options,
-                    menuActions = menuActions,
+        co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
+            selfUserId = selfMeta.first,
+            selfDisplayName = selfMeta.second,
+            selfPlaceId = selfScene.first?.let { selfMeta.third } ?: selfMeta.third,
+            selfActiveBuildingId = selfScene.first,
+            selfMirrorIdentity = selfScene.second,
+            participants = participants,
+            backControl = { HorizonBackPillButton(onBack) },
+            identityControl = {
+                HorizonIdentityPillContent(
+                    name = chat.name(peer),
+                    peerId = peer,
+                    subtitle = if (isMessageRequest) requestHandle else null,
+                    onClick = onOpenLanguageBridge,
+                    clickLabel =
+                        if (onOpenLanguageBridge != null)
+                            stringResource(R.string.contact_profile_open_desc)
+                        else null,
                 )
-            }
-        }
+            },
+            trailingControls = {
+                HorizonCompactThreadControls(
+                    languageSource = source,
+                    languageTarget = target,
+                    languageDefaultTarget = chat.defaultTargetLanguage(),
+                    languageUsesDefault = targetUsesDefault,
+                    onLanguage =
+                        onConversationLanguage?.let { select ->
+                            { selected ->
+                                switcher.switchLanguage(selected, messages.map { it.text }) {
+                                    select(selected)
+                                }
+                            }
+                        },
+                    onUseDefaultLanguage =
+                        onUseDefaultConversationLanguage?.let { reset ->
+                            {
+                                switcher.switchLanguage(
+                                    chat.defaultTargetLanguage(),
+                                    messages.map { it.text },
+                                    reset,
+                                )
+                            }
+                        },
+                    mode = mode,
+                    onMode =
+                        onImmersionMode?.let { change ->
+                            {
+                                audio?.stopPlayback()
+                                change(
+                                    if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
+                                    else ImmersionMode.FULL_MESSAGES
+                                )
+                            }
+                        },
+                    autoplay = audio?.enabled == true,
+                    audioAvailable = audio != null,
+                    onAutoplay = {
+                        val enable = audio?.enabled != true
+                        audio?.setAutoplayEnabled(enable)
+                        if (enable && audio?.enabled == true)
+                            Toast.makeText(context, R.string.autoplay_on_notice, Toast.LENGTH_SHORT)
+                                .show()
+                    },
+                )
+                if (!isMessageRequest && !blocked) {
+                    HorizonCompactActionIconSlot {
+                        DirectCallHeaderButton(chat, peer, onOpenCallMe, onError, compact = true)
+                    }
+                }
+                Box {
+                    IconButton(
+                        onClick = onOpenOptions,
+                        enabled = !blockBusy,
+                        modifier = Modifier.size(32.dp).testTag("conversation-options"),
+                    ) {
+                        if (blockBusy)
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else
+                            Icon(
+                                Icons.Outlined.MoreVert,
+                                stringResource(R.string.chat_options_content_desc),
+                                modifier = Modifier.size(18.dp),
+                            )
+                    }
+                    FriendConversationOptionsMenu(
+                        chat = chat,
+                        peer = peer,
+                        messages = messages,
+                        blocked = blocked,
+                        isMessageRequest = isMessageRequest,
+                        options = options,
+                        menuActions = menuActions,
+                    )
+                }
+            },
+        )
         CallMeBanner(chat, peer, blocked, isMessageRequest, scope, onError)
         UpcomingDecisionStrip(
             vault = chat.streakVault,

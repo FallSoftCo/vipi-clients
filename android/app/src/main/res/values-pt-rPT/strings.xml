@@ -2187,4 +2187,5 @@
     <string name="profile_action_sound" formatted="false">Som</string>
     <string name="profile_section_privacy_safety" formatted="false">Privacidade e segurança</string>
     <string name="contact_profile_open_desc" formatted="false">Abrir perfil</string>
+    <string name="floor0_swipe_call_me">Liga-me</string>
 </resources>

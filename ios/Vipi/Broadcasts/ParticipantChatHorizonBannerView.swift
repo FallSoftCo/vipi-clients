@@ -13,6 +13,21 @@ struct ParticipantHorizonMember: Equatable, Sendable {
 /// Participant-Scoped Broadcasts deck across 1:1 and Group Chat threads.
 enum ParticipantChatHorizonPolicy {
     nonisolated static let fixedHeightPt: CGFloat = 92
+    nonisolated static let headerContentHeightPt: CGFloat = 116
+    nonisolated static let headerScrimHeightPt: CGFloat = 48
+    nonisolated static let headerScrimTopAlpha: Double = 0.30
+    nonisolated static let headerPillSurfaceAlpha: Double = 0.88
+    nonisolated static let alwaysRenderHeaderWhenEmpty: Bool = true
+
+    /// Ensures floating header chrome taps NEVER leak through to open Participant Broadcasts.
+    nonisolated static func shouldOpenBroadcastsFromTap(hitFloatingChrome: Bool) -> Bool {
+        !hitFloatingChrome
+    }
+
+    /// Always renders the Horizon-as-Header even when a thread temporarily has 0 other peers.
+    nonisolated static func shouldRenderHeader(participantCount: Int) -> Bool {
+        alwaysRenderHeaderWhenEmpty || participantCount > 0
+    }
 
     nonisolated private static let curatedWorldPlaces: [String] = [
         "us/nyc/brooklyn/williamsburg",
@@ -123,6 +138,242 @@ enum ParticipantChatHorizonPolicy {
             cards: scopedCards,
             horizonPreview: preview
         )
+    }
+}
+
+/// Unified full-bleed **Horizon-as-Header** stage for 1:1 and Group Chat threads on iOS:
+/// - Sky extends seamlessly behind the status bar / top safe area.
+/// - Fixed `116pt` content stage below the status bar (never collapses on message scroll).
+/// - Subtle top atmospheric gradient scrim (`0.22 -> clear` over `44pt`) keeps chrome legible on
+///   bright day, golden-hour, AND night skies.
+/// - Floating frosted warm-paper/glass controls sit in a sibling overlay above the canvas so taps
+///   on Back / Identity / Action pills NEVER leak into Participant-Scoped Broadcasts.
+/// - Always renders even if `participants` is empty so navigation controls NEVER disappear.
+struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View, TrailingContent: View>: View {
+    let selfUserId: String
+    let selfDisplayName: String
+    let selfPlaceId: String
+    let selfActiveBuildingId: String?
+    let selfMirrorIdentity: MirrorIdentityDescriptor?
+    let participants: [ParticipantHorizonMember]
+    var broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull()
+    @ViewBuilder let backControl: () -> BackContent
+    @ViewBuilder let identityControl: () -> IdentityContent
+    @ViewBuilder let trailingControls: () -> TrailingContent
+
+    @State private var expandedBroadcastsOpen = false
+    @State private var focusedPeerId: String?
+
+    private static var currentTopSafeAreaInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeWindow =
+            scenes.flatMap(\.windows).first(where: \.isKeyWindow)
+            ?? scenes.flatMap(\.windows).first
+        return activeWindow?.safeAreaInsets.top ?? 20
+    }
+
+    var body: some View {
+        let topInset = Self.currentTopSafeAreaInset
+        let totalHeight = topInset + ParticipantChatHorizonPolicy.headerContentHeightPt
+        let nowDate = Date()
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: nowDate)
+        let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+
+        let peerPlaceMap: [String: String] = Dictionary(
+            uniqueKeysWithValues: participants.map { p in
+                (
+                    p.userId.lowercased(),
+                    ParticipantChatHorizonPolicy.placeForParticipant(
+                        userId: p.userId,
+                        explicitPlaceId: p.explicitPlaceId
+                    )
+                )
+            }
+        )
+        let horizonPeers: [HorizonPeerPresence] = participants.map { p in
+            let normId = p.userId.lowercased()
+            return HorizonPeerPresence(
+                peerId: normId,
+                displayName: p.displayName,
+                zone: ParticipantChatHorizonPolicy.zoneForParticipant(
+                    userId: normId,
+                    localMinuteOfDay: minuteOfDay
+                ),
+                avatarSlot: ParticipantChatHorizonPolicy.avatarSlotForParticipant(userId: normId)
+            )
+        }
+        let peerPlaceIds = Array(Set(peerPlaceMap.values)).sorted()
+
+        ZStack(alignment: .top) {
+            LivingHorizonCanvas(
+                state: LivingHorizonUiState(
+                    expandFraction: 0.30,
+                    fullFillHeightPt: totalHeight,
+                    localMinuteOfDay: minuteOfDay,
+                    peers: horizonPeers,
+                    showInSpaceBroadcastStrip: false,
+                    placeId: selfPlaceId,
+                    peerPlaceIds: peerPlaceIds,
+                    selfActiveBuildingId: selfActiveBuildingId,
+                    selfMirrorIdentity: selfMirrorIdentity,
+                    peerPlaceByPeerId: peerPlaceMap,
+                    sessionSeed: daySeed,
+                    fixedHeightPt: totalHeight,
+                    enableWrapAroundPan: true
+                ),
+                actions: LivingHorizonActions(
+                    onPeerOrbTapped: { peerId in
+                        if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(
+                            hitFloatingChrome: false
+                        ) {
+                            VipiHaptics.selectionChanged()
+                            focusedPeerId = peerId
+                            expandedBroadcastsOpen = true
+                        }
+                    },
+                    onToggleHorizonStage: {
+                        if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(
+                            hitFloatingChrome: false
+                        ) {
+                            VipiHaptics.selectionChanged()
+                            focusedPeerId = horizonPeers.first?.peerId
+                            expandedBroadcastsOpen = true
+                        }
+                    },
+                    onCanvasTapped: {
+                        if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(
+                            hitFloatingChrome: false
+                        ) {
+                            VipiHaptics.selectionChanged()
+                            focusedPeerId = horizonPeers.first?.peerId
+                            expandedBroadcastsOpen = true
+                        }
+                    }
+                )
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: totalHeight)
+            .clipped()
+            .accessibilityIdentifier("chat-participant-horizon-banner")
+
+            // Subtle top atmospheric scrim for crisp status-bar & floating pill contrast.
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(ParticipantChatHorizonPolicy.headerScrimTopAlpha),
+                    Color.clear
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: topInset + ParticipantChatHorizonPolicy.headerScrimHeightPt)
+            .allowsHitTesting(false)
+
+            // Floating frosted warm-paper/glass controls directly on top of the Horizon sky.
+            HStack(spacing: 6) {
+                backControl()
+                identityControl()
+                Spacer(minLength: 4)
+                HorizonFloatingPillCapsule(content: trailingControls)
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, topInset + 6)
+            .frame(maxWidth: .infinity, alignment: .top)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: totalHeight)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.black.opacity(0.12))
+                .frame(height: 0.75)
+        }
+        .fullScreenCover(isPresented: $expandedBroadcastsOpen) {
+            ParticipantScopedBroadcastsCoverView(
+                selfUserId: selfUserId,
+                selfDisplayName: selfDisplayName,
+                selfPlaceId: selfPlaceId,
+                horizonPeers: horizonPeers,
+                peerPlaceIds: peerPlaceIds,
+                initialFocusedSenderId: focusedPeerId,
+                broadcastsStore: broadcastsStore,
+                onClose: { expandedBroadcastsOpen = false }
+            )
+        }
+    }
+}
+
+struct HorizonFloatingBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(VipiDesign.ink)
+                .frame(width: 36, height: 36)
+                .background(
+                    VipiDesign.surface.opacity(ParticipantChatHorizonPolicy.headerPillSurfaceAlpha),
+                    in: Circle()
+                )
+                .overlay(
+                    Circle().strokeBorder(Color.white.opacity(0.50), lineWidth: 0.75)
+                )
+                .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 1.5)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Back")
+        .accessibilityIdentifier("conversation-back")
+    }
+}
+
+struct HorizonFloatingIdentityPill<Content: View>: View {
+    var hasSubtitle: Bool = false
+    let action: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                content()
+            }
+            .padding(.leading, 5)
+            .padding(.trailing, 11)
+            .frame(height: hasSubtitle ? 40 : 36)
+            .background(
+                VipiDesign.surface.opacity(ParticipantChatHorizonPolicy.headerPillSurfaceAlpha),
+                in: Capsule()
+            )
+            .overlay(
+                Capsule().strokeBorder(Color.white.opacity(0.50), lineWidth: 0.75)
+            )
+            .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 1.5)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("conversation-identity-pill")
+    }
+}
+
+struct HorizonFloatingPillCapsule<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        HStack(spacing: 0) {
+            content()
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 36)
+        .background(
+            VipiDesign.surface.opacity(ParticipantChatHorizonPolicy.headerPillSurfaceAlpha),
+            in: Capsule()
+        )
+        .overlay(
+            Capsule().strokeBorder(Color.white.opacity(0.50), lineWidth: 0.75)
+        )
+        .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 1.5)
     }
 }
 

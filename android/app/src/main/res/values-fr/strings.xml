@@ -2187,4 +2187,5 @@
     <string name="profile_action_sound" formatted="false">Son</string>
     <string name="profile_section_privacy_safety" formatted="false">Confidentialité et sécurité</string>
     <string name="contact_profile_open_desc" formatted="false">Ouvrir le profil</string>
+    <string name="floor0_swipe_call_me">Appelle-moi</string>
 </resources>

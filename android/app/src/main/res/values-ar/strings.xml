@@ -2255,4 +2255,5 @@
     <string name="profile_action_sound" formatted="false">الصوت</string>
     <string name="profile_section_privacy_safety" formatted="false">الخصوصية والأمان</string>
     <string name="contact_profile_open_desc" formatted="false">فتح الملف الشخصي</string>
+    <string name="floor0_swipe_call_me">اتصل بي</string>
 </resources>

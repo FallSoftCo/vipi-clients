@@ -15,34 +15,16 @@ import java.time.LocalTime
 import java.util.UUID
 
 /**
- * Fixed slim `92dp` Participant-Filtered Chat Horizon pinned at the top of Group Chat threads
- * (never collapses on message scroll). Filtered strictly to the group's non-blocked members with
- * seamless 360° wrap-around panning and tap-to-expand Participant-Scoped Broadcasts.
+ * Resolves self + non-blocked group member Horizon inputs for the unified Horizon-as-Header.
+ * Returns an empty participants list cleanly when offline/empty so controls still render.
  */
 @Composable
-internal fun GroupParticipantHorizonHeader(
+internal fun rememberGroupHorizonProps(
     chat: ChatSession,
     group: GroupSnapshot?,
     selfAccount: UUID?,
     isActiveMember: Boolean,
-    pageIndex: Int = 0,
-) {
-    if (pageIndex != co.fallsoft.vipi.chat.ChatArtifactPage.CHAT.index) return
-    val activeGroup = group ?: return
-    if (!isActiveMember) return
-    val participants =
-        remember(activeGroup.members, selfAccount, chat.blockedPeers) {
-            activeGroup.members
-                .filter { it.id != selfAccount && it.id !in chat.blockedPeers }
-                .map { member ->
-                    ParticipantHorizonMember(
-                        userId = member.id.toString().lowercase(),
-                        displayName = member.name.ifBlank { member.username },
-                    )
-                }
-        }
-    if (participants.isEmpty()) return
-
+): Triple<Triple<String, String, String>, Pair<String?, co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?>, List<ParticipantHorizonMember>> {
     val context = LocalContext.current
     val meStore = MeSpaceStore.activeInstanceOrNull()
     val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()
@@ -61,13 +43,45 @@ internal fun GroupParticipantHorizonHeader(
         mirrorVault.stateFlow.value.activeIdentity ?: mirrorVault.loadOrDefaultIdentity()
     val selfId = (selfAccount ?: chat.profile?.id)?.toString()?.lowercase() ?: "self"
     val selfName = chat.profile?.displayName?.ifBlank { "You" } ?: "You"
+    val participants =
+        remember(group?.members, selfAccount, chat.blockedPeers, isActiveMember) {
+            if (!isActiveMember || group == null) emptyList()
+            else
+                group.members
+                    .filter { it.id != selfAccount && it.id !in chat.blockedPeers }
+                    .map { member ->
+                        ParticipantHorizonMember(
+                            userId = member.id.toString().lowercase(),
+                            displayName = member.name.ifBlank { member.username },
+                        )
+                    }
+        }
+    return Triple(
+        Triple(selfId, selfName, selfRoutine.neighborhoodId),
+        Pair(selfRoutine.buildingId, selfIdentity),
+        participants,
+    )
+}
+
+@Composable
+internal fun GroupParticipantHorizonHeader(
+    chat: ChatSession,
+    group: GroupSnapshot?,
+    selfAccount: UUID?,
+    isActiveMember: Boolean,
+    pageIndex: Int = 0,
+) {
+    if (pageIndex != co.fallsoft.vipi.chat.ChatArtifactPage.CHAT.index) return
+    val (selfMeta, selfScene, participants) =
+        rememberGroupHorizonProps(chat, group, selfAccount, isActiveMember)
+    if (participants.isEmpty()) return
 
     ParticipantChatHorizonBanner(
-        selfUserId = selfId,
-        selfDisplayName = selfName,
-        selfPlaceId = selfRoutine.neighborhoodId,
-        selfActiveBuildingId = selfRoutine.buildingId,
-        selfMirrorIdentity = selfIdentity,
+        selfUserId = selfMeta.first,
+        selfDisplayName = selfMeta.second,
+        selfPlaceId = selfMeta.third,
+        selfActiveBuildingId = selfScene.first,
+        selfMirrorIdentity = selfScene.second,
         participants = participants,
     )
 }

@@ -107,6 +107,7 @@ internal fun DirectCallHeaderButton(
     onOpenCallMe: (() -> Unit)?,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val controller = remember(context) { VoiceCallController.ensureInitialized(context) }
@@ -148,7 +149,7 @@ internal fun DirectCallHeaderButton(
     Box(
         modifier =
             modifier
-                .size(48.dp)
+                .size(if (compact) 32.dp else 48.dp)
                 .clip(CircleShape)
                 .testTag("conversation-call-button")
                 .semantics {
@@ -177,8 +178,11 @@ internal fun DirectCallHeaderButton(
             Icons.Outlined.Call,
             contentDescription = null,
             tint =
-                if (chat.ready) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                if (chat.ready) {
+                    if (compact) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                } else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+            modifier = if (compact) Modifier.size(18.dp) else Modifier,
         )
     }
 }

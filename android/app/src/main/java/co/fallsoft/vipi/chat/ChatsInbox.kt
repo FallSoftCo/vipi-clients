@@ -588,6 +588,9 @@ internal fun ChatsInbox(
     BackHandler(enabled = mgmt.selectMode) { mgmt.clearSelection() }
     val view = LocalView.current
     val snackbarHost = remember { SnackbarHostState() }
+    var callMePeer by remember(chat) { mutableStateOf<UUID?>(null) }
+    val walkieHooks = rememberInboxWalkieHooks(chat, scope, snackbarHost) { callMePeer = it }
+    LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) mgmt.revealedKey = null }
     val pinLimitMessage = stringResource(R.string.inbox_pin_limit_reached, ChatListRules.MAX_PINNED)
     val ownerSkippedMessage = stringResource(R.string.inbox_bulk_leave_owner_skipped)
     val activeSelected = pruneAndFilterSelected(visibleRows, mgmt.selectedKeys)
@@ -817,19 +820,12 @@ internal fun ChatsInbox(
                             ) {
                                 val rowCtx =
                                     buildInboxRowBindingContext(
-                                        model,
-                                        chat,
-                                        groups,
-                                        isGuest,
-                                        acceptedPeerSet,
-                                        activeGroupIds,
-                                        streaks,
-                                        groupStreaks,
-                                        mgmt,
-                                        view,
+                                        model, chat, groups, isGuest, acceptedPeerSet,
+                                        activeGroupIds, streaks, groupStreaks, mgmt, view,
                                     ) {
                                         scope.launch { snackbarHost.showSnackbar(pinLimitMessage) }
                                     }
+                                        .copy(walkieHooks = walkieHooks)
                                 inboxManagedRowsSection(
                                     rowCtx,
                                     visibleRows,
@@ -917,6 +913,7 @@ internal fun ChatsInbox(
         ) {
             requestsSheet = false
         }
+    InboxCallMeSheetHost(chat, callMePeer, scope, snackbarHost) { callMePeer = null }
     InboxDialogsSlot(chat, groups, mgmt, snackbarHost, ownerSkippedMessage)
     InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
 }

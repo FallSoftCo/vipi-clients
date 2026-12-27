@@ -22,6 +22,14 @@ object WalkieFlowPolicy {
     const val VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP = 88
     const val EXPRESS_MAX_RUBBERBAND_DP = 180
 
+    const val CALL_ME_TRAY_WIDTH_DP = 92
+    const val CALL_ME_REVEAL_THRESHOLD_DP = 52
+    const val CALL_ME_WALKIE_DETENT_DP = 116
+    const val CALL_ME_WALKIE_CANCEL_HYSTERESIS_DP = 88
+    const val CALL_ME_VIDEO_CIRCLE_DETENT_DP = 184
+    const val CALL_ME_VIDEO_CIRCLE_CANCEL_HYSTERESIS_DP = 140
+    const val CALL_ME_EXPRESS_MAX_RUBBERBAND_DP = 228
+
     const val TRIAGE_REVEAL_THRESHOLD_DP = 64
     const val TRIAGE_TRAY_WIDTH_DP = 148
     const val TRIAGE_GUEST_REVEAL_THRESHOLD_DP = 34
@@ -139,6 +147,8 @@ enum class TriageActionKind(val wire: String) {
 
 enum class ChatRowSwipePhase(val wire: String) {
     IDLE("idle"),
+    CALL_ME_PEEK("call_me_peek"),
+    CALL_ME_ARMED("call_me_armed"),
     EXPRESS_PEEK("express_peek"),
     EXPRESS_WALKIE_PTT("express_walkie_ptt"),
     EXPRESS_VIDEO_CIRCLE("express_video_circle"),

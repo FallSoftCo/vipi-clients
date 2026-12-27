@@ -2268,4 +2268,5 @@
     <string name="profile_action_sound" formatted="false">Sound</string>
     <string name="profile_section_privacy_safety" formatted="false">Privacy &amp; Safety</string>
     <string name="contact_profile_open_desc" formatted="false">Open profile</string>
+    <string name="floor0_swipe_call_me">Call me</string>
 </resources>

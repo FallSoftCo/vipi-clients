@@ -391,6 +391,7 @@ internal data class InboxRowBindingContext(
     val onPinLimitReached: () -> Unit,
     val onDeleteRequest: (InboxEntry) -> Unit,
     val onLeaveGroupRequest: (InboxGroup) -> Unit,
+    val walkieHooks: InboxWalkieHooks? = null,
 )
 
 @Composable
@@ -458,6 +459,18 @@ internal fun InboxManagedEntryRow(
                 if (row is InboxGroup) ctx.onLeaveGroupRequest(row) else ctx.onDeleteRequest(row)
             },
         )
+    val onClick: () -> Unit = {
+        when {
+            ctx.selectMode -> ctx.onToggleSelect(row.key)
+            ctx.revealedKey == row.key -> ctx.onRevealedKeyChange(null)
+            row is InboxEntry.Direct -> ctx.model.openConversation(row.thread.peer)
+            row is InboxGroup -> ctx.model.openInboxGroup(row.group.id)
+        }
+    }
+    if (!ctx.isArchivedList && ctx.walkieHooks != null) {
+        WalkieInboxManagedEntryRow(ctx, row, meta, callbacks, onClick, modifier)
+        return
+    }
     InboxRowSwipeActions(
         rowKey = row.key,
         isGroup = row is InboxGroup,
@@ -468,69 +481,7 @@ internal fun InboxManagedEntryRow(
         actions = callbacks,
         modifier = modifier,
     ) { onLongClick ->
-        val onClick: () -> Unit = {
-            when {
-                ctx.selectMode -> ctx.onToggleSelect(row.key)
-                ctx.revealedKey == row.key -> ctx.onRevealedKeyChange(null)
-                row is InboxEntry.Direct -> ctx.model.openConversation(row.thread.peer)
-                row is InboxGroup -> ctx.model.openInboxGroup(row.group.id)
-            }
-        }
-        when (row) {
-            is InboxEntry.Direct ->
-                InboxConversationRow(
-                    chat = ctx.chat,
-                    thread = row.thread,
-                    streak = ctx.streaks[row.thread.peer] ?: 0,
-                    chrome =
-                        InboxRowChrome(
-                            pinned = meta.isPinned,
-                            muted = meta.muted,
-                            archived = meta.archived && !ctx.isArchivedList,
-                            manualUnread = meta.manualUnread,
-                            selectionMode = ctx.selectMode,
-                            selected = row.key in ctx.selectedKeys,
-                            isNoAccount = ctx.chat.contacts[row.thread.peer]?.isGuest == true,
-                            onLongClick = onLongClick,
-                        ),
-                    open = onClick,
-                )
-            is InboxGroup ->
-                InboxRow(
-                    id = row.group.id,
-                    name = row.group.title,
-                    unreadCount = row.unread,
-                    time = row.latest?.createdAt,
-                    streak = ctx.groupStreaks[row.group.id] ?: 0,
-                    group = true,
-                    open = onClick,
-                    chrome =
-                        InboxRowChrome(
-                            pinned = meta.isPinned,
-                            muted = meta.muted,
-                            archived = meta.archived && !ctx.isArchivedList,
-                            manualUnread = meta.manualUnread,
-                            selectionMode = ctx.selectMode,
-                            selected = row.key in ctx.selectedKeys,
-                            onLongClick = onLongClick,
-                        ),
-                ) {
-                    row.latest?.let { message ->
-                        InboxMessagePreview(
-                            ctx.chat,
-                            ConversationRef.Group(row.group.id),
-                            message.renderID,
-                            message.text,
-                            meta.showsUnread,
-                            skipTranslation = message.hasMediaOnlyPlaceholder,
-                        )
-                    }
-                        ?: Text(
-                            stringResource(R.string.groups_title),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                }
-        }
+        InboxEntryRowContent(ctx, row, meta, onClick, onLongClick)
     }
 }
 
