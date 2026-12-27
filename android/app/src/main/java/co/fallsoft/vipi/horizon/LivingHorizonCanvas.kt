@@ -412,7 +412,10 @@ private fun HorizonBackdropCanvas(
         remember(model.foregroundPlan.placements) {
             model.foregroundPlan.placements.map { it.buildingId }
         }
-    val hasDynamicSkyShader = model.skyShaderHandle != null && model.effectiveTimezoneStops.size < 2
+    val hasDynamicSkyShader =
+        model.skyShaderHandle != null &&
+            model.effectiveTimezoneStops.size < 2 &&
+            !(model.activeStudioScene && model.resolvedPlaceScene != null)
 
     Box(
         modifier =

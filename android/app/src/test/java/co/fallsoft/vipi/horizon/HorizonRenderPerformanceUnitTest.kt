@@ -80,6 +80,67 @@ class HorizonRenderPerformanceUnitTest {
     }
 
     @Test
+    fun backdropCacheKeySanitizesNaNAndInfinity() {
+        val key =
+            HorizonBackdropCacheKey.from(
+                HorizonBackdropCacheInput(
+                    widthPx = Float.NaN,
+                    heightPx = Float.POSITIVE_INFINITY,
+                    localMinuteOfDay = -30,
+                    placeIds = emptyList(),
+                    selfBuildingId = null,
+                    peerBuildingIds = emptyMap(),
+                    foregroundBuildingIds = emptyList(),
+                    expandFraction = Float.NaN,
+                    darkTheme = false,
+                    aloneTimeActive = false,
+                    panOffsetPx = Float.NEGATIVE_INFINITY,
+                    activeStudioScene = false,
+                    activeRitualWindow = false,
+                    hasTimezoneStops = false,
+                )
+            )
+        assertEquals(1, key.widthPx)
+        assertEquals(1, key.heightPx)
+        assertEquals(0, key.expandBucket)
+        assertEquals(0, key.panBucketPx)
+        assertTrue(key.minuteBucket in 0 until 720)
+    }
+
+    @Test
+    fun mirrorSceneCacheReusesCompiledScenes() {
+        co.fallsoft.vipi.mirror.MirrorRenderCache.clearForTests()
+        val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(0)
+        val identity =
+            co.fallsoft.vipi.mirror.MirrorIdentityDescriptor(
+                revision = 1L,
+                speciesId = ensemble.speciesId,
+                parts = ensemble.parts,
+            )
+        val clips = listOf(co.fallsoft.vipi.mirror.MirrorActiveClipInstance(clipId = "idle_alive"))
+        val s1 =
+            co.fallsoft.vipi.mirror.MirrorRenderCache.getOrCompileScene(
+                identity = identity,
+                appearance = co.fallsoft.vipi.mirror.MirrorAppearance.LIGHT,
+                activeClips = clips,
+                quantizedMs = 0L,
+                reduceMotion = false,
+            )
+        val s2 =
+            co.fallsoft.vipi.mirror.MirrorRenderCache.getOrCompileScene(
+                identity = identity,
+                appearance = co.fallsoft.vipi.mirror.MirrorAppearance.LIGHT,
+                activeClips = clips,
+                quantizedMs = 0L,
+                reduceMotion = false,
+            )
+        assertSame(s1, s2)
+        assertEquals(1L, co.fallsoft.vipi.mirror.MirrorRenderCache.sceneCacheMisses)
+        assertEquals(1L, co.fallsoft.vipi.mirror.MirrorRenderCache.sceneCacheHits)
+        assertEquals(1, co.fallsoft.vipi.mirror.MirrorRenderCache.cachedSceneCount())
+    }
+
+    @Test
     fun animationPolicyPausesOnlyWhenBackgroundReducedOrRestingCompact() {
         assertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(

@@ -28,7 +28,9 @@ final class HorizonPackRenderCache: @unchecked Sendable {
     private var pathCache: [String: CGPath] = [:]
     private var pathOrder: [String] = []
     private var rgbCache: [String: ParsedRGB] = [:]
+    private var rgbOrder: [String] = []
     private var gradientCache: [String: [ParsedGradientStop]] = [:]
+    private var gradientOrder: [String] = []
     private var hits: Int = 0
     private var misses: Int = 0
 
@@ -56,7 +58,9 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         pathCache.removeAll()
         pathOrder.removeAll()
         rgbCache.removeAll()
+        rgbOrder.removeAll()
         gradientCache.removeAll()
+        gradientOrder.removeAll()
         hits = 0
         misses = 0
     }
@@ -65,6 +69,10 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         lock.lock()
         if let cached = pathCache[d] {
             hits += 1
+            if let idx = pathOrder.firstIndex(of: d) {
+                pathOrder.remove(at: idx)
+                pathOrder.append(d)
+            }
             lock.unlock()
             return cached
         }
@@ -92,6 +100,10 @@ final class HorizonPackRenderCache: @unchecked Sendable {
     func rgb(for hex: String) -> ParsedRGB? {
         lock.lock()
         if let cached = rgbCache[hex] {
+            if let idx = rgbOrder.firstIndex(of: hex) {
+                rgbOrder.remove(at: idx)
+                rgbOrder.append(hex)
+            }
             lock.unlock()
             return cached
         }
@@ -107,7 +119,13 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         )
 
         lock.lock()
-        if rgbCache.count >= maxColorEntries { rgbCache.removeAll(keepingCapacity: true) }
+        if rgbCache[hex] == nil {
+            if rgbOrder.count >= maxColorEntries, let evict = rgbOrder.first {
+                rgbOrder.removeFirst()
+                rgbCache.removeValue(forKey: evict)
+            }
+            rgbOrder.append(hex)
+        }
         rgbCache[hex] = parsed
         lock.unlock()
         return parsed
@@ -118,6 +136,10 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         let key = gradientKey(for: g)
         lock.lock()
         if let cached = gradientCache[key] {
+            if let idx = gradientOrder.firstIndex(of: key) {
+                gradientOrder.remove(at: idx)
+                gradientOrder.append(key)
+            }
             lock.unlock()
             return cached
         }
@@ -138,7 +160,13 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         }
 
         lock.lock()
-        if gradientCache.count >= maxGradientEntries { gradientCache.removeAll(keepingCapacity: true) }
+        if gradientCache[key] == nil {
+            if gradientOrder.count >= maxGradientEntries, let evict = gradientOrder.first {
+                gradientOrder.removeFirst()
+                gradientCache.removeValue(forKey: evict)
+            }
+            gradientOrder.append(key)
+        }
         gradientCache[key] = out
         lock.unlock()
         return out
@@ -269,7 +297,7 @@ enum HorizonBuildingPackPainter {
     nonisolated static func parseSvgCGPathUncached(_ d: String) -> CGPath {
         var cursor = SvgPathScanner(d)
         cursor.run()
-        return cursor.path
+        return cursor.path.copy() ?? cursor.path
     }
 
     /// Zero-array-allocation UTF-8 byte scanner for SVG paths (`M`/`L`/`H`/`V`/`Q`/`C`/`Z`).

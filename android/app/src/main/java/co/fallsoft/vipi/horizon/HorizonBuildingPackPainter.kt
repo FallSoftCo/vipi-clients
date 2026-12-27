@@ -4,10 +4,19 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * Pure Compose `DrawScope` painter for data-driven Horizon v4.0 lineless gouache buildings
@@ -22,6 +31,21 @@ object HorizonPackRenderCache {
     private const val MAX_PATH_ENTRIES = 1024
     private const val MAX_COLOR_ENTRIES = 512
     private const val MAX_GRADIENT_ENTRIES = 512
+    private const val MAX_BUILDING_SPRITE_ENTRIES = 32
+
+    internal data class BuildingSpriteKey(
+        val buildingId: String,
+        val widthBucketPx: Int,
+        val nightGlowBucket: Int,
+        val opacityBucket: Int,
+    )
+
+    internal class CachedBuildingSprite(
+        val bitmap: ImageBitmap,
+        val widthPx: Int,
+        val heightPx: Int,
+        val groundOffsetPx: Float,
+    )
 
     private val lock = Any()
     private val pathCache =
@@ -40,6 +64,12 @@ object HorizonPackRenderCache {
             override fun removeEldestEntry(
                 eldest: MutableMap.MutableEntry<HorizonPackGradient, ParsedGradientStops?>?
             ): Boolean = size > MAX_GRADIENT_ENTRIES
+        }
+    private val buildingSpriteCache =
+        object : LinkedHashMap<BuildingSpriteKey, CachedBuildingSprite>(16, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<BuildingSpriteKey, CachedBuildingSprite>?
+            ): Boolean = size > MAX_BUILDING_SPRITE_ENTRIES
         }
 
     internal data class ParsedStop(val offset: Float, val rgb: Int, val alpha: Float)
@@ -60,14 +90,75 @@ object HorizonPackRenderCache {
 
     fun cachedGradientCount(): Int = synchronized(lock) { gradientStopsCache.size }
 
+    fun cachedBuildingSpriteCount(): Int = synchronized(lock) { buildingSpriteCache.size }
+
     fun clearForTests() {
         synchronized(lock) {
             pathCache.clear()
             rgbCache.clear()
             gradientStopsCache.clear()
+            buildingSpriteCache.clear()
         }
         pathCacheHits = 0L
         pathCacheMisses = 0L
+    }
+
+    internal fun getOrRenderBuildingSprite(
+        building: HorizonPackBuilding,
+        targetWidthPx: Float,
+        nightGlow: Float,
+        opacity: Float,
+        density: Density,
+    ): CachedBuildingSprite? {
+        if (!targetWidthPx.isFinite() || targetWidthPx <= 1f) return null
+        val vbW = building.viewBoxW.coerceAtLeast(1f)
+        val vbH = building.viewBoxH.coerceAtLeast(1f)
+        val rawW = ceil(targetWidthPx).toInt().coerceIn(16, 512)
+        val bucketW = ((rawW + 1) / 2) * 2
+        val safeGlow = if (nightGlow.isFinite()) nightGlow.coerceIn(0f, 1f) else 0f
+        val safeAlpha = if (opacity.isFinite()) opacity.coerceIn(0f, 1f) else 1f
+        val glowBucket = (safeGlow * 20f).roundToInt()
+        val alphaBucket = (safeAlpha * 20f).roundToInt()
+        val key = BuildingSpriteKey(building.id, bucketW, glowBucket, alphaBucket)
+        synchronized(lock) {
+            buildingSpriteCache[key]?.let {
+                return it
+            }
+        }
+        val scale = bucketW / vbW
+        val groundY = HorizonBuildingPackCodec.BUILDINGS_PACK_V1.groundY
+        val pad = ceil(8f * scale).toInt().coerceAtLeast(2)
+        val spriteH = (ceil(vbH * scale).toInt() + pad * 2).coerceIn(16, 512)
+        val spriteW = (bucketW + pad * 2).coerceIn(16, 544)
+        val bitmap = ImageBitmap(spriteW, spriteH)
+        val canvas = Canvas(bitmap)
+        val drawScope = CanvasDrawScope()
+        val effectiveGlow = glowBucket / 20f
+        val effectiveAlpha = alphaBucket / 20f
+        val baselineInSprite = pad + groundY * scale
+        drawScope.draw(
+            density = density,
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = canvas,
+            size = Size(spriteW.toFloat(), spriteH.toFloat()),
+        ) {
+            drawPackBuildingDirect(
+                building = building,
+                centerX = spriteW * 0.5f,
+                baselineY = baselineInSprite,
+                targetWidth = bucketW.toFloat(),
+                nightGlow = effectiveGlow,
+                opacity = effectiveAlpha,
+            )
+        }
+        val entry = CachedBuildingSprite(bitmap, spriteW, spriteH, baselineInSprite)
+        synchronized(lock) {
+            buildingSpriteCache[key]?.let {
+                return it
+            }
+            buildingSpriteCache[key] = entry
+            return entry
+        }
     }
 
     internal fun getOrParsePath(d: String): Path {
@@ -126,6 +217,41 @@ object HorizonPackRenderCache {
 }
 
 fun DrawScope.drawPackBuilding(
+    building: HorizonPackBuilding,
+    centerX: Float,
+    baselineY: Float,
+    targetWidth: Float,
+    nightGlow: Float = 0f,
+    opacity: Float = 1f,
+) {
+    val alphaScale = opacity.coerceIn(0f, 1f)
+    if (alphaScale <= 0.005f) return
+    val sprite =
+        if (targetWidth <= 512f) {
+            HorizonPackRenderCache.getOrRenderBuildingSprite(
+                building = building,
+                targetWidthPx = targetWidth,
+                nightGlow = nightGlow,
+                opacity = alphaScale,
+                density = this,
+            )
+        } else {
+            null
+        }
+    if (sprite != null) {
+        val left = (centerX - sprite.widthPx * 0.5f).roundToInt()
+        val top = (baselineY - sprite.groundOffsetPx).roundToInt()
+        drawImage(
+            image = sprite.bitmap,
+            dstOffset = IntOffset(left, top),
+            dstSize = IntSize(sprite.widthPx, sprite.heightPx),
+        )
+        return
+    }
+    drawPackBuildingDirect(building, centerX, baselineY, targetWidth, nightGlow, alphaScale)
+}
+
+private fun DrawScope.drawPackBuildingDirect(
     building: HorizonPackBuilding,
     centerX: Float,
     baselineY: Float,

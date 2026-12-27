@@ -10,19 +10,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.mirror.MirrorActiveClipInstance
 import co.fallsoft.vipi.mirror.MirrorAppearance
-import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
-import co.fallsoft.vipi.mirror.MirrorLayerGraph
-import co.fallsoft.vipi.mirror.MirrorPolicy
-import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
+import co.fallsoft.vipi.mirror.MirrorRenderCache
 import co.fallsoft.vipi.mirror.MirrorViewAngle
-import co.fallsoft.vipi.mirror.drawMirrorLayer
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -532,48 +530,39 @@ fun DrawScope.drawPromenadeFriendCharacter(
     )
 
     val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(orb.avatarSlot)
+    val qMs = MirrorRenderCache.PROMENADE_QUANTIZE_MS
     val quantizedMs =
-        if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / 30L) * 30L)
+        if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / qMs) * qMs)
     val viewAngle =
         if (pose.facingRight) MirrorViewAngle.THREE_QUARTER_RIGHT
         else MirrorViewAngle.THREE_QUARTER_LEFT
-    val scene =
-        MirrorLayerGraph.compileScene(
-            identity =
-                MirrorIdentityDescriptor(
-                    revision = 1L,
-                    speciesId = ensemble.speciesId,
-                    parts = ensemble.parts,
-                ),
-            catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
-            appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT,
-            activeClips =
-                listOf(
-                    MirrorActiveClipInstance(clipId = "idle_alive"),
-                    MirrorActiveClipInstance(clipId = "walking_stroll"),
-                ),
-            timeMs = quantizedMs,
-            reduceMotion = layout.reduceMotion,
-            framing = MirrorFraming.FULL_BODY,
-            viewAngle = viewAngle,
+    val identity =
+        MirrorIdentityDescriptor(
+            revision = 1L,
+            speciesId = ensemble.speciesId,
+            parts = ensemble.parts,
         )
-    if (scene.valid) {
-        val vbW = scene.viewBoxWidth.toFloat().coerceAtLeast(1f)
-        val vbH = scene.viewBoxHeight.toFloat().coerceAtLeast(1f)
-        val visFrac = ((MirrorPolicy.FULL_BODY_GROUND_Y - 18.0) / vbH).toFloat()
-        val sc = (h / visFrac) / vbH
-        val groundOff = (MirrorPolicy.FULL_BODY_GROUND_Y * sc).toFloat()
-        val flipH = scene.mirrorHorizontal
-        withTransform({
-            translate(left = cx - vbW * sc * 0.5f, top = footY - groundOff)
-            scale(scaleX = sc, scaleY = sc, pivot = Offset.Zero)
-            if (flipH) scale(scaleX = -1f, scaleY = 1f, pivot = Offset(vbW * 0.5f, vbH * 0.5f))
-        }) {
-            for (layer in scene.layers) {
-                if (layer.slot == "bg_shape" || layer.slot == "shadow_ground") continue
-                drawMirrorLayer(layer)
-            }
-        }
+    val sprite =
+        MirrorRenderCache.getOrRenderPromenadeSprite(
+            identity = identity,
+            appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT,
+            activeClips = PROMENADE_WALK_CLIPS,
+            quantizedMs = quantizedMs,
+            reduceMotion = layout.reduceMotion,
+            viewAngle = viewAngle,
+            characterHeightPx = h,
+            density = this,
+        )
+    if (sprite != null) {
+        drawImage(
+            image = sprite.bitmap,
+            dstOffset =
+                IntOffset(
+                    (cx - sprite.widthPx * 0.5f).roundToInt(),
+                    (footY - sprite.groundOffsetPx).roundToInt(),
+                ),
+            dstSize = IntSize(sprite.widthPx, sprite.heightPx),
+        )
     } else {
         val arch = PromenadeFriendArchetype.fromSlot(orb.avatarSlot)
         scale(if (pose.facingRight) 1f else -1f, 1f, Offset(cx, footY)) {
@@ -587,6 +576,12 @@ fun DrawScope.drawPromenadeFriendCharacter(
         drawCircle(ink.copy(alpha = 0.42f), br, bc, style = Stroke(0.9.dp.toPx()))
     }
 }
+
+private val PROMENADE_WALK_CLIPS =
+    listOf(
+        MirrorActiveClipInstance(clipId = "idle_alive"),
+        MirrorActiveClipInstance(clipId = "walking_stroll"),
+    )
 
 private fun DrawScope.drawFriendBodyAndHead(
     arch: PromenadeFriendArchetype,

@@ -1,4 +1,5 @@
 import XCTest
+import VipiCore
 
 @testable import Vipi
 
@@ -91,6 +92,94 @@ final class HorizonRenderPerformanceTests: XCTestCase {
             hasTimezoneStops: false
         )
         XCTAssertNotEqual(base, differentMinute)
+    }
+
+    func testBackdropCacheKeySanitizesNaNInfinityAndNonPositiveScale() {
+        let key = HorizonBackdropCacheKey(
+            widthPt: .nan, heightPt: .infinity, scale: 0,
+            localMinuteOfDay: -30,
+            placeIds: [],
+            selfBuildingId: nil,
+            peerBuildingIds: [:],
+            foregroundBuildingIds: [],
+            expandFraction: .nan,
+            darkTheme: false,
+            aloneTimeActive: false,
+            panOffsetPt: -.infinity,
+            activeStudioScene: false,
+            activeRitualWindow: false,
+            hasTimezoneStops: false
+        )
+        XCTAssertEqual(key.widthPx, 2)
+        XCTAssertEqual(key.heightPx, 2)
+        XCTAssertEqual(key.expandBucket, 0)
+        XCTAssertEqual(key.panBucketPt, 0)
+        XCTAssertGreaterThanOrEqual(key.minuteBucket, 0)
+        XCTAssertLessThan(key.minuteBucket, 720)
+    }
+
+    func testHorizonPaperGrainTileIsSeamlessMultipleOfCellStep() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let tile = cache.horizonPaperGrainTile(inkArgb: 0x241720, alpha: 0.04, tileSize: 128)
+        XCTAssertNotNil(tile)
+        if let tile {
+            XCTAssertEqual(tile.width % 19, 0)
+            XCTAssertEqual(tile.height % 19, 0)
+        }
+    }
+
+    func testPromenadeSceneCacheHitsOnRepeatCalls() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: 0)
+        let id = MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts)
+        let s1 = cache.resolvePromenadeScene(
+            identity: id, appearance: .light, isWalking: true, quantizedMs: 0,
+            reduceMotion: false, viewAngle: .threeQuarterRight
+        )
+        let s2 = cache.resolvePromenadeScene(
+            identity: id, appearance: .light, isWalking: true, quantizedMs: 0,
+            reduceMotion: false, viewAngle: .threeQuarterRight
+        )
+        XCTAssertEqual(s1.valid, s2.valid)
+        XCTAssertEqual(cache.sceneCacheMisses, 1)
+        XCTAssertEqual(cache.sceneCacheHits, 1)
+        XCTAssertEqual(cache.cachedPromenadeSceneCount, 1)
+    }
+
+    func testCoordinatorSyncsCompactedRiverOnResetAndScroll() throws {
+        let suiteName = "co.fallsoft.vipi.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let utc = TimeZone(secondsFromGMT: 0) ?? .current
+        let meStore = MeSpaceStore(
+            baseDirectory: tempDir, defaults: defaults, knownLanguage: "en", targetLanguage: "es",
+            initialContacts: [], clockMs: { 1_798_200_000_000 }
+        )
+        let aloneStore = AloneTimeLocalStore(
+            baseDirectory: tempDir, defaults: defaults, selfPeerId: "self-user",
+            timeZoneProvider: { utc }, clockMs: { 1_798_200_000_000 }
+        )
+        let mirrorVault = MirrorLocalVault(
+            vaultDirectory: tempDir.appendingPathComponent("mirror"),
+            giftExportDirectory: tempDir.appendingPathComponent("gifts")
+        )
+        let broadcastsStore = BroadcastsLocalStore(
+            baseDirectory: tempDir, defaults: defaults, selfUserId: "self-user",
+            selfDisplayName: "You", timeZoneProvider: { utc }, clockMs: { 1_798_200_000_000 }
+        )
+        let coordinator = SpatialShellCoordinator(
+            meStore: meStore, aloneTimeStore: aloneStore, mirrorVault: mirrorVault,
+            broadcastsStore: broadcastsStore, initialAuthTier: .fullAccount
+        )
+        coordinator.onRiverScroll(scrollOffsetPt: 120, reduceMotion: true)
+        XCTAssertTrue(coordinator.compactedRiver)
+        coordinator.resetForSignOutOrErasure(baseDirectory: tempDir, defaults: defaults)
+        XCTAssertFalse(coordinator.compactedRiver)
     }
 
     func testAnimationPolicyUsesNativeRefreshWhenInteractingAndSmooth30FpsWhenExpanded() {

@@ -24,7 +24,8 @@ internal data class HorizonBackdropCacheInput(
 
 /**
  * Immutable cache key invalidating the offscreen static Horizon world backdrop strictly when visual
- * inputs change — NEVER on ambient animation phase ticks.
+ * inputs change — NEVER on ambient animation phase ticks. All float inputs are sanitized against
+ * `NaN`/`Infinity` before rounding so `roundToInt()` can never throw.
  */
 internal data class HorizonBackdropCacheKey(
     val widthPx: Int,
@@ -41,6 +42,9 @@ internal data class HorizonBackdropCacheKey(
     val hasTimezoneStops: Boolean,
 ) {
     companion object {
+        private fun safeRoundToInt(value: Float, fallback: Int = 0): Int =
+            if (value.isFinite()) value.roundToInt() else fallback
+
         fun from(input: HorizonBackdropCacheInput): HorizonBackdropCacheKey {
             val bldIds =
                 ArrayList<String>(input.foregroundBuildingIds.size + input.peerBuildingIds.size + 1)
@@ -51,16 +55,17 @@ internal data class HorizonBackdropCacheKey(
                             .forEach { (k, v) -> add("$k:$v") }
                         addAll(input.foregroundBuildingIds)
                     }
+            val safeExpand = if (input.expandFraction.isFinite()) input.expandFraction else 0f
             return HorizonBackdropCacheKey(
-                widthPx = input.widthPx.roundToInt().coerceAtLeast(1),
-                heightPx = input.heightPx.roundToInt().coerceAtLeast(1),
+                widthPx = safeRoundToInt(input.widthPx, fallback = 1).coerceAtLeast(1),
+                heightPx = safeRoundToInt(input.heightPx, fallback = 1).coerceAtLeast(1),
                 minuteBucket = Math.floorMod(input.localMinuteOfDay, 1440) / 2,
                 placeIds = input.placeIds,
                 buildingIds = bldIds,
-                expandBucket = (input.expandFraction.coerceIn(0f, 1f) * 100f).roundToInt(),
+                expandBucket = (safeExpand.coerceIn(0f, 1f) * 100f).roundToInt(),
                 darkTheme = input.darkTheme,
                 aloneTimeActive = input.aloneTimeActive,
-                panBucketPx = input.panOffsetPx.roundToInt(),
+                panBucketPx = safeRoundToInt(input.panOffsetPx, fallback = 0),
                 activeStudioScene = input.activeStudioScene,
                 activeRitualWindow = input.activeRitualWindow,
                 hasTimezoneStops = input.hasTimezoneStops,
@@ -83,7 +88,7 @@ internal constructor(
 
     fun updatePhase(phase: Float): ShaderBrush {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader is RuntimeShader) {
-            if (phase != lastPhase) {
+            if (phase.isFinite() && phase != lastPhase) {
                 shader.setFloatUniform("uTimePhase", phase)
                 lastPhase = phase
             }

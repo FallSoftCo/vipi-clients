@@ -371,7 +371,7 @@ struct MirrorCompiledSceneCanvasView: View {
     private func drawPaperGrainAndRim(into ctx: GraphicsContext) {
         if let grainImage = MirrorVectorGraphics.medallionGrainOverlay() {
             ctx.draw(
-                Image(decorative: grainImage, scale: 1),
+                Image(decorative: grainImage, scale: 2),
                 in: CGRect(x: 0, y: 0, width: 256, height: 256)
             )
             return

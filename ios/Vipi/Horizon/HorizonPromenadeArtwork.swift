@@ -467,19 +467,15 @@ enum HorizonArtworkPainter {
             with: .color(color(wash.structureInkArgb, opacity: isNight ? 0.42 : 0.24)))
 
         let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: orb.avatarSlot)
-        let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / 30) * 30
+        let qMs = HorizonRenderCache.promenadeQuantizeMs
+        let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / qMs) * qMs
         let viewAngle: MirrorViewAngle = pose.facingRight ? .threeQuarterRight : .threeQuarterLeft
-        let scene = MirrorLayerGraph.compileScene(
+        let scene = HorizonRenderCache.shared.resolvePromenadeScene(
             identity: MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts),
-            catalog: MirrorV3CatalogCodec.corePackV3,
             appearance: isNight ? .dark : .light,
-            activeClips: [
-                MirrorActiveClipInstance(clipId: "idle_alive"),
-                MirrorActiveClipInstance(clipId: "walking_stroll")
-            ],
-            timeMs: quantizedMs,
+            isWalking: true,
+            quantizedMs: quantizedMs,
             reduceMotion: reduceMotion,
-            framing: .fullBody,
             viewAngle: viewAngle
         )
         if scene.valid {

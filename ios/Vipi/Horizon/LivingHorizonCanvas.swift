@@ -533,19 +533,21 @@ private struct HorizonWatercolorBackdropCanvas: View {
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
             canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
         )
+        let isMultiPlace = distinctPlaceIds.count >= 2
+        let safeScale = (displayScale.isFinite && displayScale > 0) ? min(max(displayScale, 1), 3) : 2
         let cacheKey = HorizonBackdropCacheKey(
             widthPt: layout.canvasWidthPt,
             heightPt: layout.canvasHeightPt,
-            scale: displayScale,
+            scale: safeScale,
             localMinuteOfDay: state.localMinuteOfDay,
             placeIds: distinctPlaceIds,
             selfBuildingId: state.selfActiveBuildingId,
             peerBuildingIds: state.peerBuildingIds,
-            foregroundBuildingIds: foregroundPlan.placements.map(\.buildingId),
+            foregroundBuildingIds: isMultiPlace ? foregroundPlan.placements.map(\.buildingId) : [],
             expandFraction: layout.expandFraction,
             darkTheme: colorScheme == .dark,
             aloneTimeActive: state.aloneTimeActive,
-            panOffsetPt: effectivePanOffsetPt,
+            panOffsetPt: isMultiPlace ? effectivePanOffsetPt : 0,
             activeStudioScene: activeStudioScene,
             activeRitualWindow: state.activeRitualWindow,
             hasTimezoneStops: tzStops.count >= 2
@@ -554,7 +556,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
             key: cacheKey,
             sizePt: CGSize(width: layout.canvasWidthPt, height: layout.canvasHeightPt)
         ) { ctx, sz in
-            drawStaticBackdrop(metrics: metrics, in: &ctx, size: sz)
+            drawStaticBackdrop(metrics: metrics, isMultiPlace: isMultiPlace, in: &ctx, size: sz)
         }
         TimelineView(.animation(minimumInterval: interval, paused: shouldPause)) { timeline in
             let seconds = timeline.date.timeIntervalSinceReferenceDate
@@ -565,11 +567,29 @@ private struct HorizonWatercolorBackdropCanvas: View {
             Canvas { context, size in
                 if let staticBackdrop {
                     context.draw(
-                        Image(decorative: staticBackdrop, scale: max(1, displayScale)),
+                        Image(decorative: staticBackdrop, scale: safeScale),
                         in: CGRect(origin: .zero, size: size)
                     )
                 } else {
-                    drawStaticBackdrop(metrics: metrics, in: &context, size: size)
+                    drawStaticBackdrop(metrics: metrics, isMultiPlace: isMultiPlace, in: &context, size: size)
+                }
+                if activeStudioScene && !isMultiPlace {
+                    HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
+                        plan: foregroundPlan,
+                        skyWash: layout.skyWash,
+                        aloneTimeActive: state.aloneTimeActive,
+                        in: &context
+                    )
+                    if !foregroundPlan.placements.isEmpty {
+                        HorizonFlattenedWorldPainter.drawSolarAndSanctuaryGlaze(
+                            localMinuteOfDay: state.localMinuteOfDay,
+                            aloneTimeActive: state.aloneTimeActive,
+                            skyWash: layout.skyWash,
+                            alphaScale: 0.42,
+                            in: &context,
+                            size: size
+                        )
+                    }
                 }
                 drawSolarArcAndLamp(in: &context)
                 if let shimmer = layout.wayfinderShimmer {
@@ -607,6 +627,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
 
     private func drawStaticBackdrop(
         metrics: PromenadeHorizonMetrics,
+        isMultiPlace: Bool,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -661,21 +682,23 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     size: size
                 )
             }
-            HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
-                plan: foregroundPlan,
-                skyWash: layout.skyWash,
-                aloneTimeActive: state.aloneTimeActive,
-                in: &context
-            )
-            if !foregroundPlan.placements.isEmpty {
-                HorizonFlattenedWorldPainter.drawSolarAndSanctuaryGlaze(
-                    localMinuteOfDay: state.localMinuteOfDay,
-                    aloneTimeActive: state.aloneTimeActive,
+            if isMultiPlace {
+                HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
+                    plan: foregroundPlan,
                     skyWash: layout.skyWash,
-                    alphaScale: 0.42,
-                    in: &context,
-                    size: size
+                    aloneTimeActive: state.aloneTimeActive,
+                    in: &context
                 )
+                if !foregroundPlan.placements.isEmpty {
+                    HorizonFlattenedWorldPainter.drawSolarAndSanctuaryGlaze(
+                        localMinuteOfDay: state.localMinuteOfDay,
+                        aloneTimeActive: state.aloneTimeActive,
+                        skyWash: layout.skyWash,
+                        alphaScale: 0.42,
+                        in: &context,
+                        size: size
+                    )
+                }
             }
             drawPaperGrain(in: &context, size: size)
         } else {

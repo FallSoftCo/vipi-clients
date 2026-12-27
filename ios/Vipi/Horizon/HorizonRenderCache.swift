@@ -1,10 +1,12 @@
 import CoreGraphics
 import Foundation
 import SwiftUI
+import VipiCore
 
 /// Immutable invalidation key for the offscreen static Horizon world backdrop `CGImage`.
 /// Ambient animation phase ticks are intentionally excluded so the backdrop rasterizes ONCE per
-/// discrete world state change instead of on every display frame.
+/// discrete world state change instead of on every display frame. All float inputs are sanitized
+/// against `NaN`/`Infinity` so `Int(...rounded())` can never trap.
 public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
     public let widthPx: Int
     public let heightPx: Int
@@ -36,9 +38,11 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         activeRitualWindow: Bool,
         hasTimezoneStops: Bool
     ) {
-        let safeScale = max(1, scale)
-        self.widthPx = max(1, Int((widthPt * safeScale).rounded()))
-        self.heightPx = max(1, Int((heightPt * safeScale).rounded()))
+        let safeScale = (scale.isFinite && scale > 0) ? min(max(scale, 1), 3) : 2
+        let safeW = (widthPt.isFinite && widthPt > 0) ? min(widthPt, 4096) : 1
+        let safeH = (heightPt.isFinite && heightPt > 0) ? min(heightPt, 4096) : 1
+        self.widthPx = max(1, Int((safeW * safeScale).rounded()))
+        self.heightPx = max(1, Int((safeH * safeScale).rounded()))
         let modMin = ((localMinuteOfDay % 1440) + 1440) % 1440
         self.minuteBucket = modMin / 2
         self.placeIds = placeIds
@@ -48,20 +52,24 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         for (k, v) in peerBuildingIds.sorted(by: { $0.key < $1.key }) { blds.append("\(k):\(v)") }
         blds.append(contentsOf: foregroundBuildingIds)
         self.buildingIds = blds
-        self.expandBucket = Int((min(max(expandFraction, 0), 1) * 100).rounded())
+        let safeExpand = expandFraction.isFinite ? min(max(expandFraction, 0), 1) : 0
+        self.expandBucket = Int((safeExpand * 100).rounded())
         self.darkTheme = darkTheme
         self.aloneTimeActive = aloneTimeActive
-        self.panBucketPt = Int(panOffsetPt.rounded())
+        let safePan = panOffsetPt.isFinite ? min(max(panOffsetPt, -100_000), 100_000) : 0
+        self.panBucketPt = Int(safePan.rounded())
         self.activeStudioScene = activeStudioScene
         self.activeRitualWindow = activeRitualWindow
         self.hasTimezoneStops = hasTimezoneStops
     }
 }
 
-/// Thread-safe cache for tiled grain `CGImage` patterns and offscreen static Horizon backdrops.
-/// Swift 6 strict-concurrency clean (`CGImage` is immutable & `Sendable`).
+/// Thread-safe bounded LRU cache for tiled grain `CGImage` patterns, compiled Mirror promenade
+/// scenes, and offscreen static Horizon backdrops.
+/// Swift 6 strict-concurrency clean (`CGImage` and `MirrorCompiledScene` are immutable & `Sendable`).
 public final class HorizonRenderCache: @unchecked Sendable {
     public static let shared = HorizonRenderCache()
+    public static let promenadeQuantizeMs: Int64 = 100
 
     private struct GrainTileKey: Hashable {
         let kind: UInt8
@@ -70,13 +78,43 @@ public final class HorizonRenderCache: @unchecked Sendable {
         let scaleMilli: Int
     }
 
+    private struct PromenadeSceneKey: Hashable {
+        let identity: MirrorIdentityDescriptor
+        let appearance: MirrorAppearance
+        let isWalking: Bool
+        let quantizedMs: Int64
+        let reduceMotion: Bool
+        let viewAngle: MirrorViewAngle
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(identity.version)
+            hasher.combine(identity.revision)
+            hasher.combine(identity.mode)
+            hasher.combine(identity.speciesId)
+            hasher.combine(identity.parts)
+            hasher.combine(identity.tints)
+            hasher.combine(identity.fallbacks)
+            hasher.combine(identity.phaseSeed)
+            hasher.combine(appearance)
+            hasher.combine(isWalking)
+            hasher.combine(quantizedMs)
+            hasher.combine(reduceMotion)
+            hasher.combine(viewAngle)
+        }
+    }
+
     private let maxBackdropEntries = 6
+    private let maxPromenadeSceneEntries = 64
     private let lock = NSLock()
     private var grainTiles: [GrainTileKey: CGImage] = [:]
     private var backdrops: [HorizonBackdropCacheKey: CGImage] = [:]
     private var backdropOrder: [HorizonBackdropCacheKey] = []
+    private var promenadeScenes: [PromenadeSceneKey: MirrorCompiledScene] = [:]
+    private var promenadeSceneOrder: [PromenadeSceneKey] = []
     private var backdropHits = 0
     private var backdropMisses = 0
+    private var sceneHits = 0
+    private var sceneMisses = 0
 
     public var cachedGrainTileCount: Int {
         lock.lock()
@@ -88,6 +126,12 @@ public final class HorizonRenderCache: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return backdrops.count
+    }
+
+    public var cachedPromenadeSceneCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return promenadeScenes.count
     }
 
     public var backdropCacheHits: Int {
@@ -102,20 +146,105 @@ public final class HorizonRenderCache: @unchecked Sendable {
         return backdropMisses
     }
 
+    public var sceneCacheHits: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return sceneHits
+    }
+
+    public var sceneCacheMisses: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return sceneMisses
+    }
+
     public func clearForTests() {
         lock.lock()
         defer { lock.unlock() }
         grainTiles.removeAll()
         backdrops.removeAll()
         backdropOrder.removeAll()
+        promenadeScenes.removeAll()
+        promenadeSceneOrder.removeAll()
         backdropHits = 0
         backdropMisses = 0
+        sceneHits = 0
+        sceneMisses = 0
     }
 
-    /// Generates & caches a seamless tiled paper grain `CGImage` once per `(inkArgb, alpha)`.
+    /// Returns a cached compiled `MirrorCompiledScene` for Horizon promenade characters, eliminating
+    /// per-frame layer graph compilation during 60/120 Hz drags.
+    public func resolvePromenadeScene(
+        identity: MirrorIdentityDescriptor,
+        appearance: MirrorAppearance,
+        isWalking: Bool,
+        quantizedMs: Int64,
+        reduceMotion: Bool,
+        viewAngle: MirrorViewAngle
+    ) -> MirrorCompiledScene {
+        let key = PromenadeSceneKey(
+            identity: identity,
+            appearance: appearance,
+            isWalking: isWalking,
+            quantizedMs: quantizedMs,
+            reduceMotion: reduceMotion,
+            viewAngle: viewAngle
+        )
+        lock.lock()
+        if let cached = promenadeScenes[key] {
+            sceneHits += 1
+            if let idx = promenadeSceneOrder.firstIndex(of: key) {
+                promenadeSceneOrder.remove(at: idx)
+                promenadeSceneOrder.append(key)
+            }
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let clips =
+            isWalking
+            ? [
+                MirrorActiveClipInstance(clipId: "idle_alive"),
+                MirrorActiveClipInstance(clipId: "walking_stroll")
+            ]
+            : [MirrorActiveClipInstance(clipId: "idle_alive")]
+        let compiled = MirrorLayerGraph.compileScene(
+            identity: identity,
+            catalog: MirrorV3CatalogCodec.corePackV3,
+            appearance: appearance,
+            activeClips: clips,
+            timeMs: quantizedMs,
+            reduceMotion: reduceMotion,
+            framing: .fullBody,
+            viewAngle: viewAngle
+        )
+
+        lock.lock()
+        if let existing = promenadeScenes[key] {
+            sceneHits += 1
+            lock.unlock()
+            return existing
+        }
+        sceneMisses += 1
+        if promenadeSceneOrder.count >= maxPromenadeSceneEntries, let evict = promenadeSceneOrder.first {
+            promenadeSceneOrder.removeFirst()
+            promenadeScenes.removeValue(forKey: evict)
+        }
+        promenadeScenes[key] = compiled
+        promenadeSceneOrder.append(key)
+        lock.unlock()
+        return compiled
+    }
+
+    /// Generates & caches a seamless periodic tiled paper grain `CGImage` once per `(inkArgb, alpha)`.
     public func horizonPaperGrainTile(inkArgb: UInt32, alpha: Double, tileSize: Int = 128) -> CGImage? {
+        let safeAlpha = alpha.isFinite ? min(max(alpha, 0), 1) : 0
+        let step = 19
+        let cells = max(4, Int((CGFloat(max(64, tileSize)) / CGFloat(step)).rounded()))
+        let side = cells * step
         let key = GrainTileKey(
-            kind: 1, argb: inkArgb, alphaMilli: Int((alpha * 1000).rounded()), scaleMilli: tileSize
+            kind: 1, argb: inkArgb, alphaMilli: Int((safeAlpha * 1000).rounded()), scaleMilli: side
         )
         lock.lock()
         if let existing = grainTiles[key] {
@@ -124,7 +253,7 @@ public final class HorizonRenderCache: @unchecked Sendable {
         }
         lock.unlock()
 
-        guard let tile = Self.renderHorizonGrainTile(inkArgb: inkArgb, alpha: alpha, side: max(64, tileSize))
+        guard let tile = Self.renderHorizonGrainTile(inkArgb: inkArgb, alpha: safeAlpha, cells: cells, side: side)
         else { return nil }
 
         lock.lock()
@@ -168,6 +297,9 @@ public final class HorizonRenderCache: @unchecked Sendable {
         sizePt: CGSize,
         renderer: @escaping (inout GraphicsContext, CGSize) -> Void
     ) -> CGImage? {
+        guard sizePt.width.isFinite, sizePt.height.isFinite, sizePt.width > 1, sizePt.height > 1 else {
+            return nil
+        }
         lock.lock()
         if let cached = backdrops[key] {
             backdropHits += 1
@@ -180,7 +312,8 @@ public final class HorizonRenderCache: @unchecked Sendable {
         }
         lock.unlock()
 
-        let scale = max(1, CGFloat(key.widthPx) / max(1, sizePt.width))
+        let rawScale = CGFloat(key.widthPx) / max(1, sizePt.width)
+        let scale = (rawScale.isFinite && rawScale > 0) ? min(max(rawScale, 1), 3) : 2
         let rendered = Self.rasterizeSwiftUIGraphics(sizePt: sizePt, scale: scale, draw: renderer)
         guard let rendered else { return nil }
 
@@ -207,7 +340,9 @@ public final class HorizonRenderCache: @unchecked Sendable {
         scale: CGFloat,
         draw: @escaping (inout GraphicsContext, CGSize) -> Void
     ) -> CGImage? {
-        guard sizePt.width > 1, sizePt.height > 1 else { return nil }
+        guard sizePt.width.isFinite, sizePt.height.isFinite, sizePt.width > 1, sizePt.height > 1,
+            scale.isFinite
+        else { return nil }
         let safeScale = min(max(scale, 1), 3)
         let renderer = ImageRenderer(
             content: Canvas { context, size in
@@ -220,7 +355,12 @@ public final class HorizonRenderCache: @unchecked Sendable {
         return renderer.cgImage
     }
 
-    private static func renderHorizonGrainTile(inkArgb: UInt32, alpha: Double, side: Int) -> CGImage? {
+    private static func renderHorizonGrainTile(
+        inkArgb: UInt32,
+        alpha: Double,
+        cells: Int,
+        side: Int
+    ) -> CGImage? {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard
             let ctx = CGContext(
@@ -232,15 +372,13 @@ public final class HorizonRenderCache: @unchecked Sendable {
         let g = CGFloat((inkArgb >> 8) & 0xFF) / 255.0
         let b = CGFloat(inkArgb & 0xFF) / 255.0
         ctx.setFillColor(red: r, green: g, blue: b, alpha: CGFloat(alpha))
-        let step: CGFloat = 19
-        let cols = max(1, Int(ceil(CGFloat(side) / step)))
-        let rows = max(1, Int(ceil(CGFloat(side) / step)))
-        for row in 0..<rows {
-            for col in 0..<cols {
-                let hash = ((row * 31 + col * 17) % 13 + 13) % 13
-                let jitter = CGFloat(hash) / 13.0
-                let x = (CGFloat(col) + jitter) * step
-                let y = (CGFloat(row) + (1 - jitter)) * step
+        let cell = CGFloat(side) / CGFloat(cells)
+        for row in -1...cells {
+            for col in -1...cells {
+                let hash = ((row * 31 + col * 17) % cells + cells) % cells
+                let jitter = CGFloat(hash) / CGFloat(cells)
+                let x = (CGFloat(col) + jitter) * cell
+                let y = (CGFloat(row) + (1 - jitter)) * cell
                 ctx.fillEllipse(in: CGRect(x: x, y: y, width: 1.15, height: 1.15))
             }
         }

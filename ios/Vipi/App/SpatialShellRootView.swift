@@ -121,21 +121,28 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
             }
             .overlay {
                 if nonZeroFloorCovering {
-                    SpatialNonZeroFloorContainerView(
-                        coordinator: coordinator, chat: chat,
-                        isRtl: layoutDirection == .rightToLeft,
-                        reduceMotion: reduceMotion, callbacks: callbacks
-                    )
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .asymmetric(
-                                insertion: .move(edge: coordinator.currentFloor == .minus1Me ? .bottom : .top)
-                                    .combined(with: .opacity),
-                                removal: .move(edge: coordinator.currentFloor == .minus1Me ? .bottom : .top)
-                                    .combined(with: .opacity)
-                            )
-                    )
+                    if coordinator.currentFloor == .minus1Me {
+                        SpatialFloorMinus1StageView(
+                            coordinator: coordinator, chat: chat,
+                            isRtl: layoutDirection == .rightToLeft, callbacks: callbacks
+                        )
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
+                    } else {
+                        SpatialNonZeroFloorContainerView(
+                            coordinator: coordinator, chat: chat,
+                            isRtl: layoutDirection == .rightToLeft,
+                            reduceMotion: reduceMotion, callbacks: callbacks
+                        )
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .top).combined(with: .opacity)
+                        )
+                    }
                 }
             }
             .animation(

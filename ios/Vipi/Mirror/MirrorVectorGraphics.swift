@@ -40,6 +40,7 @@ enum MirrorVectorGraphics {
         private var paths: [String: CGPath] = [:]
         private var pathOrder: [String] = []
         private var rgbMap: [String: (red: Double, green: Double, blue: Double)] = [:]
+        private var rgbOrder: [String] = []
         private var medallionGrain: CGImage?
 
         private static func pathKey(for commands: [MirrorPathCommand]) -> String {
@@ -72,7 +73,7 @@ enum MirrorVectorGraphics {
             }
             lock.unlock()
 
-            let side = 256
+            let side = 512
             guard
                 let ctx = CGContext(
                     data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
@@ -81,7 +82,7 @@ enum MirrorVectorGraphics {
                 )
             else { return nil }
             ctx.translateBy(x: 0, y: CGFloat(side))
-            ctx.scaleBy(x: 1, y: -1)
+            ctx.scaleBy(x: 2, y: -2)
             var s: UInt64 = 0x517C_C1B7_2722_0A95
             for i in 0..<180 {
                 s ^= s << 13
@@ -120,6 +121,10 @@ enum MirrorVectorGraphics {
             let key = Self.pathKey(for: commands)
             lock.lock()
             if let existing = paths[key] {
+                if let idx = pathOrder.firstIndex(of: key) {
+                    pathOrder.remove(at: idx)
+                    pathOrder.append(key)
+                }
                 lock.unlock()
                 return existing
             }
@@ -164,6 +169,10 @@ enum MirrorVectorGraphics {
         func rgb(for hex: String) -> (red: Double, green: Double, blue: Double)? {
             lock.lock()
             if let cached = rgbMap[hex] {
+                if let idx = rgbOrder.firstIndex(of: hex) {
+                    rgbOrder.remove(at: idx)
+                    rgbOrder.append(hex)
+                }
                 lock.unlock()
                 return cached
             }
@@ -179,7 +188,13 @@ enum MirrorVectorGraphics {
             )
 
             lock.lock()
-            if rgbMap.count >= maxColorEntries { rgbMap.removeAll(keepingCapacity: true) }
+            if rgbMap[hex] == nil {
+                if rgbOrder.count >= maxColorEntries, let evict = rgbOrder.first {
+                    rgbOrder.removeFirst()
+                    rgbMap.removeValue(forKey: evict)
+                }
+                rgbOrder.append(hex)
+            }
             rgbMap[hex] = parsed
             lock.unlock()
             return parsed

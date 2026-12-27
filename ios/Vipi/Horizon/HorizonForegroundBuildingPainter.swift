@@ -579,15 +579,14 @@ enum HorizonForegroundBuildingPainter {
         let h = placeViewport.characterHeightPt
         let w = h * 0.62
 
-        let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / 30) * 30
-        let scene = MirrorLayerGraph.compileScene(
+        let qMs = HorizonRenderCache.promenadeQuantizeMs
+        let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / qMs) * qMs
+        let scene = HorizonRenderCache.shared.resolvePromenadeScene(
             identity: identity,
-            catalog: MirrorV3CatalogCodec.corePackV3,
             appearance: isNight ? .dark : .light,
-            activeClips: [MirrorActiveClipInstance(clipId: "idle_alive")],
-            timeMs: quantizedMs,
+            isWalking: false,
+            quantizedMs: quantizedMs,
             reduceMotion: reduceMotion,
-            framing: .fullBody,
             viewAngle: .threeQuarterRight
         )
         guard scene.valid else { return }
