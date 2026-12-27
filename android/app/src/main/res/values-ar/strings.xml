@@ -1891,13 +1891,14 @@
     <string name="me_composer_mode_note">ملاحظة</string>
     <string name="me_composer_mode_checklist">قائمة مهام</string>
     <string name="me_composer_add_item">أضف عنصراً للقائمة…</string>
+    <string name="me_composer_note_placeholder" formatted="false">دوّن ملاحظة أو اضبط Vipi…</string>
     <string name="me_composer_send_action">حفظ</string>
     <string name="me_confirm_action">تأكيد</string>
     <string name="me_keep_as_note_action">حفظ كملاحظة</string>
     <string name="me_receipt_theme_switched">✓ تم ضبط السمة على %1$s</string>
     <string name="me_receipt_action_applied">✓ تم التحديث في مساحتي · %1$s</string>
     <string name="me_receipt_undone">↩ تم التراجع عن آخر تغيير</string>
-    <string name="me_empty_welcome">دوّن فكرة خاصة أو أنشئ قائمة أو اضبط ساعات الهدوء — محلياً ١٠٠٪ دون اتصال.</string>
+    <string name="me_empty_welcome" formatted="false">دوّن فكرة خاصة أو أنشئ قائمة أو اضبط ساعات الهدوء — محلياً ١٠٠٪ دون اتصال.</string>
     <string name="me_directory_title">دليل مساحتي</string>
     <string name="me_directory_routine">الروتين وساعات الهدوء</string>
     <string name="me_directory_sounds">أصوات مخصّصة</string>
@@ -2162,6 +2163,7 @@
     <string name="ritual_strip_peers_night">أضاء %1$s فانوس المساء</string>
     <string name="ritual_strip_dismiss_a11y">إخفاء التحية اليومية</string>
     <string name="broadcasts_toolbar_new">نشر</string>
+    <string name="broadcasts_toolbar_placeholder" formatted="false">شارك لحظة…</string>
     <string name="broadcasts_reply_to_peer">رد بشكل خاص على %1$s…</string>
     <string name="broadcasts_postcard_note_tab">بطاقة ملاحظة</string>
     <string name="me_wizard_directory_item">الإعداد وإيقاع الأفق</string>

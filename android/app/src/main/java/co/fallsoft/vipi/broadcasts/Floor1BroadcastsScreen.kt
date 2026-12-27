@@ -1,5 +1,7 @@
 package co.fallsoft.vipi.broadcasts
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,8 +18,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -26,7 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -54,6 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowInsetsControllerCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
 import co.fallsoft.vipi.horizon.HorizonForegroundBuildingPainter
@@ -137,18 +146,67 @@ internal data class BroadcastToolbarContact(
  * Daily Rituals are completely stripped from Floor `+1` (surfacing contextually on Floor `0`).
  */
 @Composable
-private fun rememberStageApronBrush(horizonGlowArgb: Long): Brush =
-    remember(horizonGlowArgb) {
-        val apronTop = Color(horizonGlowArgb)
-        val apronBottom =
+private fun rememberStageApronColors(meadowArgb: Long, zenithArgb: Long): Pair<Color, Color> =
+    remember(meadowArgb, zenithArgb) {
+        val meadow = Color(meadowArgb)
+        val zenith = Color(zenithArgb)
+        val apronTop =
             Color(
-                red = (apronTop.red * 0.34f).coerceIn(0.08f, 0.32f),
-                green = (apronTop.green * 0.30f).coerceIn(0.06f, 0.28f),
-                blue = (apronTop.blue * 0.36f).coerceIn(0.09f, 0.34f),
+                red = (meadow.red * 0.56f + zenith.red * 0.22f).coerceIn(0.08f, 0.36f),
+                green = (meadow.green * 0.58f + zenith.green * 0.22f).coerceIn(0.09f, 0.38f),
+                blue = (meadow.blue * 0.54f + zenith.blue * 0.28f).coerceIn(0.11f, 0.42f),
                 alpha = 1f,
             )
-        Brush.verticalGradient(listOf(apronTop, apronBottom))
+        val apronBottom =
+            Color(
+                red = (apronTop.red * 0.52f).coerceIn(0.05f, 0.20f),
+                green = (apronTop.green * 0.54f).coerceIn(0.05f, 0.22f),
+                blue = (apronTop.blue * 0.62f).coerceIn(0.07f, 0.26f),
+                alpha = 1f,
+            )
+        apronTop to apronBottom
     }
+
+@Composable
+private fun BroadcastsStatusBarAppearanceEffect(isDarkSky: Boolean) {
+    val view = LocalView.current
+    val activityWindow =
+        remember(view) {
+            generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+                .filterIsInstance<Activity>()
+                .firstOrNull()
+                ?.window
+        }
+    val dialogWindow = remember(view) { (view.parent as? DialogWindowProvider)?.window }
+    SideEffect {
+        activityWindow?.let { win ->
+            WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightStatusBars =
+                !isDarkSky
+        }
+        dialogWindow?.let { win ->
+            WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightStatusBars =
+                !isDarkSky
+        }
+    }
+    DisposableEffect(activityWindow, dialogWindow) {
+        val prevActivityLight = activityWindow?.let {
+            WindowInsetsControllerCompat(it, it.decorView).isAppearanceLightStatusBars
+        }
+        val prevDialogLight = dialogWindow?.let {
+            WindowInsetsControllerCompat(it, it.decorView).isAppearanceLightStatusBars
+        }
+        onDispose {
+            if (activityWindow != null && prevActivityLight != null) {
+                WindowInsetsControllerCompat(activityWindow, activityWindow.decorView)
+                    .isAppearanceLightStatusBars = prevActivityLight
+            }
+            if (dialogWindow != null && prevDialogLight != null) {
+                WindowInsetsControllerCompat(dialogWindow, dialogWindow.decorView)
+                    .isAppearanceLightStatusBars = prevDialogLight
+            }
+        }
+    }
+}
 
 @Composable
 internal fun Floor1BroadcastsScreen(
@@ -232,7 +290,7 @@ internal fun Floor1BroadcastsScreen(
     ) {
         val fullWidthPt = maxWidth.value.coerceAtLeast(240f)
         val fullHeightPt = maxHeight.value.coerceAtLeast(480f)
-        val stageHeightPt = (fullHeightPt * 0.54f).coerceAtLeast(280f)
+        val stageHeightPt = (fullHeightPt * 0.60f).coerceAtLeast(320f)
         val horizonLayout =
             remember(fullWidthPt, stageHeightPt, state.localMinuteOfDay, effectiveHorizonPeers) {
                 HorizonSceneGeometry.resolveScene(
@@ -245,6 +303,11 @@ internal fun Floor1BroadcastsScreen(
                     )
                 )
             }
+        val isDarkSky =
+            remember(horizonLayout.skyWash.zenithArgb) {
+                Color(horizonLayout.skyWash.zenithArgb).luminance() < 0.45f
+            }
+        BroadcastsStatusBarAppearanceEffect(isDarkSky = isDarkSky)
         val horizonUiState =
             LivingHorizonUiState(
                 expandFraction = 1f,
@@ -266,27 +329,26 @@ internal fun Floor1BroadcastsScreen(
                 state.peerPlaceIds,
                 focusedSenderId,
             )
-        val apronBrush = rememberStageApronBrush(horizonLayout.skyWash.horizonGlowArgb)
-
-        // 1. Continuous full-screen spatial backdrop: elevated Living Horizon stage in the upper
-        //    54% (so buildings & spotlighted street friends stand cleanly visible right above the
-        //    postcard!) flowing seamlessly into a grounded promenade apron behind the bottom dock.
-        Box(modifier = Modifier.fillMaxSize().background(apronBrush)) {
-            LivingHorizonCanvas(
-                state = horizonUiState,
-                actions =
-                    LivingHorizonActions(
-                        onPeerOrbTapped = { tappedPeerId ->
-                            val targetIdx =
-                                DailyRitualMomentPolicy.cardIndexForSender(cards, tappedPeerId)
-                            if (targetIdx >= 0) jumpToPage(targetIdx)
-                        },
-                        onToggleHorizonStage = actions.onReturnToHorizon,
-                    ),
-                reduceMotionOverride = !motionEnabled,
-                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+        val (apronTop, apronBottom) =
+            rememberStageApronColors(
+                meadowArgb = horizonLayout.skyWash.foregroundMeadowArgb,
+                zenithArgb = horizonLayout.skyWash.zenithArgb,
             )
-        }
+        val apronBrush =
+            remember(apronTop, apronBottom) {
+                Brush.verticalGradient(listOf(apronTop, apronBottom))
+            }
+        val stageMeltHeightDp = (stageHeightPt * 0.28f).dp
+        Floor1StageBackdrop(
+            apronTop = apronTop,
+            apronBrush = apronBrush,
+            stageMeltHeightDp = stageMeltHeightDp,
+            horizonUiState = horizonUiState,
+            cards = cards,
+            motionEnabled = motionEnabled,
+            onJumpToPage = jumpToPage,
+            onReturnToHorizon = actions.onReturnToHorizon,
+        )
 
         // 2. Whisper-minimal top spatial chrome (floating circular `⌄` + local sky time badge).
         Floor1FloatingTopChrome(
@@ -304,7 +366,10 @@ internal fun Floor1BroadcastsScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier =
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 14.dp),
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 14.dp),
         ) {
             AnimatedVisibility(
                 visible = composerOpen,
@@ -357,6 +422,50 @@ internal fun Floor1BroadcastsScreen(
                     composerOpen = !composerOpen
                 },
                 modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Floor1StageBackdrop(
+    apronTop: Color,
+    apronBrush: Brush,
+    stageMeltHeightDp: androidx.compose.ui.unit.Dp,
+    horizonUiState: LivingHorizonUiState,
+    cards: List<BroadcastDeckCard>,
+    motionEnabled: Boolean,
+    onJumpToPage: (Int) -> Unit,
+    onReturnToHorizon: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize().background(apronBrush)) {
+        Box(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+            LivingHorizonCanvas(
+                state = horizonUiState,
+                actions =
+                    LivingHorizonActions(
+                        onPeerOrbTapped = { tappedPeerId ->
+                            val targetIdx =
+                                DailyRitualMomentPolicy.cardIndexForSender(cards, tappedPeerId)
+                            if (targetIdx >= 0) onJumpToPage(targetIdx)
+                        },
+                        onToggleHorizonStage = onReturnToHorizon,
+                    ),
+                reduceMotionOverride = !motionEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(stageMeltHeightDp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.55f to apronTop.copy(alpha = 0.62f),
+                                1f to apronTop,
+                            )
+                        )
             )
         }
     }
@@ -428,7 +537,11 @@ private fun Floor1FloatingTopChrome(
     val mod = Math.floorMod(minuteOfDay, 1440)
     val clock = String.format(Locale.US, "%02d:%02d", mod / 60, mod % 60)
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -520,6 +633,7 @@ private fun Floor1BroadcastBottomToolbar(
     modifier: Modifier = Modifier,
 ) {
     val postLabel = stringResource(R.string.broadcasts_toolbar_new)
+    val toolbarPlaceholder = stringResource(R.string.broadcasts_toolbar_placeholder)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -531,85 +645,106 @@ private fun Floor1BroadcastBottomToolbar(
                 .border(1.dp, Color(0xFF241720L).copy(alpha = 0.14f), RoundedCornerShape(999.dp))
                 .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f),
-        ) {
-            items(contacts.size) { idx ->
-                val contact = contacts[idx]
-                val isFocused = contact.senderId == focusedSenderId && !composerOpen
-                val ensemble =
-                    HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(contact.avatarSlot)
-                val identity =
-                    remember(ensemble) {
-                        MirrorIdentityDescriptor(
-                            revision = 1L,
-                            speciesId = ensemble.speciesId,
-                            parts = ensemble.parts,
-                        )
-                    }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    modifier =
-                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (isFocused) Color(0xFFFBE7DAL) else Color.Transparent)
-                            .border(
-                                width = if (isFocused) 1.4.dp else 0.dp,
-                                color =
-                                    if (isFocused) Color(0xFFC4553FL).copy(alpha = 0.65f)
-                                    else Color.Transparent,
-                                shape = RoundedCornerShape(999.dp),
+        if (contacts.isEmpty()) {
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier =
+                    Modifier.weight(1f)
+                        .defaultMinSize(minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onToggleComposer)
+                        .padding(horizontal = 12.dp),
+            ) {
+                Text(
+                    text = toolbarPlaceholder,
+                    color = Color(0xFF6B5662L),
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                )
+            }
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                items(contacts.size) { idx ->
+                    val contact = contacts[idx]
+                    val isFocused = contact.senderId == focusedSenderId && !composerOpen
+                    val ensemble =
+                        HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(contact.avatarSlot)
+                    val identity =
+                        remember(ensemble) {
+                            MirrorIdentityDescriptor(
+                                revision = 1L,
+                                speciesId = ensemble.speciesId,
+                                parts = ensemble.parts,
                             )
-                            .semantics {
-                                role = Role.Tab
-                                contentDescription = contact.displayName
-                            }
-                            .clickable { onSelectContact(contact) }
-                            .padding(
-                                start = 4.dp,
-                                end = if (isFocused) 12.dp else 4.dp,
-                                top = 4.dp,
-                                bottom = 4.dp,
-                            ),
-                ) {
-                    Box(
+                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                         modifier =
-                            Modifier.size(36.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    width = if (isFocused || contact.hasUnseen) 2.dp else 1.dp,
-                                    color =
-                                        if (isFocused || contact.hasUnseen) Color(0xFFC4553FL)
-                                        else Color(0xFF241720L).copy(alpha = 0.16f),
-                                    shape = CircleShape,
+                            Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (isFocused) Color(0xFFFBE7DAL) else Color.Transparent
                                 )
-                    ) {
-                        MirrorAvatarCanvas(
-                            identity = identity,
-                            catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
-                            surface = MirrorRenderSurface.MIRROR_STUDIO,
-                            activeClips = emptyList(),
-                            reduceMotion = true,
-                            showHybridCornerBadge = false,
-                            stageOptions =
-                                MirrorAvatarStageOptions(
-                                    borderless = true,
-                                    framing = MirrorFraming.PORTRAIT,
+                                .border(
+                                    width = if (isFocused) 1.4.dp else 0.dp,
+                                    color =
+                                        if (isFocused) Color(0xFFC4553FL).copy(alpha = 0.65f)
+                                        else Color.Transparent,
+                                    shape = RoundedCornerShape(999.dp),
+                                )
+                                .semantics {
+                                    role = Role.Tab
+                                    contentDescription = contact.displayName
+                                }
+                                .clickable { onSelectContact(contact) }
+                                .padding(
+                                    start = 4.dp,
+                                    end = if (isFocused) 12.dp else 4.dp,
+                                    top = 4.dp,
+                                    bottom = 4.dp,
                                 ),
-                            modifier = Modifier.size(36.dp),
-                        )
-                    }
-                    if (isFocused) {
-                        Text(
-                            text = contact.displayName.substringBefore(' '),
-                            color = Color(0xFF241720L),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier.size(36.dp)
+                                    .clip(CircleShape)
+                                    .border(
+                                        width = if (isFocused || contact.hasUnseen) 2.dp else 1.dp,
+                                        color =
+                                            if (isFocused || contact.hasUnseen) Color(0xFFC4553FL)
+                                            else Color(0xFF241720L).copy(alpha = 0.16f),
+                                        shape = CircleShape,
+                                    )
+                        ) {
+                            MirrorAvatarCanvas(
+                                identity = identity,
+                                catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
+                                surface = MirrorRenderSurface.MIRROR_STUDIO,
+                                activeClips = emptyList(),
+                                reduceMotion = true,
+                                showHybridCornerBadge = false,
+                                stageOptions =
+                                    MirrorAvatarStageOptions(
+                                        borderless = true,
+                                        framing = MirrorFraming.PORTRAIT,
+                                    ),
+                                modifier = Modifier.size(36.dp),
+                            )
+                        }
+                        if (isFocused) {
+                            Text(
+                                text = contact.displayName.substringBefore(' '),
+                                color = Color(0xFF241720L),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

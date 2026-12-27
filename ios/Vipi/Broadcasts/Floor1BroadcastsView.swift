@@ -134,7 +134,7 @@ public struct Floor1BroadcastsView: View {
         GeometryReader { proxy in
             let fullW = max(240, proxy.size.width)
             let fullH = max(480, proxy.size.height)
-            let stageH = max(280, fullH * 0.54)
+            let stageH = max(320, fullH * 0.60)
             let horizonLayout = HorizonSceneGeometry.resolveScene(
                 HorizonSceneInput(
                     viewportWidthPt: fullW,
@@ -180,31 +180,52 @@ public struct Floor1BroadcastsView: View {
                 focusedPeerId: focusedSenderId,
                 peerCharacterXOverrides: stageFgPlan.peerCharacterXOverrides
             )
-            let glowArgb = horizonLayout.skyWash.horizonGlowArgb
-            let gr = Double((glowArgb >> 16) & 0xFF) / 255.0
-            let gg = Double((glowArgb >> 8) & 0xFF) / 255.0
-            let gb = Double(glowArgb & 0xFF) / 255.0
-            let apronTop = Color(red: gr, green: gg, blue: gb)
+            let meadowArgb = horizonLayout.skyWash.foregroundMeadowArgb
+            let zenithArgb = horizonLayout.skyWash.zenithArgb
+            let mr = Double((meadowArgb >> 16) & 0xFF) / 255.0
+            let mg = Double((meadowArgb >> 8) & 0xFF) / 255.0
+            let mb = Double(meadowArgb & 0xFF) / 255.0
+            let zr = Double((zenithArgb >> 16) & 0xFF) / 255.0
+            let zg = Double((zenithArgb >> 8) & 0xFF) / 255.0
+            let zb = Double(zenithArgb & 0xFF) / 255.0
+            let topR = min(max(mr * 0.56 + zr * 0.22, 0.08), 0.36)
+            let topG = min(max(mg * 0.58 + zg * 0.22, 0.09), 0.38)
+            let topB = min(max(mb * 0.54 + zb * 0.28, 0.11), 0.42)
+            let apronTop = Color(red: topR, green: topG, blue: topB)
             let apronBottom = Color(
-                red: min(max(gr * 0.34, 0.08), 0.32),
-                green: min(max(gg * 0.30, 0.06), 0.28),
-                blue: min(max(gb * 0.36, 0.09), 0.34)
+                red: min(max(topR * 0.52, 0.05), 0.20),
+                green: min(max(topG * 0.54, 0.05), 0.22),
+                blue: min(max(topB * 0.62, 0.07), 0.26)
             )
+            let stageMeltH = stageH * 0.28
 
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
-                    LivingHorizonCanvas(
-                        state: horizonUiState,
-                        actions: LivingHorizonActions(
-                            onPeerOrbTapped: { peerId in
-                                if let idx = DailyRitualMomentPolicy.cardIndex(forSender: peerId, in: cards) {
-                                    stepToCard(at: idx, in: cards)
-                                }
-                            },
-                            onToggleHorizonStage: actions.onReturnToHorizon
-                        ),
-                        reduceMotionOverride: reduceMotion
-                    )
+                    ZStack(alignment: .bottom) {
+                        LivingHorizonCanvas(
+                            state: horizonUiState,
+                            actions: LivingHorizonActions(
+                                onPeerOrbTapped: { peerId in
+                                    if let idx = DailyRitualMomentPolicy.cardIndex(forSender: peerId, in: cards) {
+                                        stepToCard(at: idx, in: cards)
+                                    }
+                                },
+                                onToggleHorizonStage: actions.onReturnToHorizon
+                            ),
+                            reduceMotionOverride: reduceMotion
+                        )
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: apronTop.opacity(0.62), location: 0.55),
+                                .init(color: apronTop, location: 1.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: stageMeltH)
+                        .allowsHitTesting(false)
+                    }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -417,65 +438,81 @@ public struct Floor1BroadcastsView: View {
         let terracotta = Color(red: 0.769, green: 0.333, blue: 0.247)
         let ink = Color(red: 0.14, green: 0.09, blue: 0.13)
         HStack(spacing: 10) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(contacts) { contact in
-                        let isFocused = contact.senderId == focusedSenderId && !composerOpen
-                        let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: contact.avatarSlot)
-                        let identity = MirrorIdentityDescriptor(
-                            revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts
-                        )
-                        Button {
-                            composerOpen = false
-                            stepToCard(at: contact.cardIndex, in: cards)
-                        } label: {
-                            HStack(spacing: 7) {
-                                MirrorAvatarCanvas(
-                                    identity: identity,
-                                    catalog: MirrorV3CatalogCodec.corePackV3,
-                                    surface: .mirrorStudio,
-                                    activeClips: [],
-                                    explicitReduceMotion: true,
-                                    showHybridCornerBadge: false,
-                                    borderless: true,
-                                    framing: .portrait
-                                )
-                                .frame(width: 36, height: 36)
-                                .clipShape(Circle())
-                                .overlay(
-                                    Circle().strokeBorder(
-                                        (isFocused || contact.hasUnseen) ? terracotta : ink.opacity(0.16),
-                                        lineWidth: (isFocused || contact.hasUnseen) ? 2 : 1
+            if contacts.isEmpty {
+                Button {
+                    VipiHaptics.selectionChanged()
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                        composerOpen = true
+                    }
+                } label: {
+                    Text(String(localized: "Share a moment…"))
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(Color(red: 0.42, green: 0.34, blue: 0.38))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 12)
+                }
+                .buttonStyle(.plain)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(contacts) { contact in
+                            let isFocused = contact.senderId == focusedSenderId && !composerOpen
+                            let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: contact.avatarSlot)
+                            let identity = MirrorIdentityDescriptor(
+                                revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts
+                            )
+                            Button {
+                                composerOpen = false
+                                stepToCard(at: contact.cardIndex, in: cards)
+                            } label: {
+                                HStack(spacing: 7) {
+                                    MirrorAvatarCanvas(
+                                        identity: identity,
+                                        catalog: MirrorV3CatalogCodec.corePackV3,
+                                        surface: .mirrorStudio,
+                                        activeClips: [],
+                                        explicitReduceMotion: true,
+                                        showHybridCornerBadge: false,
+                                        borderless: true,
+                                        framing: .portrait
                                     )
-                                )
+                                    .frame(width: 36, height: 36)
+                                    .clipShape(Circle())
+                                    .overlay(
+                                        Circle().strokeBorder(
+                                            (isFocused || contact.hasUnseen) ? terracotta : ink.opacity(0.16),
+                                            lineWidth: (isFocused || contact.hasUnseen) ? 2 : 1
+                                        )
+                                    )
 
-                                if isFocused {
-                                    Text(
-                                        verbatim: String(
-                                            contact.displayName.split(separator: " ").first
-                                                ?? Substring(contact.displayName))
-                                    )
-                                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                                    .foregroundStyle(ink)
-                                    .lineLimit(1)
+                                    if isFocused {
+                                        Text(
+                                            verbatim: String(
+                                                contact.displayName.split(separator: " ").first
+                                                    ?? Substring(contact.displayName))
+                                        )
+                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .foregroundStyle(ink)
+                                        .lineLimit(1)
+                                    }
                                 }
-                            }
-                            .padding(.leading, 4)
-                            .padding(.trailing, isFocused ? 12 : 4)
-                            .padding(.vertical, 4)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(
-                                isFocused ? Color(red: 0.984, green: 0.906, blue: 0.855) : Color.clear,
-                                in: Capsule()
-                            )
-                            .overlay(
-                                Capsule().strokeBorder(
-                                    isFocused ? terracotta.opacity(0.65) : Color.clear,
-                                    lineWidth: 1.4
+                                .padding(.leading, 4)
+                                .padding(.trailing, isFocused ? 12 : 4)
+                                .padding(.vertical, 4)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .background(
+                                    isFocused ? Color(red: 0.984, green: 0.906, blue: 0.855) : Color.clear,
+                                    in: Capsule()
                                 )
-                            )
+                                .overlay(
+                                    Capsule().strokeBorder(
+                                        isFocused ? terracotta.opacity(0.65) : Color.clear,
+                                        lineWidth: 1.4
+                                    )
+                                )
+                            }
+                            .buttonStyle(VipiPressStyle())
                         }
-                        .buttonStyle(VipiPressStyle())
                     }
                 }
             }

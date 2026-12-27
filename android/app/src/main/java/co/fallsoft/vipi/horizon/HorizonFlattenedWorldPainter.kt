@@ -1,11 +1,15 @@
 package co.fallsoft.vipi.horizon
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.PI
 import kotlin.math.abs
@@ -444,29 +448,55 @@ object HorizonFlattenedWorldPainter {
     ) {
         val conn = resolved.connector
         val vbW = conn.viewBoxW.coerceAtLeast(1f)
+        val vbH = conn.viewBoxH.coerceAtLeast(1f)
         val scale = targetWidth / vbW
         val alphaScale = opacity.coerceIn(0f, 1f)
         if (alphaScale <= 0.005f) return
 
-        withTransform({
-            translate(left = seamX, top = groundY - conn.groundY * scale)
-            scale(
-                scaleX = if (resolved.mirrored) -scale else scale,
-                scaleY = scale,
-                pivot = Offset.Zero,
-            )
-            translate(left = -vbW * 0.5f, top = 0f)
-        }) {
-            for (prim in conn.primitives) {
-                drawPackPrimitive(prim, alphaScale)
-            }
-            val glow = nightGlow.coerceIn(0f, 1f)
-            if (glow > 0.01f && conn.litPrimitives.isNotEmpty()) {
-                val litAlpha = alphaScale * glow
-                for (prim in conn.litPrimitives) {
-                    drawPackPrimitive(prim, litAlpha)
+        val topY = groundY - conn.groundY * scale
+        val halfW = targetWidth * 0.5f
+        val layerBounds = Rect(seamX - halfW, topY, seamX + halfW, topY + vbH * scale)
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(layerBounds, Paint())
+            withTransform({
+                translate(left = seamX, top = topY)
+                scale(
+                    scaleX = if (resolved.mirrored) -scale else scale,
+                    scaleY = scale,
+                    pivot = Offset.Zero,
+                )
+                translate(left = -vbW * 0.5f, top = 0f)
+            }) {
+                for (prim in conn.primitives) {
+                    drawPackPrimitive(prim, alphaScale)
+                }
+                val glow = nightGlow.coerceIn(0f, 1f)
+                if (glow > 0.01f && conn.litPrimitives.isNotEmpty()) {
+                    val litAlpha = alphaScale * glow
+                    for (prim in conn.litPrimitives) {
+                        drawPackPrimitive(prim, litAlpha)
+                    }
                 }
             }
+            // Feather connector left/right edges so side ground aprons melt cleanly into adjacent
+            // biomes.
+            drawRect(
+                brush =
+                    Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        0.14f to Color.Black.copy(alpha = 0.6f),
+                        0.28f to Color.Black,
+                        0.72f to Color.Black,
+                        0.86f to Color.Black.copy(alpha = 0.6f),
+                        1f to Color.Transparent,
+                        startX = seamX - halfW,
+                        endX = seamX + halfW,
+                    ),
+                topLeft = Offset(seamX - halfW, topY),
+                size = Size(targetWidth, vbH * scale),
+                blendMode = BlendMode.DstIn,
+            )
+            canvas.restore()
         }
     }
 
@@ -637,8 +667,51 @@ object HorizonFlattenedWorldPainter {
     }
 
     /**
+     * Horizontal slice bounds and Porter-Duff cross-fade ramp for seamless multi-biome stitching.
+     */
+    data class MultiBiomeSliceWindow(
+        val leftPx: Float,
+        val rightPx: Float,
+        val fadeInStartPx: Float,
+        val fadeInEndPx: Float,
+    ) {
+        val hasLeftFeather: Boolean
+            get() = fadeInEndPx > fadeInStartPx
+    }
+
+    /**
+     * Computes overlapping cross-fade slice geometry (`totalBlendWidth = overlapFraction * segW`)
+     * so adjacent biome sky, midground, and ground layers blend seamlessly without vertical cut
+     * lines.
+     */
+    fun computeMultiBiomeSliceWindow(
+        index: Int,
+        count: Int,
+        totalWidthPx: Float,
+        overlapFraction: Float = 0.20f,
+    ): MultiBiomeSliceWindow {
+        val safeCount = count.coerceAtLeast(1)
+        val segW = totalWidthPx / safeCount.toFloat()
+        val halfBlend = (segW * (overlapFraction.coerceIn(0f, 0.45f) * 0.5f)).coerceAtLeast(0f)
+        val leftPx = (index * segW - if (index > 0) halfBlend else 0f).coerceAtLeast(0f)
+        val rightPx =
+            ((index + 1) * segW + if (index < safeCount - 1) halfBlend else 0f).coerceAtMost(
+                totalWidthPx
+            )
+        val fadeStart = if (index > 0) leftPx else 0f
+        val fadeEnd = if (index > 0) (index * segW + halfBlend).coerceAtMost(rightPx) else 0f
+        return MultiBiomeSliceWindow(
+            leftPx = leftPx,
+            rightPx = rightPx,
+            fadeInStartPx = fadeStart,
+            fadeInEndPx = fadeEnd,
+        )
+    }
+
+    /**
      * Multi-timezone flattened panorama renderer: blends `2..4` friend neighborhood biomes across
-     * horizontal slices with per-stop local solar lighting and physical biome seam connectors.
+     * horizontal slices with per-stop local solar lighting, alpha-feathered sky/midground/ground
+     * transitions, and physical biome seam connectors.
      */
     fun DrawScope.drawMultiPlacePanorama(
         placeIds: List<String>,
@@ -655,6 +728,7 @@ object HorizonFlattenedWorldPainter {
         val anchorUtc = localMinuteOfDay - primaryOffset
         val segW = size.width / placeIds.size.toFloat()
         val terrains = ArrayList<String>(placeIds.size)
+        val layerPaint = Paint()
 
         placeIds.forEachIndexed { idx, pid ->
             val geo = resolveGeoBiomeFallback(pid)
@@ -663,13 +737,13 @@ object HorizonFlattenedWorldPainter {
             val scene = resolvePlaceScene(pid, store)
             val surface = geo?.foregroundSurface ?: "brownstone_sidewalk"
             terrains += terrainWireName(terrainStyleFor(surface))
-            val leftPx = (idx * segW - if (idx > 0) 6f * pxPerPt else 0f).coerceAtLeast(0f)
-            val rightPx =
-                ((idx + 1) * segW + if (idx < placeIds.lastIndex) 6f * pxPerPt else 0f)
-                    .coerceAtMost(size.width)
-            withTransform({
-                clipRect(left = leftPx, top = 0f, right = rightPx, bottom = size.height)
-            }) {
+            val slice =
+                computeMultiBiomeSliceWindow(
+                    index = idx,
+                    count = placeIds.size,
+                    totalWidthPx = size.width,
+                )
+            val drawSliceContent: DrawScope.() -> Unit = {
                 if (scene != null) {
                     drawResponsivePlaceScene(
                         scene = scene,
@@ -692,6 +766,11 @@ object HorizonFlattenedWorldPainter {
                     )
                 }
             }
+            drawFeatheredMultiBiomeSlice(
+                slice = slice,
+                layerPaint = layerPaint,
+                drawSliceContent = drawSliceContent,
+            )
         }
 
         val groundYPx = viewport.promenadeFootYPt * pxPerPt
@@ -713,6 +792,58 @@ object HorizonFlattenedWorldPainter {
                 nightGlow = computeSolarNightGlow(seamMinute, aloneTimeActive),
                 opacity = 0.94f,
             )
+        }
+    }
+
+    private fun DrawScope.drawFeatheredMultiBiomeSlice(
+        slice: MultiBiomeSliceWindow,
+        layerPaint: Paint,
+        drawSliceContent: DrawScope.() -> Unit,
+    ) {
+        if (!slice.hasLeftFeather) {
+            withTransform({
+                clipRect(
+                    left = slice.leftPx,
+                    top = 0f,
+                    right = slice.rightPx,
+                    bottom = size.height,
+                )
+            }) {
+                drawSliceContent()
+            }
+            return
+        }
+        val layerBounds = Rect(slice.leftPx, 0f, slice.rightPx, size.height)
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(layerBounds, layerPaint)
+            withTransform({
+                clipRect(
+                    left = slice.leftPx,
+                    top = 0f,
+                    right = slice.rightPx,
+                    bottom = size.height,
+                )
+            }) {
+                drawSliceContent()
+            }
+            val fadeSpan = (slice.fadeInEndPx - slice.fadeInStartPx).coerceAtLeast(1f)
+            val sliceW = (slice.rightPx - slice.leftPx).coerceAtLeast(1f)
+            val endStop = ((slice.fadeInEndPx - slice.leftPx) / sliceW).coerceIn(0.01f, 1f)
+            drawRect(
+                brush =
+                    Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        (endStop * 0.5f) to Color.White.copy(alpha = 0.5f),
+                        endStop to Color.White,
+                        1f to Color.White,
+                        startX = slice.leftPx,
+                        endX = slice.leftPx + maxOf(sliceW, fadeSpan),
+                    ),
+                topLeft = Offset(slice.leftPx, 0f),
+                size = Size(sliceW, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+            canvas.restore()
         }
     }
 

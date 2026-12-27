@@ -507,6 +507,7 @@ struct ReauthenticationNotice: View {
             Text("Your saved conversations are still on this device.").font(.body)
             if let error { Text(error).font(.body) }
             Button("Sign in again", action: signIn)
+                .buttonStyle(VipiProminentButtonStyle(cornerRadius: 12, verticalPadding: 10))
                 .disabled(busy).accessibilityIdentifier("chat-reauthenticate")
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))

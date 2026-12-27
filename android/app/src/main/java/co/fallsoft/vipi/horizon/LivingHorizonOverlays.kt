@@ -28,11 +28,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -190,14 +192,37 @@ fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePha
             )
         }
     }
-    drawCircle(Color(wash.lampCoreArgb), corePx, center)
     if (layout.lamp.isMoonLamp) {
         val dx = if (layout.isRtl) -corePx * 0.34f else corePx * 0.34f
-        drawCircle(
-            Color(wash.upperMidArgb),
-            corePx * 0.78f,
-            Offset(center.x + dx, center.y - corePx * 0.20f),
-        )
+        val cutRadius = corePx * 0.78f
+        val cutCenter = Offset(center.x + dx, center.y - corePx * 0.20f)
+        val moonPath =
+            Path.combine(
+                PathOperation.Difference,
+                Path().apply {
+                    addOval(
+                        Rect(
+                            center.x - corePx,
+                            center.y - corePx,
+                            center.x + corePx,
+                            center.y + corePx,
+                        )
+                    )
+                },
+                Path().apply {
+                    addOval(
+                        Rect(
+                            cutCenter.x - cutRadius,
+                            cutCenter.y - cutRadius,
+                            cutCenter.x + cutRadius,
+                            cutCenter.y + cutRadius,
+                        )
+                    )
+                },
+            )
+        drawPath(moonPath, Color(wash.lampCoreArgb))
+    } else {
+        drawCircle(Color(wash.lampCoreArgb), corePx, center)
     }
 }
 

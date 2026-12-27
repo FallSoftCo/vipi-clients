@@ -246,6 +246,28 @@ enum MeSpaceAppTheme: String, CaseIterable, Codable, Equatable, Hashable, Identi
         )
     }
 
+    func resolvedForAppearance(
+        darkMode: Bool,
+        sanctuaryDesaturated: Bool = false
+    ) -> MeThemeResolvedColors {
+        let base = resolveColors(sanctuaryDesaturated: sanctuaryDesaturated)
+        guard darkMode && !isDark else { return base }
+        return MeThemeResolvedColors(
+            canvas: VipiDesign.canvas,
+            surface: VipiDesign.surface,
+            accentSwatch: VipiDesign.accent,
+            actionFill: VipiDesign.highlight,
+            onAction: VipiDesign.onHighlight,
+            ink: VipiDesign.ink,
+            secondaryInk: VipiDesign.secondary,
+            botCardFill: VipiDesign.subdued,
+            noteBubbleFill: VipiDesign.outgoing,
+            separator: VipiDesign.separator,
+            horizonSky: MeSpaceAppTheme.cedarDusk.horizonSky,
+            isDark: true
+        )
+    }
+
     static func fromWire(_ raw: String?) -> MeSpaceAppTheme {
         guard let raw else { return .guavaCream }
         return MeSpaceAppTheme(rawValue: raw) ?? .guavaCream

@@ -705,7 +705,7 @@ private fun MeSpaceFloatingPillComposer(
 
             val placeholderText =
                 if (isChecklist) stringResource(R.string.me_composer_add_item)
-                else store.resolveChrome("composer")
+                else stringResource(R.string.me_composer_note_placeholder)
 
             TextField(
                 value = draftText,

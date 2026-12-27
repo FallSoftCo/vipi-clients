@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.HandleGenerator
+import co.fallsoft.vipi.auth.UsernameAvailabilityReason
+import co.fallsoft.vipi.auth.UsernameAvailabilityResult
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -49,13 +51,22 @@ private val USERNAME_PATTERN = Regex("[a-zA-Z][a-zA-Z0-9_]{2,23}")
 internal fun ChangeUsernameDialog(chat: ChatSession, onDismiss: () -> Unit) {
     val current = chat.profile?.username.orEmpty()
     var username by rememberSaveable(current) { mutableStateOf(current) }
+    var availability by remember { mutableStateOf<UsernameAvailabilityResult?>(null) }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
     val nextAllowed = chat.nextUsernameChangeAt
     val inCooldown = nextAllowed != null && nextAllowed.isAfter(Instant.now())
     val normalized = username.trim().lowercase()
-    val valid = USERNAME_PATTERN.matches(normalized) && normalized != current
+    val isChanged = normalized != current
+    val formatValid = USERNAME_PATTERN.matches(normalized) && isChanged
+    ProfileUsernameAvailabilityEffect(
+        chat = chat,
+        username = if (isChanged && !inCooldown) normalized else "",
+    ) {
+        availability = it
+    }
+    val valid = formatValid && availability?.available != false
     val noticeError = chat.notice
     var lastNoticeError by remember { mutableStateOf(noticeError) }
     if (noticeError != null) lastNoticeError = noticeError
@@ -125,6 +136,43 @@ internal fun ChangeUsernameDialog(chat: ChatSession, onDismiss: () -> Unit) {
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().testTag("change-username-input"),
                 )
+                val availabilityMessage =
+                    if (formatValid && availability != null) {
+                        if (availability?.available == true) {
+                            stringResource(R.string.profile_username_available)
+                        } else {
+                            when (availability?.reason) {
+                                UsernameAvailabilityReason.TAKEN ->
+                                    stringResource(R.string.profile_username_taken_error)
+                                UsernameAvailabilityReason.RESERVED ->
+                                    stringResource(R.string.profile_username_reserved_error)
+                                UsernameAvailabilityReason.INVALID,
+                                UsernameAvailabilityReason.OK,
+                                null -> stringResource(R.string.profile_username_chars_error)
+                            }
+                        }
+                    } else null
+                AnimatedVisibility(
+                    visible = availabilityMessage != null && noticeError == null,
+                    enter = VipiMotion.bannerEnter(motionEnabled),
+                    exit = VipiMotion.bannerExit(motionEnabled),
+                ) {
+                    availabilityMessage?.let { msg ->
+                        val isAvailable = availability?.available == true
+                        Text(
+                            msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color =
+                                if (isAvailable) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error,
+                            modifier =
+                                Modifier.testTag(
+                                    if (isAvailable) "change-username-available"
+                                    else "change-username-availability-error"
+                                ),
+                        )
+                    }
+                }
                 AnimatedVisibility(
                     visible = noticeError != null,
                     enter = VipiMotion.bannerEnter(motionEnabled),

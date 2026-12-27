@@ -277,7 +277,8 @@ enum HorizonForegroundBuildingPainter {
             )
         }
 
-        let featherPt = max(8, min(segW * 0.24, 34))
+        let featherPt = max(16, min(segW * 0.26, 48))
+        var visibleSlices: [CyclicSliceParams] = []
         for idx in 0..<count {
             let pid = placeIds[idx]
             let geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(pid)
@@ -290,7 +291,7 @@ enum HorizonForegroundBuildingPainter {
             for shift in [-circPt, 0, circPt] {
                 let segLeft = baseStart + shift
                 if segLeft + segW + featherPt < -8 || segLeft - featherPt > size.width + 8 { continue }
-                drawCyclicPlaceSlice(
+                visibleSlices.append(
                     CyclicSliceParams(
                         scene: scene,
                         geo: geo,
@@ -302,12 +303,17 @@ enum HorizonForegroundBuildingPainter {
                         expandFraction: expandFraction,
                         skyWash: skyWash,
                         aloneTimeActive: aloneTimeActive,
-                        layerOrder: store.layerOrder
-                    ),
-                    in: &context,
-                    size: size
+                        layerOrder: store.layerOrder,
+                        featherLeftEdge: false
+                    )
                 )
             }
+        }
+        visibleSlices.sort { $0.segLeft < $1.segLeft }
+        for orderIdx in visibleSlices.indices {
+            var slice = visibleSlices[orderIdx]
+            slice.featherLeftEdge = orderIdx > 0
+            drawCyclicPlaceSlice(slice, in: &context, size: size)
         }
 
         drawCyclicSeamConnectors(
@@ -337,6 +343,7 @@ enum HorizonForegroundBuildingPainter {
         let skyWash: HorizonSkyWash
         let aloneTimeActive: Bool
         let layerOrder: [String]
+        var featherLeftEdge: Bool
     }
 
     nonisolated private static func drawCyclicPlaceSlice(
@@ -399,26 +406,25 @@ enum HorizonForegroundBuildingPainter {
                     size: size
                 )
             }
-            if p.segLeft > 1 {
+            if p.featherLeftEdge {
                 let fadeStart = max(clipL, p.segLeft - p.featherPt)
                 let fadeEnd = min(clipR, p.segLeft + p.featherPt)
+                let clipW = max(1, clipR - clipL)
                 if fadeEnd > fadeStart + 1 {
+                    let endStop = min(1.0, max(0.01, (fadeEnd - clipL) / clipW))
                     layerCtx.blendMode = .destinationIn
                     layerCtx.fill(
-                        Path(
-                            CGRect(x: fadeStart, y: 0, width: fadeEnd - fadeStart, height: size.height)
-                        ),
+                        Path(CGRect(x: clipL, y: 0, width: clipW, height: size.height)),
                         with: .linearGradient(
-                            Gradient(colors: [.clear, .black]),
-                            startPoint: CGPoint(x: fadeStart, y: 0),
-                            endPoint: CGPoint(x: fadeEnd, y: 0)
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: .black.opacity(0.5), location: endStop * 0.5),
+                                .init(color: .black, location: endStop),
+                                .init(color: .black, location: 1.0)
+                            ]),
+                            startPoint: CGPoint(x: clipL, y: 0),
+                            endPoint: CGPoint(x: clipR, y: 0)
                         )
-                    )
-                    layerCtx.fill(
-                        Path(
-                            CGRect(x: fadeEnd, y: 0, width: max(0, clipR - fadeEnd), height: size.height)
-                        ),
-                        with: .color(.black)
                     )
                 }
             }

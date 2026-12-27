@@ -104,6 +104,7 @@ struct ShareMeCaptureSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(VipiDesign.onHighlight)
             }
             if let url = firstHttpsURL {
                 Button {
@@ -113,6 +114,7 @@ struct ShareMeCaptureSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(VipiDesign.onHighlight)
             }
             if let text = firstText {
                 Button {
@@ -210,6 +212,7 @@ struct ShareSpecialToolSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(VipiDesign.onHighlight)
             }
             if !route.target.isMe {
                 Button {

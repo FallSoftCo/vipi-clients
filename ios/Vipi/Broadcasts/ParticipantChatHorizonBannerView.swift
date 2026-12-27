@@ -551,6 +551,7 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 }
             )
         )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat-participant-scoped-broadcasts-modal")
         .simultaneousGesture(
             DragGesture(minimumDistance: 24)

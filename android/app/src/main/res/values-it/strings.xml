@@ -1823,13 +1823,14 @@
     <string name="me_composer_mode_note">Nota</string>
     <string name="me_composer_mode_checklist">Elenco</string>
     <string name="me_composer_add_item">Aggiungi voce all’elenco…</string>
+    <string name="me_composer_note_placeholder" formatted="false">Scrivi una nota o regola Vipi…</string>
     <string name="me_composer_send_action">Salva</string>
     <string name="me_confirm_action">Conferma</string>
     <string name="me_keep_as_note_action">Tieni come nota</string>
     <string name="me_receipt_theme_switched">✓ Tema impostato su %1$s</string>
     <string name="me_receipt_action_applied">✓ Aggiornato in Io · %1$s</string>
     <string name="me_receipt_undone">↩ Ultima modifica annullata</string>
-    <string name="me_empty_welcome">Annota un pensiero privato, crea un elenco o regola le ore di quiete: 100 %% offline su questo dispositivo.</string>
+    <string name="me_empty_welcome" formatted="false">Annota un pensiero privato, crea un elenco o regola le ore di quiete: 100 % offline su questo dispositivo.</string>
     <string name="me_directory_title">Menu di Io</string>
     <string name="me_directory_routine">Routine e ore di quiete</string>
     <string name="me_directory_sounds">Suoni personalizzati</string>
@@ -2094,6 +2095,7 @@
     <string name="ritual_strip_peers_night">%1$s ha acceso una lanterna della buonanotte</string>
     <string name="ritual_strip_dismiss_a11y">Chiudi saluto giornaliero</string>
     <string name="broadcasts_toolbar_new">Pubblica</string>
+    <string name="broadcasts_toolbar_placeholder" formatted="false">Condividi un momento…</string>
     <string name="broadcasts_reply_to_peer">Rispondi in privato a %1$s…</string>
     <string name="broadcasts_postcard_note_tab">Nota cartolina</string>
     <string name="me_wizard_directory_item">Configurazione e ritmo dell’Orizzonte</string>

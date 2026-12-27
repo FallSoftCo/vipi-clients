@@ -309,24 +309,43 @@ enum HorizonFlattenedWorldPainter {
     ) {
         let conn = resolved.connector
         let vbW = max(1, CGFloat(conn.viewBoxW))
+        let vbH = max(1, CGFloat(conn.viewBoxH))
         let scale = targetWidth / vbW
         let alphaScale = min(max(opacity, 0), 1)
         guard alphaScale > 0.005 else { return }
 
-        var ctx = context
-        ctx.translateBy(x: seamX, y: groundY - CGFloat(conn.groundY) * scale)
-        ctx.scaleBy(x: resolved.mirrored ? -scale : scale, y: scale)
-        ctx.translateBy(x: -vbW * 0.5, y: 0)
+        context.drawLayer { layerCtx in
+            layerCtx.translateBy(x: seamX, y: groundY - CGFloat(conn.groundY) * scale)
+            layerCtx.scaleBy(x: resolved.mirrored ? -scale : scale, y: scale)
+            layerCtx.translateBy(x: -vbW * 0.5, y: 0)
 
-        for prim in conn.primitives {
-            HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: alphaScale, in: &ctx)
-        }
-        let glow = min(max(nightGlow, 0), 1)
-        if glow > 0.01 && !conn.litPrimitives.isEmpty {
-            let litAlpha = alphaScale * glow
-            for prim in conn.litPrimitives {
-                HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: litAlpha, in: &ctx)
+            for prim in conn.primitives {
+                HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: alphaScale, in: &layerCtx)
             }
+            let glow = min(max(nightGlow, 0), 1)
+            if glow > 0.01 && !conn.litPrimitives.isEmpty {
+                let litAlpha = alphaScale * glow
+                for prim in conn.litPrimitives {
+                    HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: litAlpha, in: &layerCtx)
+                }
+            }
+            // Feather connector left/right edges so side ground aprons melt cleanly into adjacent biomes.
+            layerCtx.blendMode = .destinationIn
+            layerCtx.fill(
+                Path(CGRect(x: 0, y: 0, width: vbW, height: vbH)),
+                with: .linearGradient(
+                    Gradient(stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: .black.opacity(0.6), location: 0.14),
+                        .init(color: .black, location: 0.28),
+                        .init(color: .black, location: 0.72),
+                        .init(color: .black.opacity(0.6), location: 0.86),
+                        .init(color: .clear, location: 1.0)
+                    ]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: vbW, y: 0)
+                )
+            )
         }
     }
 
@@ -475,6 +494,35 @@ enum HorizonFlattenedWorldPainter {
         }
     }
 
+    struct MultiBiomeSliceWindow: Equatable, Sendable {
+        let leftPt: CGFloat
+        let rightPt: CGFloat
+        let fadeInStartPt: CGFloat
+        let fadeInEndPt: CGFloat
+        var hasLeftFeather: Bool { fadeInEndPt > fadeInStartPt }
+    }
+
+    nonisolated static func computeMultiBiomeSliceWindow(
+        index: Int,
+        count: Int,
+        totalWidthPt: CGFloat,
+        overlapFraction: CGFloat = 0.20
+    ) -> MultiBiomeSliceWindow {
+        let safeCount = max(count, 1)
+        let segW = totalWidthPt / CGFloat(safeCount)
+        let halfBlend = max(0, segW * (min(max(overlapFraction, 0), 0.45) * 0.5))
+        let leftPt = max(0, CGFloat(index) * segW - (index > 0 ? halfBlend : 0))
+        let rightPt = min(totalWidthPt, CGFloat(index + 1) * segW + (index < safeCount - 1 ? halfBlend : 0))
+        let fadeStart = index > 0 ? leftPt : 0
+        let fadeEnd = index > 0 ? min(CGFloat(index) * segW + halfBlend, rightPt) : 0
+        return MultiBiomeSliceWindow(
+            leftPt: leftPt,
+            rightPt: rightPt,
+            fadeInStartPt: fadeStart,
+            fadeInEndPt: fadeEnd
+        )
+    }
+
     nonisolated static func drawMultiPlacePanorama(
         placeIds: [String],
         viewport: HorizonPlaceSceneViewport,
@@ -498,19 +546,60 @@ enum HorizonFlattenedWorldPainter {
             let stopMin = ((rawMin % 1440) + 1440) % 1440
             let scene = resolvePlaceScene(pid, store: store)
             terrains.append(terrainWireName(for: terrainStyle(for: geo?.foregroundSurface ?? "brownstone_sidewalk")))
-            let left = max(0, CGFloat(idx) * segW - (idx > 0 ? 6 : 0))
-            let right = min(size.width, CGFloat(idx + 1) * segW + (idx + 1 < placeIds.count ? 6 : 0))
-            var sliceCtx = context
-            sliceCtx.clip(to: Path(CGRect(x: left, y: 0, width: max(1, right - left), height: size.height)))
-            if let scene {
-                drawResponsivePlaceScene(
-                    scene, viewport: viewport, localMinuteOfDay: stopMin, expandFraction: expandFraction,
-                    skyWash: skyWash, aloneTimeActive: aloneTimeActive, layerOrder: store.layerOrder,
-                    in: &sliceCtx, size: size)
-            } else if let geo {
-                drawGeoBiomeFallbackScene(
-                    geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,
-                    aloneTimeActive: aloneTimeActive, in: &sliceCtx, size: size)
+            let slice = computeMultiBiomeSliceWindow(
+                index: idx,
+                count: placeIds.count,
+                totalWidthPt: size.width
+            )
+            let clipRect = CGRect(
+                x: slice.leftPt,
+                y: 0,
+                width: max(1, slice.rightPt - slice.leftPt),
+                height: size.height
+            )
+            if !slice.hasLeftFeather {
+                var sliceCtx = context
+                sliceCtx.clip(to: Path(clipRect))
+                if let scene {
+                    drawResponsivePlaceScene(
+                        scene, viewport: viewport, localMinuteOfDay: stopMin, expandFraction: expandFraction,
+                        skyWash: skyWash, aloneTimeActive: aloneTimeActive, layerOrder: store.layerOrder,
+                        in: &sliceCtx, size: size)
+                } else if let geo {
+                    drawGeoBiomeFallbackScene(
+                        geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,
+                        aloneTimeActive: aloneTimeActive, in: &sliceCtx, size: size)
+                }
+            } else {
+                context.drawLayer { layerCtx in
+                    layerCtx.clip(to: Path(clipRect))
+                    if let scene {
+                        drawResponsivePlaceScene(
+                            scene, viewport: viewport, localMinuteOfDay: stopMin, expandFraction: expandFraction,
+                            skyWash: skyWash, aloneTimeActive: aloneTimeActive, layerOrder: store.layerOrder,
+                            in: &layerCtx, size: size)
+                    } else if let geo {
+                        drawGeoBiomeFallbackScene(
+                            geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,
+                            aloneTimeActive: aloneTimeActive, in: &layerCtx, size: size)
+                    }
+                    let sliceWidth = max(1, slice.rightPt - slice.leftPt)
+                    let endLoc = min(1.0, max(0.01, (slice.fadeInEndPt - slice.leftPt) / sliceWidth))
+                    layerCtx.blendMode = .destinationIn
+                    layerCtx.fill(
+                        Path(clipRect),
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: .white.opacity(0.5), location: endLoc * 0.5),
+                                .init(color: .white, location: endLoc),
+                                .init(color: .white, location: 1.0)
+                            ]),
+                            startPoint: CGPoint(x: slice.leftPt, y: 0),
+                            endPoint: CGPoint(x: slice.rightPt, y: 0)
+                        )
+                    )
+                }
             }
         }
         let connW = min(88, segW * 0.55)

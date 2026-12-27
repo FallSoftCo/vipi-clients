@@ -583,7 +583,7 @@ private suspend fun submitProfileIdentity(
 }
 
 @Composable
-private fun ProfileUsernameAvailabilityEffect(
+internal fun ProfileUsernameAvailabilityEffect(
     chat: ChatSession,
     username: String,
     onResult: (UsernameAvailabilityResult?) -> Unit,
