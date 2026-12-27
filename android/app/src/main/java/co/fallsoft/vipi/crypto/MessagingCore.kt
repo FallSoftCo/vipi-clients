@@ -327,6 +327,7 @@ internal class MessagingCore(
                 .put("recipient", peer.toString())
                 .put("sender_device_id", device.id.toString())
                 .put("receipt_type", kind)
+                .put("target_id", ids.first().toString())
                 .put("message_ids", JSONArray(ids.map(UUID::toString)))
                 .put("createdAt", now)
                 .toString()
@@ -773,18 +774,32 @@ internal class MessagingCore(
                 payload.canonicalLowerUuid("sender").toString() == senderKey &&
                     payload.canonicalLowerUuid("recipient").toString() == recipientKey
             )
-            val ids = payload.getJSONArray("message_ids")
             val parsedIds =
-                (0 until ids.length()).map { idx ->
-                    val rawId = ids.get(idx)
-                    require(rawId is String && rawId.length == 36) {
-                        "Expected canonical lowercase UUID in sealed receipt message_ids"
-                    }
-                    UUID.fromString(rawId).also {
-                        require(it.toString() == rawId) {
+                if (payload.has("message_ids") && !payload.isNull("message_ids")) {
+                    val ids = payload.getJSONArray("message_ids")
+                    (0 until ids.length()).map { idx ->
+                        val rawId = ids.get(idx)
+                        require(rawId is String && rawId.length == 36) {
                             "Expected canonical lowercase UUID in sealed receipt message_ids"
                         }
+                        UUID.fromString(rawId).also {
+                            require(it.toString() == rawId) {
+                                "Expected canonical lowercase UUID in sealed receipt message_ids"
+                            }
+                        }
                     }
+                } else {
+                    val rawTarget = payload.get("target_id")
+                    require(rawTarget is String && rawTarget.length == 36) {
+                        "Expected canonical lowercase UUID in sealed receipt target_id"
+                    }
+                    listOf(
+                        UUID.fromString(rawTarget).also {
+                            require(it.toString() == rawTarget) {
+                                "Expected canonical lowercase UUID in sealed receipt target_id"
+                            }
+                        }
+                    )
                 }
             val targetState =
                 when (payload.getString("receipt_type")) {

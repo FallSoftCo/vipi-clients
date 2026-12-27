@@ -2236,4 +2236,20 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Horizon updated · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="notification_channel_dm_messages">Direct messages</string>
+    <string name="notification_channel_group_messages">Group messages</string>
+    <string name="notification_channel_group_invites">Group invitations</string>
+    <string name="notification_channel_group_membership">Group updates</string>
+    <string name="notification_channel_message_requests">Message requests</string>
+    <string name="notification_channel_broadcasts">Friend moments</string>
+    <string name="notification_new_dm_body">New direct message</string>
+    <string name="notification_new_group_message_body">You have a new group message.</string>
+    <string name="notification_new_group_invite_body">You have a new group invitation.</string>
+    <string name="notification_group_invite_named_body">%1$s invited you to %2$s</string>
+    <string name="notification_group_invite_title_only_body">You’re invited to join %1$s.</string>
+    <string name="notification_new_group_membership_body">Your group membership changed.</string>
+    <string name="notification_missed_call_body">You missed a call.</string>
+    <string name="notification_callback_request_body">Callback requested.</string>
+    <string name="notification_broadcast_moment_body">New moment shared.</string>
+    <string name="groups_invited_by_label">Invited by %1$s</string>
 </resources>

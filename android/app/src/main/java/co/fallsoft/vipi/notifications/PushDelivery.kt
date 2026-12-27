@@ -507,17 +507,30 @@ internal object PushDelivery {
         DeferredAlertScheduler.clearAllPostedForContext(context)
         clearFallbackAlert(context)
         clearIncomingCall(context)
+        NotificationTaxonomy.clearGroupInviteNotifications(context)
     }
 
     fun clearFallbackAlert(context: Context) {
         notificationManagerCompatOrNull(context)?.cancel(FALLBACK_TAG, ALERT_ID)
     }
 
-    fun postFallbackNewMessagesAlert(context: Context, account: String) {
+    fun postFallbackNewMessagesAlert(
+        context: Context,
+        account: String,
+        kind: VipiPushKind? = null,
+    ) {
         if (!allowed(context) || isUiActivelyVisible(context)) return
         val existing = runCatching { posted(context) }.getOrDefault(emptyList())
         if (existing.isNotEmpty()) return
-        val notification = buildMessageNotification(context = context, account = account)
+        val channelId = NotificationTaxonomy.channelForKind(kind)
+        val body = NotificationTaxonomy.fallbackCopyForKind(context, kind)
+        val notification =
+            buildMessageNotification(
+                context = context,
+                account = account,
+                body = body,
+                channelId = channelId,
+            )
         try {
             NotificationManagerCompat.from(context).notify(FALLBACK_TAG, ALERT_ID, notification)
         } catch (_: SecurityException) {
@@ -872,6 +885,11 @@ internal object PushDelivery {
                 context.getSystemService(UserManager::class.java).isUserUnlocked
             val alerts = buildNotifications(context, chat, protectedStorageAvailable)
             postAlerts(context, chat, alerts)
+            NotificationTaxonomy.postGroupInviteNotifications(
+                context,
+                chat,
+                protectedStorageAvailable,
+            )
         }
     }
 
@@ -881,6 +899,7 @@ internal object PushDelivery {
             context.getSystemService(UserManager::class.java).isUserUnlocked
         val alerts = buildNotifications(context, chat, protectedStorageAvailable)
         postAlerts(context, chat, alerts)
+        NotificationTaxonomy.postGroupInviteNotifications(context, chat, protectedStorageAvailable)
     }
 
     private fun postAlerts(context: Context, chat: ChatSession, alerts: List<Alert>) {
@@ -971,7 +990,13 @@ internal object PushDelivery {
             NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.vipi_notification)
                 .setContentTitle(title ?: context.getString(R.string.app_brand_name))
-                .setContentText(body ?: context.getString(R.string.notification_new_message_body))
+                .setContentText(
+                    body
+                        ?: NotificationTaxonomy.fallbackCopyForKind(
+                            context,
+                            VipiPushKind.DM_MESSAGE,
+                        )
+                )
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .setSilent(silent)
@@ -1049,6 +1074,7 @@ internal object PushDelivery {
                                     title = null,
                                     body = requestBody,
                                     groupKey = peerTag,
+                                    channelId = NotificationTaxonomy.CHANNEL_MESSAGE_REQUESTS,
                                 ),
                             deliveries = newDelivery,
                         )
@@ -1071,7 +1097,8 @@ internal object PushDelivery {
                             displayLabel = name,
                         )
                     } else null
-                val (resolvedChannel, isSilent) = resolveAlertChannelAndSilence(route, CHANNEL)
+                val (resolvedChannel, isSilent) =
+                    resolveAlertChannelAndSilence(route, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
                 alerts +=
                     Alert(
                         tag = peerTag,
@@ -1124,7 +1151,11 @@ internal object PushDelivery {
                             senderId = delivery.senderId,
                         )
                     } else null
-                val (resolvedChannel, isSilent) = resolveAlertChannelAndSilence(route, CHANNEL)
+                val (resolvedChannel, isSilent) =
+                    resolveAlertChannelAndSilence(
+                        route,
+                        NotificationTaxonomy.CHANNEL_GROUP_MESSAGES,
+                    )
                 alerts +=
                     Alert(
                         tag = gTag,
@@ -1187,6 +1218,14 @@ internal object PushDelivery {
         if (totalHidden > 0) {
             val singlePeer = if (totalHidden == 1) hidden.peers.singleOrNull() else null
             val singleGroup = if (totalHidden == 1) hidden.groups.singleOrNull() else null
+            val hiddenKind =
+                when {
+                    singleGroup != null -> VipiPushKind.GROUP_MESSAGE
+                    hidden.peers.isNotEmpty() && hidden.groups.isEmpty() -> VipiPushKind.DM_MESSAGE
+                    hidden.groups.isNotEmpty() && hidden.peers.isEmpty() ->
+                        VipiPushKind.GROUP_MESSAGE
+                    else -> VipiPushKind.DM_MESSAGE
+                }
             alerts +=
                 Alert(
                     tag = null,
@@ -1196,6 +1235,8 @@ internal object PushDelivery {
                             account = chat.userID,
                             peer = singlePeer,
                             groupId = singleGroup,
+                            body = NotificationTaxonomy.fallbackCopyForKind(context, hiddenKind),
+                            channelId = NotificationTaxonomy.channelForKind(hiddenKind),
                         ),
                     deliveries = hidden.directDeliveries,
                     groupDeliveries = hidden.groupDeliveries,

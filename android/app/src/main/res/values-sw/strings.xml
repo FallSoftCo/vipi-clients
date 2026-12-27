@@ -2155,4 +2155,20 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Upeo umesasishwa · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="notification_channel_dm_messages">Ujumbe wa moja kwa moja</string>
+    <string name="notification_channel_group_messages">Ujumbe wa kikundi</string>
+    <string name="notification_channel_group_invites">Mialiko ya kikundi</string>
+    <string name="notification_channel_group_membership">Masasisho ya kikundi</string>
+    <string name="notification_channel_message_requests">Maombi ya ujumbe</string>
+    <string name="notification_channel_broadcasts">Matukio ya marafiki</string>
+    <string name="notification_new_dm_body">Ujumbe mpya wa moja kwa moja</string>
+    <string name="notification_new_group_message_body">Una ujumbe mpya wa kikundi.</string>
+    <string name="notification_new_group_invite_body">Una mwaliko mpya wa kikundi.</string>
+    <string name="notification_group_invite_named_body">%1$s amekualika kwenye %2$s</string>
+    <string name="notification_group_invite_title_only_body">Umealikwa kujiunga na %1$s.</string>
+    <string name="notification_new_group_membership_body">Uanachama wako wa kikundi umebadilika.</string>
+    <string name="notification_missed_call_body">Umekosa simu.</string>
+    <string name="notification_callback_request_body">Ombi la kupigiwa simu tena.</string>
+    <string name="notification_broadcast_moment_body">Tukio jipya limeshirikiwa.</string>
+    <string name="groups_invited_by_label">Umealikwa na %1$s</string>
 </resources>

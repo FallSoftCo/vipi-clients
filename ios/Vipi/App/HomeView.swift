@@ -293,7 +293,7 @@ struct HomeView: View {
                             .vipiBannerTransition()
                         }
                         if showsGroupInvitations, let groups = groupSession {
-                            HomeGroupInvitationsSection(groups: groups)
+                            HomeGroupInvitationsSection(groups: groups, contacts: chat?.contacts ?? [:])
                                 .vipiBannerTransition()
                         }
                         inboxListHeader(
@@ -592,7 +592,7 @@ struct HomeView: View {
                 await groupSession?.refreshInboxSummaries()
             }
             .task(id: groupSession?.account) {
-                if let groups = groupSession, !groups.loaded { await groups.refresh() }
+                if let groups = groupSession { await groups.refreshIfStale() }
             }
             .task(id: state.targetLanguage) {
                 await LocalVoice.warmDefault(language: state.targetLanguage)
@@ -606,7 +606,12 @@ struct HomeView: View {
         .onChange(of: path) { old, new in
             if !new.isEmpty { chat?.dismissFundingCard() }
             returnedToChats = !old.isEmpty && new.isEmpty
-            if returnedToChats { presentInvitationIfReady() }
+            if returnedToChats {
+                presentInvitationIfReady()
+                if let groups = groupSession {
+                    Task { await groups.refreshIfStale() }
+                }
+            }
             breakAfterConversation = UUID()
         }
         .onChange(of: showingInvite || showingSettings || choosingLanguage || showingGroupCreate) { _, covering in
@@ -644,6 +649,7 @@ struct HomeView: View {
                 Task {
                     await PushNotifications.shared.refresh()
                     await chat?.retryFundingResponse()
+                    await groupSession?.refreshIfStale()
                 }
             }
         }

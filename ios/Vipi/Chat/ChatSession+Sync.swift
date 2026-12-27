@@ -262,12 +262,14 @@ extension ChatSession {
                 throw error
             }
         }
+        // Signal-grade receipt fast path: flush coalesced sealed delivery receipts immediately
+        // after draining the inbox so ✓ -> ✓✓ lands BEFORE direct receipt ACKs and key checks.
+        _ = try await drainPendingSealedReceiptsIfPossible(core: core)
         // Isolate receipt-ack failures so sends, groups, and key checks are never starved.
         try await drainPendingDirectReceipts(core: core, passHadNotice: &passHadNotice)
         if !needsReauthentication, !needsDeviceReplacement, !closed {
             await checkKeyInventoryIfNeeded()
         }
-        try await drainPendingSealedReceiptsIfPossible(core: core)
         try await drainPendingDrafts(core: core, passHadNotice: &passHadNotice)
         try await drainPendingOutbox(core: core, passHadNotice: &passHadNotice)
         if let groups, !needsReauthentication, !needsDeviceReplacement, !closed {
@@ -286,6 +288,7 @@ extension ChatSession {
             let inbox: Inbox = try await request(
                 "GET", "/v1/messages/pending", device: core.device,
                 query: cursor.map { ["after": $0] } ?? [:])
+            observeInvitationsRevision(inbox.invitations_revision)
             var batchCallSignals: [(sender: UUID, signal: CallSignalPayload)] = []
             for item in inbox.messages {
                 try Task.checkCancellation()
@@ -418,14 +421,29 @@ extension ChatSession {
         }
     }
 
-    private func drainPendingSealedReceiptsIfPossible(core: MessagingCore) async throws {
+    @discardableResult
+    func drainPendingSealedReceiptsIfPossible(core: MessagingCore) async throws -> Bool {
         let pendingSealedReceipts = try await pendingSealedDeliveryReceiptsAsync(core: core)
-        guard !pendingSealedReceipts.isEmpty else { return }
+        guard !pendingSealedReceipts.isEmpty else { return true }
+        let hasTrustedLivePending = pendingSealedReceipts.keys.contains { peer in
+            !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && isTrustedLive(peer)
+        }
+        guard hasTrustedLivePending else {
+            for (peer, ids) in pendingSealedReceipts
+            where blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+                try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
+            }
+            return true
+        }
         do {
             try await ensureSenderCertificate(core)
+            var allCompleted = true
             for (peer, ids) in pendingSealedReceipts {
-                if try await sendSingleSealedDeliveryReceipt(core: core, peer: peer, ids: ids) { break }
+                let outcome = try await sendSingleSealedDeliveryReceipt(core: core, peer: peer, ids: ids)
+                if !outcome.completed { allCompleted = false }
+                if outcome.shouldBreak { return false }
             }
+            return allCompleted
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -434,29 +452,30 @@ extension ChatSession {
             }
             let errSummary = MessageVault.nonPIILogDescription(error)
             Self.syncLogger.warning("sealed_receipt_drain_failed error=\(errSummary, privacy: .public)")
+            return false
         }
     }
 
     private func sendSingleSealedDeliveryReceipt(
         core: MessagingCore, peer: UUID, ids: [UUID]
-    ) async throws -> Bool {
+    ) async throws -> (completed: Bool, shouldBreak: Bool) {
         if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
             try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
-            return false
+            return (true, false)
         }
-        guard isTrustedLive(peer) else { return false }
+        guard isTrustedLive(peer) else { return (true, false) }
         var activeSealed: MessagingCore.CachedSealedReceipt?
         do {
             guard
                 let sealed = try await cachedOrQueueSealedReceiptAsync(
                     core: core, ids: ids, kind: "delivery", peer: peer,
                     nowMs: now, certNowMs: certValidationNow)
-            else { return false }
+            else { return (false, false) }
             activeSealed = sealed
             let _: Status = try await request("POST", "/v1/messages", body: sealed.body, device: core.device)
             try await completeSealedReceiptAsync(
                 core: core, kind: "delivery", peer: peer, envelopeID: sealed.envelopeID, ids: sealed.messageIDs)
-            return false
+            return (true, false)
         } catch is CancellationError {
             throw CancellationError()
         } catch let error as ServiceFailure {
@@ -468,14 +487,14 @@ extension ChatSession {
             }
             let errSummary = MessageVault.nonPIILogDescription(error)
             Self.syncLogger.warning("sealed_receipt_send_failed error=\(errSummary, privacy: .public)")
-            return false
+            return (false, false)
         }
     }
 
     private func handleSealedDeliveryFailure(
         _ error: ServiceFailure, core: MessagingCore, peer: UUID, ids: [UUID],
         activeSealed: MessagingCore.CachedSealedReceipt?
-    ) async throws -> Bool {
+    ) async throws -> (completed: Bool, shouldBreak: Bool) {
         if needsReauthentication || needsDeviceReplacement || closed || Self.isAuthOrFatalError(error) {
             throw error
         }
@@ -490,12 +509,12 @@ extension ChatSession {
             } else {
                 try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
             }
-            return false
+            return (true, false)
         }
-        if error.status == 429 || error.status == 503 { return true }
+        if error.status == 429 || error.status == 503 { return (false, true) }
         let errSummary = MessageVault.nonPIILogDescription(error)
         Self.syncLogger.warning("sealed_receipt_send_failed error=\(errSummary, privacy: .public)")
-        return false
+        return (false, false)
     }
 
     private func reloadAsyncRetryingBusy() async throws {
@@ -671,7 +690,12 @@ extension ChatSession {
             (try? core.journal.pending(now: now).contains {
                 !blockedPeers.contains($0.recipient) && !changedIdentities.contains($0.recipient)
             }) == true
-        return deliverablePending
+        if deliverablePending { return true }
+        let deliverableSealedReceipts =
+            (try? core.journal.pendingSealedDeliveryReceipts().keys.contains { peer in
+                !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && isTrustedLive(peer)
+            }) == true
+        return deliverableSealedReceipts
     }
 
     func scheduleForegroundOutboxRetryIfNeeded() {
@@ -729,71 +753,112 @@ extension ChatSession {
         }
     }
 
-    private func drainPendingDirectReceipts(core: MessagingCore, passHadNotice: inout Bool) async throws {
-        for id in try await pendingDirectReceiptsAsync(core: core) {
+    private struct BatchReceiptRequest: Encodable {
+        let message_ids: [String]
+    }
+    private struct BatchReceiptResponse: Decodable {
+        let acknowledged_ids: [UUID]?
+    }
+
+    private func acknowledgeReceiptIDsBatch(
+        _ pendingIDs: [UUID],
+        device: DeviceCredential,
+        onAccept: (UUID) async throws -> Void,
+        onNonTransientError: ((ServiceFailure) -> Void)? = nil
+    ) async throws {
+        var offset = 0
+        while offset < pendingIDs.count {
+            let end = min(offset + 64, pendingIDs.count)
+            let chunk = Array(pendingIDs[offset..<end])
+            offset = end
+            let payload = try JSONEncoder().encode(
+                BatchReceiptRequest(message_ids: chunk.map { $0.uuidString.lowercased() }))
+            var fallbackToSingle = false
             do {
-                let status: Status = try await request(
-                    "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
-                if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
-                    try await acceptDirectReceiptAsync(core: core, id: id)
-                }
+                let reply: BatchReceiptResponse = try await request(
+                    "POST", "/v1/messages/receipts", body: payload, device: device)
+                let allowed = Set(chunk)
+                let acked = (reply.acknowledged_ids ?? []).filter { allowed.contains($0) }
+                for id in acked { try await onAccept(id) }
+                if acked.count < chunk.count { break }
             } catch is CancellationError {
                 throw CancellationError()
             } catch let error as ServiceFailure {
-                if needsReauthentication || needsDeviceReplacement || closed {
-                    throw error
-                }
-                if [400, 403, 404, 410].contains(error.status) {
-                    // The plaintext was committed before this receipt was queued;
-                    // prune terminal server errors so the ack queue never wedges sync.
-                    try await acceptDirectReceiptAsync(core: core, id: id)
+                if needsReauthentication || needsDeviceReplacement || closed { throw error }
+                if error.status == 404 {
+                    fallbackToSingle = true
                 } else {
-                    if !Self.isTransientSyncError(error) {
-                        passHadNotice = true
-                        notice = Self.explanation(error)
-                    }
+                    if !Self.isTransientSyncError(error) { onNonTransientError?(error) }
                     break
                 }
             } catch {
                 if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
-                if needsReauthentication || needsDeviceReplacement || closed {
-                    throw error
-                }
-                if !Self.isTransientSyncError(error) {
-                    passHadNotice = true
-                    notice = Self.explanation(error)
-                }
+                if needsReauthentication || needsDeviceReplacement || closed { throw error }
                 break
+            }
+            if fallbackToSingle {
+                let finished = try await acknowledgeReceiptIDsSingleFallback(
+                    chunk, device: device, onAccept: onAccept, onNonTransientError: onNonTransientError)
+                if !finished { return }
             }
         }
     }
 
-    private func drainGroupPendingReceipts(groups: GroupsSession, core: MessagingCore) async throws {
-        for id in try await pendingGroupReceiptsAsync(groups: groups) {
+    private func acknowledgeReceiptIDsSingleFallback(
+        _ ids: [UUID],
+        device: DeviceCredential,
+        onAccept: (UUID) async throws -> Void,
+        onNonTransientError: ((ServiceFailure) -> Void)?
+    ) async throws -> Bool {
+        for id in ids {
             do {
                 let status: Status = try await request(
-                    "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
+                    "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: device)
                 if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
-                    try await acceptGroupReceiptAsync(groups: groups, id: id)
+                    try await onAccept(id)
                 }
             } catch is CancellationError {
                 throw CancellationError()
-            } catch let failure as ServiceFailure {
-                if needsReauthentication || needsDeviceReplacement || closed {
-                    throw failure
-                }
-                if [400, 403, 404, 410].contains(failure.status) {
-                    try await acceptGroupReceiptAsync(groups: groups, id: id)
+            } catch let error as ServiceFailure {
+                if needsReauthentication || needsDeviceReplacement || closed { throw error }
+                if [400, 403, 404, 410].contains(error.status) {
+                    try await onAccept(id)
                 } else {
-                    break
+                    if !Self.isTransientSyncError(error) { onNonTransientError?(error) }
+                    return false
                 }
             } catch {
-                if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) { throw error }
-                if needsReauthentication || needsDeviceReplacement || closed {
+                if Self.isStorageFullError(error) || Self.isDatabaseCorruptError(error) {
                     throw error
                 }
-                break
+                if needsReauthentication || needsDeviceReplacement || closed { throw error }
+                return false
             }
         }
+        return true
+    }
+
+    private func drainPendingDirectReceipts(core: MessagingCore, passHadNotice: inout Bool) async throws {
+        let pendingIDs = try await pendingDirectReceiptsAsync(core: core)
+        var nonTransientError: ServiceFailure?
+        try await acknowledgeReceiptIDsBatch(
+            pendingIDs,
+            device: core.device,
+            onAccept: { id in try await acceptDirectReceiptAsync(core: core, id: id) },
+            onNonTransientError: { nonTransientError = $0 }
+        )
+        if let nonTransientError {
+            passHadNotice = true
+            notice = Self.explanation(nonTransientError)
+        }
+    }
+
+    private func drainGroupPendingReceipts(groups: GroupsSession, core: MessagingCore) async throws {
+        let pendingIDs = try await pendingGroupReceiptsAsync(groups: groups)
+        try await acknowledgeReceiptIDsBatch(
+            pendingIDs,
+            device: core.device,
+            onAccept: { id in try await acceptGroupReceiptAsync(groups: groups, id: id) }
+        )
     }
 }

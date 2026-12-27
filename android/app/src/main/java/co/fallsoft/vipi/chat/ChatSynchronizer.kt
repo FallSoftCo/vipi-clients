@@ -188,6 +188,10 @@ private suspend fun runSynchronizeCycle(
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     }
     if (!drained) completed = false
+    // Signal-grade receipt fast path: flush coalesced sealed delivery receipts immediately after
+    // draining the inbox so ✓ -> ✓✓ lands on the wire BEFORE slower profile/group/ack work.
+    if (!session.sendSealedDeliveryReceipts(activeCore)) completed = false
+    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (backgroundPush) {
         session.resolveUnknownSenders(activeCore, unknownSenders, includeBackfill = false)
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
@@ -216,8 +220,6 @@ private suspend fun runRemainingSynchronizeSteps(
         // notifications can post immediately even if later outbox/key work times out.
         if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
-        session.sendSealedDeliveryReceipts(activeCore)
-        if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         if (!session.encryptPendingDrafts(activeCore)) completed = false
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         if (!session.deliverPendingEnvelopes(activeCore)) completed = false
@@ -226,8 +228,6 @@ private suspend fun runRemainingSynchronizeSteps(
         return completed
     }
     if (session.keyInventoryCheckForced) session.ensureKeysProvisionedIfNeeded()
-    session.sendSealedDeliveryReceipts(activeCore)
-    if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.encryptPendingDrafts(activeCore)) completed = false
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.deliverPendingEnvelopes(activeCore)) completed = false
@@ -248,12 +248,21 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return
     val attempt = session.pendingRetryAttempts
     val nowMs = session.effectiveServerNowMs
-    val hasPendingWork =
-        withContext(Dispatchers.IO) {
-            activeCore.journal.pendingDrafts(nowMs).isNotEmpty() ||
-                activeCore.journal.pending(nowMs).isNotEmpty() ||
-                session.groups?.hasQueuedMessages() == true
+    val pendingSealed =
+        withContext(Dispatchers.IO) { activeCore.journal.pendingSealedDeliveryReceipts() }
+    val hasPendingSealedReceipts =
+        pendingSealed.keys.any { peer ->
+            peer !in session.blockedPeers &&
+                peer !in session.peersNeedingRecovery &&
+                session.isTrustedLive(peer)
         }
+    val hasPendingWork =
+        hasPendingSealedReceipts ||
+            withContext(Dispatchers.IO) {
+                activeCore.journal.pendingDrafts(nowMs).isNotEmpty() ||
+                    activeCore.journal.pending(nowMs).isNotEmpty() ||
+                    session.groups?.hasQueuedMessages() == true
+            }
     if (
         !hasPendingWork ||
             session.isSessionClosed ||
@@ -415,6 +424,10 @@ private suspend fun ChatSession.drainInboxPages(
                 break
             }
         val inbox = result.getJSONArray("messages")
+        if (result.has("invitations_revision") && !result.isNull("invitations_revision")) {
+            val invRev = result.optLong("invitations_revision", -1L)
+            if (invRev >= 0L) observeInvitationsRevision(invRev)
+        }
         val pageCallSignals = ArrayList<Pair<UUID, CallSignalPayload>>()
         for (index in 0 until inbox.length()) {
             val raw = inbox.getJSONObject(index)
@@ -873,42 +886,33 @@ private suspend fun ChatSession.resolveUnknownSenders(
 
 private suspend fun ChatSession.acknowledgeDirectReceipts(activeCore: MessagingCore): Boolean {
     val pendingIds = withContext(Dispatchers.IO) { activeCore.journal.pendingReceipts() }
-    for (id in pendingIds) {
-        try {
-            val state =
-                sessionRequest("POST", "/v1/messages/$id/receipt", device = activeCore.device)
-                    .getString("state")
-            if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
-                withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Authentication.SignInRequired) {
-            throw error
-        } catch (error: ServiceFailure) {
-            if (isSessionFatalSendFailure(error)) throw error
-            if (error.status in PERMANENT_RECEIPT_HTTP_STATUSES) {
-                withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
-                continue
-            }
-            return false
-        } catch (error: Exception) {
-            recordStorageFault(error)
-            return false
-        }
-    }
-    return true
+    return SealedReceiptOutbox.acknowledgeBatchIds(
+        pendingIds = pendingIds,
+        postBatch = { body ->
+            sessionRequest("POST", "/v1/messages/receipts", body = body, device = activeCore.device)
+        },
+        postSingle = { id ->
+            sessionRequest("POST", "/v1/messages/$id/receipt", device = activeCore.device)
+        },
+        onAccepted = { id ->
+            withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
+        },
+        onRecordStorageFault = ::recordStorageFault,
+    )
 }
 
-private val PERMANENT_RECEIPT_HTTP_STATUSES = SealedReceiptOutbox.PERMANENT_HTTP_STATUSES
-
-private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: MessagingCore) {
-    val store = sessionVault ?: return
+private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: MessagingCore): Boolean {
+    val store = sessionVault ?: return true
     val pendingSealedReceipts =
         withContext(Dispatchers.IO) { activeCore.journal.pendingSealedDeliveryReceipts() }
-    if (pendingSealedReceipts.isEmpty()) return
-    try {
-        ensureSenderCertificateFor(activeCore)
+    if (pendingSealedReceipts.isEmpty()) return true
+    val hasTrustedLivePending =
+        pendingSealedReceipts.keys.any { peer ->
+            peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer)
+        }
+    return try {
+        var allCompleted = true
+        if (hasTrustedLivePending) ensureSenderCertificateFor(activeCore)
         for ((peer, ids) in pendingSealedReceipts) {
             if (peer in blockedPeers || peer in peersNeedingRecovery) {
                 withContext(Dispatchers.IO) {
@@ -918,8 +922,8 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                 continue
             }
             if (!isTrustedLive(peer)) continue
-            val rateLimited =
-                SealedReceiptOutbox.drainPeerDeliveryReceipts(
+            val outcome =
+                SealedReceiptOutbox.drainPeerDeliveryReceiptsWithOutcome(
                     vault = store,
                     peer = peer,
                     ids = ids,
@@ -954,17 +958,21 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                         }
                     },
                 )
-            if (rateLimited) return
+            if (!outcome.completed) allCompleted = false
+            if (outcome.rateLimited) return false
         }
+        allCompleted
     } catch (error: CancellationException) {
         throw error
     } catch (auth: Authentication.SignInRequired) {
         throw auth
     } catch (failure: ServiceFailure) {
         if (isSessionFatalSendFailure(failure)) throw failure
+        false
     } catch (error: Exception) {
         if (recordStorageFault(error)) throw error
-        // Sender certificate or transport unavailable; sealed receipts stay queued for retry.
+        // Sender certificate or transport unavailable; propagate so InboxWorker & outbox retry.
+        false
     }
 }
 
@@ -1154,7 +1162,7 @@ private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: Messagi
             throw auth
         } catch (failure: ServiceFailure) {
             if (isSessionFatalSendFailure(failure)) throw failure
-            if (failure.status in PERMANENT_RECEIPT_HTTP_STATUSES) {
+            if (failure.status in SealedReceiptOutbox.PERMANENT_HTTP_STATUSES) {
                 withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
                 continue
             }

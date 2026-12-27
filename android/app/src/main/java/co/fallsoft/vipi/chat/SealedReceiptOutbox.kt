@@ -12,6 +12,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class SealedPeerDrainResult(
+    val completed: Boolean,
+    val rateLimited: Boolean,
+)
+
 internal enum class SealedReceiptSendResult {
     SENT,
     TERMINAL_DROPPED,
@@ -205,7 +210,25 @@ internal object SealedReceiptOutbox {
         isPeerBlockedOrNeedsRecovery: () -> Boolean,
         sendAttempt: suspend (List<UUID>, (List<UUID>) -> Unit) -> SealedReceiptSendResult,
         removePendingIds: suspend (List<UUID>) -> Unit,
-    ): Boolean {
+    ): Boolean =
+        drainPeerDeliveryReceiptsWithOutcome(
+                vault = vault,
+                peer = peer,
+                ids = ids,
+                isPeerBlockedOrNeedsRecovery = isPeerBlockedOrNeedsRecovery,
+                sendAttempt = sendAttempt,
+                removePendingIds = removePendingIds,
+            )
+            .rateLimited
+
+    internal suspend fun drainPeerDeliveryReceiptsWithOutcome(
+        vault: VaultStore,
+        peer: UUID,
+        ids: List<UUID>,
+        isPeerBlockedOrNeedsRecovery: () -> Boolean,
+        sendAttempt: suspend (List<UUID>, (List<UUID>) -> Unit) -> SealedReceiptSendResult,
+        removePendingIds: suspend (List<UUID>) -> Unit,
+    ): SealedPeerDrainResult {
         val remaining = ids.toMutableList()
         var attempts = 0
         while (remaining.isNotEmpty() && attempts < 4) {
@@ -214,20 +237,111 @@ internal object SealedReceiptOutbox {
                     vault.transaction { purgePeerInTransaction(vault, peer) }
                 }
                 removePendingIds(remaining.toList())
-                return false
+                return SealedPeerDrainResult(completed = true, rateLimited = false)
             }
             attempts++
             val outcome =
                 sendAttempt(remaining.toList()) { ackIds -> remaining.removeAll(ackIds.toSet()) }
-            if (outcome == SealedReceiptSendResult.RATE_LIMITED) return true
+            if (outcome == SealedReceiptSendResult.RATE_LIMITED) {
+                return SealedPeerDrainResult(completed = false, rateLimited = true)
+            }
             if (
                 outcome == SealedReceiptSendResult.TRANSIENT_FAILED ||
                     outcome == SealedReceiptSendResult.UNAVAILABLE
             ) {
-                break
+                return SealedPeerDrainResult(completed = false, rateLimited = false)
             }
         }
-        return false
+        return SealedPeerDrainResult(completed = remaining.isEmpty(), rateLimited = false)
+    }
+
+    internal const val MAX_BATCH_RECEIPT_IDS = 64
+    private val TERMINAL_RECEIPT_STATES =
+        setOf("delivered", "expired", "unavailable", "identity_changed")
+
+    /**
+     * Acknowledges server-queued message receipts via `POST /v1/messages/receipts` (1..64 UUIDs),
+     * falling back cleanly to single `POST /v1/messages/{id}/receipt` if an older server returns
+     * HTTP `404`.
+     */
+    internal suspend fun acknowledgeBatchIds(
+        pendingIds: List<UUID>,
+        postBatch: suspend (JSONObject) -> JSONObject,
+        postSingle: suspend (UUID) -> JSONObject,
+        onAccepted: suspend (UUID) -> Unit,
+        onRecordStorageFault: (Throwable) -> Boolean = { false },
+    ): Boolean {
+        if (pendingIds.isEmpty()) return true
+        for (chunk in pendingIds.chunked(MAX_BATCH_RECEIPT_IDS)) {
+            val batchBody = JSONObject().put("message_ids", JSONArray(chunk.map(UUID::toString)))
+            val fallbackToSingle =
+                try {
+                    val response = postBatch(batchBody)
+                    val ackArray = response.optJSONArray("acknowledged_ids") ?: JSONArray()
+                    val chunkSet = chunk.toSet()
+                    val ackIds = LinkedHashSet<UUID>()
+                    for (idx in 0 until ackArray.length()) {
+                        val raw = ackArray.optString(idx, "")
+                        val parsed =
+                            try {
+                                if (raw.isEmpty()) null else UUID.fromString(raw)
+                            } catch (_: IllegalArgumentException) {
+                                null
+                            }
+                        if (parsed != null && parsed in chunkSet) ackIds.add(parsed)
+                    }
+                    for (id in ackIds) onAccepted(id)
+                    if (ackIds.size < chunk.size) return false
+                    false
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (auth: Authentication.SignInRequired) {
+                    throw auth
+                } catch (error: ServiceFailure) {
+                    if (isSessionFatalSendFailure(error)) throw error
+                    if (error.status == 404) true else return false
+                } catch (error: Exception) {
+                    onRecordStorageFault(error)
+                    return false
+                }
+            if (fallbackToSingle) {
+                if (
+                    !acknowledgeSingleFallback(chunk, postSingle, onAccepted, onRecordStorageFault)
+                ) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
+    private suspend fun acknowledgeSingleFallback(
+        ids: List<UUID>,
+        postSingle: suspend (UUID) -> JSONObject,
+        onAccepted: suspend (UUID) -> Unit,
+        onRecordStorageFault: (Throwable) -> Boolean,
+    ): Boolean {
+        for (id in ids) {
+            try {
+                val state = postSingle(id).getString("state")
+                if (state in TERMINAL_RECEIPT_STATES) onAccepted(id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (auth: Authentication.SignInRequired) {
+                throw auth
+            } catch (error: ServiceFailure) {
+                if (isSessionFatalSendFailure(error)) throw error
+                if (error.status in PERMANENT_HTTP_STATUSES) {
+                    onAccepted(id)
+                    continue
+                }
+                return false
+            } catch (error: Exception) {
+                onRecordStorageFault(error)
+                return false
+            }
+        }
+        return true
     }
 
     internal fun shouldMarkPeerRecovery(error: ServiceFailure): Boolean =

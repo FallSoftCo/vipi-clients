@@ -4,14 +4,49 @@ import CoreFoundation
 
 enum ChatForegroundEvent: Equatable {
     case inbox, typing(UUID, Bool), receipts(UUID)
+    case hello(invitationsRevision: Int64?)
+    case groupInvitationsChanged(invitationsRevision: Int64)
+    case deliveryStatus(messageID: UUID, state: String, acceptedAtMs: Int64?)
     case groupChanged(groupID: UUID, seq: Int, epoch: Int)
     case skdmRequested(groupID: UUID, requesterID: UUID, requesterDeviceID: UUID)
 
     static func decode(_ text: String) -> Self? {
-        guard text.utf8.count <= 512,
+        guard text.utf8.count <= 1024,
             let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
             let event = object["event"] as? String
         else { return nil }
+        if event == "hello" || event == "delivery_ready" {
+            let rev: Int64?
+            if let num = object["invitations_revision"] as? NSNumber,
+                CFGetTypeID(num) != CFBooleanGetTypeID(), num.int64Value >= 0
+            {
+                rev = num.int64Value
+            } else {
+                rev = nil
+            }
+            return .hello(invitationsRevision: rev)
+        }
+        if event == "group_invitations_changed" {
+            guard let num = object["invitations_revision"] as? NSNumber,
+                CFGetTypeID(num) != CFBooleanGetTypeID(), num.int64Value >= 0
+            else { return nil }
+            return .groupInvitationsChanged(invitationsRevision: num.int64Value)
+        }
+        if event == "delivery_status" {
+            guard let rawID = object["message_id"] as? String, let messageID = UUID(uuidString: rawID),
+                messageID.uuidString.lowercased() == rawID,
+                let state = object["state"] as? String, !state.isEmpty
+            else { return nil }
+            let acceptedAt: Int64?
+            if let num = object["accepted_at_ms"] as? NSNumber,
+                CFGetTypeID(num) != CFBooleanGetTypeID(), num.int64Value >= 0
+            {
+                acceptedAt = num.int64Value
+            } else {
+                acceptedAt = nil
+            }
+            return .deliveryStatus(messageID: messageID, state: state, acceptedAtMs: acceptedAt)
+        }
         if event == "inbox_changed" { return object.count == 1 ? .inbox : nil }
         if event == "group_changed" {
             guard object.count == 4,
@@ -178,7 +213,7 @@ private actor ChatReadLedger {
         switch event {
         case .inbox: wake()
         case let .receipts(peer): if peer == currentPeer { wake() }
-        case .groupChanged, .skdmRequested: break
+        case .groupChanged, .skdmRequested, .hello, .groupInvitationsChanged, .deliveryStatus: break
         case let .typing(peer, active):
             guard !paused, !isBackgrounded() else { return }
             remote.removeValue(forKey: peer)?.cancel()

@@ -207,6 +207,17 @@ internal suspend fun GroupsSession.answerGroupInvitation(
                 clearActiveAuthorizationForRejoinIfNeeded(snapshot, wasActive, previousEpoch)
             }
             put(snapshot)
+            if (accept && snapshot.isV2) {
+                if (
+                    v2.bootstrapRecovery.requestBootstrapIfNeeded(
+                        snapshot,
+                        blockedPeersProvider(),
+                        force = true,
+                    )
+                ) {
+                    revision++
+                }
+            }
         }
         invitations = invitations.filter { it.id != invitation.id }
         completed(scope)

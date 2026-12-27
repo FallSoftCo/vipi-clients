@@ -583,6 +583,18 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             PushNotifications.shared.attachedChat?.reconcileDueDeferredAlerts()
             return await backgroundInboxSync()
         }
+        if let typed = VipiPushKind.parse(kind), kind != "inbox_changed" {
+            if typed == .groupInvite || typed == .groupMembership {
+                if let groups = PushNotifications.shared.attachedChat?.groups {
+                    await groups.refresh()
+                }
+            }
+            if typed == .incomingCall && (userInfo["urgency"] as? String) == "call_cancel" {
+                return await PushKitBridge.shared.handleIncomingCallCancelPush(
+                    userInfo: userInfo, backgroundInboxSync: backgroundInboxSync)
+            }
+            return await backgroundInboxSync()
+        }
         guard kind == "inbox_changed" else { return .noData }
         if (userInfo["urgency"] as? String) == "call_cancel" {
             return await PushKitBridge.shared.handleIncomingCallCancelPush(

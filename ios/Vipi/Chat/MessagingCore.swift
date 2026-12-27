@@ -423,11 +423,13 @@ final class MessagingCore {
             try store.loadSession(for: address, context: context) != nil
         else { return nil }
         let sortedIDs = Array(Set(ids)).sorted { $0.uuidString.lowercased() < $1.uuidString.lowercased() }
+        let sortedStrings = sortedIDs.map { $0.uuidString.lowercased() }
         let envelopeID = UUID()
         let payload = SealedReceiptPayload(
             version: 1, kind: "receipt", sender: vault.account.uuidString.lowercased(),
             recipient: peerKey, sender_device_id: device.id.uuidString.lowercased(),
-            receipt_type: kind, message_ids: sortedIDs.map { $0.uuidString.lowercased() }, createdAt: now)
+            receipt_type: kind, message_ids: sortedStrings, createdAt: now,
+            target_id: sortedStrings.first)
         let encrypted = try signalEncrypt(
             message: try encoder.encode(payload), for: address, localAddress: local, sessionStore: store,
             identityStore: store, context: context)
@@ -787,7 +789,15 @@ final class MessagingCore {
             receipt.sender == senderKey,
             receipt.recipient == recipientKey
         else { throw MessageJournal.Failure.invalidMessage }
-        return try receipt.message_ids.map { raw -> UUID in
+        let rawIDs: [String]
+        if let list = receipt.message_ids, !list.isEmpty {
+            rawIDs = list
+        } else if let single = receipt.target_id {
+            rawIDs = [single]
+        } else {
+            throw MessageJournal.Failure.invalidMessage
+        }
+        return try rawIDs.map { raw -> UUID in
             guard let id = UUID(uuidString: raw), id.uuidString.lowercased() == raw else {
                 throw MessageJournal.Failure.invalidMessage
             }

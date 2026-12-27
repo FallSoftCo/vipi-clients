@@ -2138,4 +2138,20 @@
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ 地平线已更新 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
+    <string name="notification_channel_dm_messages">私信</string>
+    <string name="notification_channel_group_messages">群聊消息</string>
+    <string name="notification_channel_group_invites">群聊邀请</string>
+    <string name="notification_channel_group_membership">群聊动态</string>
+    <string name="notification_channel_message_requests">消息请求</string>
+    <string name="notification_channel_broadcasts">好友动态</string>
+    <string name="notification_new_dm_body">新私信</string>
+    <string name="notification_new_group_message_body">你有一条新的群聊消息。</string>
+    <string name="notification_new_group_invite_body">你有一个新的群聊邀请。</string>
+    <string name="notification_group_invite_named_body">%1$s邀请你加入%2$s</string>
+    <string name="notification_group_invite_title_only_body">邀请你加入%1$s。</string>
+    <string name="notification_new_group_membership_body">你的群组成员身份已变更。</string>
+    <string name="notification_missed_call_body">你有一个未接来电。</string>
+    <string name="notification_callback_request_body">有人请求回电。</string>
+    <string name="notification_broadcast_moment_body">分享了新动态。</string>
+    <string name="groups_invited_by_label">由 %1$s 邀请</string>
 </resources>
