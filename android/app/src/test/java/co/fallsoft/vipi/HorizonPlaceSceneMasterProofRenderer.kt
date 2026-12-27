@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render220Arrowtown() =
+        renderNamed(
+            "nz/queenstown/arrowtown",
+            "biome_220_arrowtown_v62_master_proof.png",
+            "220 · New Zealand · Queenstown · Arrowtown (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:840:560:Crop A · Gold-Rush Timber Cottages,twi:740:0:940:560:Crop B · Autumn Hills & Arrow River,gh:720:200:540:360:Crop C · Footbridge & Miners Props,twi:1720:40:680:560:Crop D · Otago Schist Miners Hut",
+        )
+
+    @Test
     fun render219Queenstown() =
         renderNamed(
             "nz/queenstown",

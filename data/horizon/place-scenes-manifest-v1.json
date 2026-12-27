@@ -135,6 +135,7 @@
     "no/western_fjords/flam": "shard-04",
     "np/kathmandu": "shard-05",
     "nz/queenstown": "shard-05",
+    "nz/queenstown/arrowtown": "shard-05",
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
     "pe/sacred_valley/ollantaytambo": "shard-03",
@@ -252,11 +253,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 478825,
+      "gzipBytes": 500287,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 33,
-      "sha256": "32c3c6281d7a9e0b0eaa3820ebefc4267de379444ba374d943d5006ccfa77024"
+      "sceneCount": 34,
+      "sha256": "0cb82e661e7a7ec84fe76612beb6730157374fd2e80d3a20d592302ed804e124"
     }
   },
   "version": 1

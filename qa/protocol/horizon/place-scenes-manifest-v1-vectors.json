@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "9eabc7c03eb6390556bea8edd6c58a39b42f598580e7d192ee1ffdd6751d9225",
+  "manifest_sha256": "053410341b1115579ca155fb76f275d2a5a137f6b0f5b9ad57e66092e1204787",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3286,6 +3286,21 @@
       },
       "name": "Queenstown",
       "total_primitives": 1952
+    },
+    {
+      "id": "nz/queenstown/arrowtown",
+      "layer_counts": {
+        "far_horizon": 214,
+        "ground_surface": 769,
+        "lit_night": 163,
+        "mid_architecture": 640,
+        "mid_landmark": 0,
+        "mid_water": 51,
+        "near_street": 289,
+        "sky_haze": 12
+      },
+      "name": "Arrowtown",
+      "total_primitives": 2138
     }
   ],
   "shard_count": 5,
@@ -3319,12 +3334,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 478825,
+      "gzipBytes": 500287,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 33,
-      "sha256": "32c3c6281d7a9e0b0eaa3820ebefc4267de379444ba374d943d5006ccfa77024"
+      "sceneCount": 34,
+      "sha256": "0cb82e661e7a7ec84fe76612beb6730157374fd2e80d3a20d592302ed804e124"
     }
   },
-  "total_scenes": 219
+  "total_scenes": 220
 }
