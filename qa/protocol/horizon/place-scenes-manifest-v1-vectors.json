@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "154dba73344aa307150eccb466746ad138c1bd9a9e2a0f5c69450ce727423249",
+  "manifest_sha256": "41ac3fb351a6acbaf8c0e17955c06e277bceb24323a117777a3ea114a8699e62",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3076,6 +3076,246 @@
       },
       "name": "Katong",
       "total_primitives": 1919
+    },
+    {
+      "id": "sg/singapore/marina_bay",
+      "layer_counts": {
+        "far_horizon": 28,
+        "ground_surface": 796,
+        "lit_night": 361,
+        "mid_architecture": 201,
+        "mid_landmark": 142,
+        "mid_water": 45,
+        "near_street": 106,
+        "sky_haze": 12
+      },
+      "name": "Marina Bay",
+      "total_primitives": 1691
+    },
+    {
+      "id": "sg/singapore/tiong_bahru",
+      "layer_counts": {
+        "far_horizon": 92,
+        "ground_surface": 869,
+        "lit_night": 155,
+        "mid_architecture": 302,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 213,
+        "sky_haze": 12
+      },
+      "name": "Tiong Bahru",
+      "total_primitives": 1643
+    },
+    {
+      "id": "th/chiang_mai",
+      "layer_counts": {
+        "far_horizon": 111,
+        "ground_surface": 901,
+        "lit_night": 172,
+        "mid_architecture": 254,
+        "mid_landmark": 0,
+        "mid_water": 48,
+        "near_street": 143,
+        "sky_haze": 30
+      },
+      "name": "Chiang Mai",
+      "total_primitives": 1659
+    },
+    {
+      "id": "th/chiang_mai/nimman",
+      "layer_counts": {
+        "far_horizon": 94,
+        "ground_surface": 866,
+        "lit_night": 203,
+        "mid_architecture": 242,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 162,
+        "sky_haze": 12
+      },
+      "name": "Nimman",
+      "total_primitives": 1579
+    },
+    {
+      "id": "th/chiang_mai/old_city",
+      "layer_counts": {
+        "far_horizon": 7,
+        "ground_surface": 833,
+        "lit_night": 127,
+        "mid_architecture": 182,
+        "mid_landmark": 297,
+        "mid_water": 47,
+        "near_street": 40,
+        "sky_haze": 12
+      },
+      "name": "Old City",
+      "total_primitives": 1545
+    },
+    {
+      "id": "tw/taipei",
+      "layer_counts": {
+        "far_horizon": 59,
+        "ground_surface": 817,
+        "lit_night": 278,
+        "mid_architecture": 250,
+        "mid_landmark": 86,
+        "mid_water": 0,
+        "near_street": 109,
+        "sky_haze": 12
+      },
+      "name": "Taipei",
+      "total_primitives": 1611
+    },
+    {
+      "id": "vn/hanoi",
+      "layer_counts": {
+        "far_horizon": 45,
+        "ground_surface": 861,
+        "lit_night": 129,
+        "mid_architecture": 302,
+        "mid_landmark": 43,
+        "mid_water": 33,
+        "near_street": 181,
+        "sky_haze": 12
+      },
+      "name": "Hanoi",
+      "total_primitives": 1606
+    },
+    {
+      "id": "au/sydney",
+      "layer_counts": {
+        "far_horizon": 6,
+        "ground_surface": 860,
+        "lit_night": 148,
+        "mid_architecture": 26,
+        "mid_landmark": 167,
+        "mid_water": 64,
+        "near_street": 209,
+        "sky_haze": 12
+      },
+      "name": "Sydney",
+      "total_primitives": 1492
+    },
+    {
+      "id": "au/sydney/bondi",
+      "layer_counts": {
+        "far_horizon": 81,
+        "ground_surface": 883,
+        "lit_night": 100,
+        "mid_architecture": 115,
+        "mid_landmark": 10,
+        "mid_water": 33,
+        "near_street": 59,
+        "sky_haze": 17
+      },
+      "name": "Bondi",
+      "total_primitives": 1298
+    },
+    {
+      "id": "au/sydney/circular_quay",
+      "layer_counts": {
+        "far_horizon": 12,
+        "ground_surface": 869,
+        "lit_night": 247,
+        "mid_architecture": 204,
+        "mid_landmark": 52,
+        "mid_water": 44,
+        "near_street": 153,
+        "sky_haze": 12
+      },
+      "name": "Circular Quay",
+      "total_primitives": 1593
+    },
+    {
+      "id": "au/sydney/manly",
+      "layer_counts": {
+        "far_horizon": 1,
+        "ground_surface": 902,
+        "lit_night": 138,
+        "mid_architecture": 190,
+        "mid_landmark": 26,
+        "mid_water": 23,
+        "near_street": 125,
+        "sky_haze": 16
+      },
+      "name": "Manly",
+      "total_primitives": 1421
+    },
+    {
+      "id": "au/sydney/newtown",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 826,
+        "lit_night": 196,
+        "mid_architecture": 364,
+        "mid_landmark": 30,
+        "mid_water": 0,
+        "near_street": 40,
+        "sky_haze": 12
+      },
+      "name": "Newtown",
+      "total_primitives": 1468
+    },
+    {
+      "id": "au/sydney/surry_hills",
+      "layer_counts": {
+        "far_horizon": 0,
+        "ground_surface": 874,
+        "lit_night": 132,
+        "mid_architecture": 501,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 209,
+        "sky_haze": 12
+      },
+      "name": "Surry Hills",
+      "total_primitives": 1728
+    },
+    {
+      "id": "nz/queenstown",
+      "layer_counts": {
+        "far_horizon": 85,
+        "ground_surface": 880,
+        "lit_night": 151,
+        "mid_architecture": 402,
+        "mid_landmark": 0,
+        "mid_water": 97,
+        "near_street": 322,
+        "sky_haze": 15
+      },
+      "name": "Queenstown",
+      "total_primitives": 1952
+    },
+    {
+      "id": "nz/queenstown/arrowtown",
+      "layer_counts": {
+        "far_horizon": 214,
+        "ground_surface": 769,
+        "lit_night": 163,
+        "mid_architecture": 640,
+        "mid_landmark": 0,
+        "mid_water": 51,
+        "near_street": 289,
+        "sky_haze": 12
+      },
+      "name": "Arrowtown",
+      "total_primitives": 2138
+    },
+    {
+      "id": "nz/queenstown/milford",
+      "layer_counts": {
+        "far_horizon": 44,
+        "ground_surface": 837,
+        "lit_night": 93,
+        "mid_architecture": 40,
+        "mid_landmark": 173,
+        "mid_water": 63,
+        "near_street": 314,
+        "sky_haze": 18
+      },
+      "name": "Milford Sound",
+      "total_primitives": 1582
     }
   ],
   "shard_count": 5,
@@ -3109,12 +3349,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 284807,
+      "gzipBytes": 517152,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 19,
-      "sha256": "1835005d78bf3b564c946ea1176d2d38d8a044c2e76145fbba4aeb30dff4ffad"
+      "sceneCount": 35,
+      "sha256": "715d01b616fec65d14d3fdbc43f10ada7d03630c8b9d604e71c40c1eb4089750"
     }
   },
-  "total_scenes": 205
+  "total_scenes": 221
 }

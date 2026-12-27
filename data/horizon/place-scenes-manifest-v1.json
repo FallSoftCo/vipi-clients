@@ -7,7 +7,13 @@
     "ar/buenos_aires/palermo": "shard-02",
     "ar/buenos_aires/san_telmo": "shard-02",
     "at/vienna": "shard-03",
+    "au/sydney": "shard-05",
+    "au/sydney/bondi": "shard-05",
+    "au/sydney/circular_quay": "shard-05",
+    "au/sydney/manly": "shard-05",
     "au/sydney/manly/beachfront": "core",
+    "au/sydney/newtown": "shard-05",
+    "au/sydney/surry_hills": "shard-05",
     "br/rio": "shard-02",
     "br/rio/ipanema": "shard-02",
     "br/rio/santa_teresa": "shard-02",
@@ -128,6 +134,9 @@
     "no/western_fjords/bergen": "shard-04",
     "no/western_fjords/flam": "shard-04",
     "np/kathmandu": "shard-05",
+    "nz/queenstown": "shard-05",
+    "nz/queenstown/arrowtown": "shard-05",
+    "nz/queenstown/milford": "shard-05",
     "pe/sacred_valley": "shard-03",
     "pe/sacred_valley/cusco": "shard-03",
     "pe/sacred_valley/ollantaytambo": "shard-03",
@@ -140,10 +149,16 @@
     "se/stockholm": "shard-04",
     "sg/singapore": "shard-05",
     "sg/singapore/katong": "shard-05",
+    "sg/singapore/marina_bay": "shard-05",
+    "sg/singapore/tiong_bahru": "shard-05",
+    "th/chiang_mai": "shard-05",
+    "th/chiang_mai/nimman": "shard-05",
+    "th/chiang_mai/old_city": "shard-05",
     "tr/istanbul": "shard-04",
     "tr/istanbul/beyoglu": "shard-04",
     "tr/istanbul/karakoy": "shard-04",
     "tr/istanbul/sultanahmet": "shard-04",
+    "tw/taipei": "shard-05",
     "us/austin": "core",
     "us/austin/south_congress": "core",
     "us/boston": "core",
@@ -204,6 +219,7 @@
     "us/vermont": "shard-02",
     "us/vermont/stowe": "core",
     "us/vermont/woodstock": "shard-02",
+    "vn/hanoi": "shard-05",
     "za/cape_town": "shard-04",
     "za/cape_town/bo_kaap": "shard-04",
     "za/cape_town/camps_bay": "shard-04"
@@ -238,11 +254,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 284807,
+      "gzipBytes": 517152,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 19,
-      "sha256": "1835005d78bf3b564c946ea1176d2d38d8a044c2e76145fbba4aeb30dff4ffad"
+      "sceneCount": 35,
+      "sha256": "715d01b616fec65d14d3fdbc43f10ada7d03630c8b9d604e71c40c1eb4089750"
     }
   },
   "version": 1

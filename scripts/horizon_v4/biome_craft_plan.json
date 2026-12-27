@@ -1,8 +1,8 @@
 {
   "format": "vipi-horizon-biome-craft-plan-v1",
   "total_places": 221,
-  "crafted_count": 205,
-  "studio_crafted_count": 205,
+  "crafted_count": 221,
+  "studio_crafted_count": 221,
   "waves": {
     "1": "Wave 1 — 10 Iconic Benchmark Places (All 8 Biome Classes + NYC Hierarchy)",
     "2": "Wave 2 — North America (Metros, Boroughs, Neighborhoods & Ruralities)",
@@ -2304,8 +2304,8 @@
       "tier": 2,
       "parentId": "sg/singapore",
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Double-helix stainless-steel Helix Bridge w/ cyan & magenta LED coils, Esplanade twin spiky aluminum domes, Fullerton heritage colonnade, electric water taxi & granite/teak bayfront promenade."
     },
     {
       "order": 207,
@@ -2315,8 +2315,8 @@
       "tier": 2,
       "parentId": "sg/singapore",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Whitewashed curved-corner Streamline Moderne Art Deco SIT flats w/ horizontal eyebrow fins, porthole stair windows, breeze-block screens, hanging songbird cages, Tiong Bahru Market clock tower & golden angsana trees."
     },
     {
       "order": 208,
@@ -2326,8 +2326,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "tropical_rainforest_village",
-      "status": "queued",
-      "craftBrief": "Bespoke tropical_rainforest_village refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Doi Suthep golden mountain chedi above emerald jungle hills, drifting Yi Peng sky lanterns, Ping River floating lotus krathongs, and flanking teak Lanna sala pavilions w/ gilded chofah finials & silk tung banners."
     },
     {
       "order": 209,
@@ -2337,8 +2337,8 @@
       "tier": 2,
       "parentId": "th/chiang_mai",
       "baseBiome": "suburban_neighborhood",
-      "status": "queued",
-      "craftBrief": "Bespoke suburban_neighborhood refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Nimmanhaemin indie café lane w/ parked crimson Chiang Mai songthaew red truck, cream & sage teak-slat coffeehouses, rooftop string lights, continuous festoon catenary w/ Lanna tung pennants, raintrees & Doi Suthep vista."
     },
     {
       "order": 210,
@@ -2348,8 +2348,8 @@
       "tier": 2,
       "parentId": "th/chiang_mai",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Tha Phae Gate weathered terracotta-brick crenelated fortress wall & moat framing gilded Wat Phra Singh gable & golden chedi, cobalt/gold tuk-tuk, Old City lantern shophouses & lotus moat."
     },
     {
       "order": 211,
@@ -2359,8 +2359,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "dense_metropolis",
-      "status": "queued",
-      "craftBrief": "Bespoke dense_metropolis refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Taipei 101 8-segment bamboo-box pagoda tower w/ ruyi lucky-coin medallion & spire above Elephant Mountain, Raohe night-market shophouse arcades w/ neon blades, steaming food carts, festoon crimson lanterns & rain-slick reflections."
     },
     {
       "order": 212,
@@ -2370,8 +2370,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Hoàn Kiếm Lake w/ ochre Turtle Tower (Tháp Rùa) on mossy islet, curved vermilion Thê Húc Bridge, weeping willows, mustard-yellow colonial Old Quarter tube houses w/ emerald shutters, silk lanterns & low plastic café stools."
     },
     {
       "order": 213,
@@ -2381,8 +2381,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Sydney Harbour Bridge steel coat-hanger arch truss & pale-granite Art Deco pylons, overlapping ivory Sydney Opera House sail shells, classic green-and-gold Sydney Ferry & sandstone harbourside boardwalk."
     },
     {
       "order": 214,
@@ -2392,8 +2392,8 @@
       "tier": 2,
       "parentId": "au/sydney",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Bondi Pavilion Mediterranean-Art Deco arched loggia, emerald Bondi Icebergs ocean rockpool w/ lap lanes & foam splash, red-yellow Surf Life Saving flags, striped umbrellas & golden surf beach."
     },
     {
       "order": 215,
@@ -2403,8 +2403,8 @@
       "tier": 2,
       "parentId": "au/sydney",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Circular Quay Wharf 3-5 ferry canopies, Cahill Expressway viaduct w/ Waratah double-deck train, sandstone Rocks pubs w/ lace balconies, glass CBD towers, moored Sydney Ferry & blooming jacarandas."
     },
     {
       "order": 216,
@@ -2414,8 +2414,8 @@
       "tier": 2,
       "parentId": "au/sydney",
       "baseBiome": "coastal_harbor",
-      "status": "queued",
-      "craftBrief": "Bespoke coastal_harbor refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): The Corso pedestrian mall flanked by terracotta Federation surf-shop/gelato terraces, tall tiered Norfolk Island pines, Manly Surf Club pavilion, festoon catenary & turquoise Manly Cove vista."
     },
     {
       "order": 217,
@@ -2425,8 +2425,8 @@
       "tier": 2,
       "parentId": "au/sydney",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): King Street Victorian heritage terraces w/ black wrought-iron lace balconies, glowing Art Deco cinema marquee & vertical neon blade sign, geometric Newtown street murals, fixie bikes & bluestone sidewalk."
     },
     {
       "order": 218,
@@ -2436,8 +2436,8 @@
       "tier": 2,
       "parentId": "au/sydney",
       "baseBiome": "historic_old_town",
-      "status": "queued",
-      "craftBrief": "Bespoke historic_old_town refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Crown Street Victorian sandstone/cream filigree terraces w/ Welsh-slate roofs & chimneys, blooming purple jacarandas showering lilac petals across bluestone sidewalk & corner espresso bar."
     },
     {
       "order": 219,
@@ -2447,8 +2447,8 @@
       "tier": 1,
       "parentId": null,
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Jagged snow-capped Remarkables alpine wall over sapphire Lake Wakatipu, historic crimson-funnel TSS Earnslaw steamship puffing steam, golden autumn Lombardy poplars & cedar alpine lodges."
     },
     {
       "order": 220,
@@ -2458,8 +2458,8 @@
       "tier": 2,
       "parentId": "nz/queenstown",
       "baseBiome": "rural_countryside",
-      "status": "queued",
-      "craftBrief": "Bespoke rural_countryside refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft (shard-05): Historic 1860s Buckingham Street gold-rush timber & schist cottages, autumn hills ablaze in crimson/gold larches & poplars, Arrow River creek footbridge & wheelbarrow."
     },
     {
       "order": 221,
@@ -2469,8 +2469,8 @@
       "tier": 2,
       "parentId": "nz/queenstown",
       "baseBiome": "alpine_mountain",
-      "status": "queued",
-      "craftBrief": "Bespoke alpine_mountain refinement inheriting parent DNA with local palette, skyline motif & organic terrain."
+      "status": "studio_crafted",
+      "craftBrief": "v6.2 master craft GRAND FINALE #221/221 (shard-05): Sheer Mitre Peak mirrored in obsidian-teal Milford Sound, roaring Stirling Falls, cruising explorer boat, ranger shelter & NZ silver tree ferns."
     }
   ]
 }

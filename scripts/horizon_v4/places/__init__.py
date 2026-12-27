@@ -99,6 +99,22 @@ from horizon_v4.places.np_kathmandu import build_kathmandu
 from horizon_v4.places.ph_palawan import build_palawan
 from horizon_v4.places.sg_singapore import build_singapore
 from horizon_v4.places.sg_singapore_katong import build_katong
+from horizon_v4.places.sg_singapore_marina_bay import build_marina_bay
+from horizon_v4.places.sg_singapore_tiong_bahru import build_tiong_bahru
+from horizon_v4.places.th_chiang_mai import build_chiang_mai
+from horizon_v4.places.th_chiang_mai_nimman import build_nimman
+from horizon_v4.places.th_chiang_mai_old_city import build_old_city
+from horizon_v4.places.tw_taipei import build_taipei
+from horizon_v4.places.vn_hanoi import build_hanoi
+from horizon_v4.places.au_sydney import build_sydney
+from horizon_v4.places.au_sydney_bondi import build_bondi
+from horizon_v4.places.au_sydney_circular_quay import build_circular_quay
+from horizon_v4.places.au_sydney_manly import build_manly_corso
+from horizon_v4.places.au_sydney_newtown import build_newtown
+from horizon_v4.places.au_sydney_surry_hills import build_surry_hills
+from horizon_v4.places.nz_queenstown import build_queenstown
+from horizon_v4.places.nz_queenstown_arrowtown import build_arrowtown
+from horizon_v4.places.nz_queenstown_milford import build_milford
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -433,4 +449,20 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_palawan,
     build_singapore,
     build_katong,
+    build_marina_bay,
+    build_tiong_bahru,
+    build_chiang_mai,
+    build_nimman,
+    build_old_city,
+    build_taipei,
+    build_hanoi,
+    build_sydney,
+    build_bondi,
+    build_circular_quay,
+    build_manly_corso,
+    build_newtown,
+    build_surry_hills,
+    build_queenstown,
+    build_arrowtown,
+    build_milford,
 ]

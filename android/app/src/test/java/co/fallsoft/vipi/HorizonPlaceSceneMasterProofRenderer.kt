@@ -36,6 +36,166 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render221Milford() =
+        renderNamed(
+            "nz/queenstown/milford",
+            "biome_221_milford_v62_master_proof.png",
+            "221 · New Zealand · Milford Sound (v6.2 · shard-05 · FINALE 221/221!)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:60:580:520:Crop A · Ranger Shelter & Silver Fern,twi:620:0:940:540:Crop B · Mitre Peak & Mirror Fjord,gh:1380:60:720:460:Crop C · Stirling Falls & Boat,twi:1840:120:560:460:Crop D · Moss Boulders & Ferns",
+        )
+
+    @Test
+    fun render220Arrowtown() =
+        renderNamed(
+            "nz/queenstown/arrowtown",
+            "biome_220_arrowtown_v62_master_proof.png",
+            "220 · New Zealand · Queenstown · Arrowtown (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:840:560:Crop A · Gold-Rush Timber Cottages,twi:740:0:940:560:Crop B · Autumn Hills & Arrow River,gh:720:200:540:360:Crop C · Footbridge & Miners Props,twi:1720:40:680:560:Crop D · Otago Schist Miners Hut",
+        )
+
+    @Test
+    fun render219Queenstown() =
+        renderNamed(
+            "nz/queenstown",
+            "biome_219_queenstown_v62_master_proof.png",
+            "219 · New Zealand · Queenstown (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Cedar Alpine Lodge & Hearth,twi:680:0:1040:540:Crop B · The Remarkables & Earnslaw,gh:980:220:540:300:Crop C · TSS Earnslaw Steamship,twi:1780:40:620:560:Crop D · East Lodge & Autumn Poplars",
+        )
+
+    @Test
+    fun render218SurryHills() =
+        renderNamed(
+            "au/sydney/surry_hills",
+            "biome_218_surry_hills_v62_master_proof.png",
+            "218 · Australia · Sydney · Surry Hills (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Espresso Corner & Filigree,twi:680:40:960:540:Crop B · Rose & Cream Terraces,gh:420:100:540:440:Crop C · Jacaranda Canopy & Petals,twi:1780:40:620:560:Crop D · East Slate Terrace & Café",
+        )
+
+    @Test
+    fun render217Newtown() =
+        renderNamed(
+            "au/sydney/newtown",
+            "biome_217_newtown_v62_master_proof.png",
+            "217 · Australia · Sydney · Newtown (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Terrace Lace & Street Mural,twi:860:20:680:540:Crop B · Cinema Marquee & Neon Blade,gh:460:60:480:460:Crop C · Teal Terrace & Fixie Bike,twi:1780:40:620:560:Crop D · East Brick Mural & Sidewalk",
+        )
+
+    @Test
+    fun render216Manly() =
+        renderNamed(
+            "au/sydney/manly",
+            "biome_216_manly_v62_master_proof.png",
+            "216 · Australia · Sydney · Manly (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Corso Surf Shop & Board,twi:660:40:1080:520:Crop B · Norfolk Pines & Surf Club,gh:540:120:520:420:Crop C · Norfolk Pine & Festoons,twi:1780:40:620:560:Crop D · East Gelato Terrace & Mall",
+        )
+
+    @Test
+    fun render215CircularQuay() =
+        renderNamed(
+            "au/sydney/circular_quay",
+            "biome_215_circular_quay_v62_master_proof.png",
+            "215 · Australia · Sydney · Circular Quay (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Rocks Pub & Lace Balcony,twi:660:60:1080:500:Crop B · Cahill Train & Ferry Wharves,gh:540:140:520:420:Crop C · Jacaranda & Glass Towers,twi:1780:40:620:560:Crop D · East Pub & Blossom Scatter",
+        )
+
+    @Test
+    fun render214Bondi() =
+        renderNamed(
+            "au/sydney/bondi",
+            "biome_214_bondi_v62_master_proof.png",
+            "214 · Australia · Sydney · Bondi (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:120:720:440:Crop A · Bondi Pavilion & Surfboards,twi:740:140:880:400:Crop B · Surf Flags Umbrellas & Waves,gh:1700:220:680:340:Crop C · Bondi Icebergs Ocean Pool,twi:1500:120:880:440:Crop D · Headland & Foam Splash",
+        )
+
+    @Test
+    fun render213Sydney() =
+        renderNamed(
+            "au/sydney",
+            "biome_213_sydney_v62_master_proof.png",
+            "213 · Australia · Sydney (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:340:60:760:460:Crop A · Harbour Bridge Truss & Pylons,twi:1480:100:680:420:Crop B · Opera House Sail Shells,gh:840:300:460:240:Crop C · Green-Gold Sydney Ferry,twi:360:120:1140:440:Crop D · Full Harbour Twilight Vista",
+        )
+
+    @Test
+    fun render212Hanoi() =
+        renderNamed(
+            "vn/hanoi",
+            "biome_212_hanoi_v62_master_proof.png",
+            "212 · Vietnam · Hanoi (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Mustard Tube House & Stools,twi:660:80:1080:480:Crop B · Turtle Tower & Thê Húc Bridge,gh:680:180:520:360:Crop C · Tháp Rùa & Willows,twi:1780:40:620:560:Crop D · East Colonial House & Lanterns",
+        )
+
+    @Test
+    fun render211Taipei() =
+        renderNamed(
+            "tw/taipei",
+            "biome_211_taipei_v62_master_proof.png",
+            "211 · Taiwan · Taipei (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Arcade Neon & Food Cart,twi:860:0:680:560:Crop B · Taipei 101 & Elephant Mtn,gh:680:160:520:380:Crop C · Festoon Lanterns & Xinyi,twi:1780:40:620:560:Crop D · East Market & Wet Reflections",
+        )
+
+    @Test
+    fun render210OldCity() =
+        renderNamed(
+            "th/chiang_mai/old_city",
+            "biome_210_old_city_v62_master_proof.png",
+            "210 · Thailand · Chiang Mai · Old City (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Old City Lantern Shophouse,twi:660:0:1080:560:Crop B · Tha Phae Gate & Golden Chedi,gh:720:280:420:280:Crop C · Blue Tuk-Tuk & Lotus Moat,twi:1780:40:620:560:Crop D · East Shophouse & Brick Plaza",
+        )
+
+    @Test
+    fun render209Nimman() =
+        renderNamed(
+            "th/chiang_mai/nimman",
+            "biome_209_nimman_v62_master_proof.png",
+            "209 · Thailand · Chiang Mai · Nimman (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Cream Café & Blade Sign,twi:740:60:940:540:Crop B · Festoons Tung & Songthaew,gh:1100:260:460:320:Crop C · Crimson Songthaew Truck,twi:1780:40:620:560:Crop D · Sage Café & Terrazzo Lane",
+        )
+
+    @Test
+    fun render208ChiangMai() =
+        renderNamed(
+            "th/chiang_mai",
+            "biome_208_chiang_mai_v62_master_proof.png",
+            "208 · Thailand · Chiang Mai (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Teak Lanna Sala & Tung Flags,twi:660:0:1080:560:Crop B · Doi Suthep & Yi Peng Lanterns,gh:540:300:640:260:Crop C · Krathong Floats & Ping River,twi:1780:40:620:560:Crop D · East Sala & Chofah Finial",
+        )
+
+    @Test
+    fun render207TiongBahru() =
+        renderNamed(
+            "sg/singapore/tiong_bahru",
+            "biome_207_tiong_bahru_v62_master_proof.png",
+            "207 · Singapore · Tiong Bahru (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:680:560:Crop A · Curved Art Deco & Birdcage,twi:740:40:920:560:Crop B · Market Clock Tower & Arches,gh:640:140:540:420:Crop C · Angsana Blossoms & Porthole,twi:1720:40:680:560:Crop D · East Block & Brick Sidewalk",
+        )
+
+    @Test
+    fun render206MarinaBay() =
+        renderNamed(
+            "sg/singapore/marina_bay",
+            "biome_206_marina_bay_v62_master_proof.png",
+            "206 · Singapore · Marina Bay (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:40:120:640:440:Crop A · Esplanade Twin Domes,twi:700:120:980:460:Crop B · Helix Bridge Coils & Glow,gh:1740:140:560:420:Crop C · Fullerton Heritage Colonnade,twi:980:340:540:260:Crop D · Water Taxi & Teak Bayfront",
+        )
+
+    @Test
     fun render205Katong() =
         renderNamed(
             "sg/singapore/katong",
