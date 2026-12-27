@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render209Nimman() =
+        renderNamed(
+            "th/chiang_mai/nimman",
+            "biome_209_nimman_v62_master_proof.png",
+            "209 · Thailand · Chiang Mai · Nimman (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Cream Café & Blade Sign,twi:740:60:940:540:Crop B · Festoons Tung & Songthaew,gh:1100:260:460:320:Crop C · Crimson Songthaew Truck,twi:1780:40:620:560:Crop D · Sage Café & Terrazzo Lane",
+        )
+
+    @Test
     fun render208ChiangMai() =
         renderNamed(
             "th/chiang_mai",

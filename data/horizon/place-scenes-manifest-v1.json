@@ -143,6 +143,7 @@
     "sg/singapore/marina_bay": "shard-05",
     "sg/singapore/tiong_bahru": "shard-05",
     "th/chiang_mai": "shard-05",
+    "th/chiang_mai/nimman": "shard-05",
     "tr/istanbul": "shard-04",
     "tr/istanbul/beyoglu": "shard-04",
     "tr/istanbul/karakoy": "shard-04",
@@ -241,11 +242,11 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 329793,
+      "gzipBytes": 343549,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 22,
-      "sha256": "0907631eb2506148659e968217e3416f5cfbe613835e454cafddcb4cd0a70631"
+      "sceneCount": 23,
+      "sha256": "3b435dda1597566e93a0f0ad92283d1477a9ed7b5816864b1cf9a2a0e78a919f"
     }
   },
   "version": 1

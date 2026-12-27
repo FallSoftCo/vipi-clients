@@ -102,6 +102,7 @@ from horizon_v4.places.sg_singapore_katong import build_katong
 from horizon_v4.places.sg_singapore_marina_bay import build_marina_bay
 from horizon_v4.places.sg_singapore_tiong_bahru import build_tiong_bahru
 from horizon_v4.places.th_chiang_mai import build_chiang_mai
+from horizon_v4.places.th_chiang_mai_nimman import build_nimman
 from horizon_v4.places.it_rome import build_rome
 from horizon_v4.places.it_rome_centro_storico import build_centro_storico
 from horizon_v4.places.it_rome_trastevere import build_trastevere
@@ -439,4 +440,5 @@ SHARD_05_BUILDERS: list[Callable[[], dict[str, Any]]] = [
     build_marina_bay,
     build_tiong_bahru,
     build_chiang_mai,
+    build_nimman,
 ]

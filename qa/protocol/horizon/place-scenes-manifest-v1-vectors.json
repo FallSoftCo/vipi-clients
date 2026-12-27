@@ -1,6 +1,6 @@
 {
   "format": "vipi-horizon-place-scenes-manifest-v1-vectors",
-  "manifest_sha256": "f4c03594b3bb0a5ac58b2bd902bf639b338b4ce854b63c3fa8c0783a40beddd3",
+  "manifest_sha256": "e288b9016c8365c3ccb22c42861e610ec10b718602114b7d26498cb3dfe05f1b",
   "scenes": [
     {
       "id": "us/nyc/brooklyn/williamsburg",
@@ -3121,6 +3121,21 @@
       },
       "name": "Chiang Mai",
       "total_primitives": 1659
+    },
+    {
+      "id": "th/chiang_mai/nimman",
+      "layer_counts": {
+        "far_horizon": 94,
+        "ground_surface": 866,
+        "lit_night": 203,
+        "mid_architecture": 242,
+        "mid_landmark": 0,
+        "mid_water": 0,
+        "near_street": 162,
+        "sky_haze": 12
+      },
+      "name": "Nimman",
+      "total_primitives": 1579
     }
   ],
   "shard_count": 5,
@@ -3154,12 +3169,12 @@
       "sha256": "8b418b2908180068a3568619ecf98ac803c22e2156180c139f1c32db87a03731"
     },
     "shard-05": {
-      "gzipBytes": 329793,
+      "gzipBytes": 343549,
       "maxGzipBytes": 819200,
       "resource": "place-scenes-shard-05.json.gz",
-      "sceneCount": 22,
-      "sha256": "0907631eb2506148659e968217e3416f5cfbe613835e454cafddcb4cd0a70631"
+      "sceneCount": 23,
+      "sha256": "3b435dda1597566e93a0f0ad92283d1477a9ed7b5816864b1cf9a2a0e78a919f"
     }
   },
-  "total_scenes": 208
+  "total_scenes": 209
 }
