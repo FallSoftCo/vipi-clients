@@ -100,8 +100,7 @@ private fun buildFriendTopBarMenuActions(
                 if (env.isMessageRequest) requestDialogs.confirmDeleteRequest = true
                 else requestDialogs.confirmDeleteChat = true
             },
-        onOpenLanguageBridge =
-            if (!env.isMessageRequest && !env.blocked) onOpenLanguageBridge else null,
+        onOpenLanguageBridge = onOpenLanguageBridge,
         onOpenMediaDrawer =
             if (env.drawerAllowed) menuOption { dialogs.showMediaDrawer = true } else null,
         onOpenSearch =

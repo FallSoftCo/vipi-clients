@@ -69,7 +69,7 @@ internal fun RememberNeuralVoiceHotReload(
     val humanRevision = NativePronunciationStore.revision
     LaunchedEffect(revision, target, speech, speech.needsBetterVoice) {
         if (speech.needsBetterVoice && NeuralVoiceStore.isInstalled(context, target)) {
-            speech.reloadVoice(warmups)
+            withContext(Dispatchers.Main.immediate) { speech.reloadVoice(warmups) }
         }
     }
     LaunchedEffect(humanRevision, target, speech, speech.state) {
@@ -79,7 +79,7 @@ internal fun RememberNeuralVoiceHotReload(
                     NativePronunciationStore.isAnyCoreInstalled(context, target)
                 }
         ) {
-            speech.prepare(warmups)
+            withContext(Dispatchers.Main.immediate) { speech.prepare(warmups) }
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
