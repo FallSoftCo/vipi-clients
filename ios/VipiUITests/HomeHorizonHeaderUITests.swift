@@ -145,6 +145,10 @@ import XCTest
             (langLink.value as? String)?.localizedCaseInsensitiveContains("Spanish") ?? false,
             "Settings Languages row value must not display global practice language"
         )
+        XCTAssertFalse(
+            app.buttons["settings-neural-voice-download"].exists,
+            "Settings must not leak a global target-language neural voice download prompt"
+        )
         let settingsShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         settingsShot.name = "ios_settings_dark"
         settingsShot.lifetime = .keepAlways

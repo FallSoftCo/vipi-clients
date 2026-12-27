@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.lerp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.etiquette.ContactEtiquetteOverride
 import co.fallsoft.vipi.etiquette.RoutineWindowKind
+import co.fallsoft.vipi.ui.VipiPalette
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -197,6 +198,37 @@ enum class MeSpaceAppTheme(
                     sunOrbArgb = 0xFFC59B7B,
                 ),
             isDark = isDark,
+        )
+    }
+
+    /**
+     * Resolves this theme for the active app appearance (mirroring iOS
+     * `MeSpaceAppTheme.resolvedForAppearance`). Light themes switch to the active dark palette (or
+     * [CEDAR_DUSK]) when [darkMode] is `true` so surfaces like the Floor `0` Omnibar never flash
+     * bright cream in Dark Mode.
+     */
+    internal fun resolvedForAppearance(
+        darkMode: Boolean,
+        palette: VipiPalette? = null,
+        sanctuaryDesaturated: Boolean = false,
+    ): MeThemeResolvedColors {
+        val base = resolveColors(sanctuaryDesaturated = sanctuaryDesaturated)
+        if (!darkMode || isDark) return base
+        if (palette == null)
+            return CEDAR_DUSK.resolveColors(sanctuaryDesaturated = sanctuaryDesaturated)
+        return MeThemeResolvedColors(
+            canvas = palette.canvas,
+            surface = palette.surface,
+            accentSwatch = palette.focus,
+            actionFill = palette.action,
+            onAction = palette.onAction,
+            ink = palette.ink,
+            secondaryInk = palette.secondary,
+            botCardFill = palette.subdued,
+            noteBubbleFill = palette.outgoing,
+            separator = palette.separator,
+            horizonSky = CEDAR_DUSK.horizonSky,
+            isDark = true,
         )
     }
 

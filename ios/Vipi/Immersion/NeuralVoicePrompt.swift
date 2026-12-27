@@ -126,59 +126,35 @@ struct ConversationNeuralVoiceBanner: View {
     }
 }
 
-/// Lightweight Settings row surfaced when the active practice language is downloading a neural
-/// voice or lacks a native Apple voice and can install a verified offline neural voice.
+/// Lightweight Settings row surfaced only while an offline neural voice pack is actively
+/// downloading. Never tied to a global target language; per-language downloads live inside
+/// Settings → Languages and individual conversation banners.
 struct NeuralVoiceSettingsRow: View {
-    let target: String
     var store: NeuralVoiceStore = .shared
-    @State private var hasAppleVoice: Bool?
+
+    private var activeDownloads: [(code: String, progress: Double)] {
+        store.states.compactMap { code, state in
+            if case .downloading(let progress) = state, NeuralVoiceCatalog.forLanguage(code) != nil {
+                return (code, progress)
+            }
+            return nil
+        }
+        .sorted { $0.code < $1.code }
+    }
 
     var body: some View {
         let _ = store.revision
-        let code = LocalLanguageCatalog.canonicalCode(target)
-        let spec = NeuralVoiceCatalog.forLanguage(code)
-        let state = store.state(for: code)
-        let name = VipiLanguage.named(code).localizedName
-        let needsUpgrade = hasAppleVoice == false && state != .installed
-
-        Group {
-            if spec != nil, case .downloading(let progress) = state {
-                let pct = min(max(Int((progress * 100).rounded()), 0), 100)
-                HStack(spacing: 12) {
-                    ProgressView().controlSize(.small)
-                    Text("Downloading natural \(name) voice… \(pct)%")
-                        .font(.callout)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .monospacedDigit()
-                }
-                .accessibilityIdentifier("settings-neural-voice-downloading")
-            } else if let spec, needsUpgrade {
-                Button {
-                    store.startDownload(language: code, allowCellular: true)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "waveform.badge.plus")
-                            .foregroundStyle(VipiDesign.highlight)
-                            .accessibilityHidden(true)
-                        Text(
-                            state == .failed
-                                ? String(localized: "Retry natural \(name) voice download")
-                                : String(
-                                    localized:
-                                        "Download natural \(name) voice (~\(spec.approximateMegabytes) MB)")
-                        )
-                        .foregroundStyle(state == .failed ? VipiDesign.destructiveText : VipiDesign.highlight)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settings-neural-voice-download")
+        ForEach(activeDownloads, id: \.code) { item in
+            let name = VipiLanguage.named(item.code).localizedName
+            let pct = min(max(Int((item.progress * 100).rounded()), 0), 100)
+            HStack(spacing: 12) {
+                ProgressView().controlSize(.small)
+                Text("Downloading natural \(name) voice… \(pct)%")
+                    .font(.callout)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .monospacedDigit()
             }
-        }
-        .task(id: code) {
-            hasAppleVoice = await Self.hasInstalledAppleVoice(for: code)
+            .accessibilityIdentifier("settings-neural-voice-downloading")
         }
     }
 

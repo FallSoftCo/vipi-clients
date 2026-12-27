@@ -95,7 +95,7 @@ struct SettingsView: View {
                 NavigationLink("Languages") {
                     LanguageDownloadView()
                 }.accessibilityIdentifier("language-settings-link")
-                NeuralVoiceSettingsRow(target: state.targetLanguage)
+                NeuralVoiceSettingsRow()
                 NavigationLink {
                     NativeHelpView()
                 } label: {

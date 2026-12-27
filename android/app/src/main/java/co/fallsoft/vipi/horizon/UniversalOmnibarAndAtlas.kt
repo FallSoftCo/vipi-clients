@@ -11,18 +11,24 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
@@ -31,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -45,11 +52,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
@@ -57,6 +69,7 @@ import co.fallsoft.vipi.mebot.MeBotEngine
 import co.fallsoft.vipi.mebot.MeSpaceAppTheme
 import co.fallsoft.vipi.mebot.MeThemeResolvedColors
 import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.vipiPalette
 
 /** Canonical destinations reachable in 1 tap from the `[ ⊞ ]` Live Capability Atlas. */
 enum class HorizonAtlasDestination(
@@ -176,19 +189,27 @@ fun UniversalOmnibarAndAtlas(
     callbacks: UniversalOmnibarCallbacks = UniversalOmnibarCallbacks(),
     modifier: Modifier = Modifier,
 ) {
+    val darkMode = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = vipiPalette()
     val colors =
-        remember(theme, sanctuaryActive) {
-            theme.resolveColors(sanctuaryDesaturated = sanctuaryActive)
+        remember(theme, darkMode, palette, sanctuaryActive) {
+            theme.resolvedForAppearance(
+                darkMode = darkMode,
+                palette = palette,
+                sanctuaryDesaturated = sanctuaryActive,
+            )
         }
     val view = LocalView.current
+    val focusManager = LocalFocusManager.current
     val jumpToMeA11y = stringResource(R.string.omnibar_jump_to_me_a11y)
     val openAtlasA11y = stringResource(R.string.omnibar_open_atlas_a11y)
+    val clearSearchA11y = stringResource(R.string.drawer_search_clear)
 
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Column(
@@ -206,6 +227,7 @@ fun UniversalOmnibarAndAtlas(
             Surface(
                 color = colors.surface.copy(alpha = 0.96f),
                 shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, colors.separator.copy(alpha = 0.75f)),
                 shadowElevation = 10.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -236,6 +258,8 @@ fun UniversalOmnibarAndAtlas(
                             text = stringResource(R.string.me_space_title),
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
 
@@ -250,6 +274,8 @@ fun UniversalOmnibarAndAtlas(
                                 text = stringResource(R.string.omnibar_placeholder),
                                 color = colors.secondaryInk,
                                 fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         },
                         leadingIcon = {
@@ -259,7 +285,32 @@ fun UniversalOmnibarAndAtlas(
                                 tint = colors.secondaryInk,
                             )
                         },
+                        trailingIcon =
+                            if (controller.query.isNotEmpty()) {
+                                {
+                                    IconButton(
+                                        onClick = {
+                                            VipiHaptics.selectionTick(view)
+                                            controller.clearQuery()
+                                            callbacks.onSearchQueryChanged("")
+                                            focusManager.clearFocus()
+                                        },
+                                        modifier =
+                                            Modifier.size(44.dp).testTag("omnibar-clear-button"),
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Close,
+                                            contentDescription = clearSearchA11y,
+                                            tint = colors.secondaryInk,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         colors =
                             TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -268,6 +319,9 @@ fun UniversalOmnibarAndAtlas(
                                 unfocusedIndicatorColor = Color.Transparent,
                                 focusedTextColor = colors.ink,
                                 unfocusedTextColor = colors.ink,
+                                focusedPlaceholderColor = colors.secondaryInk,
+                                unfocusedPlaceholderColor = colors.secondaryInk,
+                                cursorColor = colors.accentSwatch,
                             ),
                         modifier = Modifier.weight(1f),
                     )
@@ -453,7 +507,12 @@ private fun LiveCapabilityAtlasSheetContent(
                 value = controller.atlasFilterQuery,
                 onValueChange = { controller.updateAtlasFilter(it) },
                 placeholder = {
-                    Text(stringResource(R.string.omnibar_placeholder), color = colors.secondaryInk)
+                    Text(
+                        stringResource(R.string.omnibar_placeholder),
+                        color = colors.secondaryInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
                 leadingIcon = {
                     Icon(
@@ -471,6 +530,7 @@ private fun LiveCapabilityAtlasSheetContent(
                         unfocusedIndicatorColor = Color.Transparent,
                         focusedTextColor = colors.ink,
                         unfocusedTextColor = colors.ink,
+                        cursorColor = colors.accentSwatch,
                     ),
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -70,15 +70,16 @@ internal object HomeHorizonHeaderPolicy {
     ): Boolean = spatialActive && !searchActive && !selectMode
 
     /**
-     * In spatial Omnibar mode (`suppressTopSearchButton = true`), there is no top close button,
-     * so search activity MUST track [searchQuery] alone — preventing `searchOpen` from getting
+     * In spatial Omnibar mode (`suppressTopSearchButton = true`), there is no top close button, so
+     * search activity MUST track [searchQuery] alone — preventing `searchOpen` from getting
      * permanently stuck `true` after navigating away and clearing the Omnibar.
      */
     fun isSearchActive(
         spatialActive: Boolean,
         searchOpen: Boolean,
         searchQuery: String,
-    ): Boolean = if (spatialActive) searchQuery.isNotEmpty() else (searchOpen || searchQuery.isNotEmpty())
+    ): Boolean =
+        if (spatialActive) searchQuery.isNotEmpty() else (searchOpen || searchQuery.isNotEmpty())
 
     /** Ensures floating wordmark / avatar / compose pill taps NEVER leak into Horizon expansion. */
     fun shouldExpandFromTap(hitFloatingChrome: Boolean): Boolean = !hitFloatingChrome

@@ -45,8 +45,7 @@ internal class StatusBarAppearanceCoordinator(defaultLightStatusBars: Boolean = 
         return effectiveLightStatusBarsLocked()
     }
 
-    @Synchronized
-    fun effectiveLightStatusBars(): Boolean = effectiveLightStatusBarsLocked()
+    @Synchronized fun effectiveLightStatusBars(): Boolean = effectiveLightStatusBarsLocked()
 
     private fun effectiveLightStatusBarsLocked(): Boolean {
         var topIsDark: Boolean? = null

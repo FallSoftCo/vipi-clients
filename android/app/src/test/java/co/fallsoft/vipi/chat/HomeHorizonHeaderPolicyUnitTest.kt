@@ -1,12 +1,15 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.ui.graphics.luminance
 import co.fallsoft.vipi.alonetime.AloneTimeLocalStore
 import co.fallsoft.vipi.app.SpatialAuthTier
 import co.fallsoft.vipi.app.SpatialFloor
 import co.fallsoft.vipi.app.SpatialShellCoordinator
 import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
+import co.fallsoft.vipi.mebot.MeSpaceAppTheme
 import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.mirror.MirrorLocalVault
+import co.fallsoft.vipi.ui.VipiPalettes
 import java.io.File
 import java.nio.file.Files
 import java.time.ZoneId
@@ -65,6 +68,30 @@ class HomeHorizonHeaderPolicyUnitTest {
     fun `floating top pill taps never leak into Horizon expansion`() {
         assertFalse(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome = true))
         assertTrue(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome = false))
+    }
+
+    @Test
+    fun `light theme resolves to dark omnibar colors when app appearance is dark`() {
+        val light = MeSpaceAppTheme.GUAVA_CREAM.resolvedForAppearance(darkMode = false)
+        assertFalse(light.isDark)
+        assertTrue(light.surface.luminance() > 0.8f)
+
+        val darkFallback = MeSpaceAppTheme.GUAVA_CREAM.resolvedForAppearance(darkMode = true)
+        assertTrue(darkFallback.isDark)
+        assertTrue(darkFallback.surface.luminance() < 0.1f)
+        assertTrue(darkFallback.ink.luminance() > 0.7f)
+
+        val darkPalette =
+            MeSpaceAppTheme.GUAVA_CREAM.resolvedForAppearance(
+                darkMode = true,
+                palette = VipiPalettes.Dark,
+            )
+        assertTrue(darkPalette.isDark)
+        assertEquals(VipiPalettes.Dark.surface, darkPalette.surface)
+        assertEquals(VipiPalettes.Dark.ink, darkPalette.ink)
+        assertEquals(VipiPalettes.Dark.separator, darkPalette.separator)
+        assertTrue(darkPalette.surface.luminance() < 0.1f)
+        assertTrue(darkPalette.ink.luminance() > 0.7f)
     }
 
     @Test
