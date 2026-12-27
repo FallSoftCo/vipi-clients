@@ -452,6 +452,7 @@
     <string name="languages_keep_downloads_action" formatted="false">保持下载</string>
     <string name="languages_label" formatted="false">语言</string>
     <string name="languages_offline_intro" formatted="false">边聊天边学新词。翻译在此设备上完成，离线也能使用。</string>
+    <string name="languages_offline_pack_label" formatted="false">离线包语言</string>
     <string name="languages_ready">%1$s 和 %2$s 已准备好离线翻译整条消息。</string>
     <string name="languages_remove_confirm_detail" formatted="false">离线翻译前需要重新下载这些语言。您的对话会保留在此手机上。</string>
     <string name="languages_remove_confirm_title" formatted="false">删除下载内容？</string>

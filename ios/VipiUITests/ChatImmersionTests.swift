@@ -225,14 +225,10 @@ final class ChatImmersionTests: XCTestCase {
             app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
             app.launch()
         }
-        let options = app.buttons["conversation-options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 20))
-        options.tap()
-        app.buttons["conversation-languages"].tap()
-        XCTAssertTrue(app.buttons["language-target-picker"].waitForExistence(timeout: 5))
-        app.buttons["language-target-picker"].tap()
+        let langPicker = app.buttons["conversation-language"]
+        XCTAssertTrue(langPicker.waitForExistence(timeout: 5))
+        langPicker.tap()
         app.buttons["Spanish · Español"].tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         let spanish = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == 'immersionText' AND label CONTAINS 'música'")
         ).firstMatch

@@ -78,17 +78,23 @@ internal fun LanguageDownloadsScreen(
     downloads: LanguageDownloads,
     onSelectImmersionMode: (ImmersionMode) -> Unit,
     onSelectKnown: (String) -> Unit,
-    onSelectTarget: (String) -> Unit,
     onOpenAudioCredits: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     BergamotRuntimeContext.init(context)
+    var packTarget by
+        rememberSaveable(knownLanguage, targetLanguage) {
+            mutableStateOf(
+                targetLanguage.takeUnless { it == knownLanguage }
+                    ?: if (knownLanguage == "es") "en" else "es"
+            )
+        }
     Text(
         stringResource(R.string.immersion_mode_title),
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() },
     )
-    val targetName = languageName(targetLanguage)
+    val targetName = languageName(packTarget)
     listOf(
             Triple(
                 ImmersionMode.NEW_WORD,
@@ -127,9 +133,9 @@ internal fun LanguageDownloadsScreen(
         }
     LanguageDownloadsContent(
         knownLanguage,
-        targetLanguage,
+        packTarget,
         onSelectKnown,
-        onSelectTarget,
+        { chosen -> packTarget = chosen },
         downloads,
         onOpenAudioCredits = onOpenAudioCredits,
     )
@@ -158,7 +164,7 @@ internal fun LanguageDownloadsContent(
             onSource,
         )
         LanguageChoice(
-            stringResource(R.string.want_learn),
+            stringResource(R.string.languages_offline_pack_label),
             target,
             voices.targets(source, target),
             !downloads.busy,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,28 +53,43 @@ internal fun Floor0ContextualRitualStrip(
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceIsDark =
+        (0.299f * bgColor.red + 0.587f * bgColor.green + 0.114f * bgColor.blue) < 0.5f
     val isNight = moment.kind == DailyRitualMomentKind.GOODNIGHT_LANTERN
+    val useDarkPalette = surfaceIsDark || isNight
     val bgBrush =
         when (moment.kind) {
             DailyRitualMomentKind.MORNING_SUNRISE ->
-                Brush.horizontalGradient(listOf(Color(0xFFFDF2E4L), Color(0xFFF9E6D4L)))
+                if (surfaceIsDark)
+                    Brush.horizontalGradient(listOf(Color(0xFF342224L), Color(0xFF442B28L)))
+                else Brush.horizontalGradient(listOf(Color(0xFFFDF2E4L), Color(0xFFF9E6D4L)))
             DailyRitualMomentKind.GOODNIGHT_LANTERN ->
                 Brush.horizontalGradient(listOf(Color(0xFF241B2CL), Color(0xFF36273DL)))
             DailyRitualMomentKind.ON_MY_WAY ->
-                Brush.horizontalGradient(listOf(Color(0xFFF3F5EEL), Color(0xFFEAEFE3L)))
+                if (surfaceIsDark)
+                    Brush.horizontalGradient(listOf(Color(0xFF1E2A23L), Color(0xFF28382FL)))
+                else Brush.horizontalGradient(listOf(Color(0xFFF3F5EEL), Color(0xFFEAEFE3L)))
         }
-    val inkColor = if (isNight) Color(0xFFFDF3E6L) else Color(0xFF231720L)
-    val subColor = if (isNight) Color(0xFFD7C4CFL) else Color(0xFF6B535EL)
+    val inkColor = if (useDarkPalette) Color(0xFFFDF3E6L) else Color(0xFF231720L)
+    val subColor = if (useDarkPalette) Color(0xFFD7C4CFL) else Color(0xFF6B535EL)
     val pillFill =
         when (moment.kind) {
-            DailyRitualMomentKind.MORNING_SUNRISE -> Color(0xFFC24D3CL)
+            DailyRitualMomentKind.MORNING_SUNRISE ->
+                if (surfaceIsDark) Color(0xFFE37352L) else Color(0xFFC24D3CL)
             DailyRitualMomentKind.GOODNIGHT_LANTERN -> Color(0xFFF2B562L)
-            DailyRitualMomentKind.ON_MY_WAY -> Color(0xFF476953L)
+            DailyRitualMomentKind.ON_MY_WAY ->
+                if (surfaceIsDark) Color(0xFF8DB59AL) else Color(0xFF476953L)
         }
-    val pillInk = if (isNight) Color(0xFF1F1624L) else Color(0xFFFFFCF7L)
+    val pillInk = if (useDarkPalette) Color(0xFF1F1624L) else Color(0xFFFFFCF7L)
     val borderColor =
-        if (isNight) Color(0xFFF2B562L).copy(alpha = 0.26f)
-        else Color(0xFF3B2430L).copy(alpha = 0.12f)
+        when {
+            isNight -> Color(0xFFF2B562L).copy(alpha = 0.26f)
+            surfaceIsDark && moment.kind == DailyRitualMomentKind.MORNING_SUNRISE ->
+                Color(0xFFE37352L).copy(alpha = 0.30f)
+            surfaceIsDark -> Color(0xFF8DB59AL).copy(alpha = 0.28f)
+            else -> Color(0xFF3B2430L).copy(alpha = 0.12f)
+        }
 
     val fallbackKind = moment.ritualKind ?: GreetingRitualKind.MORNING
     val spec = DailyRitualProceduralCatalog.resolve(moment.sceneId, fallbackKind)
@@ -162,6 +178,7 @@ internal fun Floor0ContextualRitualStrip(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

@@ -20,7 +20,7 @@ final class LanguageSettingsTests: XCTestCase {
             app.buttons["language-settings-link"].tap()
             for (identifier, title, last) in [
                 ("language-source-picker", "I already speak", "Swahili"),
-                ("language-target-picker", "I want to learn", "Swahili · Kiswahili")
+                ("language-download-target-picker", "Offline pack language", "Swahili · Kiswahili")
             ] {
                 XCTAssertTrue(app.buttons[identifier].waitForExistence(timeout: 5))
                 app.buttons[identifier].tap()
@@ -100,7 +100,8 @@ final class LanguageSettingsTests: XCTestCase {
                 for _ in 0..<4 where !status.exists { app.swipeUp() }
             }
             XCTAssertTrue(status.waitForExistence(timeout: 10))
-            let picker = app.buttons["language-target-picker"]
+            let picker = app.buttons["language-download-target-picker"]
+            XCTAssertFalse(app.buttons["language-target-picker"].exists)
             XCTAssertTrue(picker.exists)
             picker.tap()
             let spanish = app.buttons["Spanish · Español"]
@@ -172,7 +173,7 @@ final class LanguageSettingsTests: XCTestCase {
                 for _ in 0..<4 where !app.buttons["language-source-picker"].exists { app.swipeDown() }
             }
             XCTAssertTrue(app.buttons["language-source-picker"].label.contains("English"))
-            XCTAssertTrue(app.buttons["language-target-picker"].label.contains("Swahili"))
+            XCTAssertTrue(app.buttons["language-download-target-picker"].label.contains("Swahili"))
             XCTAssertFalse(app.buttons["language-download-start"].exists)
             if appearance != "large" {
                 app.buttons["language-source-picker"].tap()
@@ -207,7 +208,7 @@ final class LanguageSettingsTests: XCTestCase {
                     object: status)
                 XCTAssertEqual(XCTWaiter.wait(for: [persisted], timeout: 10), .completed)
                 XCTAssertTrue(app.buttons["language-source-picker"].label.contains("Spanish"))
-                XCTAssertTrue(app.buttons["language-target-picker"].label.contains("Swahili"))
+                XCTAssertTrue(app.buttons["language-download-target-picker"].label.contains("Swahili"))
             }
             XCTAssertFalse(app.alerts["Remove downloads?"].exists)
             if appearance == "light" {

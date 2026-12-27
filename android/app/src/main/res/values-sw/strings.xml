@@ -453,6 +453,7 @@
     <string name="languages_keep_downloads_action" formatted="false">Weka vipakuliwa</string>
     <string name="languages_label" formatted="false">Lugha</string>
     <string name="languages_offline_intro" formatted="false">Jifunze maneno unapochati. Tafsiri hufanyika kwenye kifaa hiki, hata bila intaneti.</string>
+    <string name="languages_offline_pack_label" formatted="false">Lugha ya kifurushi cha nje ya mtandao</string>
     <string name="languages_ready">%1$s na %2$s ziko tayari kwa tafsiri ya ujumbe mzima bila intaneti.</string>
     <string name="languages_remove_confirm_detail" formatted="false">Utahitaji kupakua lugha hizi tena kabla ya kutafsiri bila intaneti. Mazungumzo yako yanabaki kwenye simu hii.</string>
     <string name="languages_remove_confirm_title" formatted="false">Uondoe vipakuliwa?</string>

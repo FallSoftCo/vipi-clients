@@ -22,9 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +29,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,13 +36,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.broadcasts.HorizonFloatingCircleButton
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect
 import co.fallsoft.vipi.ui.VipiMark
 import kotlin.math.roundToInt
 
@@ -97,7 +93,6 @@ internal fun HomeHorizonHeader(
     modifier: Modifier = Modifier,
     belowHeaderSlot: @Composable () -> Unit = {},
 ) {
-    val view = LocalView.current
     val density = LocalDensity.current
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val totalHeightDp = statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_CONTENT_HEIGHT_PT.dp
@@ -105,26 +100,7 @@ internal fun HomeHorizonHeader(
     val chatsLabel = stringResource(R.string.nav_chats)
     val settingsLabel = stringResource(R.string.nav_settings)
 
-    val surfaceIsDark =
-        (0.299f * MaterialTheme.colorScheme.background.red +
-            0.587f * MaterialTheme.colorScheme.background.green +
-            0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
-    val statusBarController =
-        remember(view) {
-            generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
-                .filterIsInstance<android.app.Activity>()
-                .firstOrNull()
-                ?.window
-                ?.let { WindowCompat.getInsetsController(it, view) }
-        }
-    SideEffect { statusBarController?.isAppearanceLightStatusBars = false }
-    LaunchedEffect(statusBarController) {
-        kotlinx.coroutines.delay(350L)
-        statusBarController?.isAppearanceLightStatusBars = false
-    }
-    DisposableEffect(statusBarController, surfaceIsDark) {
-        onDispose { statusBarController?.isAppearanceLightStatusBars = !surfaceIsDark }
-    }
+    StatusBarHeaderAppearanceEffect(isDarkHeader = true)
 
     val safeActions =
         remember(actions) {

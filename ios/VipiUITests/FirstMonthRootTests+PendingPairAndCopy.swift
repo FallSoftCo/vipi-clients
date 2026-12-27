@@ -145,7 +145,7 @@ extension FirstMonthRootTests {
         let languages = app.buttons["conversation-languages"]
         XCTAssertTrue(languages.waitForExistence(timeout: 5))
         languages.tap()
-        let source = app.buttons["language-source-picker"], target = app.buttons["language-target-picker"]
+        let source = app.buttons["language-source-picker"], target = app.buttons["language-download-target-picker"]
         XCTAssertTrue(source.waitForExistence(timeout: 5))
         XCTAssertTrue(target.exists)
         XCTAssertTrue(source.label.contains("English"))

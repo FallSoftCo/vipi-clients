@@ -8,8 +8,22 @@ struct LanguageDownloadView: View {
     @State private var preparation = LanguagePreparation()
     @State private var availableVoices: Set<String>?
     @State private var confirmRemoval = false
+    @State private var selectedDownloadTarget: String?
+    private var activeDownloadTarget: String {
+        let candidate = selectedDownloadTarget ?? state.targetLanguage
+        if candidate == state.knownLanguage {
+            return state.knownLanguage == "es" ? "en" : "es"
+        }
+        return candidate
+    }
     private var pair: TranslationPair {
-        requestedPair ?? .init(source: state.knownLanguage, target: state.targetLanguage)
+        requestedPair ?? .init(source: state.knownLanguage, target: activeDownloadTarget)
+    }
+    private var downloadTargetBinding: Binding<String> {
+        Binding(
+            get: { activeDownloadTarget },
+            set: { selectedDownloadTarget = $0 }
+        )
     }
 
     var body: some View {
@@ -17,7 +31,10 @@ struct LanguageDownloadView: View {
             Section {
                 if let requestedPair {
                     LabeledContent("Message language", value: VipiLanguage.named(requestedPair.source).localizedName)
-                    LabeledContent("I’m learning", value: VipiLanguage.named(requestedPair.target).localizedName)
+                    LabeledContent(
+                        "Conversation language",
+                        value: VipiLanguage.named(requestedPair.target).localizedName
+                    )
                 } else {
                     languagePicker("I already speak", language: state.knownLanguage) {
                         LanguageSelectionView(
@@ -25,9 +42,13 @@ struct LanguageDownloadView: View {
                             selection: Binding(get: { state.knownLanguage }, set: { state.selectKnownLanguage($0) }),
                             choices: VipiLanguage.initial, localName: false)
                     }.accessibilityIdentifier("language-source-picker")
-                    languagePicker("I want to learn", language: state.targetLanguage) {
-                        PracticeLanguagePicker()
-                    }.accessibilityIdentifier("language-target-picker")
+                    languagePicker("Offline pack language", language: activeDownloadTarget) {
+                        LanguageSelectionView(
+                            title: "Offline pack language",
+                            selection: downloadTargetBinding,
+                            choices: VipiLanguage.initial.filter { $0.id != state.knownLanguage },
+                            localName: true, practiceSource: state.knownLanguage)
+                    }.accessibilityIdentifier("language-download-target-picker")
                 }
             }
             Section {
@@ -151,12 +172,6 @@ struct LanguageDownloadView: View {
             let voices = await LocalVoice.availableLanguageCodes()
             guard !Task.isCancelled else { return }
             availableVoices = voices
-        }
-        .onChange(of: state.targetLanguage) { _, nextTarget in
-            if requestedPair == nil {
-                _ = NativePronunciationStore.shared.startCorePackDownload(
-                    for: nextTarget, allowCellular: state.allowCellularDownloads)
-            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active && !preparation.busy { Task { await preparation.refresh(pair) } }

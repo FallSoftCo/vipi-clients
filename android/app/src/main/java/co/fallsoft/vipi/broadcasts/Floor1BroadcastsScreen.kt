@@ -1,7 +1,5 @@
 package co.fallsoft.vipi.broadcasts
 
-import android.app.Activity
-import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,9 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +58,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowInsetsControllerCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
 import co.fallsoft.vipi.horizon.HorizonForegroundBuildingPainter
@@ -170,41 +165,13 @@ private fun rememberStageApronColors(meadowArgb: Long, zenithArgb: Long): Pair<C
 @Composable
 private fun BroadcastsStatusBarAppearanceEffect(isDarkSky: Boolean) {
     val view = LocalView.current
-    val activityWindow =
-        remember(view) {
-            generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
-                .filterIsInstance<Activity>()
-                .firstOrNull()
-                ?.window
-        }
     val dialogWindow = remember(view) { (view.parent as? DialogWindowProvider)?.window }
-    SideEffect {
-        activityWindow?.let { win ->
-            WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightStatusBars =
-                !isDarkSky
-        }
-        dialogWindow?.let { win ->
-            WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightStatusBars =
-                !isDarkSky
-        }
-    }
-    DisposableEffect(activityWindow, dialogWindow) {
-        val prevActivityLight = activityWindow?.let {
-            WindowInsetsControllerCompat(it, it.decorView).isAppearanceLightStatusBars
-        }
-        val prevDialogLight = dialogWindow?.let {
-            WindowInsetsControllerCompat(it, it.decorView).isAppearanceLightStatusBars
-        }
-        onDispose {
-            if (activityWindow != null && prevActivityLight != null) {
-                WindowInsetsControllerCompat(activityWindow, activityWindow.decorView)
-                    .isAppearanceLightStatusBars = prevActivityLight
-            }
-            if (dialogWindow != null && prevDialogLight != null) {
-                WindowInsetsControllerCompat(dialogWindow, dialogWindow.decorView)
-                    .isAppearanceLightStatusBars = prevDialogLight
-            }
-        }
+    co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(isDarkHeader = isDarkSky)
+    if (dialogWindow != null) {
+        co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(
+            isDarkHeader = isDarkSky,
+            window = dialogWindow,
+        )
     }
 }
 

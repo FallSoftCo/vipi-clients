@@ -109,7 +109,10 @@ class LanguageDownloadsUiTest {
             compose.runOnIdle { theme.value = Appearance.DARK }
             compose.waitForIdle()
             capture("android-languages-dark.png")
-            compose.onNodeWithContentDescription("I want to learn").performScrollTo().performClick()
+            compose
+                .onNodeWithContentDescription("Offline pack language")
+                .performScrollTo()
+                .performClick()
             compose.onNodeWithText("Japanese · 日本語").performClick()
             compose.onNodeWithText("Download languages").performScrollTo().performClick()
             compose.onNodeWithText(ready("es", "ja")).performScrollTo().assertIsDisplayed()

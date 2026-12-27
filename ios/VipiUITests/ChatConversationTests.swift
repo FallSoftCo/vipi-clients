@@ -203,7 +203,7 @@ final class ChatConversationTests: XCTestCase {
         app.buttons["language-source-picker"].tap()
         XCTAssertTrue(app.buttons["English"].waitForExistence(timeout: 10))
         app.buttons["English"].tap()
-        app.buttons["language-target-picker"].tap()
+        app.buttons["language-download-target-picker"].tap()
         let swahili = app.buttons["Swahili · Kiswahili"]
         for _ in 0..<4 {
             if swahili.exists && swahili.isHittable { break }

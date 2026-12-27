@@ -453,6 +453,7 @@
     <string name="languages_keep_downloads_action" formatted="false">Conserver les téléchargements</string>
     <string name="languages_label" formatted="false">Langues</string>
     <string name="languages_offline_intro" formatted="false">Apprenez des mots en discutant. La traduction se fait sur cet appareil, même hors connexion.</string>
+    <string name="languages_offline_pack_label" formatted="false">Langue du pack hors ligne</string>
     <string name="languages_ready">%1$s et %2$s sont prêts pour la traduction hors ligne des messages complets.</string>
     <string name="languages_remove_confirm_detail" formatted="false">Vous devrez retélécharger ces langues avant de traduire hors ligne. Vos conversations restent sur ce téléphone.</string>
     <string name="languages_remove_confirm_title" formatted="false">Supprimer les téléchargements ?</string>

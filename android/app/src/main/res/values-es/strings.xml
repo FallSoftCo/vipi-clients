@@ -453,6 +453,7 @@
     <string name="languages_keep_downloads_action" formatted="false">Conservar descargas</string>
     <string name="languages_label" formatted="false">Idiomas</string>
     <string name="languages_offline_intro" formatted="false">Aprende palabras mientras chateas. La traducción se realiza en este dispositivo, incluso sin conexión.</string>
+    <string name="languages_offline_pack_label" formatted="false">Idioma del paquete sin conexión</string>
     <string name="languages_ready">%1$s y %2$s están listos para traducir mensajes completos sin conexión.</string>
     <string name="languages_remove_confirm_detail" formatted="false">Tendrás que volver a descargar estos idiomas antes de traducir sin conexión. Tus conversaciones permanecen en este teléfono.</string>
     <string name="languages_remove_confirm_title" formatted="false">¿Eliminar las descargas?</string>

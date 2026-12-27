@@ -453,6 +453,7 @@
     <string name="languages_keep_downloads_action" formatted="false">Mantieni i download</string>
     <string name="languages_label" formatted="false">Lingue</string>
     <string name="languages_offline_intro" formatted="false">Impara parole mentre chatti. La traduzione avviene su questo dispositivo, anche offline.</string>
+    <string name="languages_offline_pack_label" formatted="false">Lingua del pacchetto offline</string>
     <string name="languages_ready">%1$s e %2$s sono pronti per la traduzione offline dei messaggi completi.</string>
     <string name="languages_remove_confirm_detail" formatted="false">Dovrai scaricare di nuovo queste lingue prima di tradurre offline. Le conversazioni restano su questo telefono.</string>
     <string name="languages_remove_confirm_title" formatted="false">Rimuovere i download?</string>

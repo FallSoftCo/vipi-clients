@@ -457,6 +457,7 @@
     <string name="languages_keep_downloads_action" formatted="false">احتفظ بالتنزيلات</string>
     <string name="languages_label" formatted="false">اللغات</string>
     <string name="languages_offline_intro" formatted="false">تعلّم كلمات أثناء الدردشة. تتم الترجمة على هذا الجهاز، حتى دون اتصال.</string>
+    <string name="languages_offline_pack_label" formatted="false">لغة الحزمة دون إنترنت</string>
     <string name="languages_ready">أصبحت %1$s و%2$s جاهزتين لترجمة الرسائل كاملة دون اتصال.</string>
     <string name="languages_remove_confirm_detail" formatted="false">ستحتاج إلى تنزيل هذه اللغات مجددًا قبل الترجمة دون اتصال. تبقى محادثاتك على هذا الهاتف.</string>
     <string name="languages_remove_confirm_title" formatted="false">إزالة التنزيلات؟</string>

@@ -61,8 +61,10 @@ internal fun VipiTheme(appearance: Appearance, content: @Composable () -> Unit) 
             .firstOrNull()
     SideEffect {
         activity?.let { host ->
+            val lightStatusBars =
+                StatusBarAppearanceRegistry.forWindow(host.window).updateThemeDefault(!dark)
             WindowCompat.getInsetsController(host.window, host.window.decorView).apply {
-                isAppearanceLightStatusBars = !dark
+                isAppearanceLightStatusBars = lightStatusBars
                 isAppearanceLightNavigationBars = !dark
             }
         }

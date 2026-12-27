@@ -213,28 +213,9 @@ internal fun ParticipantChatHorizonHeader(
     var expandedBroadcastsOpen by expandedBroadcastsOpenState
     var focusedPeerId by remember { mutableStateOf<String?>(null) }
 
-    // Ensure crisp light status-bar icons over the full-bleed sky & top atmospheric scrim,
-    // and ALWAYS restore based on the app surface luminance when leaving the chat screen.
-    val surfaceIsDark =
-        (0.299f * MaterialTheme.colorScheme.background.red +
-            0.587f * MaterialTheme.colorScheme.background.green +
-            0.114f * MaterialTheme.colorScheme.background.blue) < 0.5f
-    val statusBarController =
-        remember(view) {
-            generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
-                .filterIsInstance<android.app.Activity>()
-                .firstOrNull()
-                ?.window
-                ?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        }
-    androidx.compose.runtime.SideEffect {
-        statusBarController?.isAppearanceLightStatusBars = false
-    }
-    androidx.compose.runtime.DisposableEffect(statusBarController, surfaceIsDark) {
-        onDispose {
-            statusBarController?.isAppearanceLightStatusBars = !surfaceIsDark
-        }
-    }
+    // Ensure crisp light status-bar icons over the full-bleed sky & top atmospheric scrim without
+    // racing against another mounted Horizon header during pop/push transitions.
+    co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(isDarkHeader = true)
 
     val peerPlaceMap =
         remember(participants) {

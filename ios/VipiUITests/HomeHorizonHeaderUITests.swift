@@ -74,13 +74,31 @@ import XCTest
             let upStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
             let upEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
             upStart.press(forDuration: 0.05, thenDragTo: upEnd)
-            _ = floor05.waitForExistence(timeout: 4)
+            let returned05 = floor05.waitForExistence(timeout: 4)
+            print("VIPI_LIVE_IOS_SCROLL floor1_to_05=\(returned05)")
         }
         let chatsButton = app.buttons["Chats"].firstMatch
         if chatsButton.waitForExistence(timeout: 4) {
             chatsButton.tap()
         }
         XCTAssertTrue(horizon.waitForExistence(timeout: 8), "Must return cleanly to Floor 0 Home")
+
+        // Verify Selection Mode cleanly transitions out of full-bleed Horizon header with safe top inset.
+        let selectToggle = app.buttons["inbox-select-toggle"].firstMatch
+        if selectToggle.waitForExistence(timeout: 4) {
+            selectToggle.tap()
+            let doneShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            doneShot.name = "ios_home_select_mode_dark"
+            doneShot.lifetime = .keepAlways
+            add(doneShot)
+            XCTAssertGreaterThanOrEqual(
+                selectToggle.frame.minY,
+                40,
+                "Select/Done control must stay safely below the status bar when Horizon collapses"
+            )
+            selectToggle.tap()
+            XCTAssertTrue(horizon.waitForExistence(timeout: 5), "Exiting Select mode restores Horizon header")
+        }
 
         // Open Settings and verify zero global practice language value.
         profile.tap()
@@ -98,5 +116,25 @@ import XCTest
         settingsShot.name = "ios_settings_dark"
         settingsShot.lifetime = .keepAlways
         add(settingsShot)
+
+        // Open Settings -> Languages and confirm global "I want to learn" picker is GONE,
+        // while "I already speak" and local "Offline pack language" remain intact.
+        langLink.tap()
+        XCTAssertTrue(
+            app.buttons["language-source-picker"].waitForExistence(timeout: 6),
+            "Known language ('I already speak') must remain inside Settings -> Languages"
+        )
+        XCTAssertFalse(
+            app.buttons["language-target-picker"].exists,
+            "Global 'I want to learn' picker must be REMOVED from Settings -> Languages"
+        )
+        XCTAssertTrue(
+            app.buttons["language-download-target-picker"].waitForExistence(timeout: 6),
+            "Local 'Offline pack language' picker must remain for offline pack downloads"
+        )
+        let languagesShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        languagesShot.name = "ios_languages_dark"
+        languagesShot.lifetime = .keepAlways
+        add(languagesShot)
     }
 }

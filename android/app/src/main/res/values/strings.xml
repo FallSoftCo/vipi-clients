@@ -474,6 +474,7 @@
     <string name="languages_keep_downloads_action" formatted="false">Keep downloads</string>
     <string name="languages_label" formatted="false">Languages</string>
     <string name="languages_offline_intro" formatted="false">Learn new words as you chat. Translation happens on this device, even offline.</string>
+    <string name="languages_offline_pack_label" formatted="false">Offline pack language</string>
     <string name="languages_ready">%1$s and %2$s are ready for full-message translation offline.</string>
     <string name="languages_remove_confirm_detail" formatted="false">You’ll need to download these languages again before translating offline. Your conversations stay on this phone.</string>
     <string name="languages_remove_confirm_title" formatted="false">Remove downloads?</string>

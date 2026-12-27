@@ -452,6 +452,7 @@
     <string name="languages_keep_downloads_action" formatted="false">ダウンロードを保持</string>
     <string name="languages_label" formatted="false">言語</string>
     <string name="languages_offline_intro" formatted="false">チャットしながら単語を学べます。翻訳はオフラインでもこの端末上で行われます。</string>
+    <string name="languages_offline_pack_label" formatted="false">オフラインパックの言語</string>
     <string name="languages_ready">%1$sと%2$sはオフラインでメッセージ全体を翻訳できる状態です。</string>
     <string name="languages_remove_confirm_detail" formatted="false">オフライン翻訳の前にこれらの言語を再ダウンロードする必要があります。会話はこの端末に残ります。</string>
     <string name="languages_remove_confirm_title" formatted="false">ダウンロードを削除しますか？</string>

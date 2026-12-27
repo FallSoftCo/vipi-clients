@@ -304,7 +304,6 @@ internal fun DownloadView(model: VipiModel) {
         downloads = model.languageDownloads,
         onSelectImmersionMode = model::selectImmersionMode,
         onSelectKnown = model::selectKnown,
-        onSelectTarget = model::selectTarget,
         onOpenAudioCredits = model::openAudioCredits,
     )
 }

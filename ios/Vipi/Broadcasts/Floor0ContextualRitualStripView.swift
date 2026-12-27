@@ -7,6 +7,7 @@ public struct Floor0ContextualRitualStripView: View {
     public let moment: DailyRitualContextualMoment
     public let onSendMoment: (DailyRitualContextualMoment) -> Void
     public let onDismissMoment: (String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         moment: DailyRitualContextualMoment,
@@ -20,33 +21,55 @@ public struct Floor0ContextualRitualStripView: View {
 
     public var body: some View {
         let isNight = moment.kind == .goodnightLantern
+        let surfaceIsDark = colorScheme == .dark
+        let useDarkPalette = surfaceIsDark || isNight
         let bgColors: [Color] = {
             switch moment.kind {
             case .morningSunrise:
-                return [Color(red: 0.992, green: 0.949, blue: 0.894), Color(red: 0.976, green: 0.902, blue: 0.831)]
+                return surfaceIsDark
+                    ? [Color(red: 0.204, green: 0.133, blue: 0.141), Color(red: 0.267, green: 0.169, blue: 0.157)]
+                    : [Color(red: 0.992, green: 0.949, blue: 0.894), Color(red: 0.976, green: 0.902, blue: 0.831)]
             case .goodnightLantern:
                 return [Color(red: 0.141, green: 0.106, blue: 0.173), Color(red: 0.212, green: 0.153, blue: 0.239)]
             case .onMyWay:
-                return [Color(red: 0.953, green: 0.961, blue: 0.933), Color(red: 0.918, green: 0.937, blue: 0.890)]
+                return surfaceIsDark
+                    ? [Color(red: 0.118, green: 0.165, blue: 0.137), Color(red: 0.157, green: 0.220, blue: 0.184)]
+                    : [Color(red: 0.953, green: 0.961, blue: 0.933), Color(red: 0.918, green: 0.937, blue: 0.890)]
             }
         }()
         let inkColor =
-            isNight ? Color(red: 0.992, green: 0.953, blue: 0.902) : Color(red: 0.137, green: 0.090, blue: 0.125)
+            useDarkPalette
+            ? Color(red: 0.992, green: 0.953, blue: 0.902) : Color(red: 0.137, green: 0.090, blue: 0.125)
         let subColor =
-            isNight ? Color(red: 0.843, green: 0.769, blue: 0.812) : Color(red: 0.420, green: 0.325, blue: 0.369)
+            useDarkPalette
+            ? Color(red: 0.843, green: 0.769, blue: 0.812) : Color(red: 0.420, green: 0.325, blue: 0.369)
         let pillFill: Color = {
             switch moment.kind {
-            case .morningSunrise: return Color(red: 0.761, green: 0.302, blue: 0.235)
+            case .morningSunrise:
+                return surfaceIsDark
+                    ? Color(red: 0.890, green: 0.451, blue: 0.322)
+                    : Color(red: 0.761, green: 0.302, blue: 0.235)
             case .goodnightLantern: return Color(red: 0.949, green: 0.710, blue: 0.384)
-            case .onMyWay: return Color(red: 0.278, green: 0.412, blue: 0.325)
+            case .onMyWay:
+                return surfaceIsDark
+                    ? Color(red: 0.553, green: 0.710, blue: 0.604)
+                    : Color(red: 0.278, green: 0.412, blue: 0.325)
             }
         }()
         let pillInk =
-            isNight ? Color(red: 0.122, green: 0.086, blue: 0.141) : Color(red: 1.0, green: 0.988, blue: 0.969)
-        let borderColor =
-            isNight
-            ? Color(red: 0.949, green: 0.710, blue: 0.384).opacity(0.26)
-            : Color(red: 0.231, green: 0.141, blue: 0.188).opacity(0.12)
+            useDarkPalette
+            ? Color(red: 0.122, green: 0.086, blue: 0.141) : Color(red: 1.0, green: 0.988, blue: 0.969)
+        let borderColor: Color = {
+            if isNight {
+                return Color(red: 0.949, green: 0.710, blue: 0.384).opacity(0.26)
+            } else if surfaceIsDark && moment.kind == .morningSunrise {
+                return Color(red: 0.890, green: 0.451, blue: 0.322).opacity(0.30)
+            } else if surfaceIsDark {
+                return Color(red: 0.553, green: 0.710, blue: 0.604).opacity(0.28)
+            } else {
+                return Color(red: 0.231, green: 0.141, blue: 0.188).opacity(0.12)
+            }
+        }()
         let spec = DailyRitualProceduralCatalog.resolve(
             sceneId: moment.sceneId,
             fallbackKind: moment.ritualKind ?? .morning
@@ -84,13 +107,16 @@ public struct Floor0ContextualRitualStripView: View {
                     Text(ctaText)
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(pillInk)
-                        .padding(.horizontal, 14)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                         .background(pillFill, in: Capsule())
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle())
+                .layoutPriority(1)
 
                 Button {
                     VipiHaptics.selectionChanged()
@@ -105,15 +131,16 @@ public struct Floor0ContextualRitualStripView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(String(localized: "Dismiss daily greeting")))
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 6)
+            .padding(.leading, 12)
+            .padding(.trailing, 4)
             .padding(.vertical, 6)
-
-            Rectangle()
-                .fill(borderColor)
-                .frame(height: 1)
         }
         .background(LinearGradient(colors: bgColors, startPoint: .leading, endPoint: .trailing))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(borderColor, lineWidth: 1)
+        )
         .accessibilityIdentifier("floor0-contextual-ritual-strip")
     }
 

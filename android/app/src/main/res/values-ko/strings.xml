@@ -452,6 +452,7 @@
     <string name="languages_keep_downloads_action" formatted="false">다운로드 유지</string>
     <string name="languages_label" formatted="false">언어</string>
     <string name="languages_offline_intro" formatted="false">대화하며 단어를 배우세요. 오프라인에서도 이 기기에서 번역합니다.</string>
+    <string name="languages_offline_pack_label" formatted="false">오프라인 팩 언어</string>
     <string name="languages_ready">%1$s 및 %2$s 전체 메시지 오프라인 번역이 준비되었습니다.</string>
     <string name="languages_remove_confirm_detail" formatted="false">오프라인 번역을 사용하려면 이 언어들을 다시 다운로드해야 합니다. 대화는 이 휴대전화에 유지됩니다.</string>
     <string name="languages_remove_confirm_title" formatted="false">다운로드를 삭제할까요?</string>
