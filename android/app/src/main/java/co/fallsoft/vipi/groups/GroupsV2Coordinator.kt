@@ -903,6 +903,27 @@ internal class GroupsV2Coordinator(
                 logGroupsV2Warn("skdm_delta_refresh_failed:${error.javaClass.simpleName}")
             }
             .getOrDefault(group)
+        val mintedControl =
+            if (refreshed.manages(account)) {
+                withContext(workDispatcher) {
+                    suspendRunCatching {
+                        store.vault.transaction {
+                            GroupsV2InviteAuth.reconcileAuthorizedInviteJoinersInTransaction(
+                                vault = store.vault,
+                                membership = membership,
+                                senderKeys = senderKeys,
+                                group = refreshed,
+                                account = account,
+                                cachedSnapshot = group,
+                                nowMs = clockSnapshot().first,
+                            )
+                        }
+                    }
+                        .getOrNull()
+                }
+            } else {
+                null
+            }
         val summary =
             distributeMissingSkdms(
                 group = refreshed,
@@ -911,6 +932,17 @@ internal class GroupsV2Coordinator(
                 bootstrapTargets =
                     if (refreshed.manages(account)) setOf(requesterId) else emptySet(),
             )
+        if (mintedControl != null) {
+            suspendRunCatching {
+                flushPendingV2Controls(
+                    store = store,
+                    v2 = this,
+                    group = refreshed,
+                    blockedPeers = blockedPeers,
+                    nowMs = clockSnapshot().first,
+                )
+            }
+        }
         return summary.deliveredCount > 0
     }
 

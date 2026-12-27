@@ -167,7 +167,15 @@ internal suspend fun GroupsSession.inviteToGroup(group: GroupSnapshot, user: UUI
             return false
         }
     }
-    return change(group, "POST", "/invitations", fields)
+    val ok = change(group, "POST", "/invitations", fields)
+    if (ok) {
+        suspendRunCatching {
+            store.vault.transaction {
+                GroupsV2InviteAuth.recordAuthorizedInviteInTransaction(store.vault, group.id, user)
+            }
+        }
+    }
+    return ok
 }
 
 internal suspend fun GroupsSession.renameGroup(group: GroupSnapshot, title: String): Boolean {
@@ -526,8 +534,29 @@ internal suspend fun GroupsSession.resyncGroupMember(groupId: UUID, targetUserId
                 store.vault.get("blocked", targetUserId.toString()) != null
             }
         require(!blockedInVault) { "Unblock this person before resyncing." }
+        val cachedBefore = group(groupId)
         val roster = api.detail(groupId)
         put(roster)
+        val mintedControl =
+            if (roster.isV2 && roster.manages(account)) {
+                suspendRunCatching {
+                    store.vault.transaction {
+                        GroupsV2InviteAuth.reconcileAuthorizedInviteJoinersInTransaction(
+                            vault = store.vault,
+                            membership = membership,
+                            senderKeys = v2.senderKeys,
+                            group = roster,
+                            account = account,
+                            cachedSnapshot = cachedBefore,
+                            explicitTarget = targetUserId,
+                            nowMs = ServerClock.shared.effectiveServerNowMs(),
+                        )
+                    }
+                }
+                    .getOrNull()
+            } else {
+                null
+            }
         val previous =
             requireNotNull(membership.current(groupId)) {
                 "Authenticated group membership is missing."
@@ -544,6 +573,17 @@ internal suspend fun GroupsSession.resyncGroupMember(groupId: UUID, targetUserId
         }
         if (roster.isV2) {
             val delivered = v2.handleSkdmRequested(roster, targetUserId, blockedPeers)
+            if (mintedControl != null) {
+                suspendRunCatching {
+                    flushPendingV2Controls(
+                        store = store,
+                        v2 = v2,
+                        group = roster,
+                        blockedPeers = blockedPeers,
+                        nowMs = ServerClock.shared.effectiveServerNowMs(),
+                    )
+                }
+            }
             if (!delivered) return@perform false
             revision++
             return@perform true

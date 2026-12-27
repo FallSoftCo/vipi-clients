@@ -13,7 +13,12 @@ extension GroupsSession {
         guard !closed else { throw CancellationError() }
         let recovered = try await v2.receiveIncomingSKDMRefreshing(item, group: snapshot(item.group_id))
         guard !closed else { throw CancellationError() }
-        if !isUnbootstrapped(item.group_id), v2.isBootstrapPending(groupID: item.group_id) {
+        let stillUnbootstrapped =
+            (try? store.vault.readTransaction {
+                try membership.currentInTransaction(item.group_id) == nil
+            }) ?? unbootstrappedCache[item.group_id] ?? false
+        unbootstrappedCache[item.group_id] = stillUnbootstrapped
+        if !stillUnbootstrapped, v2.isBootstrapPending(groupID: item.group_id) {
             v2.markBootstrapResolved(groupID: item.group_id)
         }
         revision += 1
@@ -363,14 +368,44 @@ extension GroupsSession {
 
     func handleSKDMRequestedEvent(groupID: UUID, requesterID: UUID, requesterDeviceID: UUID) async {
         guard !closed, requesterID != account else { return }
-        var group = snapshot(groupID)
-        if group == nil || group?.isCompactSummary == true {
-            group = try? await api.detail(groupID)
-            if let fetched = group { try? put(fetched) }
+        let cachedBefore = snapshot(groupID)
+        var group = cachedBefore
+        if group == nil || group?.isCompactSummary == true
+            || group?.members.contains(where: { $0.id == requesterID }) == false
+        {
+            if let fetched = try? await api.detail(groupID) {
+                group = fetched
+                try? put(fetched)
+            }
         }
         guard let active = group, active.isV2 else { return }
+        let mintedControl = reconcileAuthorizedInviteJoinersIfPossible(
+            group: active, cachedSnapshot: cachedBefore)
         try? await v2.respondToSKDMRequest(
             group: active, requesterID: requesterID, requesterDeviceID: requesterDeviceID)
+        if mintedControl != nil {
+            try? await flushPendingV2Controls(for: active)
+        }
+    }
+
+    @discardableResult
+    private func reconcileAuthorizedInviteJoinersIfPossible(
+        group: GroupSnapshot,
+        cachedSnapshot: GroupSnapshot? = nil,
+        explicitTarget: UUID? = nil
+    ) -> PendingV2ControlOutboxRecord? {
+        guard group.isV2, !group.isCompactSummary, group.canManage(account) else { return nil }
+        return try? store.vault.transaction {
+            try GroupsV2InviteAuth.reconcileAuthorizedInviteJoinersInTransaction(
+                vault: store.vault,
+                membership: membership,
+                senderKeys: v2.senderKeys,
+                group: group,
+                account: account,
+                cachedSnapshot: cachedSnapshot,
+                explicitTarget: explicitTarget,
+                nowMs: ServerClock.shared.effectiveServerNowMs())
+        }
     }
 
     /// Performs a v2 group mutation (rename, role, transfer, remove) using durable `group-control-outbox`
@@ -612,12 +647,18 @@ extension GroupsSession {
     func resyncMemberV2(group groupID: UUID, target: UUID) async -> Bool {
         await perform {
             guard target != account else { throw GroupsFailure.noPermission }
+            let cachedBefore = snapshot(groupID)
             let roster = try await api.detail(groupID)
             try put(roster)
             guard let targetMember = roster.members.first(where: { $0.id == target }),
                 let deviceID = targetMember.device_id
             else { throw GroupsFailure.membershipChanged }
+            let mintedControl = reconcileAuthorizedInviteJoinersIfPossible(
+                group: roster, cachedSnapshot: cachedBefore, explicitTarget: target)
             try await v2.respondToSKDMRequest(group: roster, requesterID: target, requesterDeviceID: deviceID)
+            if mintedControl != nil {
+                try? await flushPendingV2Controls(for: roster)
+            }
             revision += 1
             return true
         } ?? false

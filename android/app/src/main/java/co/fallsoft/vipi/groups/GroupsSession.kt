@@ -690,6 +690,17 @@ internal class GroupsSession(
                 )
             } else resolved
         store.save(value)
+        if (!value.isCompactSummary && value.invitations.any { it.invitedBy == account }) {
+            runCatching {
+                store.vault.transaction {
+                    GroupsV2InviteAuth.recordAuthorizedInvitesFromSnapshotInTransaction(
+                        store.vault,
+                        value,
+                        account,
+                    )
+                }
+            }
+        }
         groups = groups.filter { it.id != value.id } + value
         departedGroups = departedGroups.filter { it.id != value.id }
         store.saveActiveIDs(groups.map { it.id }.toSet())

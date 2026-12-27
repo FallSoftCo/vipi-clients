@@ -144,8 +144,8 @@ extension ChatSession {
     }
     func observeInvitationsRevision(_ revision: Int64?) {
         guard let revision, revision >= 0, revision > lastSeenInvitationsRevision else { return }
-        lastSeenInvitationsRevision = revision
         guard let groups else { return }
+        lastSeenInvitationsRevision = revision
         Task { @MainActor [weak self] in
             guard let self, !self.closed else { return }
             await groups.refresh()
@@ -156,10 +156,10 @@ extension ChatSession {
         case let .hello(invitationsRevision):
             observeInvitationsRevision(invitationsRevision)
         case let .groupInvitationsChanged(invitationsRevision):
+            guard let groups else { return }
             if invitationsRevision > lastSeenInvitationsRevision {
                 lastSeenInvitationsRevision = invitationsRevision
             }
-            guard let groups else { return }
             Task { @MainActor [weak self] in
                 guard let self, !self.closed else { return }
                 await groups.refresh()

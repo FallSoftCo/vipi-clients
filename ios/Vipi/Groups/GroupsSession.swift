@@ -578,6 +578,12 @@ import os
         }
         try value.validate()
         let saved = try store.save(value)
+        if !saved.isCompactSummary, saved.invitations.contains(where: { $0.invited_by == account }) {
+            try? store.vault.transaction {
+                try GroupsV2InviteAuth.recordAuthorizedInvitesFromSnapshotInTransaction(
+                    store.vault, snapshot: saved, account: account)
+            }
+        }
         groups.removeAll { $0.id == saved.id }
         groups.append(saved)
         departedGroups.removeAll { $0.id == saved.id }
@@ -749,7 +755,14 @@ import os
             notice = Self.explanation(error)
             return false
         }
-        return await change(group, method: "POST", suffix: "/invitations", fields: fields)
+        let ok = await change(group, method: "POST", suffix: "/invitations", fields: fields)
+        if ok {
+            try? store.vault.transaction {
+                try GroupsV2InviteAuth.recordAuthorizedInviteInTransaction(
+                    store.vault, groupID: group.id, userID: person)
+            }
+        }
+        return ok
     }
     func answer(_ invitation: GroupInvitation, accept: Bool) async {
         _ = await perform {
