@@ -197318,6 +197318,94 @@
         }
       }
     },
+    "You’ve practiced on %lld of the last 14 days.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لقد تدرّبت في %lld من آخر 14 يومًا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast in den letzten 14 Tagen an %lld Tagen geübt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve practiced on %lld of the last 14 days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has practicado en %lld de los últimos 14 días."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez pratiqué pendant %lld des 14 derniers jours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai praticato in %lld degli ultimi 14 giorni."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去14日間のうち%lld日練習しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지난 14일 중 %lld일 동안 연습했습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você praticou em %lld dos últimos 14 dias."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você praticou em %lld dos últimos 14 dias."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Praticou em %lld dos últimos 14 dias."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umefanya mazoezi kwa siku %lld kati ya 14 zilizopita."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在过去 14 天中，你已有 %lld 天练习。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在過去 14 天中，你已有 %lld 天練習。"
+          }
+        }
+      }
+    },
     "You’ve reached a temporary group limit. Please wait a bit before trying again.": {
       "localizations": {
         "ar": {

@@ -182,8 +182,26 @@ struct UniversalOmnibarAndAtlasView: View {
                     .focused($searchFocused)
                     .foregroundStyle(colors.ink)
                     .submitLabel(.search)
+                    if !model.query.isEmpty {
+                        Button {
+                            VipiHaptics.selectionChanged()
+                            model.clearQuery()
+                            callbacks.onSearchQueryChanged("")
+                            searchFocused = false
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.body)
+                                .foregroundStyle(colors.secondaryInk)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Clear search")
+                        .accessibilityIdentifier("omnibar-clear-button")
+                    }
                 }
-                .padding(.horizontal, 12)
+                .padding(.leading, 12)
+                .padding(.trailing, model.query.isEmpty ? 12 : 0)
                 .frame(minHeight: 44)
 
                 Button {

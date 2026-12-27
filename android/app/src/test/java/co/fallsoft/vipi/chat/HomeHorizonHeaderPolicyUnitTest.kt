@@ -71,6 +71,49 @@ class HomeHorizonHeaderPolicyUnitTest {
     }
 
     @Test
+    fun `status bar header polarity adapts to bright daytime light mode vs dark skies and landscape`() {
+        // Light Mode daytime portrait (pale mint #D7E5E3, lum ~0.76) uses dark icons with zero
+        // darkening scrim so status-bar contrast clears WCAG cleanly.
+        assertFalse(
+            HomeHorizonHeaderPolicy.shouldUseDarkStatusBarHeader(
+                darkTheme = false,
+                skyZenithLuminance = 0.76f,
+                isLandscape = false,
+            )
+        )
+        assertEquals(0f, HomeHorizonHeaderPolicy.topScrimAlpha(isDarkHeader = false), 0f)
+
+        // Dark Mode, dusk/dawn/night skies, or landscape (buildings behind status bar flanks) use
+        // light icons with the subtle top atmospheric scrim.
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldUseDarkStatusBarHeader(
+                darkTheme = true,
+                skyZenithLuminance = 0.76f,
+                isLandscape = false,
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldUseDarkStatusBarHeader(
+                darkTheme = false,
+                skyZenithLuminance = 0.13f,
+                isLandscape = false,
+            )
+        )
+        assertTrue(
+            HomeHorizonHeaderPolicy.shouldUseDarkStatusBarHeader(
+                darkTheme = false,
+                skyZenithLuminance = 0.76f,
+                isLandscape = true,
+            )
+        )
+        assertEquals(
+            HomeHorizonHeaderPolicy.HEADER_SCRIM_TOP_ALPHA,
+            HomeHorizonHeaderPolicy.topScrimAlpha(isDarkHeader = true),
+            0f,
+        )
+    }
+
+    @Test
     fun `light theme resolves to dark omnibar colors when app appearance is dark`() {
         val light = MeSpaceAppTheme.GUAVA_CREAM.resolvedForAppearance(darkMode = false)
         assertFalse(light.isDark)

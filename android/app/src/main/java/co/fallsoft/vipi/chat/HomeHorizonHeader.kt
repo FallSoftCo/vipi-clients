@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,12 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -29,7 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -41,11 +48,13 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.broadcasts.HorizonFloatingCircleButton
+import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect
 import co.fallsoft.vipi.ui.VipiMark
+import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.roundToInt
 
 /**
@@ -57,7 +66,22 @@ internal object HomeHorizonHeaderPolicy {
     const val HEADER_SCRIM_HEIGHT_PT: Float = 48f
     const val HEADER_SCRIM_TOP_ALPHA: Float = 0.30f
     const val HEADER_PILL_SURFACE_ALPHA: Float = 0.88f
+    const val DARK_SKY_LUMINANCE_THRESHOLD: Float = 0.45f
     const val SHOW_GLOBAL_LANGUAGE_PICKER: Boolean = false
+
+    /**
+     * Selects crisp light status-bar icons on dark skies, Dark Mode, or landscape (where tall
+     * buildings frame the status bar flanks), and dark icons on bright daytime Light Mode skies
+     * (avoiding `2.46:1` washed-out white icons over pale `#D7E5E3` morning/midday sky).
+     */
+    fun shouldUseDarkStatusBarHeader(
+        darkTheme: Boolean,
+        skyZenithLuminance: Float,
+        isLandscape: Boolean,
+    ): Boolean = darkTheme || isLandscape || skyZenithLuminance < DARK_SKY_LUMINANCE_THRESHOLD
+
+    fun topScrimAlpha(isDarkHeader: Boolean): Float =
+        if (isDarkHeader) HEADER_SCRIM_TOP_ALPHA else 0f
 
     fun shouldShowGlobalLanguagePicker(): Boolean = SHOW_GLOBAL_LANGUAGE_PICKER
 
@@ -108,13 +132,38 @@ internal fun HomeHorizonHeader(
     belowHeaderSlot: @Composable () -> Unit = {},
 ) {
     val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val palette = vipiPalette()
+    val darkTheme = palette.canvas.luminance() < 0.5f
+    val skyWash =
+        remember(
+            state.localMinuteOfDay,
+            darkTheme,
+            state.aloneTimeActive,
+            state.activeRitualWindow,
+        ) {
+            HorizonSceneGeometry.resolveSkyWash(
+                localMinuteOfDay = state.localMinuteOfDay,
+                darkTheme = darkTheme,
+                aloneTimeActive = state.aloneTimeActive,
+                activeRitualWindow = state.activeRitualWindow,
+            )
+        }
+    val isDarkHeader =
+        HomeHorizonHeaderPolicy.shouldUseDarkStatusBarHeader(
+            darkTheme = darkTheme,
+            skyZenithLuminance = Color(skyWash.zenithArgb).luminance(),
+            isLandscape = isLandscape,
+        )
+    val scrimAlpha = HomeHorizonHeaderPolicy.topScrimAlpha(isDarkHeader)
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val totalHeightDp = statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_CONTENT_HEIGHT_PT.dp
     val totalHeightPt = totalHeightDp.value
     val chatsLabel = stringResource(R.string.nav_chats)
     val settingsLabel = stringResource(R.string.nav_settings)
 
-    StatusBarHeaderAppearanceEffect(isDarkHeader = true)
+    StatusBarHeaderAppearanceEffect(isDarkHeader = isDarkHeader)
 
     val safeActions =
         remember(actions) {
@@ -166,28 +215,33 @@ internal fun HomeHorizonHeader(
                     ),
                 actions = safeActions,
             )
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .height(statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_SCRIM_HEIGHT_PT.dp)
-                        .align(Alignment.TopCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                colors =
-                                    listOf(
-                                        Color.Black.copy(
-                                            alpha = HomeHorizonHeaderPolicy.HEADER_SCRIM_TOP_ALPHA
-                                        ),
-                                        Color.Transparent,
-                                    )
+            if (scrimAlpha > 0f) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(
+                                statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_SCRIM_HEIGHT_PT.dp
                             )
-                        )
-            )
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors =
+                                        listOf(
+                                            Color.Black.copy(alpha = scrimAlpha),
+                                            Color.Transparent,
+                                        )
+                                )
+                            )
+                )
+            }
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -225,7 +279,15 @@ internal fun HomeHorizonHeader(
                         .background(Color.Black.copy(alpha = 0.12f))
             )
         }
-        belowHeaderSlot()
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    )
+        ) {
+            belowHeaderSlot()
+        }
     }
 }
 

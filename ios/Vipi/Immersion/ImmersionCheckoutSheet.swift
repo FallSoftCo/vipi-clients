@@ -261,13 +261,12 @@ struct ImmersionCheckoutSheet: View {
 /// Calm reflective inbox card driven by `ImmersionTrendAdvisor` during idle breaks.
 /// Never renders an `X/100` meter or fake urgency.
 struct ImmersionTrendPromptCard: View {
-    let languageName: String
     let activeDays14d: Int
     let onRespond: (TrendPromptResponse) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("You’ve practiced \(languageName) on \(activeDays14d) of the last 14 days.")
+            Text("You’ve practiced on \(activeDays14d) of the last 14 days.")
                 .font(.headline)
                 .foregroundStyle(VipiDesign.ink)
                 .fixedSize(horizontal: false, vertical: true)

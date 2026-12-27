@@ -15,7 +15,7 @@ struct SpatialFloorZeroHorizonHeaderView: View {
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
     let callbacks: SpatialShellHostCallbacks
-    var topSafeAreaInset: CGFloat = 0
+    var topSafeAreaInset: CGFloat? = nil
 
     var body: some View {
         HomeHorizonHeaderView(
@@ -56,6 +56,7 @@ struct SpatialFloorZeroOmnibarInsetView: View {
                     onSelectAtlasDestination: { coordinator.routeAtlasDestination($0) }
                 )
             )
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("spatial-floor0-omnibar")
         }
     }

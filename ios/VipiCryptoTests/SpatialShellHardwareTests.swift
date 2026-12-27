@@ -722,6 +722,17 @@ final class SpatialShellHardwareTests: XCTestCase {
 
         XCTAssertFalse(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: true))
         XCTAssertTrue(HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: false))
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopSafeAreaInset(windowTopInset: 0), 0,
+            "Landscape 0pt top safe area must never stay stuck at portrait height"
+        )
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopSafeAreaInset(windowTopInset: 59), 59)
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopSafeAreaInset(windowTopInset: nil),
+            HomeHorizonHeaderPolicy.currentWindowTopSafeAreaInset())
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopSafeAreaInset(windowTopInset: 47, explicitTopInset: 0), 0)
 
         try withCoordinator { harness in
             let shell = harness.shell

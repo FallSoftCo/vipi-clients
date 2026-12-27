@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -751,8 +752,7 @@ internal fun ChatsInbox(
             mgmt.selectMode,
         )
     val scaffoldInsets =
-        if (fullBleedHorizon)
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        if (fullBleedHorizon) WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         else WindowInsets.safeDrawing
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
@@ -798,6 +798,7 @@ internal fun ChatsInbox(
                         newChatLabel,
                         motionEnabled,
                         newChat,
+                        Modifier.horizontalSafeDrawingIf(fullBleedHorizon),
                     )
                 }
             },
@@ -830,7 +831,12 @@ internal fun ChatsInbox(
                         spatialHooks.active,
                     )
                 }
-                Column(Modifier.widthIn(max = 680.dp).weight(1f).fillMaxWidth()) {
+                Column(
+                    Modifier.widthIn(max = 680.dp)
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .horizontalSafeDrawingIf(fullBleedHorizon)
+                ) {
                     InboxTopBannersRow(
                         canCompose,
                         model,
@@ -1084,6 +1090,11 @@ private fun Modifier.withSpatialScroll(hooks: ChatsInboxSpatialHooks): Modifier 
     val conn = hooks.nestedScrollConnection
     return if (hooks.active && conn != null) nestedScroll(conn) else this
 }
+
+@Composable
+private fun Modifier.horizontalSafeDrawingIf(enabled: Boolean): Modifier =
+    if (enabled) windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    else this
 
 @Composable
 private fun InboxControlStripHost(
@@ -1603,32 +1614,35 @@ private fun InboxComposeFab(
     newChatLabel: String,
     motionEnabled: Boolean,
     onNewChat: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (canCompose) NewChatFab(onNewChat, motionEnabled = motionEnabled)
-    else if (hasRows) {
-        val fabInteraction = remember { MutableInteractionSource() }
-        FloatingActionButton(
-            onClick = { if (ready) onNewChat() },
-            interactionSource = fabInteraction,
-            containerColor =
-                if (ready) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor =
-                if (ready) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier.vipiPressScale(
-                        fabInteraction,
-                        enabled = ready,
-                        motionEnabled = motionEnabled,
-                    )
-                    .testTag("inbox-compose")
-                    .semantics {
-                        contentDescription = newChatLabel
-                        if (!ready) disabled()
-                    },
-        ) {
-            Icon(Icons.Outlined.Edit, null)
+    Box(modifier) {
+        if (canCompose) NewChatFab(onNewChat, motionEnabled = motionEnabled)
+        else if (hasRows) {
+            val fabInteraction = remember { MutableInteractionSource() }
+            FloatingActionButton(
+                onClick = { if (ready) onNewChat() },
+                interactionSource = fabInteraction,
+                containerColor =
+                    if (ready) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor =
+                    if (ready) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier.vipiPressScale(
+                            fabInteraction,
+                            enabled = ready,
+                            motionEnabled = motionEnabled,
+                        )
+                        .testTag("inbox-compose")
+                        .semantics {
+                            contentDescription = newChatLabel
+                            if (!ready) disabled()
+                        },
+            ) {
+                Icon(Icons.Outlined.Edit, null)
+            }
         }
     }
 }

@@ -49,16 +49,10 @@ struct HomeView: View {
     @State private var bulkError: String?
     @State private var skippedOwnerNotice: String?
     @State private var inboxWidth: CGFloat = 0
-    @State private var topSafeAreaInset: CGFloat = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
+    @State private var topSafeAreaInset: CGFloat? = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
     @State private var bannerBridge = ForegroundBannerBridge()
     @Environment(\.colorSchemeContrast) private var contrast
 
-    private var languageName: String {
-        let language = VipiLanguage.initial.first { $0.id == state.targetLanguage }
-        let locale = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0) } ?? .current
-        return language?.localizedName ?? locale.localizedString(forLanguageCode: state.targetLanguage)
-            ?? state.targetLanguage
-    }
     private var groupSession: GroupsSession? { chat?.groupComposeSession }
     private var canPromptForNotifications: Bool {
         guard let chat else { return false }
@@ -152,7 +146,6 @@ struct HomeView: View {
             .vipiBannerTransition()
         } else if let chat, chat.showingImmersionTrendCard, !showsFundingBanner {
             ImmersionTrendPromptCard(
-                languageName: languageName,
                 activeDays14d: chat.immersionTrendActiveDays14d
             ) { response in
                 chat.respondToImmersionTrendPrompt(response)
@@ -369,8 +362,13 @@ struct HomeView: View {
             }
             .onGeometryChange(for: CGFloat.self) {
                 $0.safeAreaInsets.top
-            } action: {
-                if $0 > 0 { topSafeAreaInset = $0 }
+            } action: { _ in
+                topSafeAreaInset = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
+            }
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: { _ in
+                topSafeAreaInset = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
             }
             .onChange(of: state.targetLanguage) { _, selected in
                 downloadCoordinator.onCompleted = { Task { await chat?.translationOwner?.refreshAvailability() } }

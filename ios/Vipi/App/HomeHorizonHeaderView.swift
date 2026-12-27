@@ -29,6 +29,14 @@ enum HomeHorizonHeaderPolicy {
 
     nonisolated static func currentWindowTopSafeAreaInset() -> CGFloat { 20 }
 
+    /// Preserves `0` in landscape while falling back only when no active window inset is available.
+    nonisolated static func resolveTopSafeAreaInset(
+        windowTopInset: CGFloat?,
+        explicitTopInset: CGFloat? = nil
+    ) -> CGFloat {
+        max(0, explicitTopInset ?? windowTopInset ?? currentWindowTopSafeAreaInset())
+    }
+
     /// Ensures floating wordmark / compose / profile pill taps NEVER leak into Horizon expansion.
     nonisolated static func shouldExpandFromTap(hitFloatingChrome: Bool) -> Bool {
         !hitFloatingChrome
@@ -46,21 +54,24 @@ struct HomeHorizonHeaderView: View {
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
     let callbacks: SpatialShellHostCallbacks
-    var topSafeAreaInset: CGFloat = 0
+    var topSafeAreaInset: CGFloat? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @MainActor
-    static func activeWindowTopSafeAreaInset() -> CGFloat {
+    static func activeWindowTopSafeAreaInset() -> CGFloat? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let activeWindow =
             scenes.flatMap(\.windows).first(where: \.isKeyWindow)
             ?? scenes.flatMap(\.windows).first
-        return activeWindow?.safeAreaInsets.top ?? HomeHorizonHeaderPolicy.currentWindowTopSafeAreaInset()
+        return activeWindow?.safeAreaInsets.top
     }
 
     var body: some View {
         if chat != nil && coordinator.authTier != .signedOut {
-            let topInset = topSafeAreaInset > 0 ? topSafeAreaInset : Self.activeWindowTopSafeAreaInset()
+            let topInset = HomeHorizonHeaderPolicy.resolveTopSafeAreaInset(
+                windowTopInset: Self.activeWindowTopSafeAreaInset(),
+                explicitTopInset: topSafeAreaInset
+            )
             let totalHeight = topInset + HomeHorizonHeaderPolicy.headerContentHeightPt
             let baseState = SpatialShellProjection.buildHorizonUiState(
                 coordinator: coordinator,

@@ -117,16 +117,13 @@ import XCTest
                 18,
                 "Fallback toolbar profile control must stay safely below the status bar in Search mode"
             )
-            // Dismiss keyboard if clear button is visible or delete chars.
-            let clearBtn = app.buttons["Clear text"].firstMatch
-            if clearBtn.exists {
-                clearBtn.tap()
-            } else {
-                omnibarField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
-            }
-            if app.keyboards.count > 0, app.buttons["Done"].exists {
-                app.buttons["Done"].tap()
-            }
+            // Tap the 1-tap × clear button to dismiss keyboard and restore Horizon header cleanly.
+            let clearBtn = app.buttons["omnibar-clear-button"].firstMatch
+            XCTAssertTrue(
+                clearBtn.waitForExistence(timeout: 4),
+                "Omnibar clear (×) button must appear when query is non-empty"
+            )
+            clearBtn.tap()
             XCTAssertTrue(
                 horizon.waitForExistence(timeout: 6),
                 "Clearing Omnibar search must restore full-bleed Home Horizon header"

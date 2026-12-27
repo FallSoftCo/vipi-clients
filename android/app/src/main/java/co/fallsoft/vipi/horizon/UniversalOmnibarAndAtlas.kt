@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
@@ -209,7 +212,11 @@ fun UniversalOmnibarAndAtlas(
         modifier =
             modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars
+                        .union(WindowInsets.ime)
+                        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                )
                 .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Column(
@@ -296,7 +303,7 @@ fun UniversalOmnibarAndAtlas(
                                             focusManager.clearFocus()
                                         },
                                         modifier =
-                                            Modifier.size(44.dp).testTag("omnibar-clear-button"),
+                                            Modifier.size(48.dp).testTag("omnibar-clear-button"),
                                     ) {
                                         Icon(
                                             Icons.Outlined.Close,
