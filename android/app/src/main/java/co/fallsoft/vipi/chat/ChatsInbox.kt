@@ -600,6 +600,27 @@ private fun rememberInboxSearchState(
     )
 }
 
+private data class InboxScaffoldChrome(
+    val fullBleedHorizon: Boolean,
+    val showFallbackHeader: Boolean,
+    val scaffoldInsets: WindowInsets,
+)
+
+@Composable
+private fun rememberInboxScaffoldChrome(
+    spatialActive: Boolean,
+    searchActive: Boolean,
+    selectMode: Boolean,
+): InboxScaffoldChrome {
+    val fullBleed =
+        HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(spatialActive, searchActive, selectMode)
+    val fallbackHeader = rememberShowFallbackHeader(spatialActive, searchActive)
+    val insets =
+        if (fullBleed) WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+        else WindowInsets.safeDrawing
+    return InboxScaffoldChrome(fullBleed, fallbackHeader, insets)
+}
+
 @Composable
 private fun rememberShowFallbackHeader(spatialActive: Boolean, searchActive: Boolean): Boolean {
     val compactLandscape = LocalConfiguration.current.screenHeightDp < 480
@@ -610,6 +631,41 @@ private fun rememberShowFallbackHeader(spatialActive: Boolean, searchActive: Boo
         compactLandscape,
         imeVisible,
     )
+}
+
+@Composable
+private fun InboxHeaderChrome(
+    fullBleedHorizon: Boolean,
+    showFallbackHeader: Boolean,
+    spatialHooks: ChatsInboxSpatialHooks,
+    selectMode: Boolean,
+    model: VipiModel,
+    canCompose: Boolean,
+    hasChats: Boolean,
+    searchQuery: String,
+    motionEnabled: Boolean,
+    onSearchQueryChange: (String) -> Unit,
+    searchState: InboxSearchState,
+) {
+    InboxHeaderSlot(
+        fullBleedHorizon,
+        showFallbackHeader,
+        spatialHooks,
+        searchState.active,
+        selectMode,
+    ) {
+        InboxHeaderWithSearch(
+            model,
+            canCompose,
+            hasChats,
+            searchQuery,
+            motionEnabled,
+            onSearchQueryChange,
+            searchState.open,
+            searchState.setOpen,
+            spatialHooks.active,
+        )
+    }
 }
 
 @Composable
@@ -744,8 +800,9 @@ internal fun ChatsInbox(
         )
     }
     val newChatLabel = stringResource(R.string.nav_new_chat)
-    val (searchOpen, setSearchOpen, searchActive) =
+    val searchState =
         rememberInboxSearchState(model.authentication.userID, spatialHooks.active, searchQuery)
+    val (searchOpen, setSearchOpen, searchActive) = searchState
     val inviteCardEndPadding =
         inboxInviteCardEndPaddingDp(
                 screenHeightDp = LocalConfiguration.current.screenHeightDp,
@@ -759,16 +816,8 @@ internal fun ChatsInbox(
         searchActive || mgmt.selectMode,
         topAnchorState,
     )
-    val fullBleedHorizon =
-        HomeHorizonHeaderPolicy.shouldUseFullBleedHeader(
-            spatialHooks.active,
-            searchActive,
-            mgmt.selectMode,
-        )
-    val showFallbackHeader = rememberShowFallbackHeader(spatialHooks.active, searchActive)
-    val scaffoldInsets =
-        if (fullBleedHorizon) WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-        else WindowInsets.safeDrawing
+    val (fullBleedHorizon, showFallbackHeader, scaffoldInsets) =
+        rememberInboxScaffoldChrome(spatialHooks.active, searchActive, mgmt.selectMode)
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
     Box(
@@ -790,7 +839,10 @@ internal fun ChatsInbox(
             containerColor = Color.Transparent,
             contentWindowInsets = scaffoldInsets,
             snackbarHost = {
-                SnackbarHost(snackbarHost, modifier = Modifier.horizontalSafeDrawingIf(fullBleedHorizon))
+                SnackbarHost(
+                    snackbarHost,
+                    modifier = Modifier.horizontalSafeDrawingIf(fullBleedHorizon),
+                )
             },
             bottomBar = {
                 InboxScaffoldBottomBarHost(
@@ -835,19 +887,19 @@ internal fun ChatsInbox(
                         searchActive,
                         devChat.error,
                     )
-                InboxHeaderSlot(fullBleedHorizon, showFallbackHeader, spatialHooks, searchActive, mgmt.selectMode) {
-                    InboxHeaderWithSearch(
-                        model,
-                        canCompose,
-                        baseRows.isNotEmpty(),
-                        searchQuery,
-                        motionEnabled,
-                        onSearchQueryChange,
-                        searchOpen,
-                        setSearchOpen,
-                        spatialHooks.active,
-                    )
-                }
+                InboxHeaderChrome(
+                    fullBleedHorizon,
+                    showFallbackHeader,
+                    spatialHooks,
+                    mgmt.selectMode,
+                    model,
+                    canCompose,
+                    baseRows.isNotEmpty(),
+                    searchQuery,
+                    motionEnabled,
+                    onSearchQueryChange,
+                    searchState,
+                )
                 Column(
                     Modifier.widthIn(max = 680.dp)
                         .weight(1f)
@@ -855,9 +907,18 @@ internal fun ChatsInbox(
                         .horizontalSafeDrawingIf(fullBleedHorizon)
                 ) {
                     InboxTopBannersRow(
-                        canCompose, model, chat, showingFeedbackSurvey, motionEnabled,
-                        needsRecovery, needsSignIn, fullBleedHorizon, showFallbackHeader,
-                    ) { showingFeedbackSurvey = it }
+                        canCompose,
+                        model,
+                        chat,
+                        showingFeedbackSurvey,
+                        motionEnabled,
+                        needsRecovery,
+                        needsSignIn,
+                        fullBleedHorizon,
+                        showFallbackHeader,
+                    ) {
+                        showingFeedbackSurvey = it
+                    }
                     InboxControlStripHost(
                         isGuest,
                         baseRows,

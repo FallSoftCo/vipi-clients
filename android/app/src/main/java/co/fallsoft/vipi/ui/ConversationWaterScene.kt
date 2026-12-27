@@ -47,9 +47,25 @@ internal object ConversationWaterAnimationPolicy {
     }
 }
 
-private data class StaticWaterLayerKey(
+internal data class StaticWaterLayerInput(
+    val widthPx: Float,
+    val heightPx: Float,
+    val density: Float,
+    val canvasArgb: Int,
+    val inkArgb: Int,
+    val dark: Boolean,
+    val listSurface: Boolean,
+    val calmWatermark: Boolean,
+    val plainBackground: Boolean,
+    val depth: Float,
+    val seed: Int,
+    val seconds: Float,
+)
+
+internal data class StaticWaterLayerKey(
     val widthPx: Int,
     val heightPx: Int,
+    val densityMilli: Int,
     val canvasArgb: Int,
     val inkArgb: Int,
     val dark: Boolean,
@@ -58,8 +74,50 @@ private data class StaticWaterLayerKey(
     val plainBackground: Boolean,
     val depthMilli: Int,
     val seed: Int,
+    val cycle: Int,
     val secondsDeci: Int,
-)
+) {
+    companion object {
+        const val MAX_STATIC_LAYER_PX = 4096
+        private const val CYCLE_LENGTH_SECONDS = 92f
+
+        fun sanitizeSeconds(raw: Float, fallback: Float = 7f): Float =
+            if (raw.isFinite() && raw >= 0f && raw <= 1_000_000_000f) raw else fallback
+
+        fun from(input: StaticWaterLayerInput): StaticWaterLayerKey? {
+            if (
+                !input.widthPx.isFinite() ||
+                    !input.heightPx.isFinite() ||
+                    input.widthPx <= 1f ||
+                    input.heightPx <= 1f
+            ) {
+                return null
+            }
+            val safeW = input.widthPx.roundToInt().coerceIn(1, MAX_STATIC_LAYER_PX)
+            val safeH = input.heightPx.roundToInt().coerceIn(1, MAX_STATIC_LAYER_PX)
+            val safeDensity =
+                if (input.density.isFinite() && input.density > 0f) input.density else 1f
+            val safeDepth = if (input.depth.isFinite()) input.depth.coerceIn(0f, 1f) else 0f
+            val safeSeconds = sanitizeSeconds(input.seconds)
+            val cycle = (safeSeconds / CYCLE_LENGTH_SECONDS).toInt()
+            return StaticWaterLayerKey(
+                widthPx = safeW,
+                heightPx = safeH,
+                densityMilli = (safeDensity * 1000f).roundToInt(),
+                canvasArgb = input.canvasArgb,
+                inkArgb = input.inkArgb,
+                dark = input.dark,
+                listSurface = input.listSurface,
+                calmWatermark = input.calmWatermark,
+                plainBackground = input.plainBackground,
+                depthMilli = (safeDepth * 1000f).roundToInt(),
+                seed = input.seed,
+                cycle = cycle,
+                secondsDeci = (safeSeconds * 10f).roundToInt(),
+            )
+        }
+    }
+}
 
 /**
  * Original King mackerel geometry shared with the CSS study. Decoration only: no pointer handler or
@@ -103,11 +161,17 @@ internal fun ConversationWaterScene(
             animateMotion = animateMotion,
         )
     // Snapshot once when paused so static frames never subscribe to mutable clock reads.
-    val frozenSeconds = remember(running, clock.seed) { if (running) 0f else clock.seconds }
+    val frozenSeconds =
+        remember(running, clock.seed) {
+            if (running) 0f else StaticWaterLayerKey.sanitizeSeconds(clock.seconds)
+        }
     val activeCycle by
         remember(clock, running) {
             derivedStateOf {
-                val secs = if (running) clock.seconds else frozenSeconds
+                val secs =
+                    StaticWaterLayerKey.sanitizeSeconds(
+                        if (running) clock.seconds else frozenSeconds
+                    )
                 (secs / 92f).toInt()
             }
         }
@@ -187,24 +251,25 @@ internal fun ConversationWaterScene(
             )
         Box(
             modifier.clipToBounds().drawWithCache {
-                val w = size.width.roundToInt().coerceAtLeast(1)
-                val h = size.height.roundToInt().coerceAtLeast(1)
                 val key =
-                    StaticWaterLayerKey(
-                        widthPx = w,
-                        heightPx = h,
-                        canvasArgb = palette.canvas.toArgb(),
-                        inkArgb = palette.ink.toArgb(),
-                        dark = dark,
-                        listSurface = listSurface,
-                        calmWatermark = calmWatermark,
-                        plainBackground = plainBackground,
-                        depthMilli = (depth * 1000f).roundToInt(),
-                        seed = clock.seed,
-                        secondsDeci = (renderSeconds * 10f).roundToInt(),
-                    )
+                    StaticWaterLayerKey.from(
+                        StaticWaterLayerInput(
+                            widthPx = size.width,
+                            heightPx = size.height,
+                            density = density.density,
+                            canvasArgb = palette.canvas.toArgb(),
+                            inkArgb = palette.ink.toArgb(),
+                            dark = dark,
+                            listSurface = listSurface,
+                            calmWatermark = calmWatermark,
+                            plainBackground = plainBackground,
+                            depth = depth,
+                            seed = clock.seed,
+                            seconds = renderSeconds,
+                        )
+                    ) ?: return@drawWithCache onDrawBehind {}
                 if (cachedKey[0] != key) {
-                    staticLayer.record(size = IntSize(w, h)) {
+                    staticLayer.record(size = IntSize(key.widthPx, key.heightPx)) {
                         drawWaterBaseLayer(
                             canvasColor = palette.canvas,
                             plainBackground = plainBackground,

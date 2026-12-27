@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /**
  * Bounded thread-safe LRU caches for `MirrorAvatarCanvas` geometry, colors, compiled scenes, and
@@ -123,9 +122,7 @@ object MirrorRenderCache {
         spriteCacheMisses = 0L
     }
 
-    /**
-     * Returns a cached read-only [Path]. Callers MUST NOT mutate the returned path.
-     */
+    /** Returns a cached read-only [Path]. Callers MUST NOT mutate the returned path. */
     internal fun getOrBuildPath(
         commands: List<MirrorPathCommand>,
         fillRule: MirrorFillRule = MirrorFillRule.NONZERO,
@@ -245,7 +242,8 @@ object MirrorRenderCache {
         val sc = (characterHeightPx / visFrac) / vbH
         val targetW = ceil(vbW * sc).toInt().coerceIn(16, 384)
         val targetH = ceil(vbH * sc).toInt().coerceIn(16, 384)
-        // Quantize to 2px buckets so tiny sub-pixel resizes stay cache-hot while staying razor sharp.
+        // Quantize to 2px buckets so tiny sub-pixel resizes stay cache-hot while staying razor
+        // sharp.
         val bucketW = ((targetW + 1) / 2) * 2
         val bucketH = ((targetH + 1) / 2) * 2
         val spriteKey = SpriteKey(sceneKey, bucketW, bucketH)

@@ -31,17 +31,21 @@ enum ConversationWaterAnimationPolicy: Sendable {
 private struct WaterStaticCacheKey: Hashable, Sendable {
     let widthPx: Int
     let heightPx: Int
+    let scaleMilli: Int
     let dark: Bool
     let deep: Bool
     let listSurface: Bool
     let calmWatermark: Bool
     let reduceTransparency: Bool
+    let cycle: Int
     let secondsDeci: Int
 }
 
 @MainActor
 final class ConversationWaterStaticCache {
     static let shared = ConversationWaterStaticCache()
+    private static let maxDimensionPt: CGFloat = 4096
+    private static let maxTimestampSeconds: TimeInterval = 1_000_000_000
     private var images: [WaterStaticCacheKey: CGImage] = [:]
     private var order: [WaterStaticCacheKey] = []
     private let maxEntries = 4
@@ -71,16 +75,23 @@ final class ConversationWaterStaticCache {
         guard sizePt.width.isFinite, sizePt.height.isFinite, sizePt.width > 1, sizePt.height > 1 else {
             return nil
         }
+        let safeWidth = min(sizePt.width, Self.maxDimensionPt)
+        let safeHeight = min(sizePt.height, Self.maxDimensionPt)
         let safeScale = (scale.isFinite && scale > 0) ? min(max(scale, 1), 3) : 2
+        let safeSeconds =
+            (seconds.isFinite && seconds >= 0 && seconds <= Self.maxTimestampSeconds) ? seconds : 8.0
+        let cycle = Int((safeSeconds / WaterFishSchool.cycleLength).rounded(.down))
         let key = WaterStaticCacheKey(
-            widthPx: max(1, Int((sizePt.width * safeScale).rounded())),
-            heightPx: max(1, Int((sizePt.height * safeScale).rounded())),
+            widthPx: max(1, Int((safeWidth * safeScale).rounded())),
+            heightPx: max(1, Int((safeHeight * safeScale).rounded())),
+            scaleMilli: Int((safeScale * 1000).rounded()),
             dark: dark,
             deep: deep,
             listSurface: listSurface,
             calmWatermark: calmWatermark,
             reduceTransparency: reduceTransparency,
-            secondsDeci: Int((seconds * 10).rounded())
+            cycle: cycle,
+            secondsDeci: Int((safeSeconds * 10).rounded())
         )
         if let cached = images[key] {
             hits += 1
@@ -91,7 +102,7 @@ final class ConversationWaterStaticCache {
             return cached
         }
         misses += 1
-        let frame = ConversationWaterClock.shared.frame(at: seconds)
+        let frame = ConversationWaterClock.shared.frame(at: safeSeconds)
         let grainTile =
             reduceTransparency
             ? nil : HorizonRenderCache.shared.waterGrainTile(dark: dark, listSurface: listSurface)
@@ -104,7 +115,7 @@ final class ConversationWaterStaticCache {
                     reduceTransparency: reduceTransparency, water: water)
                 if !reduceTransparency {
                     drawWaterAnimatedLayer(
-                        in: &context, size: size, seconds: seconds, frame: frame, opacity: opacity,
+                        in: &context, size: size, seconds: safeSeconds, frame: frame, opacity: opacity,
                         dark: dark, calmWatermark: calmWatermark)
                     if let tile = grainTile {
                         context.fill(
@@ -114,7 +125,7 @@ final class ConversationWaterStaticCache {
                     }
                 }
             }
-            .frame(width: sizePt.width, height: sizePt.height)
+            .frame(width: safeWidth, height: safeHeight)
         )
         renderer.scale = safeScale
         guard let cgImage = renderer.cgImage else { return nil }

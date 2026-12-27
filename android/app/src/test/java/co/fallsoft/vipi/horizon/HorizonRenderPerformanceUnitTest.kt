@@ -2,10 +2,13 @@ package co.fallsoft.vipi.horizon
 
 import androidx.compose.ui.graphics.Color
 import co.fallsoft.vipi.ui.ConversationWaterAnimationPolicy
+import co.fallsoft.vipi.ui.StaticWaterLayerInput
+import co.fallsoft.vipi.ui.StaticWaterLayerKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -300,5 +303,44 @@ class HorizonRenderPerformanceUnitTest {
                 animateMotion = true,
             )
         )
+    }
+
+    @Test
+    fun staticWaterLayerKeySanitizesBoundsAndIncludesDensityAndCycle() {
+        val template =
+            StaticWaterLayerInput(
+                widthPx = 1080f,
+                heightPx = 2400f,
+                density = 2.625f,
+                canvasArgb = 0xFFFFF8EF.toInt(),
+                inkArgb = 0xFF352233.toInt(),
+                dark = false,
+                listSurface = true,
+                calmWatermark = false,
+                plainBackground = false,
+                depth = 0f,
+                seed = 42,
+                seconds = 7f,
+            )
+        assertNull(StaticWaterLayerKey.from(template.copy(widthPx = Float.NaN)))
+        assertNull(StaticWaterLayerKey.from(template.copy(heightPx = Float.POSITIVE_INFINITY)))
+        assertNull(StaticWaterLayerKey.from(template.copy(widthPx = 0f)))
+        val base = StaticWaterLayerKey.from(template.copy(seconds = Float.NaN))!!
+        assertEquals(70, base.secondsDeci)
+        assertEquals(0, base.cycle)
+        assertEquals(2625, base.densityMilli)
+        // Oversized dimensions clamp to MAX_STATIC_LAYER_PX.
+        val oversized =
+            StaticWaterLayerKey.from(template.copy(widthPx = 20_000f, heightPx = 20_000f))!!
+        assertEquals(StaticWaterLayerKey.MAX_STATIC_LAYER_PX, oversized.widthPx)
+        assertEquals(StaticWaterLayerKey.MAX_STATIC_LAYER_PX, oversized.heightPx)
+        // Different density with identical pixel dimensions MUST invalidate cache.
+        val diffDensity = StaticWaterLayerKey.from(template.copy(density = 3.0f))!!
+        assertNotEquals(base, diffDensity)
+        // Cycle boundary (91.96s vs 92.0s) shares secondsDeci=920 but MUST NOT collide.
+        val endCycle0 = StaticWaterLayerKey.from(template.copy(seconds = 91.96f))!!
+        val startCycle1 = StaticWaterLayerKey.from(template.copy(seconds = 92.0f))!!
+        assertEquals(endCycle0.secondsDeci, startCycle1.secondsDeci)
+        assertNotEquals(endCycle0, startCycle1)
     }
 }

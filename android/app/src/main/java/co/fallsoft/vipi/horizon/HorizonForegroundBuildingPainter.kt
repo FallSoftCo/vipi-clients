@@ -480,7 +480,8 @@ object HorizonForegroundBuildingPainter {
         val h = placeViewport.characterHeightPt.dp.toPx()
         val w = h * 0.62f
         val qMs = MirrorRenderCache.PROMENADE_QUANTIZE_MS
-        val quantizedMs = if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / qMs) * qMs)
+        val quantizedMs =
+            if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / qMs) * qMs)
         val appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT
         val sprite =
             MirrorRenderCache.getOrRenderPromenadeSprite(

@@ -430,6 +430,7 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                             .boundsInWindow
                     assertFalse("Wordmark and settings do not overlap", mark.overlaps(settings))
                     paint(f, "02-chats-no-global-language")
+                    val window = f.unobscuredWindow()
                     File(f.output, "practice-geometry.json")
                         .writeText(
                             JSONObject()
@@ -439,20 +440,15 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                                 )
                                 .put("font_scale", f.base.resources.configuration.fontScale)
                                 .put("window", window.toString())
-                                .put("chip", chip.toString())
                                 .put("wordmark", mark.toString())
                                 .put("profile", settings.toString())
-                                .put("label", state)
-                                .put("separate_row", chip.top >= mark.bottom)
+                                .put("global_language_picker_present", false)
                                 .toString(2)
                         )
                     f.relaunch { VipiModel(it, NoJourneyModelTranslation, service) }
                     screen(f, Screen.HOME)
-                    assertEquals("pt", f.model.targetLanguage)
-                    assertEquals(
-                        state,
-                        practice.fetchSemanticsNode().config[SemanticsProperties.StateDescription],
-                    )
+                    assertEquals("zh", f.model.targetLanguage)
+                    practice.assertDoesNotExist()
                 } finally {
                     f.stopActivity()
                     service.close()
@@ -609,11 +605,13 @@ class InboxHeaderAndLanguageJourneyDeviceTest : InboxJourneyBase() {
                     screen(f, Screen.SETTINGS)
                     back.performScrollTo().performClick()
                     screen(f, Screen.HOME)
-                    assertLanguage("Portuguese")
+                    assertEquals("pt", f.model.targetLanguage)
+                    practice.assertDoesNotExist()
                     paint(f, "04-inbox-portuguese")
                     f.relaunch(service::model)
                     screen(f, Screen.HOME)
-                    assertLanguage("Portuguese")
+                    assertEquals("pt", f.model.targetLanguage)
+                    practice.assertDoesNotExist()
                     compose.onNodeWithTag("inbox-row-${service.peer}").performClick()
                     screen(f, Screen.CONVERSATION)
                     autoplay.assertIsOff()

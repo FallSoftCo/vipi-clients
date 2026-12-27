@@ -3,12 +3,22 @@ package co.fallsoft.vipi
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.VipiTheme
+import co.fallsoft.vipi.ui.WaterClock
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -106,7 +116,7 @@ class NativeWaterMotionDeviceTest {
     }
 
     @Test
-    fun inboxAndConversationShareMovingAndStaticWater() {
+    fun inboxPausesWaterAtZeroFpsEvenWithMotionEnabled() {
         val service =
             JourneyServices(
                 profileRequired = false,
@@ -115,8 +125,6 @@ class NativeWaterMotionDeviceTest {
             )
         MainActivityJourneyFixture("native-water", service::model).use { f ->
             val device = f.device
-            val run =
-                requireNotNull(InstrumentationRegistry.getArguments().getString("vipiJourneyRun"))
             val originalScale =
                 device.executeShellCommand("settings get global animator_duration_scale").trim()
             fun shell(cmd: String) = device.executeShellCommand(cmd)
@@ -152,6 +160,7 @@ class NativeWaterMotionDeviceTest {
                 shell("settings put global animator_duration_scale 1")
                 f.launch()
                 screen(Screen.HOME)
+                assertTrue(f.model.animateConversationBackground)
                 runBlocking(Dispatchers.Main) {
                     val chat = requireNotNull(f.model.chat)
                     chat.find("journey_friend")
@@ -159,67 +168,15 @@ class NativeWaterMotionDeviceTest {
                     chat.synchronize()
                 }
                 assertNotNull(device.wait(Until.findObject(By.text("Maya")), 8_000))
-                val remote = "/data/local/tmp/vipi-swim-$run.mp4"
-                assertEquals("", shell("test ! -e $remote || echo exists").trim())
-                shell("dumpsys gfxinfo ${f.base.packageName} reset")
-                val appBefore = android.os.SystemClock.elapsedRealtimeNanos()
-                val record =
-                    f.instrumentation.uiAutomation.executeShellCommand(
-                        "screenrecord --size 720x1600 --bit-rate 4500000 --time-limit 12 $remote"
-                    )
-                val one = sample("01-moving")
-                SystemClock.sleep(2500)
-                val two = sample("02-moving")
-                assertTrue(
-                    "Actual Choreographer motion",
-                    one.indices.count { one[it] != two[it] } > 1_000,
-                )
-                val recordOutput =
-                    ParcelFileDescriptor.AutoCloseInputStream(record).use { it.readBytes() }
-                check(recordOutput.isEmpty()) { recordOutput.toString(Charsets.UTF_8) }
-                val appAfter = android.os.SystemClock.elapsedRealtimeNanos()
-                File(f.output, "gfxinfo.txt")
-                    .writeText(shell("dumpsys gfxinfo ${f.base.packageName} framestats"))
-                File(f.output, "measured-interval-ns.txt").writeText("$appBefore $appAfter")
-                shell("settings put global animator_duration_scale 0")
-                SystemClock.sleep(650)
-                val quiet = sample("03-system-motion-off")
-                SystemClock.sleep(800)
-                assertArrayEquals(
-                    "System reduced motion freezes the decorated layer",
-                    quiet,
-                    sample("04-system-still"),
-                )
-                shell("settings put global animator_duration_scale 1")
-                SystemClock.sleep(800)
-                assertFalse(
-                    "Allowed system motion resumes",
-                    quiet.contentEquals(sample("05-resumed")),
-                )
-                val settings =
-                    requireNotNull(
-                        device.wait(
-                            Until.findObject(By.desc(f.base.getString(R.string.nav_settings))),
-                            5_000,
-                        )
-                    )
-                settings.click()
-                screen(Screen.SETTINGS)
-                val label = By.text(f.base.getString(R.string.animate_conversation_background))
-                val scroller = device.findObject(By.scrollable(true))
-                if (!device.hasObject(label))
-                    scroller.scrollUntil(
-                        androidx.test.uiautomator.Direction.DOWN,
-                        Until.hasObject(label),
-                    )
-                requireNotNull(device.findObject(label)).click()
-                assertFalse(f.model.animateConversationBackground)
-                device.pressBack()
-                screen(Screen.HOME)
                 SystemClock.sleep(600)
-                val paused = sample("06-settings-off")
-                SystemClock.sleep(900)
-                assertArrayEquals(paused, sample("07-settings-still"))
+                val first = sample("01-inbox-static")
+                SystemClock.sleep(2000)
+                val second = sample("02-inbox-still")
+                assertArrayEquals(
+                    "Floor 0 inbox (listSurface=true) MUST stay paused at a static cached layer",
+                    first,
+                    second,
+                )
                 requireNotNull(device.wait(Until.findObject(By.text("Maya")), 5_000)).click()
                 screen(Screen.CONVERSATION)
                 SystemClock.sleep(550)
@@ -227,9 +184,9 @@ class NativeWaterMotionDeviceTest {
                 screen(Screen.HOME)
                 SystemClock.sleep(550)
                 assertArrayEquals(
-                    "Chat navigation preserves the exact frozen scene",
-                    paused,
-                    sample("08-same-water-after-chat"),
+                    "Chat navigation preserves the exact cached inbox layer",
+                    first,
+                    sample("03-inbox-after-chat"),
                 )
             } finally {
                 if (originalScale == "null") shell("settings delete global animator_duration_scale")
@@ -237,6 +194,84 @@ class NativeWaterMotionDeviceTest {
                 f.stopActivity()
                 service.close()
             }
+        }
+    }
+
+    @Test
+    fun explicitOptInWaterMotionAnimatesAndRespectsSystemPause() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val device = UiDevice.getInstance(instrumentation)
+        val originalScale =
+            device.executeShellCommand("settings get global animator_duration_scale").trim()
+        fun shell(cmd: String) = device.executeShellCommand(cmd)
+        val clock = WaterClock(seed = 7, elapsed = 7f)
+        fun sampleWater(): IntArray {
+            val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+            val crop =
+                Bitmap.createBitmap(
+                    bitmap,
+                    bitmap.width / 10,
+                    bitmap.height * 20 / 100,
+                    bitmap.width * 8 / 10,
+                    bitmap.height * 60 / 100,
+                )
+            val data = IntArray(crop.width * crop.height)
+            crop.getPixels(data, 0, crop.width, 0, 0, crop.width, crop.height)
+            crop.recycle()
+            bitmap.recycle()
+            return data
+        }
+        try {
+            shell("settings put global animator_duration_scale 1")
+            ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    activity.setContent {
+                        VipiTheme(Appearance.LIGHT) {
+                            ConversationWaterScene(
+                                deep = false,
+                                motionEnabled = true,
+                                modifier = Modifier.fillMaxSize(),
+                                clock = clock,
+                                listSurface = false,
+                                calmWatermark = false,
+                                animateMotion = true,
+                            )
+                        }
+                    }
+                }
+                SystemClock.sleep(450)
+                val t0 = clock.seconds
+                val frame0 = sampleWater()
+                SystemClock.sleep(1600)
+                val t1 = clock.seconds
+                val frame1 = sampleWater()
+                assertTrue("Explicit opt-in must advance WaterClock ($t0 -> $t1)", t1 > t0 + 0.5f)
+                assertTrue(
+                    "Explicit opt-in must change rendered pixels on the native Choreographer clock",
+                    frame0.indices.count { frame0[it] != frame1[it] } > 500,
+                )
+                shell("settings put global animator_duration_scale 0")
+                SystemClock.sleep(650)
+                val pausedT0 = clock.seconds
+                val paused0 = sampleWater()
+                SystemClock.sleep(900)
+                val pausedT1 = clock.seconds
+                val paused1 = sampleWater()
+                assertEquals(
+                    "System reduced motion must pause WaterClock",
+                    pausedT0,
+                    pausedT1,
+                    0.05f,
+                )
+                assertArrayEquals(
+                    "System reduced motion must freeze the explicit opt-in water scene",
+                    paused0,
+                    paused1,
+                )
+            }
+        } finally {
+            if (originalScale == "null") shell("settings delete global animator_duration_scale")
+            else shell("settings put global animator_duration_scale $originalScale")
         }
     }
 }

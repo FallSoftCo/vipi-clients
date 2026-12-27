@@ -306,5 +306,40 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertEqual(cache.misses, 1)
         XCTAssertEqual(cache.hits, 1)
         XCTAssertEqual(cache.cachedCount, 1)
+        // NaN/Infinity/negative timestamps sanitize to default 8.0s instead of trapping.
+        let nanTs = cache.image(
+            sizePt: CGSize(width: 120, height: 240), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: .nan, water: water)
+        let infTs = cache.image(
+            sizePt: CGSize(width: 120, height: 240), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: .infinity, water: water)
+        let negTs = cache.image(
+            sizePt: CGSize(width: 120, height: 240), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: -5.0, water: water)
+        XCTAssertTrue(nanTs === img1)
+        XCTAssertTrue(infTs === img1)
+        XCTAssertTrue(negTs === img1)
+        // Identical pixel dimensions at different scales MUST NOT alias.
+        let samePxScale2 = cache.image(
+            sizePt: CGSize(width: 150, height: 150), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water)
+        let samePxScale3 = cache.image(
+            sizePt: CGSize(width: 100, height: 100), scale: 3, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 8.0, water: water)
+        XCTAssertNotNil(samePxScale2)
+        XCTAssertNotNil(samePxScale3)
+        XCTAssertFalse(samePxScale2 === samePxScale3)
+        // Cycle boundary (91.96s vs 92.0s) shares secondsDeci=920 but MUST NOT collide.
+        let endCycle0 = cache.image(
+            sizePt: CGSize(width: 80, height: 80), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 91.96, water: water)
+        let startCycle1 = cache.image(
+            sizePt: CGSize(width: 80, height: 80), scale: 2, dark: false, deep: false,
+            listSurface: true, calmWatermark: false, reduceTransparency: false, seconds: 92.0, water: water)
+        XCTAssertNotNil(endCycle0)
+        XCTAssertNotNil(startCycle1)
+        XCTAssertFalse(endCycle0 === startCycle1)
+        // LRU cache stays strictly bounded at maxEntries == 4.
+        XCTAssertLessThanOrEqual(cache.cachedCount, 4)
     }
 }
