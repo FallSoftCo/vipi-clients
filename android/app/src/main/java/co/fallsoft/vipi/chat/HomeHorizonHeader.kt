@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -157,7 +155,8 @@ internal fun HomeHorizonHeader(
             isLandscape = isLandscape,
         )
     val scrimAlpha = HomeHorizonHeaderPolicy.topScrimAlpha(isDarkHeader)
-    val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val statusBarTopDp =
+        with(density) { WindowInsets.safeDrawing.only(WindowInsetsSides.Top).getTop(this).toDp() }
     val totalHeightDp = statusBarTopDp + HomeHorizonHeaderPolicy.HEADER_CONTENT_HEIGHT_PT.dp
     val totalHeightPt = totalHeightDp.value
     val chatsLabel = stringResource(R.string.nav_chats)
@@ -238,9 +237,10 @@ internal fun HomeHorizonHeader(
                 modifier =
                     Modifier.fillMaxWidth()
                         .align(Alignment.TopCenter)
-                        .statusBarsPadding()
                         .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            )
                         )
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,

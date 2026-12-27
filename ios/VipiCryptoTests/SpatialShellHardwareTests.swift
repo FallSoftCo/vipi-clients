@@ -733,6 +733,40 @@ final class SpatialShellHardwareTests: XCTestCase {
             HomeHorizonHeaderPolicy.currentWindowTopSafeAreaInset())
         XCTAssertEqual(
             HomeHorizonHeaderPolicy.resolveTopSafeAreaInset(windowTopInset: 47, explicitTopInset: 0), 0)
+        // Status-bar scrim adapts cleanly to Light Mode daylight, Light Mode dark skies, and Dark Mode.
+        let dayLum = HomeHorizonHeaderPolicy.relativeLuminance(argb: 0xFFD7_E5E3)
+        let dawnLum = HomeHorizonHeaderPolicy.relativeLuminance(argb: 0xFF6B_5978)
+        let goldLum = HomeHorizonHeaderPolicy.relativeLuminance(argb: 0xFF8C_5368)
+        let twilLum = HomeHorizonHeaderPolicy.relativeLuminance(argb: 0xFF28_1F31)
+        XCTAssertEqual(dayLum, 0.76, accuracy: 0.02)
+        XCTAssertEqual(dawnLum, 0.116, accuracy: 0.01)
+        XCTAssertEqual(goldLum, 0.128, accuracy: 0.01)
+        XCTAssertEqual(twilLum, 0.017, accuracy: 0.01)
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: false, skyZenithLuminance: dayLum),
+            .none,
+            "Light Mode bright daylight sky must use zero darkening scrim"
+        )
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: false, skyZenithLuminance: dawnLum),
+            .lightMist(alpha: HomeHorizonHeaderPolicy.headerLightMistTopAlpha)
+        )
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: false, skyZenithLuminance: goldLum),
+            .lightMist(alpha: HomeHorizonHeaderPolicy.headerLightMistTopAlpha)
+        )
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: false, skyZenithLuminance: twilLum),
+            .lightMist(alpha: HomeHorizonHeaderPolicy.headerLightMistTopAlpha)
+        )
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: true, skyZenithLuminance: dayLum),
+            .dark(alpha: HomeHorizonHeaderPolicy.headerScrimTopAlpha)
+        )
+        XCTAssertEqual(
+            HomeHorizonHeaderPolicy.resolveTopScrim(darkTheme: true, skyZenithLuminance: twilLum),
+            .dark(alpha: HomeHorizonHeaderPolicy.headerScrimTopAlpha)
+        )
 
         try withCoordinator { harness in
             let shell = harness.shell

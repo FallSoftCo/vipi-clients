@@ -7,9 +7,48 @@ import VipiCore
 enum HomeHorizonHeaderPolicy {
     nonisolated static let headerContentHeightPt: CGFloat = 136
     nonisolated static let headerScrimHeightPt: CGFloat = 48
+    nonisolated static let headerLightMistHeightPt: CGFloat = 24
     nonisolated static let headerScrimTopAlpha: Double = 0.30
+    nonisolated static let headerLightMistTopAlpha: Double = 0.50
+    nonisolated static let darkSkyLuminanceThreshold: Double = 0.45
     nonisolated static let headerPillSurfaceAlpha: Double = 0.88
     nonisolated static let showGlobalLanguagePicker: Bool = false
+
+    enum TopScrimSpec: Equatable, Sendable {
+        case none
+        case dark(alpha: Double)
+        case lightMist(alpha: Double)
+    }
+
+    /// Relative WCAG sRGB luminance matching Android `Color.luminance()`.
+    nonisolated static func relativeLuminance(argb: UInt32) -> Double {
+        func linearize(_ channel: UInt32) -> Double {
+            let c = Double(channel & 0xFF) / 255.0
+            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let r = linearize(argb >> 16)
+        let g = linearize(argb >> 8)
+        let b = linearize(argb)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    /// Selects the top atmospheric scrim matching iOS's active status-bar text polarity:
+    /// - Dark Mode uses light status-bar text → dark scrim preserves ≥17:1 contrast.
+    /// - Light Mode bright daylight uses dark text with zero mud scrim (16.21:1).
+    /// - Light Mode dark skies (Dawn/Golden Hour/Twilight) still render dark status-bar text
+    ///   inside SwiftUI `WindowGroup`, so a soft pale mist preserves ≥6.6:1 contrast.
+    nonisolated static func resolveTopScrim(
+        darkTheme: Bool,
+        skyZenithLuminance: Double
+    ) -> TopScrimSpec {
+        if darkTheme {
+            return .dark(alpha: headerScrimTopAlpha)
+        }
+        if skyZenithLuminance < darkSkyLuminanceThreshold {
+            return .lightMist(alpha: headerLightMistTopAlpha)
+        }
+        return .none
+    }
 
     nonisolated static func shouldShowGlobalLanguagePicker() -> Bool {
         showGlobalLanguagePicker
@@ -56,6 +95,7 @@ struct HomeHorizonHeaderView: View {
     let callbacks: SpatialShellHostCallbacks
     var topSafeAreaInset: CGFloat? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     @MainActor
     static func activeWindowTopSafeAreaInset() -> CGFloat? {
@@ -109,6 +149,17 @@ struct HomeHorizonHeaderView: View {
             )
             let actions = SpatialShellProjection.buildHorizonActions(
                 coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
+            let darkTheme = colorScheme == .dark
+            let skyWash = HorizonSceneGeometry.resolveSkyWash(
+                localMinuteOfDay: uiState.localMinuteOfDay,
+                darkTheme: darkTheme,
+                aloneTimeActive: uiState.aloneTimeActive,
+                activeRitualWindow: uiState.activeRitualWindow
+            )
+            let topScrim = HomeHorizonHeaderPolicy.resolveTopScrim(
+                darkTheme: darkTheme,
+                skyZenithLuminance: HomeHorizonHeaderPolicy.relativeLuminance(argb: skyWash.zenithArgb)
+            )
 
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
@@ -116,19 +167,39 @@ struct HomeHorizonHeaderView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: totalHeight)
                         .clipped()
+                        .ignoresSafeArea(edges: .horizontal)
                         .accessibilityIdentifier("spatial-floor0-horizon-band")
 
-                    LinearGradient(
-                        colors: [
-                            Color.black.opacity(HomeHorizonHeaderPolicy.headerScrimTopAlpha),
-                            Color.clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(height: topInset + HomeHorizonHeaderPolicy.headerScrimHeightPt)
-                    .allowsHitTesting(false)
+                    switch topScrim {
+                    case .none:
+                        EmptyView()
+                    case .dark(let alpha):
+                        LinearGradient(
+                            colors: [
+                                Color.black.opacity(alpha),
+                                Color.clear
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: topInset + HomeHorizonHeaderPolicy.headerScrimHeightPt)
+                        .ignoresSafeArea(edges: .horizontal)
+                        .allowsHitTesting(false)
+                    case .lightMist(let alpha):
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(alpha),
+                                Color.clear
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: topInset + HomeHorizonHeaderPolicy.headerLightMistHeightPt)
+                        .ignoresSafeArea(edges: .horizontal)
+                        .allowsHitTesting(false)
+                    }
 
                     HStack(spacing: 8) {
                         wordmarkPill
@@ -148,6 +219,7 @@ struct HomeHorizonHeaderView: View {
                     Rectangle()
                         .fill(Color.black.opacity(0.12))
                         .frame(height: 0.75)
+                        .ignoresSafeArea(edges: .horizontal)
                 }
 
                 if let moment = SpatialShellProjection.evaluateFloorZeroRitualMoment(

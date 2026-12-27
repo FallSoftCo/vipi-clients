@@ -171,4 +171,23 @@ import XCTest
         languagesShot.lifetime = .keepAlways
         add(languagesShot)
     }
+
+    func testLightModeHomeHorizonHeaderCapturesCleanContrast() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-vipi-appearance-light"]
+        app.launch()
+        addTeardownBlock { @MainActor in app.terminate() }
+
+        let horizon = app.descendants(matching: .any)["spatial-floor0-horizon-band"].firstMatch
+        XCTAssertTrue(horizon.waitForExistence(timeout: 20), "Light Mode Home Horizon header must exist")
+        XCTAssertEqual(horizon.frame.minX, 0, accuracy: 2)
+        XCTAssertEqual(horizon.frame.width, app.frame.width, accuracy: 2)
+        XCTAssertLessThanOrEqual(horizon.frame.minY, 1)
+
+        let lightShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        lightShot.name = "ios_home_light"
+        lightShot.lifetime = .keepAlways
+        add(lightShot)
+    }
 }

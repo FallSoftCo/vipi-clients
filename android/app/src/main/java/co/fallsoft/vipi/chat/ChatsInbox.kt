@@ -774,7 +774,9 @@ internal fun ChatsInbox(
                 else Modifier.widthIn(max = 680.dp).fillMaxSize(),
             containerColor = Color.Transparent,
             contentWindowInsets = scaffoldInsets,
-            snackbarHost = { SnackbarHost(snackbarHost) },
+            snackbarHost = {
+                SnackbarHost(snackbarHost, modifier = Modifier.horizontalSafeDrawingIf(fullBleedHorizon))
+            },
             bottomBar = {
                 InboxScaffoldBottomBarHost(
                     mgmt,
