@@ -56,6 +56,12 @@ struct GroupConversationView: View {
         VStack(spacing: 0) {
             if ui.footerMode == .chat {
                 groupTopBannerStack
+                GroupParticipantHorizonHeaderView(
+                    chat: chat,
+                    group: group,
+                    selfAccount: groups.account,
+                    isActiveMember: isActiveMember
+                )
             }
             VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
                 jumpToGroupMessage(id, source: .mediaDrawer)

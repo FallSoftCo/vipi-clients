@@ -58,6 +58,8 @@ import co.fallsoft.vipi.horizon.HorizonPresenceZone
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
+import java.time.LocalDate
 import co.fallsoft.vipi.horizon.UniversalOmnibarAndAtlas
 import co.fallsoft.vipi.horizon.UniversalOmnibarCallbacks
 import co.fallsoft.vipi.ui.VipiHaptics
@@ -553,16 +555,44 @@ private fun rememberLiveHorizonUiState(
                 }
             }
         }
+    val today = LocalDate.now()
+    val minuteOfDay = now.hour * 60 + now.minute
+    val isoDay = today.dayOfWeek.value
+    val daySeed = today.toEpochDay()
+    val rhythm = coordinator.meStore.horizonRhythm
+    val selfRoutine =
+        MeRoutinePlacementResolver.resolve(
+            config = rhythm,
+            dayOfWeekIso1To7 = isoDay,
+            localMinuteOfDay = minuteOfDay,
+            nowMs = System.currentTimeMillis(),
+            activeOverride = coordinator.meStore.activeDailyOverride,
+        )
+    val showSelfOnHorizon =
+        peers.isNotEmpty() ||
+            coordinator.meStore.hasCompletedFirstRunWizard ||
+            rhythm.primaryPlaceId != null ||
+            rhythm.homeBuildingId.isNotBlank()
+    val selfIdentity =
+        if (showSelfOnHorizon) {
+            coordinator.mirrorVault.stateFlow.value.activeIdentity
+                ?: coordinator.mirrorVault.loadOrDefaultIdentity()
+        } else {
+            null
+        }
     return LivingHorizonUiState(
         expandFraction = coordinator.horizonExpandFraction,
-        localMinuteOfDay = now.hour * 60 + now.minute,
+        localMinuteOfDay = minuteOfDay,
         aloneTimeActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
         activeRitualWindow = deck.activeRitualWindow.isActive,
         peers = peers,
         broadcastItems = broadcastBubbles,
         broadcastSnippetsBySender = broadcastSnippets,
         parcelSession = coordinator.parcelSession,
-        placeId = coordinator.meStore.effectiveHorizonPlaceId(),
+        placeId = selfRoutine.neighborhoodId,
+        selfActiveBuildingId = if (showSelfOnHorizon) selfRoutine.buildingId else null,
+        selfMirrorIdentity = selfIdentity,
+        sessionSeed = daySeed,
     )
 }
 

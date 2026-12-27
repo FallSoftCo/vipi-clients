@@ -2121,6 +2121,7 @@
     <string name="me_wizard_scrub_midday">Mediodía 13:00</string>
     <string name="me_wizard_scrub_evening">Tarde 18:30</string>
     <string name="me_wizard_scrub_night">Noche 23:00</string>
+    <string name="me_wizard_rhythm_home_style_label">Estilo de casa</string>
     <string name="me_wizard_rhythm_morning_label">Inicio de la mañana</string>
     <string name="me_wizard_morning_home">Casa</string>
     <string name="me_wizard_morning_coffee">Café de la mañana</string>

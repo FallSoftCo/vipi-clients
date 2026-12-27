@@ -544,27 +544,27 @@ internal fun FriendConversationScreen(
                                 back,
                             ),
                         )
-                        voicePlayback?.let {
-                            co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it)
-                        }
+                        DirectParticipantHorizonHeader(
+                            chat,
+                            peer,
+                            isMessageRequest,
+                            blocked,
+                            metrics.landscapeCompact && imeVisible,
+                            pagerState.currentPage,
+                            voicePlayback,
+                        )
                     }
                 },
                 bottomBar = {
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
                         Column {
-                            val showStrip =
-                                artifactsEnabled &&
-                                    !imeVisible &&
-                                    !voiceActive &&
-                                    !(metrics.landscapeCompact && composing)
-                            if (showStrip) {
-                                DirectChatModeStrip(
-                                    pagerState.currentPage,
-                                    artifactCounts,
-                                    selectArtifactPage,
-                                    metrics.landscapeCompact,
-                                )
-                            }
+                            val showStrip = artifactsEnabled && !imeVisible && !voiceActive && !(metrics.landscapeCompact && composing)
+                            if (showStrip) DirectChatModeStrip(
+                                pagerState.currentPage,
+                                artifactCounts,
+                                selectArtifactPage,
+                                metrics.landscapeCompact,
+                            )
                             FriendConversationComposer(
                                 FriendComposerContext(
                                     chat,

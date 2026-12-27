@@ -2104,6 +2104,7 @@
     <string name="me_wizard_scrub_midday">午间 13:00</string>
     <string name="me_wizard_scrub_evening">傍晚 18:30</string>
     <string name="me_wizard_scrub_night">夜晚 23:00</string>
+    <string name="me_wizard_rhythm_home_style_label">住宅风格</string>
     <string name="me_wizard_rhythm_morning_label">晨间起点</string>
     <string name="me_wizard_morning_home">家中</string>
     <string name="me_wizard_morning_coffee">买杯咖啡</string>

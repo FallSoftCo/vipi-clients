@@ -93,23 +93,13 @@ struct MeWizardStep3PlaceHorizonView: View {
                         fullFillHeightPt: 196,
                         localMinuteOfDay: 1_050,
                         showInSpaceBroadcastStrip: false,
-                        placeId: activePlaceId
+                        placeId: activePlaceId,
+                        selfMirrorIdentity: identity,
+                        forceStudioPlaceScene: true
                     ),
                     actions: LivingHorizonActions(),
                     reduceMotionOverride: true
                 )
-                MirrorAvatarCanvas(
-                    identity: identity,
-                    catalog: catalog,
-                    surface: .mirrorStudio,
-                    activeClips: [],
-                    explicitReduceMotion: true,
-                    showHybridCornerBadge: false,
-                    borderless: true,
-                    framing: .fullBody
-                )
-                .frame(width: 64, height: 64)
-                .padding(.bottom, 10)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 156)
@@ -247,7 +237,6 @@ struct MeWizardStep4YourRhythmView: View {
     var body: some View {
         let cfg = store.horizonRhythm
         let currentPlacement = placement
-        let packBuilding = HorizonBuildingPackCodec.buildingsPackV1.byId(currentPlacement.buildingId)
 
         VStack(alignment: .leading, spacing: 14) {
             Text("Your Rhythm")
@@ -260,57 +249,46 @@ struct MeWizardStep4YourRhythmView: View {
             .font(.subheadline)
             .foregroundStyle(colors.secondaryInk)
 
-            dayScrubPreview(placement: currentPlacement, packBuilding: packBuilding)
+            dayScrubPreview(placement: currentPlacement)
+            MeRhythmHomeStylePickerView(
+                cfg: cfg,
+                colors: colors
+            ) { chosenHomeId in
+                var updated = cfg
+                updated.homeBuildingId = chosenHomeId
+                store.updateHorizonRhythm(updated)
+                let check = MeRoutinePlacementResolver.resolve(
+                    config: updated,
+                    dayOfWeekIso1To7: 3,
+                    localMinuteOfDay: scrubStop.minuteOfDay
+                )
+                if check.buildingId != chosenHomeId {
+                    scrubStop = updated.morningVibe == .home ? .morning0800 : .night2300
+                }
+            }
             morningAndCommuteControls(cfg: cfg)
             daytimeAndEveningControls(cfg: cfg)
         }
     }
 
     private func dayScrubPreview(
-        placement: MeResolvedRoutinePlacement,
-        packBuilding: HorizonPackBuilding?
+        placement: MeResolvedRoutinePlacement
     ) -> some View {
         VStack(spacing: 8) {
-            ZStack(alignment: .bottomLeading) {
-                LivingHorizonCanvas(
-                    state: LivingHorizonUiState(
-                        expandFraction: 0.68,
-                        fullFillHeightPt: 188,
-                        localMinuteOfDay: scrubStop.minuteOfDay,
-                        aloneTimeActive: placement.dimmedLantern,
-                        showInSpaceBroadcastStrip: false,
-                        placeId: placement.neighborhoodId
-                    ),
-                    actions: LivingHorizonActions(),
-                    reduceMotionOverride: true
-                )
-                if let packBuilding {
-                    Canvas { context, size in
-                        HorizonBuildingPackPainter.draw(
-                            packBuilding,
-                            centerX: size.width * 0.62,
-                            baselineY: size.height * 0.86,
-                            targetWidth: 96,
-                            nightGlow: placement.dimmedLantern ? 0.92 : 0.12,
-                            in: &context
-                        )
-                    }
-                    .allowsHitTesting(false)
-                }
-                MirrorAvatarCanvas(
-                    identity: identity,
-                    catalog: catalog,
-                    surface: .mirrorStudio,
-                    activeClips: [],
-                    explicitReduceMotion: true,
-                    showHybridCornerBadge: false,
-                    borderless: true,
-                    framing: .fullBody
-                )
-                .frame(width: 58, height: 58)
-                .padding(.leading, 52)
-                .padding(.bottom, 10)
-            }
+            LivingHorizonCanvas(
+                state: LivingHorizonUiState(
+                    expandFraction: 0.68,
+                    fullFillHeightPt: 188,
+                    localMinuteOfDay: scrubStop.minuteOfDay,
+                    aloneTimeActive: placement.dimmedLantern,
+                    showInSpaceBroadcastStrip: false,
+                    placeId: placement.neighborhoodId,
+                    selfActiveBuildingId: placement.buildingId,
+                    selfMirrorIdentity: identity
+                ),
+                actions: LivingHorizonActions(),
+                reduceMotionOverride: true
+            )
             .frame(maxWidth: .infinity)
             .frame(height: 148)
             .clipShape(RoundedRectangle(cornerRadius: 22))

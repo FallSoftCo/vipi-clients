@@ -614,6 +614,12 @@ internal class BroadcastsLocalStore(
             }
         }
 
+        fun activeInstanceOrNull(): BroadcastsLocalStore? =
+            synchronized(registryLock) {
+                liveStores.removeAll { it.get() == null }
+                liveStores.lastOrNull()?.get()
+            }
+
         fun clearForAccountDeletion(context: Context) {
             val appCtx = context.applicationContext
             val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -183,9 +183,21 @@ struct FriendConversationView: View {
             }
         }
     }
+    @ViewBuilder
+    private var directChatTopChrome: some View {
+        if ui.footerMode == .chat {
+            topStatusBanner
+            DirectParticipantHorizonHeaderView(
+                chat: chat,
+                peer: peer,
+                isMessageRequest: isMessageRequest,
+                blocked: blocked
+            )
+        }
+    }
     private var presentedConversation: some View {
         VStack(spacing: 0) {
-            if ui.footerMode == .chat { topStatusBanner }
+            directChatTopChrome
             VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
                 if let match = ui.messages.first(where: { $0.id == id }) {
                     jumpToMessage(id: match.id, timestampMs: match.createdAt, source: .mediaDrawer)

@@ -144,9 +144,41 @@ public struct Floor1BroadcastsView: View {
                     peers: effectivePeers
                 )
             )
+            let horizonUiState = LivingHorizonUiState(
+                expandFraction: 1,
+                fullFillHeightPt: stageH,
+                localMinuteOfDay: state.localMinuteOfDay,
+                aloneTimeActive: state.aloneTimeActive,
+                peers: effectivePeers,
+                focusedPeerId: focusedSenderId,
+                showInSpaceBroadcastStrip: false,
+                placeId: state.placeId,
+                peerPlaceIds: state.peerPlaceIds
+            )
+            let resolvedScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
+            let stageViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                canvasWidthPt: fullW,
+                canvasHeightPt: horizonLayout.canvasHeightPt,
+                expandFraction: 1,
+                viewBoxW: CGFloat(resolvedScene?.viewBoxW ?? 960),
+                viewBoxH: CGFloat(resolvedScene?.viewBoxH ?? 320),
+                sceneGroundY: CGFloat(resolvedScene?.groundY ?? 232)
+            )
+            let distinctPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
+                primaryPlaceId: state.placeId,
+                peerPlaceIds: state.peerPlaceIds
+            )
+            let stageFgPlan = HorizonForegroundBuildingPainter.buildForegroundPlan(
+                state: horizonUiState,
+                layout: horizonLayout,
+                placeViewport: stageViewport,
+                distinctPlaceIds: distinctPlaces,
+                activeStudioScene: !horizonLayout.isCalmEmptyDaySky
+            )
             let anchorXFrac = HorizonFlattenedWorldPainter.resolveFocusedPeerAnchorXFrac(
                 layout: horizonLayout,
-                focusedPeerId: focusedSenderId
+                focusedPeerId: focusedSenderId,
+                peerCharacterXOverrides: stageFgPlan.peerCharacterXOverrides
             )
             let glowArgb = horizonLayout.skyWash.horizonGlowArgb
             let gr = Double((glowArgb >> 16) & 0xFF) / 255.0
@@ -162,17 +194,7 @@ public struct Floor1BroadcastsView: View {
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
                     LivingHorizonCanvas(
-                        state: LivingHorizonUiState(
-                            expandFraction: 1,
-                            fullFillHeightPt: stageH,
-                            localMinuteOfDay: state.localMinuteOfDay,
-                            aloneTimeActive: state.aloneTimeActive,
-                            peers: effectivePeers,
-                            focusedPeerId: focusedSenderId,
-                            showInSpaceBroadcastStrip: false,
-                            placeId: state.placeId,
-                            peerPlaceIds: state.peerPlaceIds
-                        ),
+                        state: horizonUiState,
                         actions: LivingHorizonActions(
                             onPeerOrbTapped: { peerId in
                                 if let idx = DailyRitualMomentPolicy.cardIndex(forSender: peerId, in: cards) {

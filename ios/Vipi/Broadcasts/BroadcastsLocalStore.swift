@@ -641,6 +641,11 @@ public final class BroadcastsLocalStore {
         liveStores.append(WeakBroadcastsStoreBox(store))
     }
 
+    public static func activeInstanceOrNull() -> BroadcastsLocalStore? {
+        liveStores.removeAll { $0.store == nil }
+        return liveStores.last?.store
+    }
+
     public static func wipeAllLocalData(
         baseDirectory: URL = URL.applicationSupportDirectory,
         defaults: UserDefaults = .standard

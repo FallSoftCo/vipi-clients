@@ -2104,6 +2104,7 @@
     <string name="me_wizard_scrub_midday">昼 13:00</string>
     <string name="me_wizard_scrub_evening">夕方 18:30</string>
     <string name="me_wizard_scrub_night">夜 23:00</string>
+    <string name="me_wizard_rhythm_home_style_label">住まいのスタイル</string>
     <string name="me_wizard_rhythm_morning_label">朝の過ごし方</string>
     <string name="me_wizard_morning_home">自宅</string>
     <string name="me_wizard_morning_coffee">朝のカフェ</string>

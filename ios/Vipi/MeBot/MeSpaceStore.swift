@@ -616,6 +616,11 @@ final class MeSpaceStore {
         liveStores.append(WeakMeSpaceStoreBox(store))
     }
 
+    static func activeInstanceOrNull() -> MeSpaceStore? {
+        liveStores.removeAll { $0.store == nil }
+        return liveStores.last?.store
+    }
+
     static func wipeAllLocalData(
         baseDirectory: URL = URL.applicationSupportDirectory,
         defaults: UserDefaults = .standard

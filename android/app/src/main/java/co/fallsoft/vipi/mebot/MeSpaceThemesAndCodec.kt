@@ -312,6 +312,7 @@ internal object MeSpaceJsonCodec {
             .put("slower_weekends", cfg.slowerWeekends)
             .put("sleep_start_min", cfg.sleepStartMinute)
             .put("gentle_chimes", cfg.gentleFriendChimes)
+            .put("home_building_id", cfg.homeBuildingId)
 
     fun parseRhythmJson(obj: JSONObject?): MeHorizonRhythmConfig {
         if (obj == null) return MeHorizonRhythmConfig()
@@ -343,6 +344,8 @@ internal object MeSpaceJsonCodec {
             slowerWeekends = obj.optBoolean("slower_weekends", true),
             sleepStartMinute = obj.optInt("sleep_start_min", 1350),
             gentleFriendChimes = obj.optBoolean("gentle_chimes", true),
+            homeBuildingId =
+                obj.optString("home_building_id", "").takeIf { it != "null" }?.trim().orEmpty(),
         )
     }
 

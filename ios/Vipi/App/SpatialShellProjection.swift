@@ -12,8 +12,10 @@ enum SpatialShellProjection {
         compactedRiver: Bool = false,
         expandOverride: CGFloat? = nil
     ) -> LivingHorizonUiState {
-        let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        let nowDate = Date()
+        let comps = Calendar.current.dateComponents([.hour, .minute, .weekday], from: nowDate)
         let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        let isoDay = ((comps.weekday ?? 2) + 5) % 7 + 1
         let zones: [HorizonPresenceZone] = [.cafe, .park, .home, .study, .work]
         let peers: [HorizonPeerPresence] =
             (chat?.threads ?? [])
@@ -49,6 +51,26 @@ enum SpatialShellProjection {
                 snippets[sender] = preview
             }
         }
+        let rhythm = coordinator.meStore.horizonRhythm
+        let nowMs = Int64(nowDate.timeIntervalSince1970 * 1_000)
+        let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+        let selfRoutine = MeRoutinePlacementResolver.resolve(
+            config: rhythm,
+            dayOfWeekIso1To7: isoDay,
+            localMinuteOfDay: minuteOfDay,
+            nowMs: nowMs,
+            activeOverride: coordinator.meStore.activeDailyOverride
+        )
+        let showSelfOnHorizon =
+            !peers.isEmpty
+            || coordinator.meStore.hasCompletedFirstRunWizard
+            || rhythm.primaryPlaceId != nil
+            || !rhythm.homeBuildingId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let selfIdentity: MirrorIdentityDescriptor? =
+            showSelfOnHorizon
+            ? (coordinator.mirrorVault.state.activeIdentity
+                ?? coordinator.mirrorVault.loadOrDefaultIdentity())
+            : nil
         return LivingHorizonUiState(
             expandFraction: expandOverride ?? coordinator.horizonExpandFraction,
             fullFillHeightPt: fullFillHeightPt,
@@ -60,7 +82,10 @@ enum SpatialShellProjection {
             broadcastItems: bubbles,
             broadcastSnippetsBySender: snippets,
             parcelSession: coordinator.parcelSession,
-            placeId: coordinator.meStore.effectiveHorizonPlaceId()
+            placeId: selfRoutine.neighborhoodId,
+            selfActiveBuildingId: showSelfOnHorizon ? selfRoutine.buildingId : nil,
+            selfMirrorIdentity: selfIdentity,
+            sessionSeed: daySeed
         )
     }
 

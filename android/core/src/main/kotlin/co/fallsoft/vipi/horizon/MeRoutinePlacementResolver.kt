@@ -54,6 +54,60 @@ object MeRoutinePlacementResolver {
             "au/sydney/manly/beachfront",
         )
 
+    private val residentialFallbackBuildingIds =
+        listOf(
+            "brooklyn_brownstone_stoop",
+            "london_mews_house",
+            "swiss_alpine_chalet",
+            "moroccan_courtyard_riad",
+            "seoul_hanok_pavilion",
+            "lisbon_azulejo_townhouse",
+            "oaxaca_terracotta_courtyard",
+            "istanbul_wooden_yali",
+            "santorini_cycladic_dome",
+            "kyoto_machiya_teahouse",
+            "farmhouse_barn",
+        )
+
+    /**
+     * Dynamically discovers all `"home"` category architectural styles from [pack] (automatically
+     * lighting up all 16+ dedicated `"home"` buildings as soon as they land in
+     * `buildings-pack-v1.json.gz`), followed by curated residential `regional` / `placeType ==
+     * "home"` fallbacks deduplicated by `id`.
+     */
+    fun availableHomeBuildings(
+        pack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
+    ): List<HorizonPackBuilding> {
+        val seen = HashSet<String>()
+        val result = ArrayList<HorizonPackBuilding>()
+        for (b in pack.byCategory(HorizonBuildingCategory.HOME)) {
+            if (seen.add(b.id)) result += b
+        }
+        for (fallbackId in residentialFallbackBuildingIds) {
+            val b = pack.byId(fallbackId)
+            if (b != null && seen.add(b.id)) result += b
+        }
+        for (b in pack.buildings) {
+            if (b.placeType == "home" && seen.add(b.id)) result += b
+        }
+        return result
+    }
+
+    fun effectiveHomeBuilding(
+        config: MeHorizonRhythmConfig,
+        placeId: String = config.primaryPlaceId ?: DEFAULT_PREVIEW_PLACE_ID,
+        atlas: HorizonGeoBiomeAtlas = HorizonGeoBiomeAtlas.WORLD_ATLAS_V1,
+        pack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
+    ): Pair<String, HorizonBuildingCategory> {
+        val explicitId = config.homeBuildingId.trim()
+        if (explicitId.isNotEmpty()) {
+            pack.byId(explicitId)?.let { return it.id to it.category }
+        }
+        val regionalId = regionalHomeBuildingId(placeId, atlas)
+        val resolved = pack.byId(regionalId)
+        return regionalId to (resolved?.category ?: HorizonBuildingCategory.REGIONAL)
+    }
+
     fun hasStudioPlaceScene(
         placeId: String,
         sceneStore: HorizonPlaceSceneStore = HorizonPlaceSceneStore.DEFAULT,
@@ -78,22 +132,26 @@ object MeRoutinePlacementResolver {
         nowMs: Long = 0L,
         activeOverride: MeDailyOverride? = null,
         atlas: HorizonGeoBiomeAtlas = HorizonGeoBiomeAtlas.WORLD_ATLAS_V1,
+        buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
     ): MeResolvedRoutinePlacement {
         val normMin = ((localMinuteOfDay % 1440) + 1440) % 1440
         val safeDay = dayOfWeekIso1To7.coerceIn(1, 7)
-        val isWeekendSlower = config.slowerWeekends && safeDay >= 6
+        val isWeekend = safeDay >= 6
+        val isWeekendSlower = config.slowerWeekends && isWeekend
         val effectiveWake =
             if (isWeekendSlower) (config.wakeMinuteOfDay + 90).coerceAtMost(660)
             else config.wakeMinuteOfDay.coerceIn(240, 660)
         val liveOverride = activeOverride?.takeIf { it.isActiveAt(nowMs) }
         val basePlace =
             liveOverride?.placeIdOverride ?: config.primaryPlaceId ?: DEFAULT_PREVIEW_PLACE_ID
+        val homeSpec = effectiveHomeBuilding(config, basePlace, atlas, buildingPack)
+        val hasCustomHome = config.homeBuildingId.trim().let { it.isNotEmpty() && buildingPack.byId(it) != null }
 
         if (isWithinQuietWindow(normMin, config.sleepStartMinute, effectiveWake)) {
             return MeResolvedRoutinePlacement(
                 slotKind = MeRoutineSlotKind.SLEEP_QUIET,
-                buildingId = regionalHomeBuildingId(basePlace, atlas),
-                buildingCategory = HorizonBuildingCategory.REGIONAL,
+                buildingId = homeSpec.first,
+                buildingCategory = homeSpec.second,
                 neighborhoodId = basePlace,
                 activityMood = "sleep_sanctuary",
                 isQuietHours = true,
@@ -106,7 +164,7 @@ object MeRoutinePlacementResolver {
                 config.daytimeStartMinute.coerceAtLeast(effectiveWake + 30)
             )
         if (normMin in effectiveWake until morningEnd) {
-            return resolveMorningPlacement(config.morningVibe, basePlace, atlas)
+            return resolveMorningPlacement(config.morningVibe, basePlace, homeSpec)
         }
 
         val effectiveDayStart = maxOf(morningEnd, config.daytimeStartMinute)
@@ -124,13 +182,34 @@ object MeRoutinePlacementResolver {
             val anchor =
                 liveOverride?.daytimeAnchorOverride
                     ?: weekendAdjustedDayAnchor(config.daytimeAnchor, isWeekendSlower)
-            return resolveDaytimePlacement(anchor, dayPlace, atlas)
+            val dayHomeSpec = effectiveHomeBuilding(config, dayPlace, atlas, buildingPack)
+            return resolveDaytimePlacement(anchor, dayPlace, dayHomeSpec)
         }
 
         val eveAnchor =
             liveOverride?.eveningAnchorOverride
                 ?: pickEveningAnchor(config.eveningAnchors, normMin, config.daytimeEndMinute)
-        return resolveEveningPlacement(eveAnchor, basePlace)
+        val preSleepWindDown =
+            liveOverride?.eveningAnchorOverride == null &&
+                eveAnchor != MeEveningAnchor.LATE_STUDIO &&
+                isWithinPreSleepWindDown(normMin, config.sleepStartMinute, isWeekend)
+        return resolveEveningPlacement(
+            anchor = eveAnchor,
+            placeId = basePlace,
+            homeSpec = homeSpec,
+            routeWindDownHome = preSleepWindDown || (eveAnchor == MeEveningAnchor.READING_WIND_DOWN && (hasCustomHome || isWeekend)),
+        )
+    }
+
+    private fun isWithinPreSleepWindDown(
+        normMin: Int,
+        sleepStartMinute: Int,
+        isWeekend: Boolean,
+    ): Boolean {
+        val sleep = ((sleepStartMinute % 1440) + 1440) % 1440
+        val window = if (isWeekend) 60 else 45
+        val delta = ((sleep - normMin) % 1440 + 1440) % 1440
+        return delta in 1..window
     }
 
     private fun weekendAdjustedDayAnchor(
@@ -159,10 +238,13 @@ object MeRoutinePlacementResolver {
         atlas.resolveById(placeId)
         return when {
             placeId.startsWith("jp/") -> "kyoto_machiya_teahouse"
+            placeId.startsWith("kr/") -> "seoul_hanok_pavilion"
             placeId.startsWith("ma/") -> "moroccan_courtyard_riad"
             placeId.startsWith("ch/") -> "swiss_alpine_chalet"
             placeId.startsWith("pt/") -> "lisbon_azulejo_townhouse"
             placeId.startsWith("mx/") -> "oaxaca_terracotta_courtyard"
+            placeId.startsWith("tr/") -> "istanbul_wooden_yali"
+            placeId.startsWith("gr/") -> "santorini_cycladic_dome"
             placeId.startsWith("gb/") || placeId.startsWith("uk/") -> "london_mews_house"
             else -> "brooklyn_brownstone_stoop"
         }
@@ -171,14 +253,14 @@ object MeRoutinePlacementResolver {
     private fun resolveMorningPlacement(
         vibe: MeMorningVibe,
         placeId: String,
-        atlas: HorizonGeoBiomeAtlas,
+        homeSpec: Pair<String, HorizonBuildingCategory>,
     ): MeResolvedRoutinePlacement =
         when (vibe) {
             MeMorningVibe.HOME ->
                 MeResolvedRoutinePlacement(
                     slotKind = MeRoutineSlotKind.MORNING_START,
-                    buildingId = regionalHomeBuildingId(placeId, atlas),
-                    buildingCategory = HorizonBuildingCategory.REGIONAL,
+                    buildingId = homeSpec.first,
+                    buildingCategory = homeSpec.second,
                     neighborhoodId = placeId,
                     activityMood = "home_morning",
                     isQuietHours = false,
@@ -242,16 +324,12 @@ object MeRoutinePlacementResolver {
     private fun resolveDaytimePlacement(
         anchor: MeDaytimeAnchor,
         placeId: String,
-        atlas: HorizonGeoBiomeAtlas,
+        homeSpec: Pair<String, HorizonBuildingCategory>,
     ): MeResolvedRoutinePlacement {
         val (bldg, cat, mood) =
             when (anchor) {
                 MeDaytimeAnchor.WORK_FROM_HOME ->
-                    Triple(
-                        regionalHomeBuildingId(placeId, atlas),
-                        HorizonBuildingCategory.REGIONAL,
-                        "work_from_home",
-                    )
+                    Triple(homeSpec.first, homeSpec.second, "work_from_home")
                 MeDaytimeAnchor.OFFICE ->
                     Triple(
                         "modern_office_tower",
@@ -291,7 +369,22 @@ object MeRoutinePlacementResolver {
     private fun resolveEveningPlacement(
         anchor: MeEveningAnchor,
         placeId: String,
+        homeSpec: Pair<String, HorizonBuildingCategory>,
+        routeWindDownHome: Boolean,
     ): MeResolvedRoutinePlacement {
+        if (routeWindDownHome) {
+            return MeResolvedRoutinePlacement(
+                slotKind = MeRoutineSlotKind.EVENING_ANCHOR,
+                buildingId = homeSpec.first,
+                buildingCategory = homeSpec.second,
+                neighborhoodId = placeId,
+                activityMood =
+                    if (anchor == MeEveningAnchor.READING_WIND_DOWN) "evening_reading"
+                    else "home_wind_down",
+                isQuietHours = false,
+                dimmedLantern = false,
+            )
+        }
         val (bldg, cat, mood) =
             when (anchor) {
                 MeEveningAnchor.GYM_RUN ->

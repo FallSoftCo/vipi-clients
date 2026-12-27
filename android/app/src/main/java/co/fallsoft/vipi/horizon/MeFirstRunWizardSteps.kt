@@ -1,7 +1,6 @@
 package co.fallsoft.vipi.horizon
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,12 +53,8 @@ import co.fallsoft.vipi.mebot.MeHorizonRhythmConfig
 import co.fallsoft.vipi.mebot.MeMorningVibe
 import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.mebot.MeThemeResolvedColors
-import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
-import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
 import co.fallsoft.vipi.mirror.MirrorCatalog
-import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
-import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.ui.VipiHaptics
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -113,29 +108,12 @@ internal fun MeWizardStep3PlaceHorizon(
                         localMinuteOfDay = 1050,
                         showInSpaceBroadcastStrip = false,
                         placeId = activePlaceId,
-                        peers =
-                            listOf(
-                                HorizonPeerPresence(
-                                    peerId = "self-preview",
-                                    displayName = "You",
-                                    zone = HorizonPresenceZone.CAFE,
-                                    avatarSlot = 0,
-                                )
-                            ),
+                        selfMirrorIdentity = identity,
+                        forceStudioPlaceScene = true,
                     ),
                 actions = LivingHorizonActions(),
                 reduceMotionOverride = true,
                 modifier = Modifier.fillMaxSize(),
-            )
-            MirrorAvatarCanvas(
-                identity = identity,
-                catalog = catalog,
-                surface = MirrorRenderSurface.MIRROR_STUDIO,
-                reduceMotion = true,
-                stageOptions =
-                    MirrorAvatarStageOptions(borderless = true, framing = MirrorFraming.FULL_BODY),
-                modifier =
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(64.dp),
             )
         }
 
@@ -293,10 +271,6 @@ internal fun MeWizardStep4YourRhythm(
                 localMinuteOfDay = scrubStop.minuteOfDay,
             )
         }
-    val packBuilding =
-        remember(placement.buildingId) {
-            HorizonBuildingPackCodec.BUILDINGS_PACK_V1.byId(placement.buildingId)
-        }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
@@ -317,13 +291,32 @@ internal fun MeWizardStep4YourRhythm(
         MeRhythmDayScrubPreviewCard(
             scrubStop = scrubStop,
             placement = placement,
-            packBuilding = packBuilding,
             identity = identity,
-            catalog = catalog,
             colors = colors,
             onSelectStop = { next ->
                 VipiHaptics.selectionTick(view)
                 scrubStop = next
+            },
+        )
+
+        MeRhythmHomeStylePicker(
+            cfg = cfg,
+            colors = colors,
+            onSelectHomeBuilding = { chosenHomeId ->
+                VipiHaptics.selectionTick(view)
+                val updated = cfg.copy(homeBuildingId = chosenHomeId)
+                store.updateHorizonRhythm(updated)
+                val check =
+                    MeRoutinePlacementResolver.resolve(
+                        config = updated,
+                        dayOfWeekIso1To7 = 3,
+                        localMinuteOfDay = scrubStop.minuteOfDay,
+                    )
+                if (check.buildingId != chosenHomeId) {
+                    scrubStop =
+                        if (updated.morningVibe == MeMorningVibe.HOME) MeDayScrubStop.MORNING_0800
+                        else MeDayScrubStop.NIGHT_2300
+                }
             },
         )
 
@@ -351,9 +344,7 @@ internal fun MeWizardStep4YourRhythm(
 private fun MeRhythmDayScrubPreviewCard(
     scrubStop: MeDayScrubStop,
     placement: MeResolvedRoutinePlacement,
-    packBuilding: co.fallsoft.vipi.horizon.HorizonPackBuilding?,
     identity: MirrorIdentityDescriptor,
-    catalog: MirrorCatalog,
     colors: MeThemeResolvedColors,
     onSelectStop: (MeDayScrubStop) -> Unit,
 ) {
@@ -375,33 +366,12 @@ private fun MeRhythmDayScrubPreviewCard(
                         aloneTimeActive = placement.dimmedLantern,
                         showInSpaceBroadcastStrip = false,
                         placeId = placement.neighborhoodId,
+                        selfActiveBuildingId = placement.buildingId,
+                        selfMirrorIdentity = identity,
                     ),
                 actions = LivingHorizonActions(),
                 reduceMotionOverride = true,
                 modifier = Modifier.fillMaxSize(),
-            )
-            if (packBuilding != null) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawPackBuilding(
-                        building = packBuilding,
-                        centerX = size.width * 0.62f,
-                        baselineY = size.height * 0.86f,
-                        targetWidth = 96.dp.toPx(),
-                        nightGlow = if (placement.dimmedLantern) 0.92f else 0.12f,
-                    )
-                }
-            }
-            MirrorAvatarCanvas(
-                identity = identity,
-                catalog = catalog,
-                surface = MirrorRenderSurface.MIRROR_STUDIO,
-                reduceMotion = true,
-                stageOptions =
-                    MirrorAvatarStageOptions(borderless = true, framing = MirrorFraming.FULL_BODY),
-                modifier =
-                    Modifier.align(Alignment.BottomStart)
-                        .padding(start = 52.dp, bottom = 10.dp)
-                        .size(58.dp),
             )
         }
 

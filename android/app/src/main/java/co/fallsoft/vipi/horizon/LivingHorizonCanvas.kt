@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -74,6 +76,15 @@ data class LivingHorizonUiState(
     val peerPlaceIds: List<String> = emptyList(),
     val timezoneStops: List<HorizonTimezoneStop> = emptyList(),
     val forcePlaceScene: Boolean = false,
+    val selfActiveBuildingId: String? = null,
+    val selfMirrorIdentity: MirrorIdentityDescriptor? = null,
+    val peerBuildingIds: Map<String, String> = emptyMap(),
+    val peerPlaceByPeerId: Map<String, String> = emptyMap(),
+    val forceStudioPlaceScene: Boolean = false,
+    val panOffsetPt: Float = 0f,
+    val sessionSeed: Long = 0L,
+    val fixedHeightPt: Float? = null,
+    val enableWrapAroundPan: Boolean = true,
 )
 
 /** User interaction callbacks emitted by the Floor `+0.5` Living Horizon canvas. */
@@ -85,6 +96,7 @@ data class LivingHorizonActions(
     val onHeldAlertsPebbleTapped: () -> Unit = {},
     val onWayfinderShimmerTapped: () -> Unit = {},
     val onToggleHorizonStage: () -> Unit = {},
+    val onCanvasTapped: (() -> Unit)? = null,
     val parcelActions: HorizonParcelActions = HorizonParcelActions(),
 )
 
@@ -120,13 +132,15 @@ fun LivingHorizonCanvas(
         )
     val ripplePhase = rememberHorizonAmbientPhase(reduceMotion = reduceMotion)
     val grainBrush = rememberHorizonPaperGrain(density.density, palette.ink, darkTheme)
+    var interactivePanPt by remember { mutableFloatStateOf(0f) }
+    val effectivePanPt = state.panOffsetPt + interactivePanPt
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val widthPt = maxWidth.value.coerceAtLeast(160f)
         val activeParcelSummary =
             if (state.parcelSession.isMountedInHorizon) state.parcelSession.parcel?.toSummary()
             else null
-        val layout =
+        val rawLayout =
             remember(
                 widthPt,
                 state.fullFillHeightDp,
@@ -164,11 +178,17 @@ fun LivingHorizonCanvas(
                     )
                 )
             }
+        val layout =
+            remember(rawLayout, state.fixedHeightPt) {
+                val fixed = state.fixedHeightPt
+                if (fixed != null) rawLayout.copy(canvasHeightPt = fixed.coerceAtLeast(52f))
+                else rawLayout
+            }
         val distinctPlaces =
-            remember(state.placeId, state.peerPlaceIds) {
+            remember(state.placeId, state.peerPlaceIds, state.peerPlaceByPeerId) {
                 HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
                     state.placeId,
-                    state.peerPlaceIds,
+                    state.peerPlaceIds + state.peerPlaceByPeerId.values,
                 )
             }
         val resolvedPlaceScene =
@@ -180,8 +200,12 @@ fun LivingHorizonCanvas(
                 if (resolvedPlaceScene != null) null
                 else HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
             }
+        val hasSelfStudioPresence =
+            !state.selfActiveBuildingId.isNullOrBlank() ||
+                state.selfMirrorIdentity != null ||
+                state.forceStudioPlaceScene
         val activeStudioScene =
-            (!layout.isCalmEmptyDaySky || state.forcePlaceScene) &&
+            (!layout.isCalmEmptyDaySky || state.forcePlaceScene || hasSelfStudioPresence) &&
                 (distinctPlaces.size >= 2 || resolvedPlaceScene != null || resolvedGeoBiome != null)
         val placeViewport =
             remember(widthPt, layout.canvasHeightPt, layout.expandFraction, resolvedPlaceScene) {
@@ -194,9 +218,27 @@ fun LivingHorizonCanvas(
                     sceneGroundY = resolvedPlaceScene?.groundY ?: 232f,
                 )
             }
+        val foregroundPlan =
+            remember(state, layout, placeViewport, distinctPlaces, activeStudioScene, effectivePanPt) {
+                HorizonForegroundBuildingPainter.buildForegroundPlan(
+                    state = state,
+                    layout = layout,
+                    placeViewport = placeViewport,
+                    distinctPlaceIds = distinctPlaces,
+                    activeStudioScene = activeStudioScene,
+                    effectivePanOffsetPt = effectivePanPt,
+                )
+            }
+        val orderedDistinctPlaces =
+            if (foregroundPlan.orderedPlaceIds.size >= 2) foregroundPlan.orderedPlaceIds
+            else distinctPlaces
+        val alignedPeerOrbs =
+            remember(layout.peerOrbs, foregroundPlan) {
+                HorizonForegroundBuildingPainter.alignPeerOrbs(layout.peerOrbs, foregroundPlan)
+            }
         val effectiveTimezoneStops =
-            remember(state.timezoneStops, distinctPlaces) {
-                resolveEffectiveTimezoneStops(state.timezoneStops, distinctPlaces)
+            remember(state.timezoneStops, orderedDistinctPlaces) {
+                resolveEffectiveTimezoneStops(state.timezoneStops, orderedDistinctPlaces)
             }
         val skyShaderBrush =
             if (effectiveTimezoneStops.size >= 2) null
@@ -205,17 +247,41 @@ fun LivingHorizonCanvas(
         val skySummaryA11y =
             when {
                 state.aloneTimeActive -> stringResource(R.string.horizon_sanctuary_a11y)
-                layout.isCalmEmptyDaySky -> stringResource(R.string.horizon_canvas_calm_a11y)
+                layout.isCalmEmptyDaySky && !hasSelfStudioPresence && !state.forcePlaceScene ->
+                    stringResource(R.string.horizon_canvas_calm_a11y)
                 else -> stringResource(R.string.horizon_canvas_live_a11y, layout.peerOrbs.size)
             }
         val promenadeFootYPt = if (activeStudioScene) placeViewport.promenadeFootYPt else null
         val characterHeightPt = if (activeStudioScene) placeViewport.characterHeightPt else null
+        val panGestureMod =
+            if (state.enableWrapAroundPan && activeStudioScene) {
+                Modifier.pointerInput(foregroundPlan.worldCircumferencePt) {
+                    detectHorizontalDragGestures { change, dragAmountPx ->
+                        change.consume()
+                        val deltaPt = dragAmountPx / density.density.coerceAtLeast(1f)
+                        interactivePanPt -= deltaPt
+                    }
+                }
+            } else {
+                Modifier
+            }
+        val tapGestureMod =
+            if (actions.onCanvasTapped != null) {
+                Modifier.pointerInput(actions.onCanvasTapped) {
+                    detectTapGestures { actions.onCanvasTapped.invoke() }
+                }
+            } else {
+                Modifier
+            }
 
         Box(
             modifier =
-                Modifier.fillMaxWidth().height(layout.canvasHeightPt.dp).clipToBounds().semantics {
-                    contentDescription = skySummaryA11y
-                }
+                Modifier.fillMaxWidth()
+                    .height(layout.canvasHeightPt.dp)
+                    .clipToBounds()
+                    .then(tapGestureMod)
+                    .then(panGestureMod)
+                    .semantics { contentDescription = skySummaryA11y }
         ) {
             HorizonBackdropCanvas(
                 state = state,
@@ -223,7 +289,7 @@ fun LivingHorizonCanvas(
                 model =
                     HorizonBackdropRenderModel(
                         activeStudioScene = activeStudioScene,
-                        distinctPlaceIds = distinctPlaces,
+                        distinctPlaceIds = orderedDistinctPlaces,
                         resolvedPlaceScene = resolvedPlaceScene,
                         resolvedGeoBiome = resolvedGeoBiome,
                         placeViewport = placeViewport,
@@ -233,12 +299,16 @@ fun LivingHorizonCanvas(
                         ripplePhase = ripplePhase,
                         promenadeFootYPt = promenadeFootYPt,
                         characterHeightPt = characterHeightPt,
+                        foregroundPlan = foregroundPlan,
+                        alignedPeerOrbs = alignedPeerOrbs,
+                        effectivePanOffsetPt = effectivePanPt,
                     ),
             )
             HorizonInteractiveOverlayLayer(
                 state = state,
                 actions = actions,
                 layout = layout,
+                alignedPeerOrbs = alignedPeerOrbs,
                 palette = palette,
                 ripplePhase = ripplePhase,
                 reduceMotion = reduceMotion,
@@ -262,6 +332,9 @@ private data class HorizonBackdropRenderModel(
     val ripplePhase: Float,
     val promenadeFootYPt: Float?,
     val characterHeightPt: Float?,
+    val foregroundPlan: HorizonForegroundBuildingPlan,
+    val alignedPeerOrbs: List<HorizonPeerOrbLayout>,
+    val effectivePanOffsetPt: Float,
 )
 
 private fun resolveEffectiveTimezoneStops(
@@ -272,13 +345,14 @@ private fun resolveEffectiveTimezoneStops(
     if (distinctPlaces.size < 2) return emptyList()
     val allPlaces = distinctPlaces.mapNotNull(HorizonFlattenedWorldPainter::resolveGeoBiomeFallback)
     if (allPlaces.size < 2) return emptyList()
+    val first = allPlaces.first()
     return allPlaces.mapIndexed { idx, p ->
         HorizonTimezoneStop(
-            xFrac = idx.toFloat() / (allPlaces.size - 1).toFloat(),
+            xFrac = idx.toFloat() / allPlaces.size.toFloat(),
             utcOffsetMinutes = p.utcOffsetMinutes,
             cityLabel = p.name,
         )
-    }
+    } + HorizonTimezoneStop(1f, first.utcOffsetMinutes, first.name)
 }
 
 @Composable
@@ -312,10 +386,13 @@ private fun HorizonBackdropCanvas(
                 model.effectiveTimezoneStops.first().let {
                     state.localMinuteOfDay - it.utcOffsetMinutes
                 }
-            with(HorizonFlattenedWorldPainter) {
-                drawTimezoneStopsSkyColumns(
+            val pxPerPt = 1.dp.toPx()
+            with(HorizonForegroundBuildingPainter) {
+                drawCyclicTimezoneSkyColumns(
                     stops = model.effectiveTimezoneStops,
                     utcMinutes = anchorUtc,
+                    worldCircumferencePx = model.foregroundPlan.worldCircumferencePt * pxPerPt,
+                    panOffsetPx = model.effectivePanOffsetPt * pxPerPt,
                 )
             }
         }
@@ -323,9 +400,9 @@ private fun HorizonBackdropCanvas(
 
         if (model.activeStudioScene) {
             val pxPerPt = 1.dp.toPx()
-            with(HorizonFlattenedWorldPainter) {
-                if (model.distinctPlaceIds.size >= 2) {
-                    drawMultiPlacePanorama(
+            if (model.distinctPlaceIds.size >= 2) {
+                with(HorizonForegroundBuildingPainter) {
+                    drawCyclicMultiPlacePanorama(
                         placeIds = model.distinctPlaceIds,
                         viewport = model.placeViewport,
                         pxPerPt = pxPerPt,
@@ -333,26 +410,32 @@ private fun HorizonBackdropCanvas(
                         expandFraction = layout.expandFraction,
                         skyWash = layout.skyWash,
                         aloneTimeActive = state.aloneTimeActive,
+                        worldCircumferencePt = model.foregroundPlan.worldCircumferencePt,
+                        panOffsetPt = model.effectivePanOffsetPt,
                     )
-                } else if (model.resolvedPlaceScene != null) {
-                    drawResponsivePlaceScene(
-                        scene = model.resolvedPlaceScene,
-                        viewport = model.placeViewport,
-                        pxPerPt = pxPerPt,
-                        localMinuteOfDay = state.localMinuteOfDay,
-                        expandFraction = layout.expandFraction,
-                        skyWash = layout.skyWash,
-                        aloneTimeActive = state.aloneTimeActive,
-                    )
-                } else if (model.resolvedGeoBiome != null) {
-                    drawGeoBiomeFallbackScene(
-                        place = model.resolvedGeoBiome,
-                        viewport = model.placeViewport,
-                        pxPerPt = pxPerPt,
-                        localMinuteOfDay = state.localMinuteOfDay,
-                        skyWash = layout.skyWash,
-                        aloneTimeActive = state.aloneTimeActive,
-                    )
+                }
+            } else {
+                with(HorizonFlattenedWorldPainter) {
+                    if (model.resolvedPlaceScene != null) {
+                        drawResponsivePlaceScene(
+                            scene = model.resolvedPlaceScene,
+                            viewport = model.placeViewport,
+                            pxPerPt = pxPerPt,
+                            localMinuteOfDay = state.localMinuteOfDay,
+                            expandFraction = layout.expandFraction,
+                            skyWash = layout.skyWash,
+                            aloneTimeActive = state.aloneTimeActive,
+                        )
+                    } else if (model.resolvedGeoBiome != null) {
+                        drawGeoBiomeFallbackScene(
+                            place = model.resolvedGeoBiome,
+                            viewport = model.placeViewport,
+                            pxPerPt = pxPerPt,
+                            localMinuteOfDay = state.localMinuteOfDay,
+                            skyWash = layout.skyWash,
+                            aloneTimeActive = state.aloneTimeActive,
+                        )
+                    }
                 }
             }
             layout.wayfinderShimmer?.let {
@@ -362,6 +445,23 @@ private fun HorizonBackdropCanvas(
                     model.ripplePhase,
                     baseYPtOverride = model.placeViewport.promenadeFootYPt + 8f,
                 )
+            }
+            with(HorizonForegroundBuildingPainter) {
+                drawForegroundActiveBuildings(
+                    plan = model.foregroundPlan,
+                    skyWash = layout.skyWash,
+                    aloneTimeActive = state.aloneTimeActive,
+                )
+            }
+            if (model.foregroundPlan.placements.isNotEmpty()) {
+                with(HorizonFlattenedWorldPainter) {
+                    drawSolarAndSanctuaryGlaze(
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        aloneTimeActive = state.aloneTimeActive,
+                        skyWash = layout.skyWash,
+                        alphaScale = 0.42f,
+                    )
+                }
             }
             drawRect(brush = model.grainBrush)
         } else {
@@ -389,7 +489,18 @@ private fun HorizonBackdropCanvas(
                 ripplePhase = model.ripplePhase,
             )
         }
-        layout.peerOrbs.forEach { orb ->
+        if (model.activeStudioScene && state.selfMirrorIdentity != null) {
+            with(HorizonForegroundBuildingPainter) {
+                drawSelfPromenadeCharacter(
+                    identity = state.selfMirrorIdentity,
+                    plan = model.foregroundPlan,
+                    placeViewport = model.placeViewport,
+                    layout = layout,
+                    ripplePhase = model.ripplePhase,
+                )
+            }
+        }
+        model.alignedPeerOrbs.forEach { orb ->
             drawPromenadeFriendCharacter(
                 orb = orb,
                 layout = layout,
@@ -407,6 +518,7 @@ private fun HorizonInteractiveOverlayLayer(
     state: LivingHorizonUiState,
     actions: LivingHorizonActions,
     layout: HorizonSceneLayout,
+    alignedPeerOrbs: List<HorizonPeerOrbLayout>,
     palette: VipiPalette,
     ripplePhase: Float,
     reduceMotion: Boolean,
@@ -417,7 +529,7 @@ private fun HorizonInteractiveOverlayLayer(
     val density = LocalDensity.current
     HorizonInteractiveLampNode(layout = layout, onRoutineAdjusted = actions.onRoutineAdjusted)
 
-    layout.peerOrbs.forEach { orb ->
+    alignedPeerOrbs.forEach { orb ->
         HorizonPromenadeFriendHitNode(
             orb = orb,
             layout = layout,

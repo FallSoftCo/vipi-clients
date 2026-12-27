@@ -4,6 +4,7 @@ import co.fallsoft.vipi.horizon.HorizonArchitectureCatalog
 import co.fallsoft.vipi.horizon.HorizonBuildingPackCodec
 import co.fallsoft.vipi.horizon.HorizonConnectorPackCodec
 import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
+import co.fallsoft.vipi.horizon.HorizonForegroundBuildingPainter
 import co.fallsoft.vipi.horizon.HorizonPackPrimitive
 import co.fallsoft.vipi.horizon.HorizonPlaceScene
 import co.fallsoft.vipi.horizon.HorizonPlaceSceneStore
@@ -78,8 +79,12 @@ internal object SpatialStudioProofHorizonRenderer {
         val geoFallback =
             if (placeScene != null) null
             else HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(uiState.placeId)
+        val hasSelfPresence =
+            !uiState.selfActiveBuildingId.isNullOrBlank() ||
+                uiState.selfMirrorIdentity != null ||
+                uiState.forceStudioPlaceScene
         val activeStudio =
-            !layout.isCalmEmptyDaySky &&
+            (!layout.isCalmEmptyDaySky || hasSelfPresence) &&
                 (distinctPlaces.size >= 2 || placeScene != null || geoFallback != null)
         val viewport =
             HorizonFlattenedWorldPainter.computePlaceSceneViewport(
@@ -90,6 +95,15 @@ internal object SpatialStudioProofHorizonRenderer {
                 viewBoxH = placeScene?.viewBoxH ?: 320f,
                 sceneGroundY = placeScene?.groundY ?: 232f,
             )
+        val fgPlan =
+            HorizonForegroundBuildingPainter.buildForegroundPlan(
+                state = uiState,
+                layout = layout,
+                placeViewport = viewport,
+                distinctPlaceIds = distinctPlaces,
+                activeStudioScene = activeStudio,
+            )
+        val alignedOrbs = HorizonForegroundBuildingPainter.alignPeerOrbs(layout.peerOrbs, fgPlan)
 
         val wPx = (viewportWidthPt * pxPerPt).roundToInt()
         val hPx = (layout.canvasHeightPt * pxPerPt).roundToInt()
@@ -146,11 +160,19 @@ internal object SpatialStudioProofHorizonRenderer {
                             layout,
                         )
                 }
+                SpatialStudioForegroundBuildingAwtPainter.drawForegroundBuildingsAndSelfAwt(
+                    g = cg,
+                    fgPlan = fgPlan,
+                    uiState = uiState,
+                    viewport = viewport,
+                    layout = layout,
+                    pxPerPt = pxPerPt,
+                )
             }
 
             val wash = layout.skyWash
             val isNight = ((wash.zenithArgb ushr 16) and 0xFFL) < 88L
-            for (orb in layout.peerOrbs) {
+            for (orb in alignedOrbs) {
                 val isFocused = uiState.focusedPeerId == orb.peerId
                 val pose =
                     HorizonArchitectureCatalog.computeWalkPose(
