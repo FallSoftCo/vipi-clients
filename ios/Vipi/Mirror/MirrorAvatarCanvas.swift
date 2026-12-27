@@ -25,10 +25,17 @@ struct MirrorAvatarCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.scenePhase) private var scenePhase
     @State private var animationAnchorDate = Date()
 
     private var effectiveReduceMotion: Bool {
         explicitReduceMotion || systemReduceMotion
+    }
+
+    private func shouldAnimateContinuously(clips: [MirrorActiveClipInstance]) -> Bool {
+        guard scenePhase == .active, !effectiveReduceMotion, !clips.isEmpty else { return false }
+        if surface == .mirrorStudio { return true }
+        return clips != MirrorVectorGraphics.defaultIdleClips
     }
 
     private var appearance: MirrorAppearance {
@@ -74,13 +81,15 @@ struct MirrorAvatarCanvas: View {
     private func animatedVectorStage(for activeIdentity: MirrorIdentityDescriptor) -> some View {
         let resolvedIdentity = MirrorV3CatalogCodec.upgradeLegacyIdentity(activeIdentity, catalog: catalog)
         let resolvedClips = MirrorV3CatalogCodec.upgradeLegacyClips(activeClips, catalog: catalog)
+        let animating = shouldAnimateContinuously(clips: resolvedClips)
+        let interval: TimeInterval = surface == .mirrorStudio ? (1.0 / 24.0) : (1.0 / 12.0)
         return TimelineView(
             .animation(
-                minimumInterval: 1.0 / 60.0,
-                paused: effectiveReduceMotion || resolvedClips.isEmpty
+                minimumInterval: interval,
+                paused: !animating
             )
         ) { timeline in
-            let elapsedMs = computeElapsedMs(now: timeline.date)
+            let elapsedMs = animating ? computeElapsedMs(now: timeline.date) : 0
             let scene = MirrorLayerGraph.compileScene(
                 identity: resolvedIdentity,
                 catalog: catalog,
