@@ -36,6 +36,16 @@ class HorizonPlaceSceneMasterProofRenderer {
     private val store by lazy { HorizonPlaceSceneStore.DEFAULT }
 
     @Test
+    fun render215CircularQuay() =
+        renderNamed(
+            "au/sydney/circular_quay",
+            "biome_215_circular_quay_v62_master_proof.png",
+            "215 · Australia · Sydney · Circular Quay (v6.2 · shard-05)",
+            "red_fox:0.16:24:62:true,alpaca:0.46:24:64:true,tuxedo_cat:0.84:24:60:false",
+            "gh:0:40:600:560:Crop A · Rocks Pub & Lace Balcony,twi:660:60:1080:500:Crop B · Cahill Train & Ferry Wharves,gh:540:140:520:420:Crop C · Jacaranda & Glass Towers,twi:1780:40:620:560:Crop D · East Pub & Blossom Scatter",
+        )
+
+    @Test
     fun render214Bondi() =
         renderNamed(
             "au/sydney/bondi",
