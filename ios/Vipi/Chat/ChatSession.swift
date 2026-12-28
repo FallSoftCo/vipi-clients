@@ -177,6 +177,9 @@ struct AuthenticatedChatProfile: Decodable {
     @ObservationIgnored var outboxRetryTask: Task<Void, Never>?
     @ObservationIgnored var outboxRetryAttempt: Int = 0
     @ObservationIgnored var lastSeenInvitationsRevision: Int64 = -1
+    @ObservationIgnored var cellRefreshInFlight = false
+    @ObservationIgnored var lastCellRefreshUptime: TimeInterval = -.infinity
+    static let cellRefreshRetryCooldownSeconds: TimeInterval = 30.0
     static let outboxRetryDelaysSeconds: [Double] = [3, 8, 15, 30, 60]
     var lastChatAdvertisement = Date.distantPast
     var nextKeyInventoryCheckUptime: TimeInterval = 0

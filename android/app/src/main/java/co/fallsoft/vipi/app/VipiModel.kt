@@ -389,10 +389,11 @@ internal constructor(
         deletionResult: Pair<co.fallsoft.vipi.auth.DeletionRecord?, Boolean>,
         persistedUser: String?,
         persistedInvite: PendingInvitation?,
+        persistedHomeCell: String? = null,
     ) {
         try {
             deletion.applyDeferredInitialLoad(deletionResult)
-            authentication.applyDeferredInitialUserId(persistedUser)
+            authentication.applyDeferredInitialUserId(persistedUser, persistedHomeCell)
             if (!pendingInvitationModified) {
                 _pendingInvitation = persistedInvite
             }
@@ -454,10 +455,15 @@ internal constructor(
                 var deletionResult: Pair<co.fallsoft.vipi.auth.DeletionRecord?, Boolean> =
                     null to false
                 var persistedUser: String? = null
+                var persistedHomeCell: String? = null
                 var persistedInvite: PendingInvitation? = null
                 try {
                     deletionResult = deletion.loadInitialRecordOffMain()
                     persistedUser = authentication.readPersistedSessionUserIdOrNull()
+                    if (persistedUser != null) {
+                        persistedHomeCell =
+                            co.fallsoft.vipi.transport.CellRoutingStore.load(authentication.records)
+                    }
                     persistedInvite =
                         runCatching {
                             inviteRecords.read("pending-invitation")?.let(PendingInvitation::from)
@@ -469,7 +475,12 @@ internal constructor(
                     deletionResult = null to true
                 }
                 withContext(Dispatchers.Main.immediate) {
-                    completeDeferredHydration(deletionResult, persistedUser, persistedInvite)
+                    completeDeferredHydration(
+                        deletionResult,
+                        persistedUser,
+                        persistedInvite,
+                        persistedHomeCell,
+                    )
                 }
             }
         } else if (authentication.userID != null && storedScreen in firstRunScreens) {

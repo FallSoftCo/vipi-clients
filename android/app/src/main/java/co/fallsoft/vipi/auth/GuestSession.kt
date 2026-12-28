@@ -341,6 +341,7 @@ internal data class GuestClaimCollision(
     val authority: IdentityAuthority,
     val displayName: String? = null,
     val username: String? = null,
+    val homePublicUrl: String? = null,
 )
 
 internal sealed interface GuestStartOutcome {
@@ -517,7 +518,7 @@ internal class GuestSessionApi(
             )
         }
 
-    private fun activeBaseUrl(): okhttp3.HttpUrl =
+    internal fun activeBaseUrl(): okhttp3.HttpUrl =
         if (useDynamicHomeCell) {
             co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiHttpUrl(bootstrapEndpointUrl)
         } else {
@@ -625,7 +626,8 @@ internal class GuestSessionApi(
                     result = parseGuestClaimResponse(json, record.userId),
                     profileJson = json,
                 )
-            code == 409 && error == "account_already_exists" ->
+            code == 409 &&
+                error in setOf("account_already_exists", "account_exists_on_other_cell") ->
                 GuestClaimOutcome.AlreadyExists(
                     GuestClaimCollision(
                         workOsAccessToken = workOsAccessToken,
@@ -634,6 +636,9 @@ internal class GuestSessionApi(
                         authority = authority,
                         displayName = displayName,
                         username = username,
+                        homePublicUrl =
+                            co.fallsoft.vipi.transport.CellRoutingStore
+                                .parseHomePublicUrlFromCellObject(json, bootstrapEndpointUrl),
                     )
                 )
             code == 401 && error == "guest_expired" -> GuestClaimOutcome.Expired

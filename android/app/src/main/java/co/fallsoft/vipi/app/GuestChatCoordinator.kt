@@ -30,6 +30,7 @@ import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.DeliverySessions
 import co.fallsoft.vipi.transport.ServiceFailure
 import co.fallsoft.vipi.transport.VipiErrorContext
@@ -97,7 +98,7 @@ internal suspend fun startGuestSessionFlow(
             GuestAttestation.fetch(
                 context = app,
                 deviceId = device.id,
-                baseUrl = api.baseUrl,
+                baseUrl = api.activeBaseUrl(),
                 http = api.httpClient,
             )
         val outcome =
@@ -353,6 +354,9 @@ internal suspend fun resolveGuestCollisionUseExisting(model: VipiModel) {
         nextRecord = nextRecord,
         guestSubject = guestSubject,
     )
+    collision.homePublicUrl?.let { validated ->
+        CellRoutingStore.save(model.authentication.records, validated)
+    }
     model.navigate(Screen.HOME)
 }
 

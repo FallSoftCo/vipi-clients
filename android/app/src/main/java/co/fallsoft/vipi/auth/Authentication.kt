@@ -182,15 +182,18 @@ internal constructor(
 
     internal fun readPersistedSessionUserIdOrNull(): String? = readPersistedSessionUserId(records)
 
-    internal fun applyDeferredInitialUserId(persistedUserId: String?) {
+    internal fun applyDeferredInitialUserId(
+        persistedUserId: String?,
+        persistedHomeCell: String? = null,
+    ) {
         if (!deferredSessionReadActive) return
         deferredSessionReadActive = false
         if (!initialUserModified && _userID == null) {
             _userID = persistedUserId
             isGuest = GuestSessionStore.isPersistedGuestSession(records)
-        }
-        if (_userID != null) {
-            CellRoutingStore.hydrateFromRecords(records)
+            if (_userID != null) {
+                CellRoutingStore.setActivePinnedUrl(persistedHomeCell)
+            }
         }
     }
 
@@ -982,7 +985,6 @@ internal constructor(
             generation = nextGen
             records.write("session", nextRecord)
             GuestSessionStore.remove(records)
-            CellRoutingStore.clear(records)
             val access = nextRecord.getString("accessToken")
             recordRefreshTimestamp(access)
             val rev = coordinator.tokenRevision.incrementAndGet()

@@ -4,6 +4,7 @@ import android.content.Context
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.GroupInboxProtocol
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -189,24 +190,12 @@ internal suspend fun Authentication.finishFallsoftLink(
     )
     val device =
         DeviceCredential(UUID.fromString(journal.intent.deviceID), journal.intent.deviceSecret)
-    var oldToken = accessToken(journal.intent.oldUserID)
     val body =
         JSONObject()
             .put("request_id", journal.intent.requestID)
             .put("expected_account_id", journal.intent.accountID)
             .put("fallsoft_access_token", journal.candidate.getString("accessToken"))
-    val receipt =
-        try {
-            linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
-        } catch (failure: ServiceFailure) {
-            if (
-                failure.status != 401 ||
-                    failure.code in setOf("device_revoked", "recent_sign_in_required")
-            )
-                throw failure
-            oldToken = accessToken(journal.intent.oldUserID, oldToken)
-            linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
-        }
+    val receipt = postFallsoftLinkReceipt(this, journal, body, device)
     require(
         receipt.getString("request_id") == journal.intent.requestID &&
             receipt.getString("account_id") == journal.intent.accountID &&
@@ -252,6 +241,43 @@ internal suspend fun Authentication.finishFallsoftLink(
     )
     removeObsoleteLegacyProfile(activeJournal)
     records.remove("pending-identity-link")
+}
+
+private suspend fun postFallsoftLinkReceipt(
+    auth: Authentication,
+    journal: IdentityLinkJournal,
+    body: JSONObject,
+    device: DeviceCredential,
+): JSONObject {
+    var oldToken = auth.accessToken(journal.intent.oldUserID)
+    var didRelocateCell = false
+    var didRefreshOldToken = false
+    while (true) {
+        try {
+            return auth.linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
+        } catch (failure: ServiceFailure) {
+            if (
+                !didRelocateCell &&
+                    failure.status == 409 &&
+                    failure.code == "account_exists_on_other_cell" &&
+                    failure.homePublicUrl != null
+            ) {
+                didRelocateCell = true
+                CellRoutingStore.save(auth.records, failure.homePublicUrl)
+                continue
+            }
+            if (
+                !didRefreshOldToken &&
+                    failure.status == 401 &&
+                    failure.code !in setOf("device_revoked", "recent_sign_in_required")
+            ) {
+                didRefreshOldToken = true
+                oldToken = auth.accessToken(journal.intent.oldUserID, oldToken)
+                continue
+            }
+            throw failure
+        }
+    }
 }
 
 private fun Authentication.removeObsoleteLegacyProfile(journal: IdentityLinkJournal) {
@@ -300,12 +326,18 @@ private suspend fun Authentication.linkRequest(
             require(source.buffer.size <= 65_536)
             val raw = source.readUtf8()
             if (!response.isSuccessful) {
-                val errorCode = suspendRunCatching {
-                    if (raw.isBlank()) "service_unavailable"
-                    else JSONObject(raw).optString("error", "service_unavailable")
+                val parsedError = suspendRunCatching {
+                    if (raw.isBlank()) null else JSONObject(raw)
                 }
-                    .getOrDefault("service_unavailable")
-                throw ServiceFailure(response.code, errorCode)
+                    .getOrNull()
+                val errorCode =
+                    (parsedError?.takeIf { it.has("error") && !it.isNull("error") }?.opt("error")
+                            as? String)
+                        ?.ifBlank { null } ?: "service_unavailable"
+                val homePublicUrl = parsedError?.let {
+                    CellRoutingStore.parseHomePublicUrlFromCellObject(it)
+                }
+                throw ServiceFailure(response.code, errorCode, homePublicUrl = homePublicUrl)
             }
             JSONObject(raw)
         }

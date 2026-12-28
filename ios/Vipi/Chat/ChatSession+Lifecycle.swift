@@ -515,15 +515,23 @@ extension ChatSession {
                 CellRoutingStore.pinnedHomeCellURL() == nil
             {
                 didPreMeCellRefresh = true
-                _ = await client.refreshHomeCellAffinity(
-                    device: core?.device,
-                    shouldCommit: { [weak self] in self?.closed == false }
-                )
+                let nowUptime = ProcessInfo.processInfo.systemUptime
+                cellRefreshInFlight = true
+                lastCellRefreshUptime = nowUptime
+                let outcome: ServiceClient.CellAffinityOutcome
+                do {
+                    defer { cellRefreshInFlight = false }
+                    outcome = await client.refreshHomeCellAffinity(
+                        device: core?.device,
+                        shouldCommit: { [weak self] in self?.closed == false }
+                    )
+                }
                 try Task.checkCancellation()
                 guard !closed else {
                     busy = false
                     return
                 }
+                restartEventsStreamIfPinned(outcome, client: client)
             }
             let value: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
             try openAuthenticatedProfile(value)
@@ -560,10 +568,35 @@ extension ChatSession {
         }
     }
 
-    func refreshHomeCellAffinityBestEffort() {
-        guard !closed, let core, let client = api as? ServiceClient else { return }
+    @MainActor
+    func restartEventsStreamIfPinned(_ outcome: ServiceClient.CellAffinityOutcome, client: ServiceClient) {
+        guard !closed, let core else { return }
+        if case .pinned = outcome, let existing = events {
+            existing.stop()
+            events = nil
+            if ready, !needsReauthentication, !isInBackground || hasActiveVoiceCall {
+                ensureEventsStream(core: core, api: client)
+                events?.start()
+            }
+        }
+    }
+
+    func refreshHomeCellAffinityBestEffort(nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard !closed, let core, let client = api as? ServiceClient,
+            client.endpoint == ServiceClient.defaultBaseURL
+        else { return }
+        guard !cellRefreshInFlight else { return }
+        if lastCellRefreshUptime.isFinite,
+            nowUptime >= lastCellRefreshUptime,
+            nowUptime - lastCellRefreshUptime < Self.cellRefreshRetryCooldownSeconds
+        {
+            return
+        }
+        cellRefreshInFlight = true
+        lastCellRefreshUptime = nowUptime
         let device = core.device
         Task { @MainActor [weak self, weak client] in
+            defer { self?.cellRefreshInFlight = false }
             guard let self, let client, !self.closed else { return }
             let outcome = await client.refreshHomeCellAffinity(
                 device: device,
@@ -573,14 +606,7 @@ extension ChatSession {
                 }
             )
             guard !self.closed, self.core === core else { return }
-            if case .pinned = outcome, let existing = self.events {
-                existing.stop()
-                self.events = nil
-                if self.ready, !self.needsReauthentication, !self.isInBackground || self.hasActiveVoiceCall {
-                    self.ensureEventsStream(core: core, api: client)
-                    self.events?.start()
-                }
-            }
+            self.restartEventsStreamIfPinned(outcome, client: client)
         }
     }
 
@@ -616,6 +642,52 @@ extension ChatSession {
         }
     }
 
+    private func relocateHomeCellForProfileConflict(hint: String?) async -> Bool {
+        let client = api as? ServiceClient
+        if let client, client.endpoint != ServiceClient.defaultBaseURL {
+            return false
+        }
+        let bootstrap = client?.endpoint.absoluteString ?? CellRoutingStore.activeBootstrapBaseURL
+        let previousPinned = CellRoutingStore.pinnedHomeCellURL(bootstrapBaseURL: bootstrap)
+        if let hint,
+            let saved = CellRoutingStore.savePinnedHomeCellURL(hint, bootstrapBaseURL: bootstrap),
+            let savedURL = URL(string: saved)
+        {
+            if let client, previousPinned != saved {
+                restartEventsStreamIfPinned(.pinned(savedURL), client: client)
+            }
+            return true
+        }
+        guard let client else { return false }
+        let outcome = await client.refreshHomeCellAffinity(
+            device: core?.device,
+            shouldCommit: { [weak self] in self?.closed == false }
+        )
+        restartEventsStreamIfPinned(outcome, client: client)
+        switch outcome {
+        case .pinned, .unchanged:
+            return true
+        case .unavailable, .rejected:
+            return false
+        }
+    }
+
+    private func recoverExistingProfile(authenticate: Bool) async -> Bool {
+        do {
+            let existing: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
+            try openAuthenticatedProfile(existing)
+            if authenticate { authenticationRecovery.authenticated() }
+            try await provision()
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            lastProfileErrorCode = (error as? ServiceFailure)?.code
+            notice = Self.explanation(error)
+            return false
+        }
+    }
+
     /// Provisions a new profile automatically after Sign in with Apple using the
     /// Apple-provided name (or a safe handle-derived fallback when Apple omits the
     /// name) and an allowlisted generated handle, avoiding any mandatory post-SIWA
@@ -623,6 +695,7 @@ extension ChatSession {
     private func autoProvisionAppleProfile() async {
         var username = HandleGenerator.generate()
         var preferredName = signInSeed.suggestedDisplayName
+        var didRelocateCell = false
         for attempt in 0..<4 {
             let displayName = SignInProfilePolicy.resolveAutomaticDisplayName(
                 preferredName: preferredName,
@@ -643,16 +716,20 @@ extension ChatSession {
             } catch is CancellationError {
                 return
             } catch let failure as ServiceFailure
+                where !profileSaved && !didRelocateCell
+                && failure.status == 409 && failure.code == "account_exists_on_other_cell"
+            {
+                didRelocateCell = true
+                guard await relocateHomeCellForProfileConflict(hint: failure.homePublicURL) else {
+                    notice = Self.explanation(failure)
+                    return
+                }
+                _ = await recoverExistingProfile(authenticate: true)
+                return
+            } catch let failure as ServiceFailure
                 where !profileSaved && failure.status == 409 && failure.code == "profile_already_exists"
             {
-                do {
-                    let existing: AuthenticatedChatProfile = try await request("GET", "/v1/me", device: core?.device)
-                    try openAuthenticatedProfile(existing)
-                    authenticationRecovery.authenticated()
-                    try await provision()
-                } catch is CancellationError {} catch {
-                    notice = Self.explanation(error)
-                }
+                _ = await recoverExistingProfile(authenticate: true)
                 return
             } catch let failure as ServiceFailure
                 where !profileSaved && attempt < 3
@@ -686,6 +763,7 @@ extension ChatSession {
         notice = nil
         lastProfileErrorCode = nil
         var profileSaved = false
+        var didRelocateCell = false
         do {
             let value: AuthenticatedChatProfile = try await request(
                 "PUT", "/v1/me",
@@ -696,7 +774,19 @@ extension ChatSession {
             profileSaved = true
             try openAuthenticatedProfile(value)
             try await provision()
-        } catch is CancellationError {} catch {
+        } catch is CancellationError {} catch let failure as ServiceFailure
+            where !profileSaved && !didRelocateCell
+            && failure.status == 409 && failure.code == "account_exists_on_other_cell"
+        {
+            didRelocateCell = true
+            let relocated = await relocateHomeCellForProfileConflict(hint: failure.homePublicURL)
+            if relocated {
+                profileSaved = await recoverExistingProfile(authenticate: false)
+            } else {
+                lastProfileErrorCode = failure.code
+                notice = Self.explanation(failure)
+            }
+        } catch {
             let normalizedFailure: Error
             if !profileSaved, let failure = error as? ServiceFailure {
                 if failure.code == "username_taken" || (failure.status == 409 && failure.code == "service_unavailable")

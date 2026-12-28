@@ -136,6 +136,7 @@ private struct ServiceErrorBody: Decodable {
     let error: String?
     let detail: String?
     let next_change_at: String?
+    let home_public_url: String?
 }
 private final class NoServiceRedirects: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
@@ -742,8 +743,12 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         if attempt == 0, status == 401, !nonRefreshable401 {
             return try await authentication.accessToken(for: userID, rejected: token)
         }
+        let homePublicURL = CellRoutingPolicy.resolvePinnedHomeCellURL(
+            candidate: decodedError?.home_public_url,
+            bootstrapBaseURL: endpoint.absoluteString
+        )
         throw ServiceFailure(
             status: status, code: code, nextChangeAt: decodedError?.next_change_at,
-            retryAfterSeconds: effectiveRetryAfter)
+            retryAfterSeconds: effectiveRetryAfter, homePublicURL: homePublicURL)
     }
 }

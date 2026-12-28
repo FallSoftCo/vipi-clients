@@ -3,6 +3,7 @@ package co.fallsoft.vipi.transport
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.CellRoutingPolicy
 import co.fallsoft.vipi.auth.IdentityAuthority
+import co.fallsoft.vipi.auth.finishFallsoftLink
 import co.fallsoft.vipi.crypto.PrivateRecordKeyProvider
 import co.fallsoft.vipi.crypto.PrivateRecordStorage
 import co.fallsoft.vipi.crypto.PrivateRecords
@@ -25,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -499,6 +501,23 @@ class CellRoutingAffinityAppTest {
                 ),
             guestSubject = guest.subject,
         )
+        // L1: In-place guest claim preserves the validated home-cell pin.
+        assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.load(records))
+        assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+
+        // Collision switch to a DIFFERENT existing account must still clear the pin.
+        auth.commitExistingAccountOverGuest(
+            workOsUser = "user_existing_other",
+            nextRecord =
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_existing_other")
+                        .put("accessToken", "existing-token")
+                        .put("refreshToken", "existing-rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            guestSubject = guest.subject,
+        )
         assertNull(CellRoutingStore.load(records))
         assertNull(CellRoutingStore.getActivePinnedUrl())
     }
@@ -777,5 +796,896 @@ class CellRoutingAffinityAppTest {
                 monoMs = 3_000L,
             )
         )
+    }
+
+    private fun makeLoopbackClient(loopbackPort: Int, seenHosts: MutableList<String>? = null) =
+        OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val original = chain.request()
+                seenHosts?.add(original.url.host)
+                val rewritten =
+                    original.url
+                        .newBuilder()
+                        .scheme("http")
+                        .host("127.0.0.1")
+                        .port(loopbackPort)
+                        .build()
+                chain.proceed(original.newBuilder().url(rewritten).build())
+            }
+            .build()
+
+    private fun unsignedJwt(sub: String, expEpochSeconds: Long): String {
+        val enc = java.util.Base64.getUrlEncoder().withoutPadding()
+        val header = enc.encodeToString("""{"alg":"none","typ":"JWT"}""".toByteArray())
+        val payload = enc.encodeToString("""{"sub":"$sub","exp":$expEpochSeconds}""".toByteArray())
+        return "$header.$payload.sig"
+    }
+
+    @Test
+    fun c1ServiceFailureValidatesHomePublicUrlAndRejectsMaliciousOrigins(): Unit = runBlocking {
+        val bodyRef = AtomicReference("{}")
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/me") { exchange ->
+            val bytes = bodyRef.get().toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(409, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_c1_sc")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(auth, "user_c1_sc", http = makeLoopbackClient(server.address.port))
+
+            bodyRef.set(
+                """{"error":"account_exists_on_other_cell","home_public_url":"HTTPS://EU.API.MAMBOVIPI.APP:443/"}"""
+            )
+            val validFailure =
+                runCatching { client.request("PUT", "/v1/me", JSONObject()) }.exceptionOrNull()
+                    as ServiceFailure
+            assertEquals(409, validFailure.status)
+            assertEquals("account_exists_on_other_cell", validFailure.code)
+            assertEquals("https://eu.api.mambovipi.app", validFailure.homePublicUrl)
+
+            bodyRef.set(
+                """{"error":"account_exists_on_other_cell","home_public_url":"https://evil.example"}"""
+            )
+            val evilFailure =
+                runCatching { client.request("PUT", "/v1/me", JSONObject()) }.exceptionOrNull()
+                    as ServiceFailure
+            assertEquals(409, evilFailure.status)
+            assertNull(evilFailure.homePublicUrl)
+
+            bodyRef.set(
+                """{"error":"account_exists_on_other_cell","home_public_url":"http://ash.api.mambovipi.app"}"""
+            )
+            val httpFailure =
+                runCatching { client.request("PUT", "/v1/me", JSONObject()) }.exceptionOrNull()
+                    as ServiceFailure
+            assertEquals(409, httpFailure.status)
+            assertNull(httpFailure.homePublicUrl)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun c1GuestClaimHandlesOtherCellCollisionAndRejectsEvilUrl(): Unit = runBlocking {
+        val bodyRef = AtomicReference("{}")
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/guest/claim") { exchange ->
+            val bytes = bodyRef.get().toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(409, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val api =
+                co.fallsoft.vipi.auth.GuestSessionApi(
+                    http = makeLoopbackClient(server.address.port)
+                )
+            val guestId = UUID.randomUUID()
+            val guest =
+                co.fallsoft.vipi.auth.GuestSessionRecord(
+                    userId = guestId,
+                    subject = "${co.fallsoft.vipi.auth.GuestProtocol.SUBJECT_PREFIX}$guestId",
+                    username = "g_claim",
+                    displayName = "Guest Claim",
+                    deviceId = UUID.randomUUID(),
+                    deviceSecret = "A".repeat(43),
+                    origin = co.fallsoft.vipi.auth.GuestOrigin.ORGANIC,
+                    allowedPeerId = UUID.randomUUID(),
+                    allowedPeerUsername = "alice",
+                    allowedPeerDisplayName = "Alice",
+                    outboundCount = 0,
+                    outboundCap = 4,
+                    expiresAtIso = "2099-01-01T00:00:00Z",
+                    accessToken = "guest-tok",
+                    accessExpiresAtIso = "2099-01-01T00:00:00Z",
+                )
+
+            bodyRef.set(
+                """{"error":"account_exists_on_other_cell","home_public_url":"https://ap.api.mambovipi.app"}"""
+            )
+            val otherCell =
+                api.claimAccount(
+                    record = guest,
+                    workOsAccessToken = "workos-tok",
+                    workOsResult = JSONObject(),
+                    workOsUserId = "user_existing",
+                    authority = IdentityAuthority.VIPI_PRODUCTION,
+                ) as co.fallsoft.vipi.auth.GuestClaimOutcome.AlreadyExists
+            assertEquals("https://ap.api.mambovipi.app", otherCell.collision.homePublicUrl)
+
+            bodyRef.set(
+                """{"error":"account_exists_on_other_cell","home_public_url":"https://evil.example"}"""
+            )
+            val evilCell =
+                api.claimAccount(
+                    record = guest,
+                    workOsAccessToken = "workos-tok",
+                    workOsResult = JSONObject(),
+                    workOsUserId = "user_existing",
+                    authority = IdentityAuthority.VIPI_PRODUCTION,
+                ) as co.fallsoft.vipi.auth.GuestClaimOutcome.AlreadyExists
+            assertNull(evilCell.collision.homePublicUrl)
+
+            bodyRef.set("""{"error":"account_already_exists"}""")
+            val sameCell =
+                api.claimAccount(
+                    record = guest,
+                    workOsAccessToken = "workos-tok",
+                    workOsResult = JSONObject(),
+                    workOsUserId = "user_existing",
+                    authority = IdentityAuthority.VIPI_PRODUCTION,
+                ) as co.fallsoft.vipi.auth.GuestClaimOutcome.AlreadyExists
+            assertNull(sameCell.collision.homePublicUrl)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun c1RelocateHomeCellForProfileConflictPinsHintOrFallsBackToCellEndpoint(): Unit =
+        runBlocking {
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            val cellCalls = AtomicInteger(0)
+            server.createContext("/v1/cell") { exchange ->
+                cellCalls.incrementAndGet()
+                val bytes =
+                    """{"cell_id":"us-ash-1","home_public_url":"https://ap.api.mambovipi.app"}"""
+                        .toByteArray(Charsets.UTF_8)
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            }
+            server.start()
+            try {
+                val records = makePrivateRecords()
+                records.write(
+                    "session",
+                    IdentityAuthority.VIPI_PRODUCTION.tag(
+                        JSONObject()
+                            .put("userID", "user_profile_c1")
+                            .put("accessToken", "tok")
+                            .put("refreshToken", "rt")
+                            .put("refreshedAtMs", System.currentTimeMillis())
+                    ),
+                )
+                val auth = Authentication(appContextOrNull = null, records = records)
+                val client =
+                    ServiceClient(
+                        auth,
+                        "user_profile_c1",
+                        http = makeLoopbackClient(server.address.port),
+                    )
+                val device = DeviceCredential(UUID.randomUUID(), "B".repeat(43))
+
+                // Valid hint pins directly without needing /v1/cell.
+                val pinned =
+                    co.fallsoft.vipi.chat.relocateHomeCellForProfileConflict(
+                        sessionApi = client,
+                        records = records,
+                        device = device,
+                        hint = "https://eu.api.mambovipi.app",
+                    )
+                assertEquals("https://eu.api.mambovipi.app", pinned)
+                assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.load(records))
+                assertEquals(0, cellCalls.get())
+
+                // Malicious hint is rejected and falls back to GET /v1/cell.
+                val fallback =
+                    co.fallsoft.vipi.chat.relocateHomeCellForProfileConflict(
+                        sessionApi = client,
+                        records = records,
+                        device = device,
+                        hint = "https://evil.example",
+                    )
+                assertEquals("https://ap.api.mambovipi.app", fallback)
+                assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.load(records))
+                assertEquals(1, cellCalls.get())
+
+                // Custom non-prod endpoint must not pollute prod CellRoutingStore.
+                val custom =
+                    ServiceClient(auth, "user_profile_c1", endpoint = "https://staging.example.com")
+                assertNull(
+                    co.fallsoft.vipi.chat.relocateHomeCellForProfileConflict(
+                        sessionApi = custom,
+                        records = records,
+                        device = device,
+                        hint = "https://ash.api.mambovipi.app",
+                    )
+                )
+                assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.load(records))
+            } finally {
+                server.stop(0)
+            }
+        }
+
+    @Test
+    fun c1IdentityLinkRetriesOnceOnOtherCellAndGuardsAgainstLoops(): Unit = runBlocking {
+        val (records, nowMs) = makePrivateRecords() to System.currentTimeMillis()
+        val accountId = UUID.randomUUID()
+        val requestId = UUID.randomUUID()
+        val deviceId = UUID.randomUUID()
+        val oldJwt = unsignedJwt("user_old_cell", (nowMs / 1000L) + 3600L)
+        val newJwt = unsignedJwt("user_new_cell", (nowMs / 1000L) + 3600L)
+        records.write(
+            "session",
+            IdentityAuthority.VIPI_PRODUCTION.tag(
+                JSONObject()
+                    .put("userID", "user_old_cell")
+                    .put("accessToken", oldJwt)
+                    .put("refreshToken", "rt_old")
+                    .put("refreshedAtMs", nowMs)
+            ),
+        )
+        val intent =
+            co.fallsoft.vipi.auth.IdentityLinkIntent(
+                accountId.toString(),
+                requestId.toString(),
+                "user_old_cell",
+                deviceId.toString(),
+                "D".repeat(43),
+            )
+        val candidate =
+            IdentityAuthority.FALLSOFT_VIPI_PRODUCTION.tag(
+                JSONObject()
+                    .put("userID", "user_new_cell")
+                    .put("accessToken", newJwt)
+                    .put("refreshToken", "rt_new")
+            )
+        val journal = co.fallsoft.vipi.auth.IdentityLinkJournal(intent, candidate)
+        records.write("pending-identity-link", journal.json())
+
+        val auth = Authentication(null, records, Dispatchers.IO, { nowMs })
+        val postAttempts = AtomicInteger(0)
+        val pinAtSecondPost = AtomicReference<String?>(null)
+        auth.qualificationLinkRequest = { method, path, _, _, _ ->
+            when {
+                method == "POST" && path == "/v1/identity-links/fallsoft" -> {
+                    if (postAttempts.incrementAndGet() == 1) {
+                        throw ServiceFailure(
+                            409,
+                            "account_exists_on_other_cell",
+                            homePublicUrl = "https://eu.api.mambovipi.app",
+                        )
+                    }
+                    pinAtSecondPost.set(CellRoutingStore.getActivePinnedUrl())
+                    JSONObject()
+                        .put("request_id", requestId.toString())
+                        .put("account_id", accountId.toString())
+                        .put("authority_id", IdentityAuthority.FALLSOFT_VIPI_PRODUCTION.recordID)
+                        .put("authentication_subject", "user_new_cell")
+                        .put("binding_revision", 1)
+                }
+                method == "GET" && path == "/v1/me" ->
+                    JSONObject().put("id", accountId.toString()).put("username", "linked")
+                else -> throw ServiceFailure(500, "unexpected")
+            }
+        }
+        auth.finishFallsoftLink(journal, auth.generation)
+        assertEquals(2, postAttempts.get())
+        assertEquals("https://eu.api.mambovipi.app", pinAtSecondPost.get())
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.load(records))
+        assertEquals("user_new_cell", auth.userID)
+
+        // Bound check: if retry ALSO returns 409 account_exists_on_other_cell, fail after 2 calls.
+        records.write(
+            "session",
+            IdentityAuthority.VIPI_PRODUCTION.tag(
+                JSONObject()
+                    .put("userID", "user_old_cell")
+                    .put("accessToken", oldJwt)
+                    .put("refreshToken", "rt_old")
+                    .put("refreshedAtMs", nowMs)
+            ),
+        )
+        val authLoop = Authentication(null, records, Dispatchers.IO, { nowMs })
+        val loopAttempts = AtomicInteger(0)
+        authLoop.qualificationLinkRequest = { _, _, _, _, _ ->
+            loopAttempts.incrementAndGet()
+            throw ServiceFailure(
+                409,
+                "account_exists_on_other_cell",
+                homePublicUrl = "https://ap.api.mambovipi.app",
+            )
+        }
+        val loopFailure =
+            runCatching { authLoop.finishFallsoftLink(journal, authLoop.generation) }
+                .exceptionOrNull() as ServiceFailure
+        assertEquals(409, loopFailure.status)
+        assertEquals(2, loopAttempts.get())
+    }
+
+    @Test
+    fun h1AccountDeletionPreservesCellOriginAcrossPinClearAndValidatesInput(): Unit = runBlocking {
+        val accountId = UUID.randomUUID()
+        val legacyJson =
+            JSONObject()
+                .put("account", accountId.toString())
+                .put("userID", "user_del")
+                .put("secret", "S".repeat(43))
+                .put("createdAt", 1_760_000_000_000L)
+                .put("phase", "PREPARED")
+                .put("localErased", false)
+        assertNull(co.fallsoft.vipi.auth.DeletionRecord.parse(legacyJson).cellOrigin)
+
+        val evilJson = JSONObject(legacyJson.toString()).put("cellOrigin", "https://evil.example")
+        assertNull(co.fallsoft.vipi.auth.DeletionRecord.parse(evilJson).cellOrigin)
+
+        val validJson =
+            JSONObject(legacyJson.toString()).put("cellOrigin", "HTTPS://EU.API.MAMBOVIPI.APP/")
+        val parsed = co.fallsoft.vipi.auth.DeletionRecord.parse(validJson)
+        assertEquals("https://eu.api.mambovipi.app", parsed.cellOrigin)
+
+        val seenHosts = CopyOnWriteArrayList<String>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/account-deletions/$accountId") { exchange ->
+            val bytes =
+                """{"account_id":"$accountId","status":"deleted"}""".toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.createContext("/v1/me") { exchange ->
+            val bytes =
+                if (exchange.requestMethod == "DELETE") {
+                        """{"account_id":"$accountId","status":"deletion_requested"}"""
+                    } else {
+                        """{"id":"$accountId"}"""
+                    }
+                    .toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_del")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            CellRoutingStore.save(records, "https://eu.api.mambovipi.app")
+            var saved: co.fallsoft.vipi.auth.DeletionRecord? = null
+            val store =
+                object : co.fallsoft.vipi.auth.DeletionStore {
+                    override fun load() = saved
+
+                    override fun save(record: co.fallsoft.vipi.auth.DeletionRecord) {
+                        saved = record
+                    }
+
+                    override fun remove() {
+                        saved = null
+                    }
+                }
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val service =
+                co.fallsoft.vipi.auth.AccountDeletionService(
+                    authentication = auth,
+                    http = makeLoopbackClient(server.address.port, seenHosts),
+                )
+            val deletion =
+                co.fallsoft.vipi.auth.AccountDeletion(
+                    store = store,
+                    service = service,
+                    erase = {},
+                    signOut = {},
+                )
+            deletion.begin(accountId, "user_del") {}
+            assertEquals("https://eu.api.mambovipi.app", saved?.cellOrigin)
+
+            // Simulate eraseLocal() clearing CellRoutingStore before polling status/submit/probe.
+            CellRoutingStore.clear(records)
+            assertNull(CellRoutingStore.getActivePinnedUrl())
+
+            val record = requireNotNull(saved)
+            assertEquals("deleted", service.status(record).getString("status"))
+            assertEquals("deletion_requested", service.submit(record).getString("status"))
+            assertEquals(
+                co.fallsoft.vipi.auth.DeletionProbeResult.ACCOUNT_ACTIVE,
+                service.probeAccount(record),
+            )
+            assertEquals(
+                listOf(
+                    "eu.api.mambovipi.app",
+                    "eu.api.mambovipi.app",
+                    "eu.api.mambovipi.app",
+                ),
+                seenHosts.toList(),
+            )
+
+            // Malicious cellOrigin falls back safely to bootstrap.
+            seenHosts.clear()
+            assertEquals(
+                "deleted",
+                service
+                    .status(record.copy(cellOrigin = "https://evil.example"))
+                    .getString("status"),
+            )
+            assertEquals(
+                listOf(CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL.toHttpUrl().host),
+                seenHosts.toList(),
+            )
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun h4GuestSessionApiActiveBaseUrlTracksDynamicPinAndCustomEndpoint() {
+        val dynamic = co.fallsoft.vipi.auth.GuestSessionApi()
+        assertEquals(
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL.toHttpUrl().host,
+            dynamic.activeBaseUrl().host,
+        )
+
+        CellRoutingStore.setActivePinnedUrl("https://eu.api.mambovipi.app")
+        assertEquals("eu.api.mambovipi.app", dynamic.activeBaseUrl().host)
+
+        val custom = co.fallsoft.vipi.auth.GuestSessionApi(endpoint = "https://staging.example.com")
+        assertEquals("staging.example.com", custom.activeBaseUrl().host)
+    }
+
+    @Test
+    fun m4DeferredInitialUserIdAppliesPreloadedHomeCellWithoutDiskRead() {
+        val records = makePrivateRecords()
+        records.write(
+            "session",
+            IdentityAuthority.VIPI_PRODUCTION.tag(
+                JSONObject()
+                    .put("userID", "user_m4")
+                    .put("accessToken", "tok")
+                    .put("refreshToken", "rt")
+                    .put("refreshedAtMs", System.currentTimeMillis())
+            ),
+        )
+        // Put a different cell on disk to prove applyDeferredInitialUserId uses the IO-preloaded
+        // parameter rather than reading disk on Main.
+        CellRoutingStore.save(records, "https://ash.api.mambovipi.app", updateActive = false)
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+
+        val auth =
+            Authentication(
+                appContextOrNull = null,
+                records = records,
+                deferInitialSessionRead = true,
+            )
+        auth.applyDeferredInitialUserId("user_m4", "https://ap.api.mambovipi.app")
+        assertEquals("user_m4", auth.userID)
+        assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+
+        // Passing null clears active pin without reading the disk value ("ash").
+        val authNull =
+            Authentication(
+                appContextOrNull = null,
+                records = records,
+                deferInitialSessionRead = true,
+            )
+        authNull.applyDeferredInitialUserId("user_m4", null)
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+    }
+
+    @Test
+    fun m4DeferredInitialUserIdDoesNotOverwriteSessionModifiedDuringLoad() {
+        val records = makePrivateRecords()
+        val auth =
+            Authentication(
+                appContextOrNull = null,
+                records = records,
+                deferInitialSessionRead = true,
+            )
+        // Simulate a sign-in or guest activation completing while deferred IO read was in flight.
+        auth.userID = "user_live_race"
+        CellRoutingStore.setActivePinnedUrl("https://eu.api.mambovipi.app")
+
+        auth.applyDeferredInitialUserId("user_stale_disk", "https://ash.api.mambovipi.app")
+        assertEquals("user_live_race", auth.userID)
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+
+        // Even a stale null pin from the pre-sign-in read must not wipe the live pin.
+        val auth2 =
+            Authentication(
+                appContextOrNull = null,
+                records = records,
+                deferInitialSessionRead = true,
+            )
+        auth2.userID = "user_live_race_2"
+        CellRoutingStore.setActivePinnedUrl("https://ap.api.mambovipi.app")
+        auth2.applyDeferredInitialUserId(null, null)
+        assertEquals("user_live_race_2", auth2.userID)
+        assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+    }
+
+    @Test
+    fun h3RefreshHomeCellAffinityWithGateCoalescesAndAppliesCooldown(): Unit = runBlocking {
+        val cellCalls = AtomicInteger(0)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            cellCalls.incrementAndGet()
+            entered.countDown()
+            release.await(5, TimeUnit.SECONDS)
+            val bytes = """{"detail":"Not Found"}""".toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(404, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_h3_gate")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(auth, "user_h3_gate", http = makeLoopbackClient(server.address.port))
+            val gate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+
+            val first =
+                async(Dispatchers.IO) {
+                    co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                        gate = gate,
+                        client = client,
+                        records = records,
+                        device = null,
+                        nowMonoMs = 10_000L,
+                        shouldCommit = { true },
+                    )
+                }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+
+            // Concurrent burst while in-flight must coalesce cleanly to 1 request.
+            val concurrentSkipped =
+                (1..5).map {
+                    co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                        gate = gate,
+                        client = client,
+                        records = records,
+                        device = null,
+                        nowMonoMs = 45_000L,
+                        shouldCommit = { true },
+                    )
+                }
+            assertTrue(concurrentSkipped.none { it })
+            release.countDown()
+            assertTrue(first.await())
+            assertEquals(1, cellCalls.get())
+
+            // Within 30s cooldown after 404, retries are suppressed.
+            assertFalse(
+                co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                    gate = gate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 25_000L,
+                    shouldCommit = { true },
+                )
+            )
+            assertEquals(1, cellCalls.get())
+
+            // After cooldown expires, a fresh attempt is allowed.
+            assertTrue(
+                co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                    gate = gate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 40_000L,
+                    shouldCommit = { true },
+                )
+            )
+            assertEquals(2, cellCalls.get())
+
+            // Backwards/stale timestamp after accepted attempt must NOT bypass cooldown or rewind
+            // lastAttemptMonoMs.
+            assertFalse(
+                co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                    gate = gate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 39_999L,
+                    shouldCommit = { true },
+                )
+            )
+            assertEquals(2, cellCalls.get())
+        } finally {
+            release.countDown()
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun h3CellAffinityRefreshGateIsAtomicUnderContentionAndReleasesOnCancel(): Unit = runBlocking {
+        val gate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+        val winners = AtomicInteger(0)
+        val start = CountDownLatch(1)
+        val threads =
+            (0 until 16).map { idx ->
+                Thread {
+                    start.await()
+                    if (gate.tryAcquire(10_000L + idx)) winners.incrementAndGet()
+                }
+                    .also { it.start() }
+            }
+        start.countDown()
+        threads.forEach { it.join() }
+        assertEquals(1, winners.get())
+        gate.release()
+        // Stale timestamp must stay suppressed inside cooldown.
+        assertFalse(gate.tryAcquire(9_999L))
+        // Cancellation inside refreshHomeCellAffinityWithGate must always release in-flight flag.
+        val entered = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            entered.countDown()
+            Thread.sleep(500)
+            val bytes = """{"detail":"Not Found"}""".toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(404, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_h3_cancel")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(
+                    auth,
+                    "user_h3_cancel",
+                    http = makeLoopbackClient(server.address.port),
+                )
+            val cancelGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val job =
+                launch(Dispatchers.IO) {
+                    co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                        gate = cancelGate,
+                        client = client,
+                        records = records,
+                        device = null,
+                        nowMonoMs = 1_000L,
+                        shouldCommit = { true },
+                    )
+                }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            job.cancel()
+            job.join()
+            // Once cooldown expires, gate must NOT be stuck in-flight.
+            assertTrue(cancelGate.tryAcquire(31_000L))
+            cancelGate.release()
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun h3BestEffortRefreshReleasesGateViaSingleCompletionHook(): Unit = runBlocking {
+        val entered = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            entered.countDown()
+            Thread.sleep(300)
+            val bytes = """{"detail":"Not Found"}""".toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(404, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_h3_best_effort")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(
+                    auth,
+                    "user_h3_best_effort",
+                    http = makeLoopbackClient(server.address.port),
+                )
+            // Case 1: Already-cancelled scope releases gate synchronously via invokeOnCompletion
+            // while keeping the cooldown active.
+            val cancelledScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            cancelledScope.cancel()
+            val preCancelledGate =
+                co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val cancelledJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = cancelledScope,
+                    gate = preCancelledGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 5_000L,
+                    isClosed = { false },
+                )
+            assertNotNull(cancelledJob)
+            cancelledJob!!.join()
+            assertFalse(preCancelledGate.tryAcquire(10_000L))
+            assertTrue(preCancelledGate.tryAcquire(35_000L))
+            preCancelledGate.release()
+
+            // Case 2: Live scope cancelled mid-flight releases gate cleanly via invokeOnCompletion
+            // once the job finishes (without leaving inFlight stuck true).
+            val liveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val liveGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val liveJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = liveScope,
+                    gate = liveGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 1_000L,
+                    isClosed = { false },
+                )
+            assertNotNull(liveJob)
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            liveJob!!.cancel()
+            liveJob.join()
+            liveScope.cancel()
+            assertFalse(liveGate.tryAcquire(15_000L))
+            assertTrue(liveGate.tryAcquire(31_000L))
+            liveGate.release()
+
+            // Case 3: Normal completion (non-cancelled HTTP 404) releases gate via
+            // invokeOnCompletion while preserving cooldown.
+            val normalScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val normalGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val normalJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = normalScope,
+                    gate = normalGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 2_000L,
+                    isClosed = { false },
+                )
+            assertNotNull(normalJob)
+            normalJob!!.join()
+            normalScope.cancel()
+            assertFalse(normalGate.tryAcquire(15_000L))
+            assertTrue(normalGate.tryAcquire(32_000L))
+            normalGate.release()
+
+            // Case 4: Uncaught exception inside coroutine body still releases gate via
+            // invokeOnCompletion while preserving cooldown.
+            val capturedBodyError = AtomicReference<Throwable?>(null)
+            val exceptionHandler =
+                kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+                    capturedBodyError.set(throwable)
+                }
+            val throwingBodyScope =
+                CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+            val throwingBodyGate =
+                co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val closedChecks = AtomicInteger(0)
+            val throwingBodyJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = throwingBodyScope,
+                    gate = throwingBodyGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 3_000L,
+                    isClosed = {
+                        if (closedChecks.incrementAndGet() >= 2) {
+                            throw IllegalStateException("boom inside coroutine")
+                        }
+                        false
+                    },
+                )
+            assertNotNull(throwingBodyJob)
+            throwingBodyJob!!.join()
+            throwingBodyScope.cancel()
+            assertTrue(capturedBodyError.get() is IllegalStateException)
+            assertFalse(throwingBodyGate.tryAcquire(15_000L))
+            assertTrue(throwingBodyGate.tryAcquire(33_000L))
+            throwingBodyGate.release()
+
+            // Case 5: Synchronous throw from scope.launch (dispatch rejection) releases gate
+            // instead of permanently leaking inFlight = true, while rethrowing and preserving
+            // cooldown.
+            val rejectingDispatcher =
+                object : kotlinx.coroutines.CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: kotlin.coroutines.CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        throw java.util.concurrent.RejectedExecutionException(
+                            "dispatcher shut down"
+                        )
+                    }
+                }
+            val rejectingScope = CoroutineScope(SupervisorJob() + rejectingDispatcher)
+            val rejectingGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            var thrownByLaunch: Throwable? = null
+            try {
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = rejectingScope,
+                    gate = rejectingGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 4_000L,
+                    isClosed = { false },
+                )
+            } catch (error: java.util.concurrent.RejectedExecutionException) {
+                thrownByLaunch = error
+            }
+            rejectingScope.cancel()
+            assertNotNull(thrownByLaunch)
+            assertFalse(rejectingGate.tryAcquire(15_000L))
+            assertTrue(rejectingGate.tryAcquire(34_000L))
+            rejectingGate.release()
+        } finally {
+            server.stop(0)
+        }
     }
 }

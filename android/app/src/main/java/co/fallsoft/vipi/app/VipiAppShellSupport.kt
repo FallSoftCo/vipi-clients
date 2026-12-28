@@ -54,6 +54,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.CallForegroundService
 import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.transport.OutboxNetworkMonitor
 import kotlinx.coroutines.CoroutineScope
@@ -203,6 +204,11 @@ internal fun VipiForegroundLifecycleBridge(
                                         !activeChat.needsReauthentication &&
                                         activeChat.userID == model.authentication.userID
                                 ) {
+                                    if (CellRoutingStore.getActivePinnedUrl() == null) {
+                                        co.fallsoft.vipi.chat.refreshHomeCellAffinityBestEffort(
+                                            activeChat
+                                        )
+                                    }
                                     activeChat.requestSynchronize()
                                     activeChat.groups?.onReconnected()
                                 }

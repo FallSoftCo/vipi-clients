@@ -392,6 +392,9 @@ extension AuthenticationManager {
         do {
             try saveKeychain(JSONEncoder().encode(candidate), account: "session")
             commitExistingAccountAfterCollision(candidate)
+            if let homePublicURL = collision.homePublicURL {
+                _ = CellRoutingStore.savePinnedHomeCellURL(homePublicURL)
+            }
             return true
         } catch {
             errorMessage = String(localized: "We couldn’t finish signing in. Please try again.")

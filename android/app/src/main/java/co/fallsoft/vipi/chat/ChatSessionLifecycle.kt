@@ -31,6 +31,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -676,10 +677,12 @@ internal suspend fun ChatSession.startSession() {
                 CellRoutingStore.getActivePinnedUrl() == null
         ) {
             attemptedPreMeCellRefresh = true
-            CellRoutingStore.refreshFromService(
-                serviceClient = serviceClient,
+            refreshHomeCellAffinityWithGate(
+                gate = cellRefreshGate,
+                client = serviceClient,
                 records = sessionRecords,
                 device = sessionCore?.device,
+                nowMonoMs = System.nanoTime() / 1_000_000L,
                 shouldCommit = { !isSessionClosed },
             )
             currentCoroutineContext().ensureActive()
@@ -710,19 +713,107 @@ internal suspend fun ChatSession.startSession() {
     }
 }
 
-private fun refreshHomeCellAffinityBestEffort(session: ChatSession) {
-    val client = session.sessionApi as? ServiceClient ?: return
-    if (session.isSessionClosed) return
-    session.sessionMediaScope.launch {
-        if (!session.isSessionClosed) {
+internal const val CELL_AFFINITY_RETRY_COOLDOWN_MS = ChatSession.PUSH_VERIFY_THROTTLE_MS
+
+internal class CellAffinityRefreshGate(
+    private val cooldownMs: Long = CELL_AFFINITY_RETRY_COOLDOWN_MS
+) {
+    private var inFlight = false
+    private var lastAttemptMonoMs = Long.MIN_VALUE
+
+    @Synchronized
+    fun tryAcquire(nowMonoMs: Long): Boolean {
+        if (inFlight) return false
+        if (
+            lastAttemptMonoMs != Long.MIN_VALUE &&
+                (nowMonoMs < lastAttemptMonoMs || nowMonoMs - lastAttemptMonoMs < cooldownMs)
+        ) {
+            return false
+        }
+        inFlight = true
+        lastAttemptMonoMs = nowMonoMs
+        return true
+    }
+
+    @Synchronized
+    fun release() {
+        inFlight = false
+    }
+}
+
+internal suspend fun refreshHomeCellAffinityWithGate(
+    gate: CellAffinityRefreshGate,
+    client: ServiceClient,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    device: DeviceCredential?,
+    nowMonoMs: Long,
+    shouldCommit: () -> Boolean,
+): Boolean {
+    if (!client.useDynamicHomeCell || !shouldCommit()) return false
+    if (!gate.tryAcquire(nowMonoMs)) return false
+    try {
+        if (shouldCommit()) {
             CellRoutingStore.refreshFromService(
                 serviceClient = client,
-                records = session.sessionRecords,
-                device = session.sessionCore?.device,
-                shouldCommit = { !session.isSessionClosed },
+                records = records,
+                device = device,
+                shouldCommit = shouldCommit,
             )
         }
+        return true
+    } finally {
+        gate.release()
     }
+}
+
+internal fun launchHomeCellAffinityRefresh(
+    scope: CoroutineScope,
+    gate: CellAffinityRefreshGate,
+    client: ServiceClient,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    device: DeviceCredential?,
+    nowMonoMs: Long,
+    isClosed: () -> Boolean,
+): Job? {
+    if (isClosed() || !client.useDynamicHomeCell) return null
+    if (!gate.tryAcquire(nowMonoMs)) return null
+    val job =
+        try {
+            scope.launch {
+                if (!isClosed()) {
+                    CellRoutingStore.refreshFromService(
+                        serviceClient = client,
+                        records = records,
+                        device = device,
+                        shouldCommit = { !isClosed() },
+                    )
+                }
+            }
+        } catch (error: Throwable) {
+            gate.release()
+            throw error
+        }
+    // Single ownership release via invokeOnCompletion avoids the double-release window where an
+    // earlier slow job's finally block releases before invokeOnCompletion clears a newer job's
+    // in-flight flag.
+    job.invokeOnCompletion { gate.release() }
+    return job
+}
+
+internal fun refreshHomeCellAffinityBestEffort(
+    session: ChatSession,
+    nowMonoMs: Long = System.nanoTime() / 1_000_000L,
+) {
+    val client = session.sessionApi as? ServiceClient ?: return
+    launchHomeCellAffinityRefresh(
+        scope = session.sessionMediaScope,
+        gate = session.cellRefreshGate,
+        client = client,
+        records = session.sessionRecords,
+        device = session.sessionCore?.device,
+        nowMonoMs = nowMonoMs,
+        isClosed = { session.isSessionClosed },
+    )
 }
 
 internal fun isActionableSessionError(error: Exception): Boolean =
@@ -742,22 +833,84 @@ internal fun isActionableSessionError(error: Exception): Boolean =
                     "guest_cap_reached",
                 ))
 
+internal suspend fun relocateHomeCellForProfileConflict(
+    sessionApi: ChatTransport,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    device: DeviceCredential?,
+    hint: String?,
+    shouldCommit: () -> Boolean = { true },
+): String? {
+    val serviceClient = sessionApi as? ServiceClient
+    if (serviceClient != null && !serviceClient.useDynamicHomeCell) return null
+    val bootstrap =
+        serviceClient?.bootstrapEndpointUrl
+            ?: co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
+    hint
+        ?.let { CellRoutingStore.save(records, it, bootstrapBaseUrl = bootstrap) }
+        ?.let {
+            return it
+        }
+    if (serviceClient == null) return null
+    return when (
+        val outcome =
+            CellRoutingStore.refreshFromService(
+                serviceClient = serviceClient,
+                records = records,
+                device = device,
+                shouldCommit = shouldCommit,
+            )
+    ) {
+        is co.fallsoft.vipi.transport.CellAffinityOutcome.Pinned -> outcome.url
+        is co.fallsoft.vipi.transport.CellAffinityOutcome.Unchanged -> outcome.url
+        else -> null
+    }
+}
+
 internal suspend fun ChatSession.createProfileAccount(username: String, name: String) {
     if (busy || isSessionClosed) return
     busy = true
     notice = null
     lastProfileErrorCode = null
     var profileSaved = false
+    var didRelocateCell = false
     try {
-        applyServerProfile(
-            sessionRequest(
-                "PUT",
-                "/v1/me",
-                JSONObject().put("username", username.trim().lowercase()).put("display_name", name),
-            )
-        )
-        profileSaved = true
-        provisionDeviceAndKeys()
+        while (true) {
+            try {
+                applyServerProfile(
+                    sessionRequest(
+                        "PUT",
+                        "/v1/me",
+                        JSONObject()
+                            .put("username", username.trim().lowercase())
+                            .put("display_name", name),
+                    )
+                )
+                profileSaved = true
+                provisionDeviceAndKeys()
+                break
+            } catch (failure: ServiceFailure) {
+                if (
+                    profileSaved ||
+                        didRelocateCell ||
+                        failure.status != 409 ||
+                        failure.code != "account_exists_on_other_cell"
+                ) {
+                    throw failure
+                }
+                didRelocateCell = true
+                relocateHomeCellForProfileConflict(
+                    sessionApi = sessionApi,
+                    records = sessionRecords,
+                    device = sessionCore?.device,
+                    hint = failure.homePublicUrl,
+                    shouldCommit = { !isSessionClosed },
+                ) ?: throw failure
+                applyServerProfile(sessionRequest("GET", "/v1/me", device = sessionCore?.device))
+                profileSaved = true
+                provisionDeviceAndKeys()
+                break
+            }
+        }
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {

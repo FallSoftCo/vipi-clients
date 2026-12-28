@@ -1,4 +1,5 @@
 import Foundation
+import os
 import VipiCore
 import XCTest
 @testable import Vipi
@@ -396,4 +397,695 @@ final class CellRoutingAffinityTests: XCTestCase {
         )
         XCTAssertEqual(meshClock.effectiveServerNowMs(localWallMs: baseWall, monoMs: 2_000), sampleMs + 1_010)
     }
+
+    @MainActor
+    func testC1ServiceFailureValidatesHomePublicURLAndRejectsEvilOrigins() async throws {
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_c1_ios",
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        var payload = Data()
+        CellStubURLProtocol.handler = { req in
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 409, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, payload)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        payload = Data(
+            #"{"error":"account_exists_on_other_cell","home_public_url":"HTTPS://EU.API.MAMBOVIPI.APP:443/"}"#.utf8
+        )
+        do {
+            let _: NoContentResponse = try await client.request("PUT", "/v1/me")
+            XCTFail("Expected ServiceFailure")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.status, 409)
+            XCTAssertEqual(failure.code, "account_exists_on_other_cell")
+            XCTAssertEqual(failure.homePublicURL, "https://eu.api.mambovipi.app")
+        }
+
+        payload = Data(
+            #"{"error":"account_exists_on_other_cell","home_public_url":"https://evil.example"}"#.utf8
+        )
+        do {
+            let _: NoContentResponse = try await client.request("PUT", "/v1/me")
+            XCTFail("Expected ServiceFailure")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.status, 409)
+            XCTAssertNil(failure.homePublicURL)
+        }
+
+        payload = Data(
+            #"{"error":"account_exists_on_other_cell","home_public_url":"http://ash.api.mambovipi.app"}"#.utf8
+        )
+        do {
+            let _: NoContentResponse = try await client.request("PUT", "/v1/me")
+            XCTFail("Expected ServiceFailure")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.status, 409)
+            XCTAssertNil(failure.homePublicURL)
+        }
+    }
+
+    @MainActor
+    func testC1GuestClaimAndCollisionSignInPersistValidatedHomeCell() async throws {
+        defer { CellRoutingStore.clearPinnedHomeCellURL() }
+        CellRoutingStore.clearPinnedHomeCellURL()
+
+        var payload = Data()
+        CellStubURLProtocol.handler = { req in
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 409, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, payload)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let api = GuestSessionAPI(protocolClasses: [CellStubURLProtocol.self])
+        let guestID = UUID()
+        let guest = try GuestSessionRecord(
+            userID: guestID,
+            username: "g_c1",
+            deviceID: UUID(),
+            deviceSecret: String(repeating: "A", count: 43),
+            origin: .organic,
+            allowedPeerID: UUID(),
+            allowedPeerUsername: "alice",
+            allowedPeerDisplayName: "Alice",
+            outboundCount: 0,
+            outboundCap: 4,
+            expiresAtISO: "2099-01-01T00:00:00Z",
+            accessToken: "guest-tok",
+            accessExpiresAtISO: "2099-01-01T00:00:00Z"
+        )
+        let candidate = VipiSession(
+            userID: "user_existing_cell",
+            accessToken: "workos-tok",
+            refreshToken: "workos-rt",
+            authority: .vipiProduction
+        )
+
+        payload = Data(
+            #"{"error":"account_exists_on_other_cell","home_public_url":"https://ap.api.mambovipi.app"}"#.utf8
+        )
+        let outcome = await api.claimAccount(guest, workOSCandidate: candidate)
+        guard case .alreadyExists(let collision) = outcome else {
+            return XCTFail("Expected .alreadyExists")
+        }
+        XCTAssertEqual(collision.homePublicURL, "https://ap.api.mambovipi.app")
+
+        // Evil URL must yield nil.
+        payload = Data(
+            #"{"error":"account_exists_on_other_cell","home_public_url":"https://evil.example"}"#.utf8
+        )
+        let evilOutcome = await api.claimAccount(guest, workOSCandidate: candidate)
+        guard case .alreadyExists(let evilCollision) = evilOutcome else {
+            return XCTFail("Expected .alreadyExists")
+        }
+        XCTAssertNil(evilCollision.homePublicURL)
+
+        // Legacy account_already_exists remains compatible.
+        payload = Data(#"{"error":"account_already_exists"}"#.utf8)
+        let legacyOutcome = await api.claimAccount(guest, workOSCandidate: candidate)
+        guard case .alreadyExists(let legacyCollision) = legacyOutcome else {
+            return XCTFail("Expected .alreadyExists")
+        }
+        XCTAssertNil(legacyCollision.homePublicURL)
+
+        // resolveCollisionSignInToExisting persists validated collision.homePublicURL after switching.
+        let auth = AuthenticationManager(
+            qualificationKeychainRead: { _ in nil },
+            qualificationKeychainSave: { _, _ in },
+            qualificationKeychainDelete: { _ in },
+            guestAPI: api
+        )
+        CellRoutingStore.savePinnedHomeCellURL("https://ash.api.mambovipi.app")
+        let switched = await auth.resolveCollisionSignInToExisting(
+            collision: collision,
+            closeChat: {},
+            eraseLocalVault: { _ in }
+        )
+        XCTAssertTrue(switched)
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://ap.api.mambovipi.app")
+    }
+
+    @MainActor
+    func testC1CreateProfileRelocatesOnOtherCellAndGuardsAgainstLoops() async throws {
+        defer { CellRoutingStore.clearPinnedHomeCellURL() }
+        CellRoutingStore.clearPinnedHomeCellURL()
+
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_profile_reloc",
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        let accountID = UUID()
+        var requests: [(String, String, String)] = []
+        CellStubURLProtocol.handler = { req in
+            let host = req.url?.host ?? ""
+            let path = req.url?.path ?? ""
+            requests.append((req.httpMethod ?? "", host, path))
+            if req.httpMethod == "PUT", path == "/v1/me" {
+                let resp = HTTPURLResponse(
+                    url: req.url!, statusCode: 409, httpVersion: "HTTP/1.1", headerFields: nil
+                )!
+                let body = Data(
+                    #"{"error":"account_exists_on_other_cell","home_public_url":"https://eu.api.mambovipi.app"}"#.utf8
+                )
+                return (resp, body)
+            }
+            // Return 503 on GET /v1/me so we verify relocation + single retry without touching Keychain/SQLite vault.
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 503, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, Data(#"{"error":"service_unavailable","id":"\#(accountID.uuidString.lowercased())"}"#.utf8))
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let chat = try ChatSession(api: client, userID: "user_profile_reloc")
+        defer { try? chat.close() }
+        await chat.createProfile(username: "reloc_user", name: "Reloc User")
+
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
+        XCTAssertEqual(requests.count, 2)
+        XCTAssertEqual(requests[0].0, "PUT")
+        XCTAssertEqual(requests[0].1, URL(string: CellRoutingStore.activeBootstrapBaseURL)!.host)
+        XCTAssertEqual(requests[1].0, "GET")
+        XCTAssertEqual(requests[1].1, "eu.api.mambovipi.app")
+    }
+
+    @MainActor
+    func testC2SameAccountReauthPreservesCellPinAndServerClock() throws {
+        defer {
+            CellRoutingStore.clearPinnedHomeCellURL()
+            ServerClock.shared.reset()
+        }
+        let existing = VipiSession(
+            userID: "user_c2_reauth",
+            accessToken: "old-tok",
+            refreshToken: "old-rt",
+            authority: .vipiProduction
+        )
+        let savedData = try JSONEncoder().encode(existing)
+        let store = OSAllocatedUnfairLock(initialState: ["session": savedData])
+        let auth = AuthenticationManager(
+            qualificationKeychainRead: { key in store.withLock { $0[key] } },
+            qualificationKeychainSave: { data, key in store.withLock { $0[key] = data } },
+            qualificationKeychainDelete: { key in store.withLock { _ = $0.removeValue(forKey: key) } }
+        )
+        let now: Int64 = 1_760_000_000_000
+        CellRoutingStore.savePinnedHomeCellURL("https://eu.api.mambovipi.app")
+        ServerClock.shared.recordAuthenticatedSample(
+            serverNowMs: now,
+            rttMs: 10,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://eu.api.mambovipi.app/v1/sender-certificate"),
+            expectedBaseURL: URL(string: "https://eu.api.mambovipi.app"),
+            localWallMs: now,
+            monoMs: 10_000
+        )
+
+        let committed = try auth.commitVerifiedSession(
+            userID: "user_c2_reauth",
+            accessToken: "new-tok",
+            refreshToken: "new-rt",
+            clientID: IdentityAuthority.vipiProduction.clientID,
+            expectedUser: "user_c2_reauth",
+            startedGeneration: auth.currentSessionGeneration()
+        )
+        XCTAssertTrue(committed)
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
+        XCTAssertNotNil(ServerClock.shared.anchoredServerNowMs(localWallMs: now, monoMs: 10_000))
+
+        // Fresh sign-in (no existing session) must clear stale pin and clock anchor.
+        let freshStore = OSAllocatedUnfairLock(initialState: [String: Data]())
+        let freshAuth = AuthenticationManager(
+            qualificationKeychainRead: { key in freshStore.withLock { $0[key] } },
+            qualificationKeychainSave: { data, key in freshStore.withLock { $0[key] = data } },
+            qualificationKeychainDelete: { key in freshStore.withLock { _ = $0.removeValue(forKey: key) } }
+        )
+        let freshCommitted = try freshAuth.commitVerifiedSession(
+            userID: "user_c2_fresh",
+            accessToken: "fresh-tok",
+            refreshToken: "fresh-rt",
+            clientID: IdentityAuthority.vipiProduction.clientID,
+            expectedUser: nil,
+            startedGeneration: freshAuth.currentSessionGeneration()
+        )
+        XCTAssertTrue(freshCommitted)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+        XCTAssertNil(ServerClock.shared.anchoredServerNowMs(localWallMs: now, monoMs: 10_000))
+    }
+
+    @MainActor
+    func testH1AccountDeletionPreservesCellOriginAcrossEraseLocal() async throws {
+        defer { CellRoutingStore.clearPinnedHomeCellURL() }
+        let accountID = UUID()
+
+        // Backward-compatible decode when cellOrigin is absent.
+        let legacyJSON = Data(
+            """
+            {"account":"\(accountID.uuidString)","userID":"user_del_ios","secret":"sec","createdAt":0,"phase":"prepared","localErased":false}
+            """.utf8
+        )
+        let legacyDecoded = try JSONDecoder().decode(DeletionRecord.self, from: legacyJSON)
+        XCTAssertNil(legacyDecoded.cellOrigin)
+
+        var storedRecord: DeletionRecord?
+        let memStore = InMemoryDeletionStore(
+            load: { storedRecord },
+            save: { storedRecord = $0 },
+            remove: { storedRecord = nil }
+        )
+        let auth = AuthenticationManager(
+            qualificationKeychainRead: { _ in
+                try? JSONEncoder().encode(
+                    VipiSession(
+                        userID: "user_del_ios",
+                        accessToken: "tok",
+                        refreshToken: "rt",
+                        authority: .vipiProduction
+                    )
+                )
+            },
+            qualificationKeychainSave: { _, _ in },
+            qualificationKeychainDelete: { _ in }
+        )
+        var seenHosts: [String] = []
+        CellStubURLProtocol.handler = { req in
+            if let host = req.url?.host { seenHosts.append(host) }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            let body: Data
+            if req.url?.path.hasPrefix("/v1/account-deletions/") == true {
+                body = Data(#"{"account_id":"\#(accountID.uuidString.lowercased())","status":"deleted"}"#.utf8)
+            } else if req.httpMethod == "DELETE" {
+                let id = accountID.uuidString.lowercased()
+                body = Data(
+                    #"{"account_id":"\#(id)","status":"deletion_requested"}"#.utf8
+                )
+            } else {
+                body = Data(#"{"id":"\#(accountID.uuidString.lowercased())"}"#.utf8)
+            }
+            return (resp, body)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let service = AccountDeletionService(
+            authentication: auth,
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        let deletion = AccountDeletion(
+            store: memStore,
+            service: service,
+            erase: { _ in },
+            signOut: { _ in }
+        )
+        CellRoutingStore.savePinnedHomeCellURL("https://eu.api.mambovipi.app")
+        try deletion.begin(account: accountID, userID: "user_del_ios", closeChat: {})
+        XCTAssertEqual(storedRecord?.cellOrigin, "https://eu.api.mambovipi.app")
+
+        // Simulate eraseLocal() clearing CellRoutingStore.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+
+        let record = try XCTUnwrap(storedRecord)
+        let statusReply = try await service.status(record)
+        XCTAssertEqual(statusReply.status, "deleted")
+        let submitReply = try await service.submit(record)
+        XCTAssertEqual(submitReply.status, "deletion_requested")
+        let exists = try await service.probeAccountExists(record)
+        XCTAssertTrue(exists)
+        XCTAssertEqual(
+            seenHosts,
+            ["eu.api.mambovipi.app", "eu.api.mambovipi.app", "eu.api.mambovipi.app"]
+        )
+
+        // Malicious cellOrigin falls back safely to bootstrap.
+        seenHosts.removeAll()
+        var evilRecord = record
+        evilRecord.cellOrigin = "https://evil.example"
+        _ = try await service.status(evilRecord)
+        XCTAssertEqual(seenHosts, [URL(string: CellRoutingStore.activeBootstrapBaseURL)!.host!])
+    }
+
+    @MainActor
+    func testH2RestartEventsStreamIfPinnedReplacesOpenSocket() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-h2-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_h2_ios",
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        let chat = try ChatSession(api: client, userID: "user_h2_ios")
+        defer { try? chat.close() }
+        let vault = try MessageVault(account: UUID(), directory: tempDir)
+        let core = try MessagingCore(vault: vault)
+        chat.vault = vault
+        chat.core = core
+        chat.ready = true
+
+        let originalEvents = ForegroundEvents(
+            connect: { throw URLError(.cancelled) },
+            hint: {}
+        )
+        chat.events = originalEvents
+
+        // Non-pinned outcomes must NOT replace the open events stream.
+        chat.restartEventsStreamIfPinned(.unchanged(URL(string: "https://eu.api.mambovipi.app")!), client: client)
+        chat.restartEventsStreamIfPinned(.unavailable, client: client)
+        chat.restartEventsStreamIfPinned(.rejected, client: client)
+        XCTAssertTrue(chat.events === originalEvents)
+
+        // Pinned outcome must stop and replace the open events stream with a fresh instance.
+        chat.restartEventsStreamIfPinned(.pinned(URL(string: "https://eu.api.mambovipi.app")!), client: client)
+        XCTAssertNotNil(chat.events)
+        XCTAssertFalse(chat.events === originalEvents)
+    }
+
+    @MainActor
+    func testL1CommitClaimedGuestTransitionPreservesPinnedCell() throws {
+        defer { CellRoutingStore.clearPinnedHomeCellURL() }
+        let auth = AuthenticationManager(
+            qualificationKeychainRead: { _ in nil },
+            qualificationKeychainSave: { _, _ in },
+            qualificationKeychainDelete: { _ in }
+        )
+        CellRoutingStore.savePinnedHomeCellURL("https://ap.api.mambovipi.app")
+        let claimed = VipiSession(
+            userID: "user_claimed_l1",
+            accessToken: "claimed-tok",
+            refreshToken: "claimed-rt",
+            authority: .vipiProduction
+        )
+        auth.commitClaimedGuestTransition(
+            claimedSession: claimed,
+            keepOpenPeerID: UUID(),
+            promptAddDeveloper: false
+        )
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://ap.api.mambovipi.app")
+
+        // Collision switch to another existing account must still clear.
+        auth.commitExistingAccountAfterCollision(claimed)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+
+        // New guest session must also clear.
+        CellRoutingStore.savePinnedHomeCellURL("https://eu.api.mambovipi.app")
+        let guest = try GuestSessionRecord(
+            userID: UUID(),
+            username: "g_l1",
+            deviceID: UUID(),
+            deviceSecret: String(repeating: "G", count: 43),
+            origin: .organic,
+            allowedPeerID: UUID(),
+            allowedPeerUsername: "alice",
+            allowedPeerDisplayName: "Alice",
+            outboundCount: 0,
+            outboundCap: 4,
+            expiresAtISO: "2099-01-01T00:00:00Z",
+            accessToken: "guest-tok",
+            accessExpiresAtISO: "2099-01-01T00:00:00Z"
+        )
+        auth.commitNewGuestSession(record: guest, session: guest.toVipiSession(refreshedAt: Date()))
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+    }
+
+    @MainActor
+    func testC1FinishFallsoftLinkRelocatesAndHandles401Interaction() async throws {
+        let keys = [
+            "session", "pending-identity-link", "profile-user_old_link_c1", "profile-user_new_link_c1"
+        ]
+        let saved = try keys.map { ($0, try KeychainStore.read(account: $0)) }
+        defer {
+            CellRoutingStore.clearPinnedHomeCellURL()
+            for (key, data) in saved {
+                if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
+            }
+        }
+
+        func makeUnsignedJWT(sub: String, expOffset: TimeInterval = 3600) -> String {
+            func b64url(_ s: String) -> String {
+                Data(s.utf8).base64EncodedString()
+                    .replacingOccurrences(of: "+", with: "-")
+                    .replacingOccurrences(of: "/", with: "_")
+                    .replacingOccurrences(of: "=", with: "")
+            }
+            let exp = Int(Date().timeIntervalSince1970 + expOffset)
+            return "\(b64url(#"{"alg":"none","typ":"JWT"}"#)).\(b64url(#"{"sub":"\#(sub)","exp":\#(exp)}"#)).sig"
+        }
+
+        func seedJournal() throws -> (IdentityLinkJournal, VipiSession) {
+            let intent = IdentityLinkIntent(
+                accountID: UUID(),
+                requestID: UUID(),
+                oldUserID: "user_old_link_c1",
+                deviceID: UUID(),
+                deviceSecret: String(repeating: "a", count: 43)
+            )
+            let old = VipiSession(
+                userID: "user_old_link_c1",
+                accessToken: makeUnsignedJWT(sub: "user_old_link_c1"),
+                refreshToken: "rt-old",
+                authority: .vipiProduction
+            )
+            let candidate = VipiSession(
+                userID: "user_new_link_c1",
+                accessToken: makeUnsignedJWT(sub: "user_new_link_c1"),
+                refreshToken: "rt-new",
+                authority: .fallsoftVipiProduction
+            )
+            let journal = try IdentityLinkJournal(intent: intent, candidate: candidate)
+            try KeychainStore.save(JSONEncoder().encode(old), account: "session")
+            try KeychainStore.save(JSONEncoder().encode(journal), account: "pending-identity-link")
+            return (journal, old)
+        }
+
+        func makeReceipt(_ journal: IdentityLinkJournal) throws -> Data {
+            try JSONSerialization.data(withJSONObject: [
+                "request_id": journal.intent.requestID.uuidString,
+                "account_id": journal.intent.accountID.uuidString,
+                "authority_id": IdentityAuthority.fallsoftVipiProduction.rawValue,
+                "authentication_subject": journal.candidate.userID,
+                "binding_revision": 1
+            ])
+        }
+
+        func makeProfile(_ journal: IdentityLinkJournal) throws -> Data {
+            try JSONEncoder().encode(
+                IdentityLinkProfile(
+                    id: journal.intent.accountID,
+                    username: "linked_c1",
+                    display_name: "Linked C1"
+                )
+            )
+        }
+
+        // Case 1: 409 account_exists_on_other_cell pins valid URL, retries once, and succeeds.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        var (journal, _) = try seedJournal()
+        var auth = AuthenticationManager()
+        var postCount = 0
+        var pinOnSecondPost: String?
+        auth.qualificationLinkRequest = { method, path, _, _, _ in
+            if method == "POST", path == "/v1/identity-links/fallsoft" {
+                postCount += 1
+                if postCount == 1 {
+                    throw ServiceFailure(
+                        status: 409,
+                        code: "account_exists_on_other_cell",
+                        homePublicURL: "https://eu.api.mambovipi.app"
+                    )
+                }
+                pinOnSecondPost = CellRoutingStore.pinnedHomeCellURL()
+                return try makeReceipt(journal)
+            }
+            return try makeProfile(journal)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 2)
+        XCTAssertEqual(pinOnSecondPost, "https://eu.api.mambovipi.app")
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
+        XCTAssertEqual(auth.session?.userID, "user_new_link_c1")
+
+        // Case 2: Repeated 409 account_exists_on_other_cell is strictly bounded to 2 POSTs.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        postCount = 0
+        auth.qualificationLinkRequest = { _, _, _, _, _ in
+            postCount += 1
+            throw ServiceFailure(
+                status: 409,
+                code: "account_exists_on_other_cell",
+                homePublicURL: "https://ap.api.mambovipi.app"
+            )
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNotNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 2)
+
+        // Case 3: 409 with nil (rejected) homePublicURL fails immediately without looping.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        postCount = 0
+        auth.qualificationLinkRequest = { _, _, _, _, _ in
+            postCount += 1
+            throw ServiceFailure(status: 409, code: "account_exists_on_other_cell", homePublicURL: nil)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNotNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+
+        // Case 4: 401 -> refresh -> 409 -> pin -> succeeds in exactly 3 POSTs.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        let refreshedOldJWT = makeUnsignedJWT(sub: "user_old_link_c1")
+        auth.qualificationRefreshExchange = { _, _ in
+            AuthenticationManager.RefreshExchangeResult(
+                userID: "user_old_link_c1",
+                accessToken: refreshedOldJWT,
+                refreshToken: "rt-old-refreshed"
+            )
+        }
+        postCount = 0
+        var pinOnThirdPost: String?
+        auth.qualificationLinkRequest = { method, path, _, _, _ in
+            if method == "POST", path == "/v1/identity-links/fallsoft" {
+                postCount += 1
+                if postCount == 1 {
+                    throw ServiceFailure(status: 401, code: "token_expired")
+                }
+                if postCount == 2 {
+                    throw ServiceFailure(
+                        status: 409,
+                        code: "account_exists_on_other_cell",
+                        homePublicURL: "https://ash.api.mambovipi.app"
+                    )
+                }
+                pinOnThirdPost = CellRoutingStore.pinnedHomeCellURL()
+                return try makeReceipt(journal)
+            }
+            return try makeProfile(journal)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 3)
+        XCTAssertEqual(pinOnThirdPost, "https://ash.api.mambovipi.app")
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://ash.api.mambovipi.app")
+
+        // Case 5: 409 -> pin -> 401 -> refresh -> succeeds in exactly 3 POSTs.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        let refreshedOldJWT2 = makeUnsignedJWT(sub: "user_old_link_c1")
+        auth.qualificationRefreshExchange = { _, _ in
+            AuthenticationManager.RefreshExchangeResult(
+                userID: "user_old_link_c1",
+                accessToken: refreshedOldJWT2,
+                refreshToken: "rt-old-refreshed-2"
+            )
+        }
+        postCount = 0
+        auth.qualificationLinkRequest = { method, path, _, _, _ in
+            if method == "POST", path == "/v1/identity-links/fallsoft" {
+                postCount += 1
+                if postCount == 1 {
+                    throw ServiceFailure(
+                        status: 409,
+                        code: "account_exists_on_other_cell",
+                        homePublicURL: "https://eu.api.mambovipi.app"
+                    )
+                }
+                if postCount == 2 {
+                    throw ServiceFailure(status: 401, code: "token_expired")
+                }
+                return try makeReceipt(journal)
+            }
+            return try makeProfile(journal)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 3)
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
+        XCTAssertEqual(auth.session?.userID, "user_new_link_c1")
+    }
+
+    @MainActor
+    func testH3RefreshHomeCellAffinityBestEffortCoalescesAndAppliesCooldown() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-h3-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let cellCalls = OSAllocatedUnfairLock(initialState: 0)
+        CellStubURLProtocol.handler = { req in
+            cellCalls.withLock { $0 += 1 }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, Data(#"{"detail":"Not Found"}"#.utf8))
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_h3_ios",
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        let chat = try ChatSession(api: client, userID: "user_h3_ios")
+        defer { try? chat.close() }
+        let vault = try MessageVault(account: UUID(), directory: tempDir)
+        let core = try MessagingCore(vault: vault)
+        chat.vault = vault
+        chat.core = core
+
+        for _ in 0..<5 {
+            chat.refreshHomeCellAffinityBestEffort(nowUptime: 100.0)
+        }
+        // Within 30s cooldown window.
+        chat.refreshHomeCellAffinityBestEffort(nowUptime: 115.0)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(cellCalls.withLock { $0 }, 1)
+
+        // After 30s cooldown expires, one fresh attempt runs.
+        chat.refreshHomeCellAffinityBestEffort(nowUptime: 130.0)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(cellCalls.withLock { $0 }, 2)
+    }
+}
+
+@MainActor
+private struct InMemoryDeletionStore: DeletionStore {
+    let loadClosure: () throws -> DeletionRecord?
+    let saveClosure: (DeletionRecord) throws -> Void
+    let removeClosure: () throws -> Void
+
+    init(
+        load: @escaping () throws -> DeletionRecord?,
+        save: @escaping (DeletionRecord) throws -> Void,
+        remove: @escaping () throws -> Void
+    ) {
+        self.loadClosure = load
+        self.saveClosure = save
+        self.removeClosure = remove
+    }
+
+    func load() throws -> DeletionRecord? { try loadClosure() }
+    func save(_ record: DeletionRecord) throws { try saveClosure(record) }
+    func remove() throws { try removeClosure() }
 }
