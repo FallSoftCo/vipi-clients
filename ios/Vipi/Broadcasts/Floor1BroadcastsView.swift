@@ -116,6 +116,7 @@ public struct Floor1BroadcastsView: View {
     @State private var composerOpen: Bool = false
     @State private var didInitializeState: Bool = false
     @State private var isPagingCards: Bool = false
+    @State private var measuredCardHeights: [String: CGFloat] = [:]
 
     public init(state: Floor1BroadcastsUiState, actions: Floor1BroadcastsActions) {
         self.state = state
@@ -293,8 +294,16 @@ public struct Floor1BroadcastsView: View {
                         calmHorizonEmptyDockCard
                             .padding(.horizontal, 18)
                     } else {
-                        pointerTetherBeam(anchorXFrac: anchorXFrac, visible: focusedSenderId != nil)
-                        horizontalBroadcastReader(cards: cards, contacts: contacts, viewportWidth: fullW)
+                        VStack(spacing: 0) {
+                            pointerTetherBeam(anchorXFrac: anchorXFrac, visible: focusedSenderId != nil)
+                            horizontalBroadcastReader(
+                                cards: cards,
+                                contacts: contacts,
+                                activeCardId: activeCard?.cardId,
+                                viewportWidth: fullW,
+                                maxHeight: max(240, min(fullH * 0.68, fullH - 170))
+                            )
+                        }
                     }
 
                     bottomContactToolbar(contacts: contacts, focusedSenderId: focusedSenderId, cards: cards)
@@ -389,7 +398,7 @@ public struct Floor1BroadcastsView: View {
     private func pointerTetherBeam(anchorXFrac: CGFloat, visible: Bool) -> some View {
         if visible {
             Canvas { context, size in
-                let tipX = min(size.width - 42, max(42, size.width * anchorXFrac))
+                let tipX = min(size.width - 46, max(46, size.width * anchorXFrac))
                 var beam = Path()
                 beam.move(to: CGPoint(x: tipX, y: 0))
                 beam.addLine(to: CGPoint(x: tipX, y: size.height - 9))
@@ -426,9 +435,25 @@ public struct Floor1BroadcastsView: View {
     private func horizontalBroadcastReader(
         cards: [BroadcastDeckCard],
         contacts: [BroadcastToolbarContact],
-        viewportWidth: CGFloat
+        activeCardId: String?,
+        viewportWidth: CGFloat,
+        maxHeight: CGFloat
     ) -> some View {
         let cardWidth = max(280, viewportWidth - 36)
+        let activeIdx = activeCardId.flatMap { id in cards.firstIndex(where: { $0.cardId == id }) } ?? 0
+        let activeHeight = cards.indices.contains(activeIdx) ? measuredCardHeights[cards[activeIdx].cardId] : nil
+        let pagingNeighborMax: CGFloat? =
+            isPagingCards
+            ? (max(0, activeIdx - 1)...min(cards.count - 1, activeIdx + 1))
+                .compactMap { measuredCardHeights[cards[$0].cardId] }
+                .max()
+            : nil
+        let targetHeight =
+            isPagingCards
+            ? (pagingNeighborMax ?? activeHeight)
+            : activeHeight
+        let fallbackHeight = measuredCardHeights.values.max() ?? 232
+        let deckHeight = min(max(targetHeight ?? fallbackHeight, 120), maxHeight)
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .bottom, spacing: 12) {
                 ForEach(Array(cards.enumerated()), id: \.element.cardId) { idx, card in
@@ -441,7 +466,7 @@ public struct Floor1BroadcastsView: View {
                         mod / 60,
                         mod % 60
                     )
-                    Floor1TetheredDeckCardView(
+                    let cardView = Floor1TetheredDeckCardView(
                         card: card,
                         state: state,
                         actions: actions,
@@ -449,10 +474,30 @@ public struct Floor1BroadcastsView: View {
                         placeClockSubtitle: placeClock
                     )
                     .frame(width: cardWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: { height in
+                        guard height > 0 else { return }
+                        if abs((measuredCardHeights[card.cardId] ?? 0) - height) > 0.5 {
+                            measuredCardHeights[card.cardId] = height
+                        }
+                    }
+
+                    if (measuredCardHeights[card.cardId] ?? 0) > maxHeight {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            cardView
+                        }
+                        .frame(width: cardWidth, height: maxHeight)
+                    } else {
+                        cardView
+                    }
                 }
             }
             .scrollTargetLayout()
         }
+        .frame(height: deckHeight)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: deckHeight)
         .contentMargins(.horizontal, 18, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $activeCardId)

@@ -65,6 +65,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -666,6 +667,8 @@ internal constructor(
 
     private var lastPushAttemptKey: Pair<String, UUID>? = null
     private var lastPushAttemptMonoMs: Long = 0L
+    private val pushRegistrationGate =
+        co.fallsoft.vipi.chat.PushRegistrationScheduleGate<Pair<String, UUID>>()
     private var restoredNavConsumed = false
 
     internal suspend fun activateChats() {
@@ -673,6 +676,7 @@ internal constructor(
             clearChatCallbacks(chat)
             chat?.let(DeliverySessions::delete)
             chat = null
+            cancelInFlightPushRegistration()
             lastPushAttemptKey = null
             lastPushAttemptMonoMs = 0L
             return
@@ -692,6 +696,7 @@ internal constructor(
                 }
                 clearChatCallbacks(chat)
                 chat?.let(DeliverySessions::release)
+                cancelInFlightPushRegistration()
                 lastPushAttemptKey = null
                 lastPushAttemptMonoMs = 0L
                 chat =
@@ -851,26 +856,58 @@ internal constructor(
         if (!isPushRegistrationAllowed(appContext)) return
         runCatching { FirebaseMessaging.getInstance().isAutoInitEnabled = true }
         val user = current.userID
+        val key = user to device
         val startedGeneration = authentication.generation
-        viewModelScope.launch(Dispatchers.IO) {
-            val liveToken = suspendRunCatching {
-                FirebaseMessaging.getInstance().token.await()
-            }
-                .getOrNull()
-            val stillCurrent =
-                liveToken != null &&
-                    PushDelivery.isPushRegistrationCurrent(appContext, user, device, liveToken)
-            if (!stillCurrent) {
-                viewModelScope.launch(Dispatchers.Main.immediate) {
-                    completeDirectOrQueuedPushRegistration(
-                        user = user,
-                        device = device,
-                        startedGeneration = startedGeneration,
-                        liveToken = liveToken,
-                    )
+        pushRegistrationGate.launchOrScheduleRerun(key) {
+            viewModelScope.launch(
+                Dispatchers.IO,
+                start = kotlinx.coroutines.CoroutineStart.LAZY,
+            ) {
+                val job = requireNotNull(coroutineContext[Job])
+                try {
+                    do {
+                        val activeNow = chat
+                        if (
+                            deletion.active ||
+                                authentication.generation != startedGeneration ||
+                                authentication.userID != user ||
+                                activeNow?.userID != user ||
+                                activeNow.eventDevice()?.id != device
+                        ) {
+                            break
+                        }
+                        val liveToken = suspendRunCatching {
+                            FirebaseMessaging.getInstance().token.await()
+                        }
+                            .getOrNull()
+                        val stillCurrent =
+                            liveToken != null &&
+                                PushDelivery.isPushRegistrationCurrent(
+                                    appContext,
+                                    user,
+                                    device,
+                                    liveToken,
+                                )
+                        if (!stillCurrent) {
+                            withContext(Dispatchers.Main.immediate) {
+                                completeDirectOrQueuedPushRegistration(
+                                    user = user,
+                                    device = device,
+                                    startedGeneration = startedGeneration,
+                                    liveToken = liveToken,
+                                )
+                            }
+                        }
+                    } while (pushRegistrationGate.consumeRerun(key, job))
+                } finally {
+                    pushRegistrationGate.finish(key, job)
                 }
             }
         }
+    }
+
+    private fun cancelInFlightPushRegistration() {
+        pushRegistrationGate.cancelAll()
     }
 
     private suspend fun completeDirectOrQueuedPushRegistration(
@@ -1006,6 +1043,7 @@ internal constructor(
         promptAddDeveloperAfterClaim = false
         pendingGuestInitialPeer = null
         pendingClaimPreservePeer = null
+        cancelInFlightPushRegistration()
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L
         chatError = null

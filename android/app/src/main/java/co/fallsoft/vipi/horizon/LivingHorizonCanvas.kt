@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -298,6 +299,8 @@ fun LivingHorizonCanvas(
     // Drive drag-driven expandFraction directly without an extra 16ms tween wrapper.
     val smoothExpand = state.expandFraction.coerceIn(0f, 1f)
     val isResumed = rememberIsLifecycleResumed()
+    val isActiveFloor = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current
+    val effectiveForcePause = forcePauseAmbient || !isActiveFloor
     var interactivePanPt by remember { mutableFloatStateOf(0f) }
     var isActivelyPanning by remember { mutableStateOf(false) }
     var wakeSeq by remember { mutableIntStateOf(0) }
@@ -306,14 +309,14 @@ fun LivingHorizonCanvas(
         rememberHorizonInSettleWindow(
             isResumed = isResumed,
             reduceMotion = reduceMotion,
-            forcePauseAmbient = forcePauseAmbient,
+            forcePauseAmbient = effectiveForcePause,
             isInteracting = isInteracting,
             wakeSeq = wakeSeq,
             state = state,
             smoothExpand = smoothExpand,
         )
     val pauseAmbient =
-        forcePauseAmbient ||
+        effectiveForcePause ||
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = isResumed,
                 reduceMotion = reduceMotion,
@@ -397,9 +400,10 @@ fun LivingHorizonCanvas(
             remember(state.timezoneStops, orderedDistinctPlaces) {
                 resolveEffectiveTimezoneStops(state.timezoneStops, orderedDistinctPlaces)
             }
+        val needsDynamicSkyShader =
+            effectiveTimezoneStops.size < 2 && !(activeStudioScene && resolvedPlaceScene != null)
         val skyShaderHandle =
-            if (effectiveTimezoneStops.size >= 2) null
-            else rememberWatercolorSkyShaderHandle(layout = layout)
+            if (needsDynamicSkyShader) rememberWatercolorSkyShaderHandle(layout = layout) else null
 
         val skySummaryA11y =
             when {
@@ -1030,14 +1034,34 @@ private fun rememberHorizonAmbientPhaseState(paused: Boolean): State<Float> {
     return phase.asState()
 }
 
-@Composable
-fun rememberHorizonPaperGrain(
-    densityScale: Float,
-    ink: Color,
-    darkTheme: Boolean,
-): ShaderBrush =
-    remember(densityScale, ink, darkTheme) {
-        val stepPx = 7f * densityScale
+private data class HorizonPaperGrainKey(
+    val densityMilli: Int,
+    val inkArgb: Int,
+    val darkTheme: Boolean,
+)
+
+private object HorizonPaperGrainCache {
+    private const val MAX_ENTRIES = 4
+    private val entries =
+        LinkedHashMap<HorizonPaperGrainKey, ShaderBrush>(MAX_ENTRIES + 1, 0.75f, true)
+
+    @Synchronized
+    fun getOrCreate(
+        densityScale: Float,
+        ink: Color,
+        darkTheme: Boolean,
+    ): ShaderBrush {
+        val safeDensity = if (densityScale.isFinite() && densityScale > 0f) densityScale else 1f
+        val key =
+            HorizonPaperGrainKey(
+                densityMilli = (safeDensity * 1000f).roundToInt(),
+                inkArgb = ink.toArgb(),
+                darkTheme = darkTheme,
+            )
+        entries[key]?.let {
+            return it
+        }
+        val stepPx = 7f * safeDensity
         val side = ceil(17f * stepPx).toInt().coerceAtLeast(17)
         val cell = side / 17f
         val image = ImageBitmap(side, side)
@@ -1046,7 +1070,7 @@ fun rememberHorizonPaperGrain(
             Paint().apply { color = ink.copy(alpha = if (darkTheme) 0.032f else 0.038f) }
         val lightPaint =
             Paint().apply { color = Color.White.copy(alpha = if (darkTheme) 0.018f else 0.055f) }
-        val dotRadius = (0.34f * densityScale).coerceAtLeast(0.65f)
+        val dotRadius = (0.34f * safeDensity).coerceAtLeast(0.65f)
         for (row in -1..17) {
             for (col in -1..17) {
                 val jitter = Math.floorMod(row * 31 + col * 17, 17) / 17f
@@ -1062,7 +1086,27 @@ fun rememberHorizonPaperGrain(
                 }
             }
         }
-        ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
+        val brush = ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
+        entries[key] = brush
+        if (entries.size > MAX_ENTRIES) {
+            val eldest = entries.entries.iterator()
+            if (eldest.hasNext()) {
+                eldest.next()
+                eldest.remove()
+            }
+        }
+        return brush
+    }
+}
+
+@Composable
+fun rememberHorizonPaperGrain(
+    densityScale: Float,
+    ink: Color,
+    darkTheme: Boolean,
+): ShaderBrush =
+    remember(densityScale, ink, darkTheme) {
+        HorizonPaperGrainCache.getOrCreate(densityScale, ink, darkTheme)
     }
 
 @Composable

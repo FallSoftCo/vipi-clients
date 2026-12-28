@@ -496,6 +496,34 @@ object BroadcastGraphemes {
         return if (idx >= text.length) text else text.substring(0, idx)
     }
 
+    /**
+     * Live-typing single-line sanitizer: converts `\r\n`/`\r`/`\n`/`\t` to `' '` and strips
+     * disallowed control/BiDi characters and unpaired surrogates without trimming spaces.
+     */
+    fun sanitizeSingleLineDraft(raw: String): String {
+        if (BroadcastJson.hasUnpairedSurrogate(raw)) return ""
+        val sb = StringBuilder(raw.length)
+        var prevCarriageReturn = false
+        var idx = 0
+        while (idx < raw.length) {
+            val cp = raw.codePointAt(idx)
+            idx += Character.charCount(cp)
+            if (cp == '\n'.code && prevCarriageReturn) {
+                prevCarriageReturn = false
+                continue
+            }
+            prevCarriageReturn = (cp == '\r'.code)
+            if (cp == '\n'.code || cp == '\r'.code || cp == '\t'.code) {
+                sb.append(' ')
+            } else if (isDisallowedControl(cp)) {
+                continue
+            } else {
+                sb.appendCodePoint(cp)
+            }
+        }
+        return sb.toString()
+    }
+
     fun sanitizeSingleLine(raw: String): String {
         if (BroadcastJson.hasUnpairedSurrogate(raw)) return ""
         val sb = StringBuilder(raw.length)

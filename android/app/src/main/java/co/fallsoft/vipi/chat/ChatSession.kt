@@ -458,6 +458,7 @@ internal class ChatSession(
     internal var onDeviceReady: (() -> Unit)? = null
     internal var onVaultOpened: ((ChatSession) -> Unit)? = null
     internal val cellRefreshGate = CellAffinityRefreshGate(PUSH_VERIFY_THROTTLE_MS)
+    internal val pushRegistrationCoalescer = PushRegistrationCoalescer()
     private var lastPushVerifyMonoMs: Long = 0L
 
     internal fun resetPushVerifyThrottle() {

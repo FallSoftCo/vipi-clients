@@ -62,6 +62,9 @@ import co.fallsoft.vipi.chat.VipiProfileShell
 import co.fallsoft.vipi.chat.VipiProfileShellMode
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
+import co.fallsoft.vipi.immersion.GrammarCatalog
+import co.fallsoft.vipi.immersion.GrammarOverlayHost
+import co.fallsoft.vipi.immersion.GrammarSheetTarget
 import co.fallsoft.vipi.mebot.MeBotContact
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
@@ -82,10 +85,13 @@ import kotlinx.coroutines.launch
 
 @Composable
 private fun rememberCoarseMinuteTickMs(): Long {
+    val isActiveFloor = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current
     var tickMs by remember {
         androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis())
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    androidx.compose.runtime.LaunchedEffect(isActiveFloor) {
+        if (!isActiveFloor) return@LaunchedEffect
+        tickMs = System.currentTimeMillis()
         while (true) {
             val now = System.currentTimeMillis()
             val remainder = 60_000L - (now % 60_000L)
@@ -623,15 +629,117 @@ private fun rememberFloorMinus1HeaderPullModifier(
         )
     }
 
+private object BundledGrammarSamplePhrases {
+    @Volatile private var cached: Map<String, String>? = null
+
+    fun load(context: android.content.Context): Map<String, String> {
+        cached?.let {
+            return it
+        }
+        return synchronized(this) {
+            cached
+                ?: readFromAssets(context).also { loaded ->
+                    if (loaded.isNotEmpty()) cached = loaded
+                }
+        }
+    }
+
+    private fun readFromAssets(context: android.content.Context): Map<String, String> {
+        val raw =
+            try {
+                context.assets.open("tutorial/coffee-lesson.json").bufferedReader().use {
+                    it.readText()
+                }
+            } catch (error: Exception) {
+                android.util.Log.w(
+                    "SpatialShell",
+                    "Failed to load bundled grammar sample phrases: ${error.javaClass.simpleName}",
+                )
+                return emptyMap()
+            }
+        return parseLessonPhrases(raw)
+    }
+
+    private fun parseLessonPhrases(rawJson: String): Map<String, String> {
+        val languages =
+            try {
+                org.json.JSONObject(rawJson).optJSONObject("languages")
+            } catch (error: Exception) {
+                android.util.Log.w(
+                    "SpatialShell",
+                    "Invalid bundled grammar sample phrase JSON: ${error.javaClass.simpleName}",
+                )
+                return emptyMap()
+            } ?: return emptyMap()
+        val map = HashMap<String, String>(72)
+        val keys = languages.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val text = languages.optJSONObject(key)?.optString("text")?.trim()
+            if (!text.isNullOrEmpty()) map[key] = text
+        }
+        return map
+    }
+}
+
+private val ATLAS_GRAMMAR_FALLBACK_PHRASES: Map<String, String> =
+    mapOf(
+        "es" to "Buenos días, ¿cómo estás hoy?",
+        "fr" to "Bonjour, comment vas-tu aujourd'hui ?",
+        "de" to "Guten Morgen, wie geht es dir heute?",
+        "it" to "Buongiorno, come stai oggi?",
+        "pt" to "Bom dia, como você está hoje?",
+        "ja" to "おはようございます。今日は元気ですか。",
+        "zh" to "早上好，你今天怎么样？",
+        "ko" to "안녕하세요, 오늘 기분이 어때요?",
+        "ar" to "صباح الخير، كيف حالك اليوم؟",
+        "ru" to "Доброе утро, как у тебя сегодня дела?",
+        "hi" to "सुप्रभात, आज आप कैसे हैं?",
+        "sw" to "Habari za asubuhi, hali yako leo?",
+    )
+
+internal fun buildAtlasGrammarLabTarget(
+    targetLanguage: String,
+    bundledPhrases: Map<String, String> = emptyMap(),
+): GrammarSheetTarget {
+    val canonical = GrammarCatalog.canonicalGrammarLanguage(targetLanguage)
+    val lessonKey = if (canonical == "nb") "no" else canonical
+    val nativePhrase =
+        bundledPhrases[lessonKey]?.takeIf { it.isNotBlank() }
+            ?: ATLAS_GRAMMAR_FALLBACK_PHRASES[canonical]
+    if (nativePhrase != null) {
+        return GrammarSheetTarget(
+            messageId = "atlas-grammar-lab:$canonical",
+            text = nativePhrase,
+            language = canonical,
+        )
+    }
+    return GrammarSheetTarget(
+        messageId = "atlas-grammar-lab:en",
+        text = "Good morning, how are you today?",
+        language = "en",
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpatialAuxiliarySheetHost(
     destination: SpatialAuxiliaryDestination?,
     chat: ChatSession?,
+    targetLanguage: String,
     wayfinderQuery: String?,
     onDismiss: () -> Unit,
 ) {
     val active = destination ?: return
+    if (active == SpatialAuxiliaryDestination.GRAMMAR) {
+        val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        val bundledPhrases = remember(context) { BundledGrammarSamplePhrases.load(context) }
+        GrammarOverlayHost(
+            target = buildAtlasGrammarLabTarget(targetLanguage, bundledPhrases),
+            onDismiss = onDismiss,
+        )
+        return
+    }
     val palette = vipiPalette()
     ModalBottomSheet(
         onDismissRequest = onDismiss,

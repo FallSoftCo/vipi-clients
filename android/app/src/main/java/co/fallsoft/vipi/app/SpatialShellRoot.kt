@@ -1,14 +1,9 @@
 package co.fallsoft.vipi.app
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +25,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,17 +36,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
@@ -72,6 +72,7 @@ import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
 import co.fallsoft.vipi.horizon.UniversalOmnibarAndAtlas
 import co.fallsoft.vipi.horizon.UniversalOmnibarCallbacks
+import co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -100,7 +101,7 @@ internal fun SpatialShellRoot(
     val reduceMotion = !rememberVipiMotionEnabled()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val view = LocalView.current
-    var activeModalSheet by remember { mutableStateOf<SpatialAuxiliaryDestination?>(null) }
+    var activeModalSheet by remember(userId) { mutableStateOf<SpatialAuxiliaryDestination?>(null) }
 
     SpatialShellEffects(
         model = model,
@@ -147,69 +148,82 @@ internal fun SpatialShellRoot(
             onHaptic = { VipiHaptics.selectionTick(view) },
         )
 
-    val floorRank: (SpatialFloor) -> Float = remember {
-        { floor ->
-            when (floor) {
-                SpatialFloor.MINUS_1_ME -> -1f
-                SpatialFloor.ZERO_CHATS -> 0f
-                SpatialFloor.PLUS_0_5_HORIZON -> 0.5f
-                SpatialFloor.PLUS_1_BROADCASTS -> 1f
+    val currentFloor = coordinator.currentFloor
+    var visitedFloors by
+        remember(userId) { mutableStateOf(setOf(SpatialFloor.ZERO_CHATS, currentFloor)) }
+    val renderFloors =
+        if (currentFloor in visitedFloors) visitedFloors else visitedFloors + currentFloor
+    var previousFloor by remember(userId) { mutableStateOf(currentFloor) }
+    val slideOffsetYPx = remember(userId) { Animatable(0f) }
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val slideDistancePx = with(density) { 28.dp.toPx() }
+    LaunchedEffect(currentFloor, reduceMotion, slideDistancePx) {
+        if (currentFloor !in visitedFloors) {
+            visitedFloors = visitedFloors + currentFloor
+        }
+        if (currentFloor != previousFloor) {
+            focusManager.clearFocus(force = true)
+            val movingUp = currentFloor.rank > previousFloor.rank
+            previousFloor = currentFloor
+            if (reduceMotion) {
+                slideOffsetYPx.snapTo(0f)
+            } else {
+                slideOffsetYPx.snapTo(if (movingUp) -slideDistancePx else slideDistancePx)
+                slideOffsetYPx.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                )
             }
         }
     }
 
-    AnimatedContent(
-        targetState = coordinator.currentFloor,
-        transitionSpec = {
-            if (reduceMotion) {
-                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-            } else {
-                val movingUp = floorRank(targetState) > floorRank(initialState)
-                val slideIn =
-                    slideInVertically(tween(220, easing = FastOutSlowInEasing)) { fullH ->
-                        if (movingUp) -(fullH / 12) else (fullH / 12)
+    Box(modifier = Modifier.fillMaxSize()) {
+        for (floor in renderFloors) {
+            key(userId, floor) {
+                SpatialFloorRetainedHost(
+                    floor = floor,
+                    isActive = floor == currentFloor,
+                    slideOffsetYPxProvider = { slideOffsetYPx.value },
+                ) {
+                    when (floor) {
+                        SpatialFloor.ZERO_CHATS ->
+                            SpatialFloorZeroChatsContent(
+                                model = model,
+                                coordinator = coordinator,
+                                listState = listState,
+                                waterClock = waterClock,
+                                searchQuery = searchQuery,
+                                onSearchQueryChange = onSearchQueryChange,
+                                horizonUiState = horizonUiState,
+                                horizonActions = horizonActions,
+                                reduceMotion = reduceMotion,
+                                topAnchorState = topAnchorState,
+                            )
+                        SpatialFloor.PLUS_0_5_HORIZON ->
+                            SpatialFloorHorizonFullStage(
+                                coordinator,
+                                horizonUiState,
+                                horizonActions,
+                                reduceMotion,
+                            )
+                        SpatialFloor.PLUS_1_BROADCASTS ->
+                            SpatialFloor1BroadcastsStage(
+                                coordinator = coordinator,
+                                chat = chat,
+                                horizonUiState = horizonUiState,
+                                reduceMotion = reduceMotion,
+                                onOpenDirectReply = openPeerFromSpatial,
+                            )
+                        SpatialFloor.MINUS_1_ME ->
+                            SpatialFloorMinus1Stage(
+                                coordinator,
+                                chat,
+                                isRtl,
+                                openPeerFromSpatial,
+                            )
                     }
-                val slideOut =
-                    slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { fullH ->
-                        if (movingUp) (fullH / 14) else -(fullH / 14)
-                    }
-                (slideIn + fadeIn(tween(180))) togetherWith (slideOut + fadeOut(tween(150)))
-            }
-        },
-        label = "SpatialFloorTransition",
-    ) { floor ->
-        Box(modifier = Modifier.fillMaxSize().graphicsLayer {}) {
-            when (floor) {
-                SpatialFloor.ZERO_CHATS ->
-                    SpatialFloorZeroChatsContent(
-                        model = model,
-                        coordinator = coordinator,
-                        listState = listState,
-                        waterClock = waterClock,
-                        searchQuery = searchQuery,
-                        onSearchQueryChange = onSearchQueryChange,
-                        horizonUiState = horizonUiState,
-                        horizonActions = horizonActions,
-                        reduceMotion = reduceMotion,
-                        topAnchorState = topAnchorState,
-                    )
-                SpatialFloor.PLUS_0_5_HORIZON ->
-                    SpatialFloorHorizonFullStage(
-                        coordinator,
-                        horizonUiState,
-                        horizonActions,
-                        reduceMotion,
-                    )
-                SpatialFloor.PLUS_1_BROADCASTS ->
-                    SpatialFloor1BroadcastsStage(
-                        coordinator = coordinator,
-                        chat = chat,
-                        horizonUiState = horizonUiState,
-                        reduceMotion = reduceMotion,
-                        onOpenDirectReply = openPeerFromSpatial,
-                    )
-                SpatialFloor.MINUS_1_ME ->
-                    SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
+                }
             }
         }
     }
@@ -217,9 +231,45 @@ internal fun SpatialShellRoot(
     SpatialAuxiliarySheetHost(
         destination = activeModalSheet,
         chat = chat,
+        targetLanguage = model.targetLanguage,
         wayfinderQuery = coordinator.pendingWayfinderQuery,
         onDismiss = { activeModalSheet = null },
     )
+}
+
+@Composable
+private fun SpatialFloorRetainedHost(
+    floor: SpatialFloor,
+    isActive: Boolean,
+    slideOffsetYPxProvider: () -> Float,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalIsActiveSpatialFloor provides isActive) {
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .testTag("spatial-floor-slot-${floor.wireId}")
+                    .focusProperties { canFocus = isActive }
+                    .then(if (!isActive) Modifier.clearAndSetSemantics {} else Modifier)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        if (isActive) {
+                            layout(placeable.width, placeable.height) {
+                                val dy = slideOffsetYPxProvider()
+                                if (dy != 0f) {
+                                    placeable.placeWithLayer(0, 0) { translationY = dy }
+                                } else {
+                                    placeable.place(0, 0)
+                                }
+                            }
+                        } else {
+                            layout(0, 0) {}
+                        }
+                    }
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -278,6 +328,38 @@ private fun SpatialShellEffects(
     }
 }
 
+internal enum class SpatialAuxiliaryRouteAction {
+    OPEN_SHEET,
+    NAVIGATE_NEW_CHAT,
+    SHOW_GUEST_CLAIM_SHEET,
+    NAVIGATE_BACKUP,
+    NAVIGATE_SETTINGS,
+    NAVIGATE_ACCOUNT,
+}
+
+internal fun resolveSpatialAuxiliaryRouteAction(
+    pending: SpatialAuxiliaryDestination,
+    hasStreakVault: Boolean,
+    isGuest: Boolean,
+    userId: String?,
+): SpatialAuxiliaryRouteAction =
+    when (pending) {
+        SpatialAuxiliaryDestination.GRAMMAR,
+        SpatialAuxiliaryDestination.WAYFINDER -> SpatialAuxiliaryRouteAction.OPEN_SHEET
+        SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
+        SpatialAuxiliaryDestination.ETIQUETTE ->
+            if (hasStreakVault) SpatialAuxiliaryRouteAction.OPEN_SHEET
+            else SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS
+        SpatialAuxiliaryDestination.SHARE_TARGET ->
+            if (isGuest) SpatialAuxiliaryRouteAction.SHOW_GUEST_CLAIM_SHEET
+            else SpatialAuxiliaryRouteAction.NAVIGATE_NEW_CHAT
+        SpatialAuxiliaryDestination.BACKUP -> SpatialAuxiliaryRouteAction.NAVIGATE_BACKUP
+        SpatialAuxiliaryDestination.SETTINGS -> SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS
+        SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT ->
+            if (userId == null) SpatialAuxiliaryRouteAction.NAVIGATE_ACCOUNT
+            else SpatialAuxiliaryRouteAction.SHOW_GUEST_CLAIM_SHEET
+    }
+
 private fun routeSpatialAuxiliaryDestination(
     model: VipiModel,
     chat: ChatSession?,
@@ -286,19 +368,20 @@ private fun routeSpatialAuxiliaryDestination(
     pending: SpatialAuxiliaryDestination,
     onOpenAuxiliarySheet: (SpatialAuxiliaryDestination) -> Unit,
 ) {
-    when (pending) {
-        SpatialAuxiliaryDestination.GRAMMAR -> model.navigate(Screen.LANGUAGE_DOWNLOAD)
-        SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
-        SpatialAuxiliaryDestination.ETIQUETTE ->
-            if (chat?.streakVault != null) onOpenAuxiliarySheet(pending)
-            else model.navigate(Screen.SETTINGS)
-        SpatialAuxiliaryDestination.SHARE_TARGET ->
-            if (isGuest) model.showGuestClaimSheet = true else model.navigate(Screen.NEW_CHAT)
-        SpatialAuxiliaryDestination.BACKUP -> model.navigate(Screen.BACKUP)
-        SpatialAuxiliaryDestination.SETTINGS -> model.navigate(Screen.SETTINGS)
-        SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT ->
-            if (userId == null) model.navigate(Screen.ACCOUNT) else model.showGuestClaimSheet = true
-        SpatialAuxiliaryDestination.WAYFINDER -> onOpenAuxiliarySheet(pending)
+    when (
+        resolveSpatialAuxiliaryRouteAction(
+            pending = pending,
+            hasStreakVault = chat?.streakVault != null,
+            isGuest = isGuest,
+            userId = userId,
+        )
+    ) {
+        SpatialAuxiliaryRouteAction.OPEN_SHEET -> onOpenAuxiliarySheet(pending)
+        SpatialAuxiliaryRouteAction.NAVIGATE_NEW_CHAT -> model.navigate(Screen.NEW_CHAT)
+        SpatialAuxiliaryRouteAction.SHOW_GUEST_CLAIM_SHEET -> model.showGuestClaimSheet = true
+        SpatialAuxiliaryRouteAction.NAVIGATE_BACKUP -> model.navigate(Screen.BACKUP)
+        SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS -> model.navigate(Screen.SETTINGS)
+        SpatialAuxiliaryRouteAction.NAVIGATE_ACCOUNT -> model.navigate(Screen.ACCOUNT)
     }
 }
 

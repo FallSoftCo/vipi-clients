@@ -10,6 +10,7 @@ public enum BroadcastComposerTab: String, CaseIterable, Sendable {
 private let alabasterCardColor = Color(red: 1.0, green: 0.988, blue: 0.973)
 private let espressoInkColor = Color(red: 0.133, green: 0.082, blue: 0.118)
 private let warmPlumSubColor = Color(red: 0.365, green: 0.275, blue: 0.322)
+private let warmPlumPlaceholderColor = espressoInkColor.opacity(0.65)
 private let terracottaActionColor = Color(red: 0.769, green: 0.333, blue: 0.247)
 
 private func formatRemainingExpiry(expiresAtMs: Int64, nowMs: Int64) -> String {
@@ -200,11 +201,16 @@ private struct BroadcastPrivateDmReplyLineView: View {
 
                 HStack(spacing: 8) {
                     TextField(
-                        String(format: String(localized: "Reply privately to %1$@…"), peerFirstName),
-                        text: $draft
+                        "",
+                        text: $draft,
+                        prompt: Text(
+                            String(format: String(localized: "Reply privately to %1$@…"), peerFirstName)
+                        )
+                        .foregroundStyle(warmPlumPlaceholderColor)
                     )
                     .font(.system(size: 13))
                     .foregroundStyle(espressoInkColor)
+                    .tint(terracottaActionColor)
 
                     let clean = BroadcastGraphemes.sanitizeSingleLine(draft)
                     Button {
@@ -525,13 +531,19 @@ struct BroadcastComposerCardView: View {
                 }
             }
 
-            TextField(String(localized: "Write a calm 24-hour note (up to 60 characters)…"), text: $noteDraft)
-                .onChange(of: noteDraft) { _, raw in
-                    let truncated = BroadcastsInnerCodec.truncateStatusNote(raw)
-                    if truncated != raw { noteDraft = truncated }
-                }
-                .font(.system(size: 18, design: .serif))
-                .foregroundStyle(espressoInkColor)
+            TextField(
+                "",
+                text: $noteDraft,
+                prompt: Text(String(localized: "Write a calm 24-hour note (up to 60 characters)…"))
+                    .foregroundStyle(warmPlumPlaceholderColor)
+            )
+            .onChange(of: noteDraft) { _, raw in
+                let truncated = BroadcastsInnerCodec.truncateStatusNoteDraft(raw)
+                if truncated != raw { noteDraft = truncated }
+            }
+            .font(.system(size: 18, design: .serif))
+            .foregroundStyle(espressoInkColor)
+            .tint(terracottaActionColor)
 
             HStack {
                 Text("\(count) / \(BroadcastsPolicy.maxStatusNoteGraphemes)")
@@ -539,7 +551,8 @@ struct BroadcastComposerCardView: View {
                     .foregroundStyle(warmPlumSubColor)
                 Spacer()
                 Button {
-                    onPublishStatusNote(noteDraft, selectedEmoji)
+                    let cleanNote = BroadcastsInnerCodec.truncateStatusNote(noteDraft)
+                    onPublishStatusNote(cleanNote, selectedEmoji)
                     noteDraft = ""
                 } label: {
                     Text(String(localized: "Share 24h Note"))

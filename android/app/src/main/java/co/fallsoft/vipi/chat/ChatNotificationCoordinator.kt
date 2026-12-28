@@ -199,15 +199,165 @@ internal fun buildIncomingGroupBanner(
     )
 }
 
+/**
+ * Single-flight coalescer ensuring concurrent cold-start triggers for the same `(account, device,
+ * token)` issue only one `PUT /v1/devices/push` HTTP request, never propagate an owner coroutine's
+ * cancellation to non-cancelled waiters, and serialize writes per session so a slow older token PUT
+ * cannot overwrite a newer rotated token.
+ */
+internal class PushRegistrationCoalescer {
+    private class OwnerCancelledException : RuntimeException()
+
+    private val lock = Any()
+    private val writeMutex = kotlinx.coroutines.sync.Mutex()
+    private var latestKey: String? = null
+    private var inFlightKey: String? = null
+    private var inFlightDeferred: kotlinx.coroutines.CompletableDeferred<Result<Unit>>? = null
+
+    suspend fun run(key: String, block: suspend () -> Unit) {
+        synchronized(lock) { latestKey = key }
+        while (true) {
+            var isOwner = false
+            val deferred =
+                synchronized(lock) {
+                    val active = inFlightDeferred
+                    if (inFlightKey == key && active != null) {
+                        active
+                    } else {
+                        kotlinx.coroutines.CompletableDeferred<Result<Unit>>().also {
+                            inFlightKey = key
+                            inFlightDeferred = it
+                            isOwner = true
+                        }
+                    }
+                }
+            if (!isOwner) {
+                val outcome = deferred.await()
+                if (outcome.isSuccess) return
+                val error = outcome.exceptionOrNull()
+                if (error is OwnerCancelledException) {
+                    // Owner was cancelled independently; loop so a live waiter retries cleanly.
+                    continue
+                }
+                if (error != null) throw error
+                return
+            }
+            try {
+                writeMutex.lock()
+                try {
+                    val stale = synchronized(lock) { latestKey != null && latestKey != key }
+                    if (!stale) block()
+                } finally {
+                    writeMutex.unlock()
+                }
+                deferred.complete(Result.success(Unit))
+                return
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                synchronized(lock) {
+                    if (inFlightDeferred === deferred) {
+                        inFlightKey = null
+                        inFlightDeferred = null
+                    }
+                }
+                deferred.complete(Result.failure(OwnerCancelledException()))
+                throw cancelled
+            } catch (error: Throwable) {
+                synchronized(lock) {
+                    if (inFlightDeferred === deferred) {
+                        inFlightKey = null
+                        inFlightDeferred = null
+                    }
+                }
+                deferred.complete(Result.failure(error))
+                throw error
+            } finally {
+                synchronized(lock) {
+                    if (inFlightDeferred === deferred) {
+                        inFlightKey = null
+                        inFlightDeferred = null
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Coordinates single-job execution with trailing rerun coalescing for `ensurePushRegistered`. */
+internal class PushRegistrationScheduleGate<K> {
+    private val lock = Any()
+    private var activeKey: K? = null
+    private var activeJob: kotlinx.coroutines.Job? = null
+    private var rerunRequested = false
+
+    fun launchOrScheduleRerun(
+        key: K,
+        createLazyJob: () -> kotlinx.coroutines.Job,
+    ) {
+        val toStart =
+            synchronized(lock) {
+                val running = activeJob?.let { !it.isCompleted && !it.isCancelled } == true
+                if (running && activeKey == key) {
+                    rerunRequested = true
+                    return
+                }
+                if (running) activeJob?.cancel()
+                activeKey = key
+                rerunRequested = false
+                createLazyJob().also { activeJob = it }
+            }
+        toStart.start()
+    }
+
+    fun consumeRerun(key: K, job: kotlinx.coroutines.Job): Boolean =
+        synchronized(lock) {
+            if (activeKey == key && activeJob === job && rerunRequested) {
+                rerunRequested = false
+                true
+            } else {
+                false
+            }
+        }
+
+    fun finish(key: K, job: kotlinx.coroutines.Job) {
+        synchronized(lock) {
+            if (activeKey == key && activeJob === job) {
+                activeKey = null
+                activeJob = null
+                rerunRequested = false
+            }
+        }
+    }
+
+    fun cancelAll() {
+        synchronized(lock) {
+            activeJob?.cancel()
+            activeJob = null
+            activeKey = null
+            rerunRequested = false
+        }
+    }
+}
+
 internal suspend fun ChatSession.registerDevicePushToken(token: String) {
     require(token.length in 1..4096 && token.none(Char::isISOControl))
     val activeCore = sessionCore ?: return
     if (!ready || isSessionClosed || needsProfile || needsIdentitySetup || profile == null) return
-    sessionRequest(
-        "PUT",
-        "/v1/devices/push",
-        JSONObject().put("provider", "fcm").put("token", token).put("environment", "production"),
-        activeCore.device,
-    )
-    PushDelivery.markPushRegistered(appContext, userID, activeCore.device.id, token)
+    val key = "$userID:${activeCore.device.id}:$token"
+    pushRegistrationCoalescer.run(key) {
+        if (
+            PushDelivery.isPushRegistrationCurrent(appContext, userID, activeCore.device.id, token)
+        ) {
+            return@run
+        }
+        sessionRequest(
+            "PUT",
+            "/v1/devices/push",
+            JSONObject()
+                .put("provider", "fcm")
+                .put("token", token)
+                .put("environment", "production"),
+            activeCore.device,
+        )
+        PushDelivery.markPushRegistered(appContext, userID, activeCore.device.id, token)
+    }
 }

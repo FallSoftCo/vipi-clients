@@ -482,27 +482,26 @@ internal fun HorizonPromenadeFriendHitNode(
             }
         }
         if (layout.expandFraction > 0.35f) {
+            val pillBg = Color(0xFF241922L).copy(alpha = if (isFocused) 0.92f else 0.82f)
+            val pillBorder =
+                if (isFocused) palette.action.copy(alpha = 0.88f)
+                else Color.White.copy(alpha = 0.28f)
             Box(
                 modifier =
                     Modifier.clip(RoundedCornerShape(999.dp))
-                        .background(
-                            if (isFocused) Color(0xFFFFFCF6L).copy(alpha = 0.96f)
-                            else palette.surface.copy(alpha = 0.74f)
-                        )
+                        .background(pillBg)
                         .border(
-                            width = if (isFocused) 1.2.dp else 0.6.dp,
-                            color =
-                                if (isFocused) palette.action.copy(alpha = 0.72f)
-                                else palette.ink.copy(alpha = 0.14f),
+                            width = if (isFocused) 1.2.dp else 0.7.dp,
+                            color = pillBorder,
                             shape = RoundedCornerShape(999.dp),
                         )
-                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = orb.displayName.substringBefore(' '),
-                    color = palette.ink,
+                    color = Color(0xFFFDF5E9L),
                     fontSize = if (isFocused) 10.sp else 9.sp,
-                    fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                 )
             }

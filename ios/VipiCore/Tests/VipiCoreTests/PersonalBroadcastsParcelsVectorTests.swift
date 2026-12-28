@@ -1306,4 +1306,33 @@ final class PersonalBroadcastsParcelsVectorTests: XCTestCase {
                 .optedIn
         )
     }
+
+    func testStatusNoteDraftPreservesTrailingSpaceWhileSubmitTrims() {
+        // BUG-18: Live typing must preserve spaces between words instead of stripping trailing whitespace.
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNoteDraft("Lantern glowing "), "Lantern glowing ")
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNoteDraft("Lantern\nglowing\r\n"), "Lantern glowing ")
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNoteDraft("A\tb "), "A b ")
+
+        // Control / bidi overrides are still stripped during live typing.
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNoteDraft("Hi\u{202E} there "), "Hi there ")
+
+        // Grapheme cap still applies at 60 without trimming a space sitting inside the cap.
+        let fiftyNinePlusSpace = String(repeating: "a", count: 59) + " "
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNoteDraft(fiftyNinePlusSpace), fiftyNinePlusSpace)
+        let sixtyPlusExtra = String(repeating: "a", count: 59) + " bc"
+        XCTAssertEqual(
+            BroadcastsInnerCodec.truncateStatusNoteDraft(sixtyPlusExtra),
+            String(repeating: "a", count: 59) + " "
+        )
+
+        // Submit sanitization trims leading/trailing whitespace and collapses internal runs.
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNote("  Lantern glowing  "), "Lantern glowing")
+        XCTAssertEqual(BroadcastsInnerCodec.truncateStatusNote("Lantern   glowing "), "Lantern glowing")
+        if case .ok(let payload) = BroadcastsInnerCodec.validateStatusNote("  Lantern glowing  ", moodEmoji: "🏮") {
+            XCTAssertEqual(payload.text, "Lantern glowing")
+            XCTAssertEqual(payload.moodEmoji, "🏮")
+        } else {
+            XCTFail("Expected validateStatusNote to succeed after trimming whitespace")
+        }
+    }
 }

@@ -367,6 +367,32 @@ public enum BroadcastGraphemes: Sendable {
         return String(text.prefix(maxGraphemes))
     }
 
+    /// Replaces line breaks and tabs with spaces and strips disallowed control characters
+    /// without trimming leading or trailing spaces so live typing preserves spaces between words.
+    public static func sanitizeSingleLineDraft(_ raw: String) -> String {
+        var scalars: [UnicodeScalar] = []
+        scalars.reserveCapacity(raw.unicodeScalars.count)
+        var prevCarriageReturn = false
+        for sc in raw.unicodeScalars {
+            let v = sc.value
+            if v == 0x0A && prevCarriageReturn {
+                prevCarriageReturn = false
+                continue
+            }
+            prevCarriageReturn = (v == 0x0D)
+            if v == 0x0A || v == 0x0D || v == 0x09 {
+                scalars.append(" ")
+            } else if isDisallowedControl(v) {
+                continue
+            } else {
+                scalars.append(sc)
+            }
+        }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: scalars)
+        return String(out)
+    }
+
     public static func sanitizeSingleLine(_ raw: String) -> String {
         var scalars: [UnicodeScalar] = []
         scalars.reserveCapacity(raw.unicodeScalars.count)

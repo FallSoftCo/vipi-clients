@@ -317,8 +317,9 @@ private fun AloneTimeInteractiveLunarDial(
     val presetLabel = stringResource(preset.labelRes)
     val dialA11y = stringResource(R.string.alone_time_dial_a11y, presetLabel)
 
+    val isActiveFloor = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current
     val breathAlpha =
-        if (motionEnabled && isActive) {
+        if (isActiveFloor && motionEnabled && isActive) {
             val infinite = rememberInfiniteTransition(label = "lunar-dial-breath")
             val animated by
                 infinite.animateFloat(

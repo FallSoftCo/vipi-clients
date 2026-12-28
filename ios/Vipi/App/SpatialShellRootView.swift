@@ -652,7 +652,7 @@ private struct SpatialAuxiliaryDestinationSheet: View {
         NavigationStack {
             Group {
                 switch destination {
-                case .grammar: LanguageDownloadView()
+                case .grammar: GrammarLabView()
                 case .customSounds: if let chat { CustomSoundSettingsView(chat: chat) }
                 case .etiquette: if let chat { EtiquetteRoutineSettingsView(chat: chat) }
                 case .backup: if let chat { HistoryBackupView(chat: chat) }

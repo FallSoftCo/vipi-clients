@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import java.util.WeakHashMap
@@ -73,12 +74,16 @@ internal object StatusBarAppearanceRegistry {
     }
 }
 
+/** Tracks whether a retained spatial shell floor is currently visible and owns window chrome. */
+internal val LocalIsActiveSpatialFloor = staticCompositionLocalOf { true }
+
 /**
  * Acquires ownership of the hosting window's status-bar icon polarity for the lifetime of this
  * composable. Releasing during an exit transition never overwrites a newly mounted header's state.
  */
 @Composable
 internal fun StatusBarHeaderAppearanceEffect(isDarkHeader: Boolean, window: Window? = null) {
+    if (!LocalIsActiveSpatialFloor.current) return
     val view = LocalView.current
     val resolvedWindow =
         window

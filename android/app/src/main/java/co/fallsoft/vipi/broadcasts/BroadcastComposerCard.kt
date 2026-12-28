@@ -150,6 +150,12 @@ private fun ComposerModePill(label: String, selected: Boolean, onClick: () -> Un
     }
 }
 
+/**
+ * Preserves spaces while typing; delegates to core `BroadcastsInnerCodec.truncateStatusNoteDraft`.
+ */
+internal fun sanitizeStatusNoteDraftInput(raw: String): String =
+    BroadcastsInnerCodec.truncateStatusNoteDraft(raw)
+
 @Composable
 private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
     var noteDraft by remember { mutableStateOf("") }
@@ -182,7 +188,7 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
         Spacer(Modifier.height(14.dp))
         BasicTextField(
             value = noteDraft,
-            onValueChange = { raw -> noteDraft = BroadcastsInnerCodec.truncateStatusNote(raw) },
+            onValueChange = { raw -> noteDraft = sanitizeStatusNoteDraftInput(raw) },
             textStyle =
                 TextStyle(
                     color = COMPOSER_INK,
@@ -234,7 +240,10 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
                         )
                         .semantics { role = Role.Button }
                         .clickable(enabled = canSend) {
-                            onPublish(noteDraft, selectedEmoji)
+                            onPublish(
+                                BroadcastsInnerCodec.truncateStatusNote(noteDraft),
+                                selectedEmoji,
+                            )
                             noteDraft = ""
                         }
                         .padding(horizontal = 18.dp, vertical = 10.dp),

@@ -367,8 +367,16 @@ fun MirrorAvatarCanvas(
     val animateContinuously =
         surface == MirrorRenderSurface.MIRROR_STUDIO ||
             resolvedClips != MirrorVectorGraphics.DEFAULT_IDLE_CLIPS
+    val isActiveFloor = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current
     var elapsedMs by remember(resolvedClips, effectiveReduceMotion) { mutableLongStateOf(0L) }
-    LaunchedEffect(resolvedClips, effectiveReduceMotion, presentation, animateContinuously) {
+    LaunchedEffect(
+        isActiveFloor,
+        resolvedClips,
+        effectiveReduceMotion,
+        presentation,
+        animateContinuously,
+    ) {
+        if (!isActiveFloor) return@LaunchedEffect
         if (
             presentation != MirrorSurfacePresentation.VECTOR_AVATAR &&
                 !(showHybridCornerBadge && identity?.mode == MirrorIdentityMode.HYBRID)

@@ -739,7 +739,8 @@ internal fun ChatsInbox(
         ArchivedChatsScreen(archivedInput) { mgmt.showingArchived = false }
         return
     }
-    BackHandler(enabled = mgmt.selectMode) { mgmt.clearSelection() }
+    val isActiveFloor = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current
+    BackHandler(enabled = isActiveFloor && mgmt.selectMode) { mgmt.clearSelection() }
     val view = LocalView.current
     val snackbarHost = remember { SnackbarHostState() }
     var callMePeer by remember(chat) { mutableStateOf<UUID?>(null) }

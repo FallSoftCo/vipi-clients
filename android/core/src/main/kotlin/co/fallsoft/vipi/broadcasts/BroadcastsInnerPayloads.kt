@@ -243,6 +243,15 @@ object BroadcastsInnerCodec {
             "expires_at_ms",
         )
 
+    /**
+     * Live-typing `StatusNote` sanitizer: preserves spaces while replacing line breaks/tabs with
+     * spaces, stripping control/BiDi characters, and capping at `<= 60` grapheme clusters.
+     */
+    fun truncateStatusNoteDraft(raw: String): String {
+        val clean = BroadcastGraphemes.sanitizeSingleLineDraft(raw)
+        return BroadcastGraphemes.truncate(clean, BroadcastsPolicy.MAX_STATUS_NOTE_GRAPHEMES)
+    }
+
     /** Deterministically sanitizes and truncates a `StatusNote` to `<= 60` grapheme clusters. */
     fun truncateStatusNote(raw: String): String {
         val clean = BroadcastGraphemes.sanitizeSingleLine(raw)

@@ -186,7 +186,13 @@ internal fun Floor1BroadcastsScreen(
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
     val scope = rememberCoroutineScope()
+    val isActiveFloor = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current
     var composerOpen by remember { mutableStateOf(state.initialComposerOpen) }
+    LaunchedEffect(isActiveFloor, state.initialFocusedSenderId) {
+        if (!isActiveFloor || state.initialFocusedSenderId != null) {
+            composerOpen = false
+        }
+    }
     val cards = remember(state.deck) { DailyRitualMomentPolicy.floor1BroadcastCards(state.deck) }
     val initialPage =
         remember(cards, state.initialFocusedSenderId) {
@@ -199,6 +205,13 @@ internal fun Floor1BroadcastsScreen(
             initialPage = initialPage,
             pageCount = { cards.size.coerceAtLeast(1) },
         )
+    LaunchedEffect(state.initialFocusedSenderId, cards.size) {
+        val targetSender = state.initialFocusedSenderId ?: return@LaunchedEffect
+        val targetIdx = DailyRitualMomentPolicy.cardIndexForSender(cards, targetSender)
+        if (targetIdx in cards.indices && targetIdx != pagerState.currentPage) {
+            pagerState.scrollToPage(targetIdx)
+        }
+    }
 
     val toolbarContacts =
         remember(cards, state.selfUserId) { buildBroadcastToolbarContacts(cards, state.selfUserId) }
@@ -212,7 +225,8 @@ internal fun Floor1BroadcastsScreen(
         DailyRitualMomentPolicy.senderIdForCard(it, state.selfUserId)
     }
 
-    LaunchedEffect(pagerState.settledPage, cards.size) {
+    LaunchedEffect(isActiveFloor, pagerState.settledPage, cards.size) {
+        if (!isActiveFloor) return@LaunchedEffect
         val card = cards.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
         actions.onCardSeen(card.cardId)
     }

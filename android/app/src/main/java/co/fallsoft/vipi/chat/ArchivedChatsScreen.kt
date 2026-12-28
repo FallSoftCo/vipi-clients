@@ -182,7 +182,9 @@ internal fun ArchivedChatsScreen(input: ArchivedChatsInput, onBack: () -> Unit) 
         onSelectedKeysChange = { selectedKeys = it },
         onExitSelect = clearSelection,
     )
-    BackHandler { if (selectMode) clearSelection() else onBack() }
+    BackHandler(enabled = co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor.current) {
+        if (selectMode) clearSelection() else onBack()
+    }
 
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),

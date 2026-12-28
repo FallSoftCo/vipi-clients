@@ -855,4 +855,52 @@ final class SpatialShellHardwareTests: XCTestCase {
             XCTAssertEqual(shell.horizonPanOffsetPt, 0, accuracy: 0.0001)
         }
     }
+
+    func testGrammarAtlasTileRoutesToGrammarLabOrderingAll65Languages() throws {
+        try withCoordinator { harness in
+            let shell = harness.shell
+            shell.routeAtlasDestination(.grammar)
+            XCTAssertEqual(shell.consumePendingAuxiliaryDestination(), .grammar)
+
+            let ordered = GrammarLabView.orderedLanguages(
+                targetLanguage: "ja",
+                knownLanguage: "en",
+                installedCodes: ["de", "ar"]
+            )
+            XCTAssertEqual(ordered.count, GrammarLanguage.allCases.count)
+            XCTAssertEqual(Set(ordered), Set(GrammarLanguage.allCases))
+            XCTAssertEqual(ordered.prefix(4).map(\.rawValue), ["ja", "ar", "de", "en"])
+            XCTAssertNotEqual(GrammarLabView.localizedName(for: "ja"), "JA")
+            XCTAssertFalse(GrammarLabView.localizedName(for: "mt").isEmpty)
+            XCTAssertNotEqual(
+                GrammarLabView.localizedName(for: "mt"),
+                GrammarLabView.localizedName(for: "en")
+            )
+
+            // Active language selected from the 65-item menu must always pin to the front of the chip rail.
+            let pinned = GrammarLabView.orderedLanguages(
+                targetLanguage: "ja",
+                knownLanguage: "en",
+                installedCodes: ["de", "ar"],
+                activeLanguage: "mt"
+            )
+            XCTAssertEqual(pinned.first, .mt)
+
+            // Every single one of the 65 GrammarLanguage cases (including Norwegian `nb` -> `no`)
+            // must resolve to a non-empty bundled sample sentence.
+            XCTAssertFalse(
+                GrammarLabView.defaultSampleText(for: GrammarLanguage.nb.rawValue).isEmpty,
+                "Norwegian (nb) must map to bundled 'no' sample sentence"
+            )
+            XCTAssertNotEqual(
+                GrammarLabView.defaultSampleText(for: GrammarLanguage.nb.rawValue),
+                GrammarLabView.defaultSampleText(for: GrammarLanguage.en.rawValue),
+                "Norwegian (nb) must load its native Norwegian example, not English fallback"
+            )
+            for lang in GrammarLanguage.allCases {
+                let sample = GrammarLabView.defaultSampleText(for: lang.rawValue)
+                XCTAssertFalse(sample.isEmpty, "Missing sample text for grammar language \(lang.rawValue)")
+            }
+        }
+    }
 }

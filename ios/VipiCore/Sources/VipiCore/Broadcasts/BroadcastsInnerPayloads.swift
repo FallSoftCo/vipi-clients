@@ -351,6 +351,14 @@ public enum BroadcastsInnerCodec: Sendable {
         "caption_preview", "sanitized_thumbnail_file", "sent_at_ms", "expires_at_ms"
     ]
 
+    /// Live keystroke cap for a Status Note draft: replaces newlines/tabs with spaces and caps
+    /// length at `maxStatusNoteGraphemes` WITHOUT trimming trailing spaces while typing.
+    /// Submit paths must still run `truncateStatusNote` / `validateStatusNote` (`sanitizeSingleLine`).
+    public static func truncateStatusNoteDraft(_ raw: String) -> String {
+        let clean = BroadcastGraphemes.sanitizeSingleLineDraft(raw)
+        return BroadcastGraphemes.truncate(clean, maxGraphemes: BroadcastsPolicy.maxStatusNoteGraphemes)
+    }
+
     public static func truncateStatusNote(_ raw: String) -> String {
         let clean = BroadcastGraphemes.sanitizeSingleLine(raw)
         return BroadcastGraphemes.truncate(clean, maxGraphemes: BroadcastsPolicy.maxStatusNoteGraphemes)
