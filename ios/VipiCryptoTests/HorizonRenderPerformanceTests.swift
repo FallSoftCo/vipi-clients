@@ -884,6 +884,183 @@ final class HorizonRenderPerformanceTests: XCTestCase {
             )
         )
     }
+
+    func testBuildingSpriteMatchesDirectRenderingOrientationColorsAndAlpha() {
+        let cache = HorizonPackRenderCache.shared
+        cache.clearForTests()
+        let canvasSize = CGSize(width: 180, height: 180)
+        let centerX: CGFloat = 90
+        let baselineY: CGFloat = 152
+        let targetWidth: CGFloat = 120
+        let renderScale: CGFloat = 3.0
+
+        for buildingId in ["night_diner", "neighborhood_bakery"] {
+            guard let building = HorizonBuildingPackCodec.buildingsPackV1.byId(buildingId) else {
+                XCTFail("Expected building \(buildingId) in pack")
+                continue
+            }
+            let cachedRenderer = ImageRenderer(
+                content: Canvas { ctx, _ in
+                    HorizonBuildingPackPainter.draw(
+                        building,
+                        centerX: centerX,
+                        baselineY: baselineY,
+                        targetWidth: targetWidth,
+                        nightGlow: 0.85,
+                        opacity: 0.98,
+                        renderScale: renderScale,
+                        in: &ctx
+                    )
+                }
+                .frame(width: canvasSize.width, height: canvasSize.height)
+            )
+            cachedRenderer.scale = 1.0
+            cachedRenderer.isOpaque = false
+
+            let directRenderer = ImageRenderer(
+                content: Canvas { ctx, _ in
+                    HorizonBuildingPackPainter.drawDirect(
+                        building,
+                        centerX: centerX,
+                        baselineY: baselineY,
+                        targetWidth: targetWidth,
+                        nightGlow: 0.85,
+                        opacity: 0.98,
+                        in: &ctx
+                    )
+                }
+                .frame(width: canvasSize.width, height: canvasSize.height)
+            )
+            directRenderer.scale = 1.0
+            directRenderer.isOpaque = false
+
+            guard let cachedImg = cachedRenderer.cgImage, let directImg = directRenderer.cgImage
+            else {
+                XCTFail("Failed to rasterize \(buildingId)")
+                continue
+            }
+            let w = cachedImg.width
+            let h = cachedImg.height
+            XCTAssertEqual(w, directImg.width)
+            XCTAssertEqual(h, directImg.height)
+
+            guard let cachedPx = Self.rgbaBytes(of: cachedImg),
+                let directPx = Self.rgbaBytes(of: directImg)
+            else {
+                XCTFail("Failed to read RGBA bytes for \(buildingId)")
+                continue
+            }
+
+            var uprightError: Double = 0
+            var flippedError: Double = 0
+            var nonZeroAlpha = 0
+            for y in 0..<h {
+                let fy = h - 1 - y
+                for x in 0..<w {
+                    let idx = (y * w + x) * 4
+                    let fIdx = (fy * w + x) * 4
+                    if directPx[idx + 3] > 20 || cachedPx[idx + 3] > 20 {
+                        nonZeroAlpha += 1
+                    }
+                    for c in 0..<4 {
+                        uprightError += abs(Double(cachedPx[idx + c]) - Double(directPx[idx + c]))
+                        flippedError += abs(Double(cachedPx[fIdx + c]) - Double(directPx[idx + c]))
+                    }
+                }
+            }
+            let totalSamples = Double(w * h * 4)
+            let uprightMAE = uprightError / totalSamples
+            let flippedMAE = flippedError / totalSamples
+            XCTAssertGreaterThan(nonZeroAlpha, 500, "Building \(buildingId) rendered blank")
+            XCTAssertLessThan(
+                uprightMAE, 4.0,
+                "Expected near-identical cached vs direct pixels for \(buildingId), got MAE \(uprightMAE)"
+            )
+            XCTAssertGreaterThan(
+                flippedMAE, uprightMAE * 4.0,
+                "Sprite \(buildingId) may be upside-down (upright MAE=\(uprightMAE), flipped MAE=\(flippedMAE))"
+            )
+        }
+
+        // @3x Retina scale must resolve a 360px sprite bucket (NOT hardcoded 240px @2x).
+        guard let bakery = HorizonBuildingPackCodec.buildingsPackV1.byId("neighborhood_bakery") else {
+            XCTFail("Expected neighborhood_bakery")
+            return
+        }
+        let sprite3x = cache.resolveBuildingSprite(
+            building: bakery, targetWidthPx: targetWidth * renderScale, nightGlow: 0.85, opacity: 0.98
+        )
+        XCTAssertEqual(sprite3x?.bucketW, 360)
+    }
+
+    func testBuildingSpriteCacheRejectsSubThresholdAlphaAndIsThreadSafe() {
+        let cache = HorizonPackRenderCache.shared
+        cache.clearForTests()
+        guard let building = HorizonBuildingPackCodec.buildingsPackV1.buildings.first else {
+            XCTFail("Expected non-empty buildings pack")
+            return
+        }
+        // opacity 0.02 passes draw()'s >0.005 check but rounds alphaBucket to 0 -> must return nil
+        // so draw() falls back to drawDirect instead of painting invisible pixels.
+        XCTAssertNil(
+            cache.resolveBuildingSprite(
+                building: building, targetWidthPx: 120, nightGlow: 0.5, opacity: 0.02
+            )
+        )
+
+        let buildings = Array(HorizonBuildingPackCodec.buildingsPackV1.buildings.prefix(12))
+        DispatchQueue.concurrentPerform(iterations: 64) { i in
+            let b = buildings[i % buildings.count]
+            let w = CGFloat(64 + (i % 16) * 16)
+            _ = cache.resolveBuildingSprite(
+                building: b, targetWidthPx: w, nightGlow: CGFloat(i % 5) / 4.0, opacity: 0.98
+            )
+        }
+        XCTAssertLessThanOrEqual(cache.cachedBuildingSpriteCount, 32)
+    }
+
+    func testSettleWindowPausesWhenForcePausedAndWakesOnResume() {
+        XCTAssertFalse(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                scenePhaseActive: true, reduceMotion: false, forcePauseAmbient: true
+            )
+        )
+        XCTAssertTrue(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                scenePhaseActive: true, reduceMotion: false, forcePauseAmbient: false
+            )
+        )
+        XCTAssertFalse(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                scenePhaseActive: false, reduceMotion: false, forcePauseAmbient: false
+            )
+        )
+        XCTAssertFalse(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                scenePhaseActive: true, reduceMotion: true, forcePauseAmbient: false
+            )
+        )
+    }
+
+    private static func rgbaBytes(of image: CGImage) -> [UInt8]? {
+        let w = image.width
+        let h = image.height
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard
+            let ctx = CGContext(
+                data: &bytes,
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bytesPerRow: w * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return bytes
+    }
 }
 
 @MainActor

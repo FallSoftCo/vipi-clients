@@ -122,6 +122,7 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         let safeAlpha = opacity.isFinite ? min(max(opacity, 0), 1) : 1
         let glowBucket = Int((safeGlow * 20).rounded())
         let alphaBucket = Int((safeAlpha * 20).rounded())
+        guard alphaBucket >= 1 else { return nil }
         let key = BuildingSpriteKey(
             buildingId: building.id,
             widthBucketPx: bucketW,
@@ -170,6 +171,10 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         lock.lock()
         if let existing = buildingSpriteCache[key] {
             spriteHits += 1
+            if let idx = buildingSpriteOrder.firstIndex(of: key) {
+                buildingSpriteOrder.remove(at: idx)
+                buildingSpriteOrder.append(key)
+            }
             lock.unlock()
             return existing
         }
@@ -355,7 +360,7 @@ enum HorizonBuildingPackPainter {
         )
     }
 
-    nonisolated private static func drawDirect(
+    nonisolated static func drawDirect(
         _ building: HorizonPackBuilding,
         centerX: CGFloat,
         baselineY: CGFloat,
@@ -394,7 +399,7 @@ enum HorizonBuildingPackPainter {
         nightGlow: CGFloat,
         opacity: CGFloat
     ) -> CGImage? {
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         guard
             let cg = CGContext(
                 data: nil,

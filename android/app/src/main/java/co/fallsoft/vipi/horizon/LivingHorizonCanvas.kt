@@ -145,6 +145,12 @@ internal object LivingHorizonAnimationPolicy {
     /** Smooth post-gesture / floor-entry breathing window before pausing cleanly to `0 FPS`. */
     const val SETTLE_WINDOW_MS: Long = 2_800L
 
+    fun shouldRunSettleWindow(
+        isResumed: Boolean,
+        reduceMotion: Boolean,
+        forcePauseAmbient: Boolean,
+    ): Boolean = isResumed && !reduceMotion && !forcePauseAmbient
+
     fun shouldPauseAmbientPhase(
         isResumed: Boolean,
         reduceMotion: Boolean,
@@ -160,6 +166,7 @@ internal object LivingHorizonAnimationPolicy {
 private fun rememberHorizonInSettleWindow(
     isResumed: Boolean,
     reduceMotion: Boolean,
+    forcePauseAmbient: Boolean,
     isInteracting: Boolean,
     wakeSeq: Int,
     state: LivingHorizonUiState,
@@ -169,6 +176,7 @@ private fun rememberHorizonInSettleWindow(
     LaunchedEffect(
         isResumed,
         reduceMotion,
+        forcePauseAmbient,
         isInteracting,
         wakeSeq,
         state.placeId,
@@ -178,7 +186,13 @@ private fun rememberHorizonInSettleWindow(
         state.aloneTimeActive,
         (smoothExpand * 20f).roundToInt(),
     ) {
-        if (!isResumed || reduceMotion) {
+        if (
+            !LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                isResumed = isResumed,
+                reduceMotion = reduceMotion,
+                forcePauseAmbient = forcePauseAmbient,
+            )
+        ) {
             inSettleWindow = false
             return@LaunchedEffect
         }
@@ -291,6 +305,7 @@ fun LivingHorizonCanvas(
         rememberHorizonInSettleWindow(
             isResumed = isResumed,
             reduceMotion = reduceMotion,
+            forcePauseAmbient = forcePauseAmbient,
             isInteracting = isInteracting,
             wakeSeq = wakeSeq,
             state = state,

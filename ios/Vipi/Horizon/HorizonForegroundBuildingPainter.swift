@@ -504,6 +504,7 @@ enum HorizonForegroundBuildingPainter {
         plan: HorizonForegroundBuildingPlan,
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool,
+        renderScale: CGFloat = 2.0,
         pack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1,
         in context: inout GraphicsContext
     ) {
@@ -569,6 +570,7 @@ enum HorizonForegroundBuildingPainter {
                 targetWidth: width,
                 nightGlow: CGFloat(placement.nightGlow),
                 opacity: buildingOpacity,
+                renderScale: renderScale,
                 in: &context
             )
         }

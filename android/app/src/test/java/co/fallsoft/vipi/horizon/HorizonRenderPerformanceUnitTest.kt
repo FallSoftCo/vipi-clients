@@ -693,4 +693,36 @@ class HorizonRenderPerformanceUnitTest {
         assertEquals(1L, cache.misses)
         assertEquals(9L, cache.hits)
     }
+
+    @Test
+    fun settleWindowPausesWhenForcePausedAndWakesOnResume() {
+        assertFalse(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = true,
+            )
+        )
+        assertTrue(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+            )
+        )
+        assertFalse(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                isResumed = false,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+            )
+        )
+        assertFalse(
+            LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                isResumed = true,
+                reduceMotion = true,
+                forcePauseAmbient = false,
+            )
+        )
+    }
 }

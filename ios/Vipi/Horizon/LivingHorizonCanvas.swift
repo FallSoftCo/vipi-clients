@@ -135,6 +135,18 @@ public enum LivingHorizonAnimationPolicy: Sendable {
     /// Smooth post-gesture / floor-entry breathing window before pausing cleanly to `0 FPS`.
     public static let settleWindowSeconds: TimeInterval = 2.8
 
+    /// Returns `true` when the ambient settle window should run (or stay armed). When
+    /// `forcePauseAmbient` is active (e.g., Floor `0` mounted underneath a chat or Floor `+0.5`),
+    /// no settle timer runs; returning to `false` changes the task token and smoothly wakes the
+    /// Horizon for `settleWindowSeconds`.
+    public static func shouldRunSettleWindow(
+        scenePhaseActive: Bool,
+        reduceMotion: Bool,
+        forcePauseAmbient: Bool
+    ) -> Bool {
+        scenePhaseActive && !reduceMotion && !forcePauseAmbient
+    }
+
     /// Returns `true` when the ambient `TimelineView` should pause completely (`0 FPS`, `< 3%`
     /// idle CPU): background/inactive scene, Reduce Motion, or completely resting with no active
     /// interaction after the post-gesture/entry settle window has elapsed.
@@ -331,6 +343,7 @@ public struct LivingHorizonCanvas: View {
     private struct WakeToken: Equatable {
         let sceneActive: Bool
         let reduceMotion: Bool
+        let forcePauseAmbient: Bool
         let isInteracting: Bool
         let wakeSeq: Int
         let placeId: String
@@ -347,6 +360,7 @@ public struct LivingHorizonCanvas: View {
         let wakeToken = WakeToken(
             sceneActive: scenePhase == .active,
             reduceMotion: reduceMotion,
+            forcePauseAmbient: forcePauseAmbient,
             isInteracting: isInteracting,
             wakeSeq: wakeSeq,
             placeId: state.placeId,
@@ -508,7 +522,13 @@ public struct LivingHorizonCanvas: View {
         }
         .frame(height: estimatedHeight)
         .task(id: wakeToken) {
-            if !wakeToken.sceneActive || wakeToken.reduceMotion {
+            guard
+                LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                    scenePhaseActive: wakeToken.sceneActive,
+                    reduceMotion: wakeToken.reduceMotion,
+                    forcePauseAmbient: wakeToken.forcePauseAmbient
+                )
+            else {
                 inSettleWindow = false
                 return
             }
@@ -746,6 +766,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 metrics: metrics,
                 isMultiPlace: isMultiPlace,
                 isPanoramicStrip: usePanorama,
+                renderScale: safeScale,
                 in: &ctx,
                 size: sz
             )
@@ -782,6 +803,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         metrics: metrics,
                         isMultiPlace: isMultiPlace,
                         isPanoramicStrip: false,
+                        renderScale: safeScale,
                         in: &context,
                         size: size
                     )
@@ -794,6 +816,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         plan: foregroundPlan,
                         skyWash: layout.skyWash,
                         aloneTimeActive: state.aloneTimeActive,
+                        renderScale: safeScale,
                         in: &context
                     )
                     if !foregroundPlan.placements.isEmpty {
@@ -844,6 +867,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
         metrics: PromenadeHorizonMetrics,
         isMultiPlace: Bool,
         isPanoramicStrip: Bool,
+        renderScale: CGFloat,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -905,6 +929,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     plan: foregroundPlan,
                     skyWash: layout.skyWash,
                     aloneTimeActive: state.aloneTimeActive,
+                    renderScale: renderScale,
                     in: &context
                 )
                 if !foregroundPlan.placements.isEmpty {
