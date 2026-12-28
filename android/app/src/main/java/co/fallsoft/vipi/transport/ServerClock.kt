@@ -237,7 +237,7 @@ internal class ServerClock(
 
     companion object {
         val TRUSTED_HOST: String =
-            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL.removePrefix("https://")
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL.removePrefix("https://")
                 .substringBefore('/')
                 .substringBefore(':')
         val shared = ServerClock()

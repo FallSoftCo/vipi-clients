@@ -121,10 +121,11 @@ internal interface DeletionTransport {
 
 internal class AccountDeletionService(
     private val authentication: Authentication,
-    private val endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+    private val endpoint: String =
+        co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
     private val requestMe: suspend (String) -> JSONObject = { userId ->
         val resolved =
-            if (endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
+            if (endpoint == co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL) {
                 co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl(endpoint)
             } else {
                 endpoint
@@ -136,7 +137,10 @@ internal class AccountDeletionService(
     private val normalizedEndpoint = endpoint.trimEnd('/')
 
     private fun effectiveEndpoint(): String =
-        if (normalizedEndpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
+        if (
+            normalizedEndpoint ==
+                co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
+        ) {
             co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl(normalizedEndpoint)
         } else {
             normalizedEndpoint

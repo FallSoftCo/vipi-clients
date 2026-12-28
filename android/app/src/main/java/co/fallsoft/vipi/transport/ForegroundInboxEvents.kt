@@ -2,7 +2,6 @@ package co.fallsoft.vipi.transport
 
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
-import co.fallsoft.vipi.auth.CellRoutingPolicy
 import kotlin.random.Random
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -17,7 +16,7 @@ internal class ForegroundInboxEvents(
     private val accessToken: suspend (rejected: String?) -> String,
     private val device: () -> DeviceCredential?,
     private val synchronize: suspend () -> Unit,
-    endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+    endpoint: String = CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
     private val sockets: WebSocket.Factory = VipiHttpClients.eventsClient,
     private val retryPause: suspend (Long) -> Unit = { delay(it) },
     private val onDeviceRevoked: () -> Unit = {},
@@ -39,8 +38,7 @@ internal class ForegroundInboxEvents(
     private val onDeliveryStatus: (java.util.UUID, String, Long?) -> Unit = { _, _, _ -> },
 ) : AutoCloseable {
     private val bootstrapEndpointUrl: String = endpoint
-    private val useDynamicHomeCell: Boolean =
-        endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+    private val useDynamicHomeCell: Boolean = endpoint == CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
     private val base =
         endpoint.toHttpUrl().also {
             require(

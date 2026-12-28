@@ -111,7 +111,7 @@ class CellRoutingAffinityAppTest {
         val records = makePrivateRecords()
         assertNull(CellRoutingStore.load(records))
         assertEquals(
-            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
             CellRoutingStore.effectiveApiBaseUrl(),
         )
 
@@ -133,7 +133,7 @@ class CellRoutingAffinityAppTest {
         assertNull(CellRoutingStore.load(records))
         assertNull(CellRoutingStore.hydrateFromRecords(records))
         assertEquals(
-            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
             CellRoutingStore.effectiveApiBaseUrl(),
         )
 
@@ -143,7 +143,7 @@ class CellRoutingAffinityAppTest {
         assertNull(CellRoutingStore.load(records))
         assertNull(CellRoutingStore.getActivePinnedUrl())
         assertEquals(
-            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
             CellRoutingStore.effectiveApiBaseUrl(),
         )
     }
@@ -246,7 +246,7 @@ class CellRoutingAffinityAppTest {
         }
         server.start()
         try {
-            val baseUrl = "https://api.mambovipi.app"
+            val baseUrl = CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
             val records = makePrivateRecords()
             records.write(
                 "session",
@@ -561,14 +561,15 @@ class CellRoutingAffinityAppTest {
                     if (hosts.isNotEmpty()) firstConnect.complete(Unit)
                     else kotlinx.coroutines.delay(10)
                 }
+                val activeHost = CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL.removePrefix("https://")
                 assertTrue(firstConnect.isCompleted)
-                assertEquals(listOf("api.mambovipi.app"), hosts.toList())
+                assertEquals(listOf(activeHost), hosts.toList())
 
                 // Trigger home-cell affinity change from a background thread; must reconnect ONCE.
                 CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
                 assertTrue(secondConnect.await(5, TimeUnit.SECONDS))
                 kotlinx.coroutines.delay(50)
-                assertEquals(listOf("api.mambovipi.app", "ash.api.mambovipi.app"), hosts.toList())
+                assertEquals(listOf(activeHost, "ash.api.mambovipi.app"), hosts.toList())
 
                 // Setting the exact same URL must NOT reconnect again.
                 CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
@@ -702,15 +703,39 @@ class CellRoutingAffinityAppTest {
 
     @Test
     fun meshBootstrapDefaultsAndServerClockTrustMeshAndRegionalCells() {
+        val expectedBootstrap =
+            CellRoutingPolicy.bootstrapBaseUrl(
+                co.fallsoft.vipi.BuildConfig.DEBUG &&
+                    co.fallsoft.vipi.BuildConfig.VIPI_MESH_BOOTSTRAP
+            )
+        assertEquals(expectedBootstrap, CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL)
         val bootstrapHost =
-            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL.removePrefix("https://")
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL.removePrefix("https://")
                 .substringBefore('/')
                 .substringBefore(':')
         assertEquals(
-            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+            CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
             co.fallsoft.vipi.broadcasts.BroadcastsApiClient.DEFAULT_ENDPOINT,
         )
         assertEquals(bootstrapHost, ServerClock.TRUSTED_HOST)
+        assertTrue(
+            CellRoutingPolicy.isTrustedApiHost(
+                "mesh.api.mambovipi.app",
+                CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            )
+        )
+        assertTrue(
+            CellRoutingPolicy.isTrustedApiHost(
+                "eu.api.mambovipi.app",
+                CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            )
+        )
+        assertFalse(
+            CellRoutingPolicy.isTrustedApiHost(
+                "sandbox.api.mambovipi.app",
+                CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            )
+        )
 
         val meshClock =
             ServerClock(

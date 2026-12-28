@@ -111,7 +111,7 @@ internal interface ChatTransport {
 internal class ServiceClient(
     internal val authentication: Authentication,
     val userID: String,
-    endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+    endpoint: String = CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
     private val http: OkHttpClient = VipiHttpClients.apiClient,
     private val clockMs: () -> Long = System::currentTimeMillis,
     private val retryPause: suspend (Long) -> Unit = { delay(it) },
@@ -119,7 +119,7 @@ internal class ServiceClient(
     internal val bootstrapEndpointUrl: String = endpoint
     private val base = endpoint.toHttpUrl()
     internal val useDynamicHomeCell: Boolean =
-        endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+        endpoint == CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
     val media =
         CiphertextTransport(
             endpoint,

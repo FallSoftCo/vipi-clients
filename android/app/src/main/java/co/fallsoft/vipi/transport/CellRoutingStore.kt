@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.transport
 
+import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.CellRoutingPolicy
 import co.fallsoft.vipi.crypto.PrivateRecords
 import java.util.concurrent.CopyOnWriteArrayList
@@ -37,6 +38,8 @@ internal sealed class CellAffinityOutcome {
  */
 internal object CellRoutingStore {
     const val RECORD_NAME = CellRoutingPolicy.RECORD_NAME
+    val ACTIVE_BOOTSTRAP_BASE_URL: String =
+        CellRoutingPolicy.bootstrapBaseUrl(BuildConfig.DEBUG && BuildConfig.VIPI_MESH_BOOTSTRAP)
 
     private val activePinnedUrl = AtomicReference<String?>(null)
     private val changeListeners = CopyOnWriteArrayList<(String) -> Unit>()
@@ -46,13 +49,12 @@ internal object CellRoutingStore {
         return { changeListeners.remove(listener) }
     }
 
-    fun getActivePinnedUrl(
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
-    ): String? = CellRoutingPolicy.resolvePinnedHomeCellUrl(activePinnedUrl.get(), bootstrapBaseUrl)
+    fun getActivePinnedUrl(bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL): String? =
+        CellRoutingPolicy.resolvePinnedHomeCellUrl(activePinnedUrl.get(), bootstrapBaseUrl)
 
     fun setActivePinnedUrl(
         candidate: String?,
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
     ): String? {
         val validated =
             if (candidate == null) null
@@ -70,21 +72,18 @@ internal object CellRoutingStore {
         activePinnedUrl.set(null)
     }
 
-    fun effectiveApiBaseUrl(
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
-    ): String =
+    fun effectiveApiBaseUrl(bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL): String =
         CellRoutingPolicy.effectiveApiBaseUrl(
             bootstrapBaseUrl = bootstrapBaseUrl,
             pinnedHomeCellUrl = activePinnedUrl.get(),
         )
 
-    fun effectiveApiHttpUrl(
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
-    ): HttpUrl = effectiveApiBaseUrl(bootstrapBaseUrl).toHttpUrl()
+    fun effectiveApiHttpUrl(bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL): HttpUrl =
+        effectiveApiBaseUrl(bootstrapBaseUrl).toHttpUrl()
 
     fun load(
         records: PrivateRecords,
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
     ): String? {
         val stored = runCatching { records.read(RECORD_NAME) }.getOrNull() ?: return null
         return parseHomePublicUrlFromCellObject(stored, bootstrapBaseUrl)
@@ -92,7 +91,7 @@ internal object CellRoutingStore {
 
     fun hydrateFromRecords(
         records: PrivateRecords,
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
     ): String? {
         val loaded = load(records, bootstrapBaseUrl)
         activePinnedUrl.set(loaded)
@@ -102,7 +101,7 @@ internal object CellRoutingStore {
     fun save(
         records: PrivateRecords,
         candidate: String?,
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
         updateActive: Boolean = true,
     ): String? {
         val validated =
@@ -129,7 +128,7 @@ internal object CellRoutingStore {
 
     fun parseHomePublicUrlFromCellJson(
         rawJson: String,
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
     ): String? {
         val parsed = runCatching { JSONObject(rawJson) }.getOrNull() ?: return null
         return parseHomePublicUrlFromCellObject(parsed, bootstrapBaseUrl)
@@ -137,7 +136,7 @@ internal object CellRoutingStore {
 
     fun parseHomePublicUrlFromCellObject(
         json: JSONObject,
-        bootstrapBaseUrl: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
     ): String? {
         if (!json.has(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL)) return null
         if (json.isNull(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL)) return null

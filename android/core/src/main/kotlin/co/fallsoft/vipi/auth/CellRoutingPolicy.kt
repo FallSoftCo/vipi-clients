@@ -21,8 +21,13 @@ import java.util.Locale
  */
 object CellRoutingPolicy {
     const val DEFAULT_BOOTSTRAP_BASE_URL = "https://api.mambovipi.app"
+    const val MESH_BOOTSTRAP_BASE_URL = "https://mesh.api.mambovipi.app"
     const val API_HOST_SUFFIX = "api.mambovipi.app"
     const val MESH_BOOTSTRAP_HOST = "mesh.api.mambovipi.app"
+
+    fun bootstrapBaseUrl(useMeshBootstrap: Boolean): String =
+        if (useMeshBootstrap) MESH_BOOTSTRAP_BASE_URL else DEFAULT_BOOTSTRAP_BASE_URL
+
     const val RECORD_NAME = "home-cell-affinity"
     const val JSON_FIELD_HOME_PUBLIC_URL = "home_public_url"
     const val PATH_CELL = "/v1/cell"

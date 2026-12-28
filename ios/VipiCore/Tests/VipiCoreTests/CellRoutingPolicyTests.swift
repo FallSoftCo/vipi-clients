@@ -91,4 +91,37 @@ final class CellRoutingPolicyTests: XCTestCase {
             "https://api.mambovipi.app"
         )
     }
+
+    func testDefaultBootstrapBaseURLMatchesCompileCondition() {
+        #if DEBUG && VIPI_MESH_BOOTSTRAP
+        XCTAssertEqual(CellRoutingPolicy.defaultBootstrapBaseURL, "https://mesh.api.mambovipi.app")
+        #else
+        XCTAssertEqual(CellRoutingPolicy.defaultBootstrapBaseURL, "https://api.mambovipi.app")
+        #endif
+        XCTAssertEqual(
+            CellRoutingPolicy.resolvePinnedHomeCellURL(
+                candidate: "https://eu.api.mambovipi.app/",
+                bootstrapBaseURL: "https://mesh.api.mambovipi.app"
+            ),
+            "https://eu.api.mambovipi.app"
+        )
+        XCTAssertTrue(
+            CellRoutingPolicy.isTrustedAPIHost(
+                "mesh.api.mambovipi.app",
+                bootstrapBaseURL: "https://mesh.api.mambovipi.app"
+            )
+        )
+        XCTAssertTrue(
+            CellRoutingPolicy.isTrustedAPIHost(
+                "ash.api.mambovipi.app",
+                bootstrapBaseURL: "https://mesh.api.mambovipi.app"
+            )
+        )
+        XCTAssertFalse(
+            CellRoutingPolicy.isTrustedAPIHost(
+                "sandbox.api.mambovipi.app",
+                bootstrapBaseURL: "https://mesh.api.mambovipi.app"
+            )
+        )
+    }
 }

@@ -73,7 +73,8 @@ internal class BroadcastsApiClient(
 ) {
     private val bootstrapEndpointUrl: String = endpoint.trimEnd('/')
     private val useDynamicHomeCell: Boolean =
-        bootstrapEndpointUrl == co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+        bootstrapEndpointUrl ==
+            co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
     private val baseUrl: HttpUrl = bootstrapEndpointUrl.toHttpUrl()
 
     private fun activeBaseUrl(): HttpUrl =
@@ -427,8 +428,8 @@ internal class BroadcastsApiClient(
             }
 
     companion object {
-        const val DEFAULT_ENDPOINT =
-            co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+        val DEFAULT_ENDPOINT: String =
+            co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
         const val PATH_BROADCASTS = "/v1/broadcasts"
         const val PATH_BROADCASTS_ACK = "/v1/broadcasts/ack"
         private const val SCOPE_SEND = "broadcasts-send"

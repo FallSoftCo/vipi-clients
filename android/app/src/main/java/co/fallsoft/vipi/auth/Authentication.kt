@@ -1171,14 +1171,14 @@ internal constructor(
         internal suspend fun deregisterDevicePushBounded(
             accessToken: String,
             device: DeviceCredential,
-            endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+            endpoint: String = CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
             timeoutMs: Long = PUSH_DEREGISTER_TIMEOUT_MS,
             client: OkHttpClient = VipiHttpClients.apiClient,
         ): Boolean {
             if (accessToken.isBlank()) return false
             return try {
                 val resolvedEndpoint =
-                    if (endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
+                    if (endpoint == CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL) {
                         CellRoutingStore.effectiveApiBaseUrl(endpoint)
                     } else {
                         endpoint

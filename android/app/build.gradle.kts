@@ -23,6 +23,19 @@ val qualifyGroups =
         .gradleProperty("vipiGroupsQualification")
         .map { it.toBooleanStrict() }
         .getOrElse(false)
+val meshBootstrap =
+    providers.gradleProperty("VIPI_MESH_BOOTSTRAP").map { it.toBooleanStrict() }.getOrElse(false)
+
+if (
+    meshBootstrap &&
+        gradle.startParameter.taskNames.any { task ->
+            task.contains("release", ignoreCase = true) ||
+                task.contains("bundle", ignoreCase = true)
+        }
+) {
+    throw GradleException("VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds")
+}
+
 val skipBergamotPacks =
     providers.gradleProperty("vipiSkipBergamotPacks").map { it.toBooleanStrict() }.getOrElse(false)
 val bergamotManifestFile = rootProject.file("../data/translation/bergamot-v3-manifest.json")
@@ -159,6 +172,7 @@ android {
             enableUnitTestCoverage = enableCoverage
             enableAndroidTestCoverage = enableCoverage
             buildConfigField("boolean", "GROUPS_QUALIFICATION", qualifyGroups.toString())
+            buildConfigField("boolean", "VIPI_MESH_BOOTSTRAP", meshBootstrap.toString())
             if (qualifySourceContext)
                 applicationIdSuffix =
                     when {
@@ -186,6 +200,7 @@ android {
                 ndk.abiFilters.add(it)
             }
             buildConfigField("String", "WORKOS_CLIENT_ID", "\"$productionClientId\"")
+            buildConfigField("boolean", "VIPI_MESH_BOOTSTRAP", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
