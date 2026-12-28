@@ -598,6 +598,79 @@ class TestBuildSafetyGatesAndGoldenVectors(unittest.TestCase):
 
             self.assertEqual(actual, expected, msg=case["id"])
 
+    def test_canonical_en_5000_v2_corpus_invariants(self) -> None:
+        v2_path = ROOT / "data/slang/canonical_en_phrases_5000_v2.json"
+        v1_path = ROOT / "data/slang/canonical_en_intents_v1.json"
+        self.assertTrue(v2_path.is_file(), f"Missing {v2_path}")
+        v2 = json.loads(v2_path.read_text(encoding="utf-8"))
+        v1 = json.loads(v1_path.read_text(encoding="utf-8"))
+
+        phrases = v2["phrases"]
+        self.assertEqual(v2["phrase_count"], 5000)
+        self.assertEqual(len(phrases), 5000)
+        keys = [p["norm_key"] for p in phrases]
+        self.assertEqual(len(set(keys)), 5000, "Duplicate normalized keys in 5000-phrase corpus")
+
+        # Every v1 canonical intent must still be preserved in v2
+        v2_key_set = set(keys)
+        for item in v1["intents"]:
+            env = normalize_for_lookup(item["en"], "en")
+            pol = item.get("polarity") or env.polarity
+            expected_key = (
+                env.core_norm + "?"
+                if pol == "question"
+                else (env.core_norm + "!" if pol == "exclamation" else env.core_norm)
+            )
+            self.assertIn(expected_key, v2_key_set, msg=f"Missing v1 intent {item['en']!r}")
+
+        # Strict length / token bounds & zero overlap with English negative corpus
+        neg_en = {
+            normalize_for_lookup(sent, "en").core_norm
+            for lang, sent in BUILD_MOD.NEGATIVE_CORPUS
+            if lang == "en"
+        }
+        for p in phrases:
+            bare = p["norm_key"].rstrip("?!")
+            self.assertGreaterEqual(len(bare.split()), 1)
+            self.assertLessEqual(len(bare.split()), 6, msg=p["en"])
+            self.assertLessEqual(len(p["norm_key"]), 64, msg=p["en"])
+            self.assertNotIn(bare, neg_en, msg=p["en"])
+
+    def test_5000_entry_vsl1_pack_and_non_latin_accent_fold_safety(self) -> None:
+        # Verify 5,000-entry section encodes/decodes cleanly with uint32 offsets and < 1 MB size.
+        sec1 = [
+            Vsl1EntryInput(
+                key=f"எப்படி இருக்க {i}",
+                primary=f"how are you {i}",
+                canon=f"எப்படி இருக்க {i}",
+                entry_flags=make_entry_flags(accent_fold_safe=False, register="casual"),
+            )
+            for i in range(5000)
+        ]
+        sec3 = [
+            Vsl1EntryInput(
+                key=f"how are you {i}",
+                primary=f"எப்படி இருக்க {i}",
+                entry_flags=make_entry_flags(accent_fold_safe=False, register="casual"),
+            )
+            for i in range(5000)
+        ]
+        raw = encode_vsl1("ta", sec1, [], sec3)
+        self.assertLess(len(raw), 1_000_000)
+        pack = Vsl1Pack(raw)
+        # No corrupted Tamil pulli-stripped aliases should be emitted when accent_fold_safe=False!
+        self.assertEqual(pack.sec1_count, 5000)
+        self.assertEqual(pack.sec3_count, 5000)
+        for probe in (0, 1234, 2500, 4999):
+            hit1 = pack.lookup_exact(1, f"எப்படி இருக்க {probe}")
+            self.assertIsNotNone(hit1)
+            assert hit1 is not None
+            self.assertEqual(hit1.primary, f"how are you {probe}")
+            hit3 = pack.lookup_exact(3, f"how are you {probe}")
+            self.assertIsNotNone(hit3)
+            assert hit3 is not None
+            self.assertEqual(hit3.primary, f"எப்படி இருக்க {probe}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -356,6 +356,79 @@ class SlangPackVectorTest {
         assertEquals(0, providerCalls)
     }
 
+    @Test
+    fun parsesBundledCatalogAndVerifiesCompiledDistPacksWhenProvided() {
+        val catalogCandidates =
+            listOf(
+                File("../../data/slang/slang-catalog-v1.json"),
+                File("../data/slang/slang-catalog-v1.json"),
+                File("data/slang/slang-catalog-v1.json"),
+            )
+        val catalogFile =
+            catalogCandidates.firstOrNull { it.isFile }
+                ?: error("Could not locate data/slang/slang-catalog-v1.json")
+        val catalog = SlangCatalog.parse(catalogFile.readText(Charsets.UTF_8))
+        assertEquals(65, catalog.packs.size)
+        for (spec in catalog.packs.values) {
+            assertTrue(
+                "Pack ${spec.lang} rawBytes=${spec.rawBytes} exceeds 2 MiB NSE mmap budget",
+                spec.rawBytes in 1L..2_097_152L,
+            )
+            assertTrue(
+                "Pack ${spec.lang} gzipBytes=${spec.gzipBytes} invalid",
+                spec.gzipBytes in 1L..spec.rawBytes,
+            )
+        }
+
+        val distDirPath = System.getenv("VIPI_SLANG_DIST_DIR")?.trim().orEmpty()
+        if (distDirPath.isEmpty()) return
+        val distDir = File(distDirPath)
+        assertTrue("VIPI_SLANG_DIST_DIR does not exist: $distDirPath", distDir.isDirectory)
+
+        val loaded = LinkedHashMap<String, Vsl1PackReader>(catalog.packs.size)
+        for (spec in catalog.packs.values) {
+            val packFile = File(distDir, "slang-${spec.lang}-v1.vsl1")
+            assertTrue("Missing compiled pack: ${packFile.path}", packFile.isFile)
+            assertEquals("rawBytes mismatch for ${spec.lang}", spec.rawBytes, packFile.length())
+            assertEquals(
+                "rawSha256 mismatch for ${spec.lang}",
+                spec.rawSha256,
+                sha256Hex(packFile.readBytes()),
+            )
+            val reader = Vsl1PackReader.fromFile(packFile)
+            assertEquals(spec.lang, reader.lang)
+            assertEquals("sec1Count mismatch for ${spec.lang}", spec.sec1Count, reader.sec1Count)
+            assertEquals("sec2Count mismatch for ${spec.lang}", spec.sec2Count, reader.sec2Count)
+            assertEquals("sec3Count mismatch for ${spec.lang}", spec.sec3Count, reader.sec3Count)
+            assertTrue(
+                "Expected >= 5000 sec3 entries for ${spec.lang}, got ${reader.sec3Count}",
+                reader.sec3Count >= 5000,
+            )
+            loaded[spec.lang] = reader
+        }
+
+        val provider: (String) -> Vsl1PackReader? = { loaded[it] }
+        val enToTa =
+            SlangTranslationAugmenter.augment("How are you?", "en", "ta", provider)
+                as SlangAugmentResult.DirectBypass
+        assertEquals("எப்படி இருக்க?", enToTa.translated)
+
+        val enToTaNoQ =
+            SlangTranslationAugmenter.augment("what are you doing", "en", "ta", provider)
+                as SlangAugmentResult.DirectBypass
+        assertEquals("என்ன பண்ற?", enToTaNoQ.translated)
+
+        val taToEn =
+            SlangTranslationAugmenter.augment("சாப்பிட்டியா?", "ta", "en", provider)
+                as SlangAugmentResult.DirectBypass
+        assertTrue(taToEn.translated.lowercase().contains("eat"))
+
+        val taToEs =
+            SlangTranslationAugmenter.augment("என்ன பண்ற?", "ta", "es", provider)
+                as SlangAugmentResult.DirectBypass
+        assertTrue(taToEs.translated.isNotBlank())
+    }
+
     private fun assertThrowsIllegal(label: String, block: () -> Unit) {
         try {
             block()
