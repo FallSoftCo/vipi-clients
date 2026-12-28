@@ -16,13 +16,15 @@ struct SpatialFloorZeroHorizonHeaderView: View {
     let chat: ChatSession?
     let callbacks: SpatialShellHostCallbacks
     var topSafeAreaInset: CGFloat? = nil
+    var forcePauseAmbient: Bool = false
 
     var body: some View {
         HomeHorizonHeaderView(
             coordinator: coordinator,
             chat: chat,
             callbacks: callbacks,
-            topSafeAreaInset: topSafeAreaInset
+            topSafeAreaInset: topSafeAreaInset,
+            forcePauseAmbient: forcePauseAmbient
         )
     }
 }

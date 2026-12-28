@@ -20,9 +20,25 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         let location: CGFloat
     }
 
+    struct BuildingSpriteKey: Hashable, Sendable {
+        let buildingId: String
+        let widthBucketPx: Int
+        let glowBucket: Int
+        let alphaBucket: Int
+    }
+
+    struct CachedBuildingSprite: Sendable {
+        let image: CGImage
+        let widthPx: Int
+        let heightPx: Int
+        let bucketW: Int
+        let groundOffsetPx: CGFloat
+    }
+
     private let maxPathEntries = 1024
     private let maxColorEntries = 512
     private let maxGradientEntries = 512
+    private let maxBuildingSpriteEntries = 32
 
     private let lock = NSLock()
     private var pathCache: [String: CGPath] = [:]
@@ -31,8 +47,12 @@ final class HorizonPackRenderCache: @unchecked Sendable {
     private var rgbOrder: [String] = []
     private var gradientCache: [String: [ParsedGradientStop]] = [:]
     private var gradientOrder: [String] = []
+    private var buildingSpriteCache: [BuildingSpriteKey: CachedBuildingSprite] = [:]
+    private var buildingSpriteOrder: [BuildingSpriteKey] = []
     private var hits: Int = 0
     private var misses: Int = 0
+    private var spriteHits: Int = 0
+    private var spriteMisses: Int = 0
 
     var cachedPathCount: Int {
         lock.lock()
@@ -52,6 +72,24 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         return misses
     }
 
+    var cachedBuildingSpriteCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return buildingSpriteCache.count
+    }
+
+    var buildingSpriteCacheHits: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return spriteHits
+    }
+
+    var buildingSpriteCacheMisses: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return spriteMisses
+    }
+
     func clearForTests() {
         lock.lock()
         defer { lock.unlock() }
@@ -61,8 +99,94 @@ final class HorizonPackRenderCache: @unchecked Sendable {
         rgbOrder.removeAll()
         gradientCache.removeAll()
         gradientOrder.removeAll()
+        buildingSpriteCache.removeAll()
+        buildingSpriteOrder.removeAll()
         hits = 0
         misses = 0
+        spriteHits = 0
+        spriteMisses = 0
+    }
+
+    func resolveBuildingSprite(
+        building: HorizonPackBuilding,
+        targetWidthPx: CGFloat,
+        nightGlow: CGFloat,
+        opacity: CGFloat
+    ) -> CachedBuildingSprite? {
+        guard targetWidthPx.isFinite, targetWidthPx > 1 else { return nil }
+        let vbW = max(1, CGFloat(building.viewBoxW))
+        let vbH = max(1, CGFloat(building.viewBoxH))
+        let rawW = min(max(Int(ceil(targetWidthPx)), 16), 512)
+        let bucketW = ((rawW + 1) / 2) * 2
+        let safeGlow = nightGlow.isFinite ? min(max(nightGlow, 0), 1) : 0
+        let safeAlpha = opacity.isFinite ? min(max(opacity, 0), 1) : 1
+        let glowBucket = Int((safeGlow * 20).rounded())
+        let alphaBucket = Int((safeAlpha * 20).rounded())
+        guard alphaBucket >= 1 else { return nil }
+        let key = BuildingSpriteKey(
+            buildingId: building.id,
+            widthBucketPx: bucketW,
+            glowBucket: glowBucket,
+            alphaBucket: alphaBucket
+        )
+        lock.lock()
+        if let cached = buildingSpriteCache[key] {
+            spriteHits += 1
+            if let idx = buildingSpriteOrder.firstIndex(of: key) {
+                buildingSpriteOrder.remove(at: idx)
+                buildingSpriteOrder.append(key)
+            }
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let scale = CGFloat(bucketW) / vbW
+        let groundY = CGFloat(HorizonBuildingPackCodec.buildingsPackV1.groundY)
+        let pad = max(2, Int(ceil(8 * scale)))
+        let spriteW = bucketW + pad * 2
+        let spriteH = Int(ceil(vbH * scale)) + pad * 2
+        guard spriteW >= 16, spriteH >= 16, spriteW <= 544, spriteH <= 512 else { return nil }
+        let baselineInSprite = CGFloat(pad) + groundY * scale
+        let effectiveGlow = CGFloat(glowBucket) / 20.0
+        let effectiveAlpha = CGFloat(alphaBucket) / 20.0
+        guard
+            let image = HorizonBuildingPackPainter.renderBuildingSpriteCGImage(
+                building: building,
+                spriteW: spriteW,
+                spriteH: spriteH,
+                bucketW: bucketW,
+                baselineInSprite: baselineInSprite,
+                nightGlow: effectiveGlow,
+                opacity: effectiveAlpha
+            )
+        else { return nil }
+        let entry = CachedBuildingSprite(
+            image: image,
+            widthPx: spriteW,
+            heightPx: spriteH,
+            bucketW: bucketW,
+            groundOffsetPx: baselineInSprite
+        )
+        lock.lock()
+        if let existing = buildingSpriteCache[key] {
+            spriteHits += 1
+            if let idx = buildingSpriteOrder.firstIndex(of: key) {
+                buildingSpriteOrder.remove(at: idx)
+                buildingSpriteOrder.append(key)
+            }
+            lock.unlock()
+            return existing
+        }
+        spriteMisses += 1
+        if buildingSpriteOrder.count >= maxBuildingSpriteEntries, let evict = buildingSpriteOrder.first {
+            buildingSpriteOrder.removeFirst()
+            buildingSpriteCache.removeValue(forKey: evict)
+        }
+        buildingSpriteCache[key] = entry
+        buildingSpriteOrder.append(key)
+        lock.unlock()
+        return entry
     }
 
     func cgPath(for d: String) -> CGPath {
@@ -198,14 +322,57 @@ enum HorizonBuildingPackPainter {
         targetWidth: CGFloat,
         nightGlow: CGFloat = 0,
         opacity: CGFloat = 1,
+        renderScale: CGFloat = 2.0,
         in context: inout GraphicsContext
     ) {
         guard targetWidth.isFinite, targetWidth > 0 else { return }
+        let alphaScale = min(max(opacity, 0), 1)
+        guard alphaScale > 0.005 else { return }
+        let safeScale = renderScale.isFinite ? min(max(renderScale, 1), 3) : 2
+        let targetWidthPx = targetWidth * safeScale
+        if targetWidthPx <= 512,
+            let sprite = HorizonPackRenderCache.shared.resolveBuildingSprite(
+                building: building,
+                targetWidthPx: targetWidthPx,
+                nightGlow: nightGlow,
+                opacity: alphaScale
+            )
+        {
+            let drawScale = targetWidth / CGFloat(sprite.bucketW)
+            let dstW = CGFloat(sprite.widthPx) * drawScale
+            let dstH = CGFloat(sprite.heightPx) * drawScale
+            let dstX = centerX - dstW * 0.5
+            let dstY = baselineY - sprite.groundOffsetPx * drawScale
+            context.draw(
+                Image(decorative: sprite.image, scale: 1.0),
+                in: CGRect(x: dstX, y: dstY, width: dstW, height: dstH)
+            )
+            return
+        }
+        drawDirect(
+            building,
+            centerX: centerX,
+            baselineY: baselineY,
+            targetWidth: targetWidth,
+            nightGlow: nightGlow,
+            opacity: alphaScale,
+            in: &context
+        )
+    }
+
+    nonisolated static func drawDirect(
+        _ building: HorizonPackBuilding,
+        centerX: CGFloat,
+        baselineY: CGFloat,
+        targetWidth: CGFloat,
+        nightGlow: CGFloat,
+        opacity: CGFloat,
+        in context: inout GraphicsContext
+    ) {
         let vbW = max(1, CGFloat(building.viewBoxW))
         let scale = targetWidth / vbW
         let groundY = CGFloat(HorizonBuildingPackCodec.buildingsPackV1.groundY)
         let alphaScale = min(max(opacity, 0), 1)
-        guard alphaScale > 0.005 else { return }
 
         var ctx = context
         ctx.translateBy(x: centerX - (vbW * scale) * 0.5, y: baselineY - groundY * scale)
@@ -220,6 +387,136 @@ enum HorizonBuildingPackPainter {
             for prim in building.litPrimitives {
                 drawPrimitive(prim, alphaScale: litAlpha, in: &ctx)
             }
+        }
+    }
+
+    nonisolated static func renderBuildingSpriteCGImage(
+        building: HorizonPackBuilding,
+        spriteW: Int,
+        spriteH: Int,
+        bucketW: Int,
+        baselineInSprite: CGFloat,
+        nightGlow: CGFloat,
+        opacity: CGFloat
+    ) -> CGImage? {
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard
+            let cg = CGContext(
+                data: nil,
+                width: spriteW,
+                height: spriteH,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        else { return nil }
+        let vbW = max(1, CGFloat(building.viewBoxW))
+        let scale = CGFloat(bucketW) / vbW
+        let groundY = CGFloat(HorizonBuildingPackCodec.buildingsPackV1.groundY)
+        cg.translateBy(x: 0, y: CGFloat(spriteH))
+        cg.scaleBy(x: 1, y: -1)
+        cg.translateBy(
+            x: CGFloat(spriteW) * 0.5 - (vbW * scale) * 0.5,
+            y: baselineInSprite - groundY * scale
+        )
+        cg.scaleBy(x: scale, y: scale)
+        for prim in building.primitives {
+            drawPrimitiveCG(prim, alphaScale: opacity, colorSpace: colorSpace, in: cg)
+        }
+        let glow = min(max(nightGlow, 0), 1)
+        if glow > 0.01 && !building.litPrimitives.isEmpty {
+            let litAlpha = opacity * glow
+            for prim in building.litPrimitives {
+                drawPrimitiveCG(prim, alphaScale: litAlpha, colorSpace: colorSpace, in: cg)
+            }
+        }
+        return cg.makeImage()
+    }
+
+    nonisolated private static func drawPrimitiveCG(
+        _ prim: HorizonPackPrimitive,
+        alphaScale: CGFloat,
+        colorSpace: CGColorSpace,
+        in cg: CGContext
+    ) {
+        let cgPath: CGPath
+        let fillHex: String?
+        let gradient: HorizonPackGradient?
+        let rawAlpha: Float
+        switch prim {
+        case .rect(let x, let y, let w, let h, let rx, let f, let g, let a):
+            let rect = CGRect(x: CGFloat(x), y: CGFloat(y), width: CGFloat(w), height: CGFloat(h))
+            cgPath =
+                rx > 0
+                ? CGPath(roundedRect: rect, cornerWidth: CGFloat(rx), cornerHeight: CGFloat(rx), transform: nil)
+                : CGPath(rect: rect, transform: nil)
+            (fillHex, gradient, rawAlpha) = (f, g, a)
+        case .ellipse(let cx, let cy, let rx, let ry, let f, let g, let a):
+            let rect = CGRect(
+                x: CGFloat(cx - rx), y: CGFloat(cy - ry), width: CGFloat(rx * 2), height: CGFloat(ry * 2)
+            )
+            cgPath = CGPath(ellipseIn: rect, transform: nil)
+            (fillHex, gradient, rawAlpha) = (f, g, a)
+        case .path(let d, let f, let g, let a):
+            cgPath = HorizonPackRenderCache.shared.cgPath(for: d)
+            (fillHex, gradient, rawAlpha) = (f, g, a)
+        }
+        let a = min(max(CGFloat(rawAlpha) * alphaScale, 0), 1)
+        guard a > 0.004 else { return }
+
+        if let grad = gradient,
+            let cachedStops = HorizonPackRenderCache.shared.sortedStops(for: grad)
+        {
+            var components: [CGFloat] = []
+            var locations: [CGFloat] = []
+            components.reserveCapacity(cachedStops.count * 4)
+            locations.reserveCapacity(cachedStops.count)
+            for st in cachedStops {
+                components.append(CGFloat(st.rgb.r))
+                components.append(CGFloat(st.rgb.g))
+                components.append(CGFloat(st.rgb.b))
+                components.append(min(max(CGFloat(st.alpha) * a, 0), 1))
+                locations.append(st.location)
+            }
+            if let cgGrad = CGGradient(
+                colorSpace: colorSpace,
+                colorComponents: components,
+                locations: locations,
+                count: cachedStops.count
+            ) {
+                cg.saveGState()
+                cg.addPath(cgPath)
+                cg.clip()
+                let opts: CGGradientDrawingOptions = [
+                    .drawsBeforeStartLocation, .drawsAfterEndLocation
+                ]
+                if grad.isRadial {
+                    let center = CGPoint(x: CGFloat(grad.x0), y: CGFloat(grad.y0))
+                    cg.drawRadialGradient(
+                        cgGrad,
+                        startCenter: center,
+                        startRadius: 0,
+                        endCenter: center,
+                        endRadius: max(0.5, CGFloat(grad.radius)),
+                        options: opts
+                    )
+                } else {
+                    cg.drawLinearGradient(
+                        cgGrad,
+                        start: CGPoint(x: CGFloat(grad.x0), y: CGFloat(grad.y0)),
+                        end: CGPoint(x: CGFloat(grad.x1), y: CGFloat(grad.y1)),
+                        options: opts
+                    )
+                }
+                cg.restoreGState()
+                return
+            }
+        }
+        if let hex = fillHex, let rgb = HorizonPackRenderCache.shared.rgb(for: hex) {
+            cg.setFillColor(red: CGFloat(rgb.r), green: CGFloat(rgb.g), blue: CGFloat(rgb.b), alpha: a)
+            cg.addPath(cgPath)
+            cg.fillPath()
         }
     }
 

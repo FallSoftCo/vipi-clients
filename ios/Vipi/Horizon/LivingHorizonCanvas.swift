@@ -102,6 +102,7 @@ public struct LivingHorizonActions {
     public let onWayfinderShimmerTapped: () -> Void
     public let onToggleHorizonStage: () -> Void
     public let onCanvasTapped: (() -> Void)?
+    public let onPanOffsetChanged: ((CGFloat) -> Void)?
     public let parcelActions: HorizonParcelActions
 
     public init(
@@ -113,6 +114,7 @@ public struct LivingHorizonActions {
         onWayfinderShimmerTapped: @escaping () -> Void = {},
         onToggleHorizonStage: @escaping () -> Void = {},
         onCanvasTapped: (() -> Void)? = nil,
+        onPanOffsetChanged: ((CGFloat) -> Void)? = nil,
         parcelActions: HorizonParcelActions = HorizonParcelActions()
     ) {
         self.onRoutineAdjusted = onRoutineAdjusted
@@ -123,6 +125,7 @@ public struct LivingHorizonActions {
         self.onWayfinderShimmerTapped = onWayfinderShimmerTapped
         self.onToggleHorizonStage = onToggleHorizonStage
         self.onCanvasTapped = onCanvasTapped
+        self.onPanOffsetChanged = onPanOffsetChanged
         self.parcelActions = parcelActions
     }
 }
@@ -131,6 +134,18 @@ public struct LivingHorizonActions {
 public enum LivingHorizonAnimationPolicy: Sendable {
     /// Smooth post-gesture / floor-entry breathing window before pausing cleanly to `0 FPS`.
     public static let settleWindowSeconds: TimeInterval = 2.8
+
+    /// Returns `true` when the ambient settle window should run (or stay armed). When
+    /// `forcePauseAmbient` is active (e.g., Floor `0` mounted underneath a chat or Floor `+0.5`),
+    /// no settle timer runs; returning to `false` changes the task token and smoothly wakes the
+    /// Horizon for `settleWindowSeconds`.
+    public static func shouldRunSettleWindow(
+        scenePhaseActive: Bool,
+        reduceMotion: Bool,
+        forcePauseAmbient: Bool
+    ) -> Bool {
+        scenePhaseActive && !reduceMotion && !forcePauseAmbient
+    }
 
     /// Returns `true` when the ambient `TimelineView` should pause completely (`0 FPS`, `< 3%`
     /// idle CPU): background/inactive scene, Reduce Motion, or completely resting with no active
@@ -143,6 +158,17 @@ public enum LivingHorizonAnimationPolicy: Sendable {
     ) -> Bool {
         if !scenePhaseActive || reduceMotion { return true }
         return !isInteracting && !inSettleWindow
+    }
+
+    /// Returns `true` when foreground active buildings + solar glaze should be drawn in the live
+    /// `Canvas` pass (single-place scenes, or multi-place scenes whose cached panoramic strip is
+    /// actually present). Prevents double-drawing when `resolveBackdropImage` falls back to `nil`.
+    public static func shouldDrawForegroundOverlay(
+        activeStudioScene: Bool,
+        isMultiPlace: Bool,
+        drewPanoramicBackdrop: Bool
+    ) -> Bool {
+        activeStudioScene && (!isMultiPlace || drewPanoramicBackdrop)
     }
 
     /// Uses native display refresh (`nil` -> 60/120 Hz ProMotion) during active drag/pan
@@ -187,6 +213,14 @@ struct HorizonPanGestureState: Equatable {
     var panDeltaPt: CGFloat = 0
     var isHorizontal: Bool? = nil
     var isDragging: Bool = false
+
+    static func shouldAcceptPan(
+        enabled: Bool,
+        activeStudioScene: Bool,
+        isDraggingLamp: Bool
+    ) -> Bool {
+        enabled && activeStudioScene && !isDraggingLamp
+    }
 
     static func resolveHorizontalLock(existing: Bool?, translation: CGSize) -> Bool {
         if let existing { return existing }
@@ -276,6 +310,7 @@ public struct LivingHorizonCanvas: View {
     @State private var committedPanPt: CGFloat = 0
     @GestureState private var dragGesture = HorizonPanGestureState()
     @State private var panAxisLock = HorizonPanAxisLock()
+    @State private var isDraggingLamp: Bool = false
     @State private var wakeSeq: Int = 0
     @State private var inSettleWindow: Bool = true
     @State private var derivedCache = LivingHorizonDerivedCache()
@@ -319,6 +354,7 @@ public struct LivingHorizonCanvas: View {
     private struct WakeToken: Equatable {
         let sceneActive: Bool
         let reduceMotion: Bool
+        let forcePauseAmbient: Bool
         let isInteracting: Bool
         let wakeSeq: Int
         let placeId: String
@@ -335,6 +371,7 @@ public struct LivingHorizonCanvas: View {
         let wakeToken = WakeToken(
             sceneActive: scenePhase == .active,
             reduceMotion: reduceMotion,
+            forcePauseAmbient: forcePauseAmbient,
             isInteracting: isInteracting,
             wakeSeq: wakeSeq,
             placeId: state.placeId,
@@ -386,6 +423,7 @@ public struct LivingHorizonCanvas: View {
                 HorizonLampInteractiveOverlay(
                     layout: layout,
                     onWake: { wakeSeq &+= 1 },
+                    onDragActiveChanged: { isDraggingLamp = $0 },
                     onRoutineAdjusted: actions.onRoutineAdjusted
                 )
                 ForEach(alignedPeerOrbs, id: \.peerId) { orb in
@@ -450,7 +488,13 @@ public struct LivingHorizonCanvas: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 16)
                     .updating($dragGesture) { value, dragState, _ in
-                        guard state.enableWrapAroundPan, activeStudioScene else { return }
+                        guard
+                            HorizonPanGestureState.shouldAcceptPan(
+                                enabled: state.enableWrapAroundPan,
+                                activeStudioScene: activeStudioScene,
+                                isDraggingLamp: isDraggingLamp
+                            )
+                        else { return }
                         if dragState.isHorizontal == nil {
                             dragState.isHorizontal = panAxisLock.lockForNewGesture(
                                 translation: value.translation
@@ -464,20 +508,38 @@ public struct LivingHorizonCanvas: View {
                     .onEnded { value in
                         wakeSeq &+= 1
                         let lockedHorizontal = panAxisLock.consume()
-                        guard state.enableWrapAroundPan, activeStudioScene else { return }
+                        guard
+                            HorizonPanGestureState.shouldAcceptPan(
+                                enabled: state.enableWrapAroundPan,
+                                activeStudioScene: activeStudioScene,
+                                isDraggingLamp: isDraggingLamp
+                            )
+                        else { return }
                         let delta = HorizonPanGestureState.commitDelta(
                             lockedHorizontal: lockedHorizontal,
                             translation: value.translation
                         )
                         if delta != 0 {
-                            committedPanPt += delta
+                            if let onPanOffsetChanged = actions.onPanOffsetChanged {
+                                let nextPan = state.panOffsetPt + committedPanPt + delta
+                                committedPanPt = 0
+                                onPanOffsetChanged(nextPan)
+                            } else {
+                                committedPanPt += delta
+                            }
                         }
                     }
             )
         }
         .frame(height: estimatedHeight)
         .task(id: wakeToken) {
-            if !wakeToken.sceneActive || wakeToken.reduceMotion {
+            guard
+                LivingHorizonAnimationPolicy.shouldRunSettleWindow(
+                    scenePhaseActive: wakeToken.sceneActive,
+                    reduceMotion: wakeToken.reduceMotion,
+                    forcePauseAmbient: wakeToken.forcePauseAmbient
+                )
+            else {
                 inSettleWindow = false
                 return
             }
@@ -715,6 +777,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 metrics: metrics,
                 isMultiPlace: isMultiPlace,
                 isPanoramicStrip: usePanorama,
+                renderScale: safeScale,
                 in: &ctx,
                 size: sz
             )
@@ -751,6 +814,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         metrics: metrics,
                         isMultiPlace: isMultiPlace,
                         isPanoramicStrip: false,
+                        renderScale: safeScale,
                         in: &context,
                         size: size
                     )
@@ -758,11 +822,17 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         drawPaperGrain(in: &context, size: size)
                     }
                 }
-                if activeStudioScene && (!isMultiPlace || usePanorama) {
+                let drewPanoramicBackdrop = staticBackdrop != nil && usePanorama
+                if LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
+                    activeStudioScene: activeStudioScene,
+                    isMultiPlace: isMultiPlace,
+                    drewPanoramicBackdrop: drewPanoramicBackdrop
+                ) {
                     HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
                         plan: foregroundPlan,
                         skyWash: layout.skyWash,
                         aloneTimeActive: state.aloneTimeActive,
+                        renderScale: safeScale,
                         in: &context
                     )
                     if !foregroundPlan.placements.isEmpty {
@@ -804,7 +874,6 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     )
                 }
             }
-            .drawingGroup()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(skyAccessibilityLabel)
@@ -814,6 +883,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
         metrics: PromenadeHorizonMetrics,
         isMultiPlace: Bool,
         isPanoramicStrip: Bool,
+        renderScale: CGFloat,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -845,6 +915,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
                     panOffsetPt: isPanoramicStrip ? 0 : effectivePanOffsetPt,
                     isPanoramicStrip: isPanoramicStrip,
+                    renderScale: renderScale,
                     in: &context,
                     size: size
                 )
@@ -866,6 +937,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     localMinuteOfDay: state.localMinuteOfDay,
                     skyWash: layout.skyWash,
                     aloneTimeActive: state.aloneTimeActive,
+                    renderScale: renderScale,
                     in: &context,
                     size: size
                 )
@@ -875,6 +947,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     plan: foregroundPlan,
                     skyWash: layout.skyWash,
                     aloneTimeActive: state.aloneTimeActive,
+                    renderScale: renderScale,
                     in: &context
                 )
                 if !foregroundPlan.placements.isEmpty {

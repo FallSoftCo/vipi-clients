@@ -6,13 +6,13 @@ import VipiCore
 /// Immutable invalidation key for the offscreen static Horizon world backdrop `CGImage`.
 /// Ambient animation phase ticks are intentionally excluded so the backdrop rasterizes ONCE per
 /// discrete world state change instead of on every display frame. For multi-place cyclic worlds
-/// whose ring fits within `maxPanoramaStripPx` (or safe 2× downsample), the full cyclic panorama
+/// whose ring fits within `maxPanoramaStripPx` (or safe 4× downsample), the full cyclic panorama
 /// strip is cached ONCE and `panBucketPt` is forced to `0` so horizontal drags translate/wrap on
 /// the GPU with zero re-rasterizations. All float inputs are sanitized against `NaN`/`Infinity`
 /// so `Int(...rounded())` can never trap.
 public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
     public static let maxPanoramaStripPx: Int = 4096
-    public static let maxPanoramaCircumferenceScale: CGFloat = 2.0
+    public static let maxPanoramaCircumferenceScale: CGFloat = 4.0
 
     public let widthPx: Int
     public let heightPx: Int
@@ -43,7 +43,7 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         guard worldCircumferencePx.isFinite, worldCircumferencePx >= 1, stripWidthPx >= 1 else {
             return 1
         }
-        return min(max(CGFloat(stripWidthPx) / worldCircumferencePx, 0.5), 1.0)
+        return min(max(CGFloat(stripWidthPx) / worldCircumferencePx, 0.25), 1.0)
     }
 
     public static func canCachePanoramaStrip(worldCircumferencePx: CGFloat, heightPx: CGFloat) -> Bool {
@@ -110,7 +110,7 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
             self.buildingIds = blds
         }
         let safeExpand = expandFraction.isFinite ? min(max(expandFraction, 0), 1) : 0
-        self.expandBucket = Int((safeExpand * 100).rounded())
+        self.expandBucket = Int((safeExpand * 4).rounded())
         self.darkTheme = darkTheme
         self.aloneTimeActive = aloneTimeActive
         if isMultiPlace && !usePanorama {

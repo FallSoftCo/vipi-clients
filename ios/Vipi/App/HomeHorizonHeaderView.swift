@@ -119,6 +119,7 @@ struct HomeHorizonHeaderView: View {
     let chat: ChatSession?
     let callbacks: SpatialShellHostCallbacks
     var topSafeAreaInset: CGFloat? = nil
+    var forcePauseAmbient: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
@@ -144,7 +145,7 @@ struct HomeHorizonHeaderView: View {
                 compactedRiver: coordinator.compactedRiver
             )
             let uiState = LivingHorizonUiState(
-                expandFraction: baseState.expandFraction,
+                expandFraction: 0,
                 fullFillHeightPt: totalHeight,
                 localMinuteOfDay: baseState.localMinuteOfDay,
                 aloneTimeActive: baseState.aloneTimeActive,
@@ -188,12 +189,16 @@ struct HomeHorizonHeaderView: View {
 
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
-                    LivingHorizonCanvas(state: uiState, actions: actions)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: totalHeight)
-                        .clipped()
-                        .ignoresSafeArea(edges: .horizontal)
-                        .accessibilityIdentifier("spatial-floor0-horizon-band")
+                    LivingHorizonCanvas(
+                        state: uiState,
+                        actions: actions,
+                        forcePauseAmbient: forcePauseAmbient
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: totalHeight)
+                    .clipped()
+                    .ignoresSafeArea(edges: .horizontal)
+                    .accessibilityIdentifier("spatial-floor0-horizon-band")
 
                     switch topScrim {
                     case .none:

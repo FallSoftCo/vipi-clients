@@ -449,6 +449,7 @@ enum HorizonFlattenedWorldPainter {
         includeSolarGlaze: Bool = true,
         segmentLeftPt: CGFloat = 0,
         segmentWidthPt: CGFloat? = nil,
+        renderScale: CGFloat = 2.0,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -482,6 +483,7 @@ enum HorizonFlattenedWorldPainter {
                 targetWidth: targetWidth,
                 nightGlow: glow,
                 opacity: 1,
+                renderScale: renderScale,
                 in: &context
             )
         }
@@ -534,6 +536,7 @@ enum HorizonFlattenedWorldPainter {
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool = false,
         store: HorizonPlaceSceneStore = .shared,
+        renderScale: CGFloat = 2.0,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -571,7 +574,8 @@ enum HorizonFlattenedWorldPainter {
                 } else if let geo {
                     drawGeoBiomeFallbackScene(
                         geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,
-                        aloneTimeActive: aloneTimeActive, in: &sliceCtx, size: size)
+                        aloneTimeActive: aloneTimeActive, renderScale: renderScale,
+                        in: &sliceCtx, size: size)
                 }
             } else {
                 context.drawLayer { layerCtx in
@@ -584,7 +588,8 @@ enum HorizonFlattenedWorldPainter {
                     } else if let geo {
                         drawGeoBiomeFallbackScene(
                             geo, viewport: viewport, localMinuteOfDay: stopMin, skyWash: skyWash,
-                            aloneTimeActive: aloneTimeActive, in: &layerCtx, size: size)
+                            aloneTimeActive: aloneTimeActive, renderScale: renderScale,
+                            in: &layerCtx, size: size)
                     }
                     let sliceWidth = max(1, slice.rightPt - slice.leftPt)
                     let endLoc = min(1.0, max(0.01, (slice.fadeInEndPt - slice.leftPt) / sliceWidth))

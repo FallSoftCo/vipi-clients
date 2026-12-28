@@ -767,6 +767,47 @@ class SpatialShellIntegrationUnitTest {
             assertFalse(File(fixture.noBackupDir, "broadcasts").exists())
         }
 
+    @Test
+    fun `horizon pan offset persists across floor 0 and plus0_5 transitions and resets on sign out`() =
+        withSpatialFixture { fixture ->
+            val shell = fixture.shell
+            assertEquals(0f, shell.horizonPanOffsetPt, 0.0001f)
+
+            // Pan from NYC to Tokyo on Floor 0.
+            shell.updateHorizonPanOffset(640.5f)
+            assertEquals(640.5f, shell.horizonPanOffsetPt, 0.0001f)
+
+            // Expand to Floor +0.5 -> stays on Tokyo.
+            shell.unfoldToHorizon()
+            assertEquals(SpatialFloor.PLUS_0_5_HORIZON, shell.currentFloor)
+            assertEquals(640.5f, shell.horizonPanOffsetPt, 0.0001f)
+
+            // Pan further on Floor +0.5 and return to Floor 0 -> preserved.
+            shell.updateHorizonPanOffset(1024f)
+            shell.jumpToChats()
+            assertEquals(SpatialFloor.ZERO_CHATS, shell.currentFloor)
+            assertEquals(1024f, shell.horizonPanOffsetPt, 0.0001f)
+
+            // Non-finite input sanitizes to 0f.
+            shell.updateHorizonPanOffset(Float.NaN)
+            assertEquals(0f, shell.horizonPanOffsetPt, 0.0001f)
+
+            // Sign-out / erasure strictly resets pan offset to 0f.
+            shell.updateHorizonPanOffset(312f)
+            shell.resetForSignOutOrErasure(
+                noBackupFilesDir = fixture.noBackupDir,
+                mePrefs = fixture.mePrefs,
+                aloneTimePrefs = fixture.alonePrefs,
+                broadcastsPrefs = fixture.broadcastsPrefs,
+            )
+            assertEquals(0f, shell.horizonPanOffsetPt, 0.0001f)
+
+            // Signed-out tier sync also clears pan offset.
+            shell.updateHorizonPanOffset(220f)
+            shell.syncAuthTier(userId = null, isGuest = false)
+            assertEquals(0f, shell.horizonPanOffsetPt, 0.0001f)
+        }
+
     private data class SpatialFixture(
         val rootDir: File,
         val noBackupDir: File,

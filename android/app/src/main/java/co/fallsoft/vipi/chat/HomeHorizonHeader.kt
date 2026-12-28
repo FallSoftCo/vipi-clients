@@ -117,6 +117,44 @@ internal object HomeHorizonHeaderPolicy {
 
     /** Ensures floating wordmark / avatar / compose pill taps NEVER leak into Horizon expansion. */
     fun shouldExpandFromTap(hitFloatingChrome: Boolean): Boolean = !hitFloatingChrome
+
+    /**
+     * Stateful tracker for vertical pull-down drags on Floor `0` [HomeHorizonHeader] so reversing a
+     * pull back to or past `0dp` emits `0` once instead of freezing at the last positive offset.
+     */
+    class PullStateTracker {
+        var pullPx: Float = 0f
+            private set
+
+        var hadPositivePull: Boolean = false
+            private set
+
+        fun reset() {
+            pullPx = 0f
+            hadPositivePull = false
+        }
+
+        fun onDragDelta(dragAmountPx: Float, density: Float): Int? {
+            if (!dragAmountPx.isFinite()) return null
+            val safeDensity = if (density.isFinite() && density > 0f) density else 1f
+            pullPx += dragAmountPx
+            return when {
+                pullPx > 0f -> {
+                    hadPositivePull = true
+                    (pullPx / safeDensity).roundToInt()
+                }
+                hadPositivePull -> {
+                    pullPx = 0f
+                    hadPositivePull = false
+                    0
+                }
+                else -> {
+                    pullPx = 0f
+                    null
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -194,24 +232,24 @@ internal fun HomeHorizonHeader(
                 onPullRelease,
                 onPullCancel,
             ) {
-                var pullPx = 0f
+                val tracker = HomeHorizonHeaderPolicy.PullStateTracker()
                 detectVerticalDragGestures(
-                    onDragStart = { pullPx = 0f },
+                    onDragStart = { tracker.reset() },
                     onVerticalDrag = { change, dragAmount ->
-                        pullPx += dragAmount
-                        if (pullPx > 0f) {
+                        val emitPt = tracker.onDragDelta(dragAmount, density.density)
+                        if (emitPt != null) {
                             change.consume()
-                            onPullChanged(pullPx.toDp().value.roundToInt())
+                            onPullChanged(emitPt)
                         }
                     },
                     onDragEnd = {
-                        val pt = pullPx.toDp().value.roundToInt()
+                        val pt = tracker.pullPx.toDp().value.roundToInt()
                         onPullRelease(pt)
-                        pullPx = 0f
+                        tracker.reset()
                     },
                     onDragCancel = {
                         onPullCancel()
-                        pullPx = 0f
+                        tracker.reset()
                     },
                 )
             }
@@ -220,6 +258,7 @@ internal fun HomeHorizonHeader(
             LivingHorizonCanvas(
                 state =
                     state.copy(
+                        expandFraction = 0f,
                         fullFillHeightDp = totalHeightPt,
                         fixedHeightPt = totalHeightPt,
                         enableWrapAroundPan = true,

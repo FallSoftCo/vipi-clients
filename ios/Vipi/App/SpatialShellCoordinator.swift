@@ -27,6 +27,7 @@ final class SpatialShellCoordinator {
     }
     private(set) var compactedRiver: Bool = false
     private(set) var horizonExpandFraction: CGFloat = 0
+    private(set) var horizonPanOffsetPt: CGFloat = 0
     private(set) var climbToBroadcastsPullFraction: CGFloat = 0
     private(set) var meExitPullFraction: CGFloat = 0
     private(set) var parcelSession = HorizonParcelSessionState()
@@ -81,9 +82,12 @@ final class SpatialShellCoordinator {
     func syncAuthTier(userId: String?, isGuest: Bool) {
         let trimmed = userId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         authTier = trimmed.isEmpty ? .signedOut : (isGuest ? .guestStarter : .fullAccount)
-        if authTier == .signedOut && currentFloor != .zeroChats {
-            (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
-            (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+        if authTier == .signedOut {
+            horizonPanOffsetPt = 0
+            if currentFloor != .zeroChats {
+                (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
+                (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+            }
         } else if authTier == .guestStarter && currentFloor == .plus1Broadcasts {
             currentFloor = .plus05Horizon
             (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (1, 0, 0)
@@ -95,6 +99,10 @@ final class SpatialShellCoordinator {
         if compactedRiver != shouldCompact {
             compactedRiver = shouldCompact
         }
+    }
+
+    func updateHorizonPanOffset(_ offsetPt: CGFloat) {
+        horizonPanOffsetPt = offsetPt.isFinite ? offsetPt : 0
     }
 
     func onRiverScroll(
@@ -559,6 +567,7 @@ final class SpatialShellCoordinator {
         savedRiverScrollOffsetPt = 0
         (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
         horizonSnapshot = LivingHorizonPhysics.initial()
+        horizonPanOffsetPt = 0
         (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
         parcelSession = HorizonParcelSessionState()
         (pendingOpenPeerId, pendingAuxiliaryDestination, pendingWayfinderQuery) = (nil, nil, nil)

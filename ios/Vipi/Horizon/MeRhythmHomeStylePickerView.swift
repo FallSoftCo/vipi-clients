@@ -62,6 +62,7 @@ private struct MeHomeStyleMiniatureTileView: View {
     let selected: Bool
     let colors: MeThemeResolvedColors
     let action: () -> Void
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         Button(action: action) {
@@ -110,6 +111,7 @@ private struct MeHomeStyleMiniatureTileView: View {
                         baselineY: footY,
                         targetWidth: min(74, size.width * 0.78),
                         nightGlow: (selected || colors.isDark) ? 0.58 : 0.18,
+                        renderScale: displayScale,
                         in: &context
                     )
                 }

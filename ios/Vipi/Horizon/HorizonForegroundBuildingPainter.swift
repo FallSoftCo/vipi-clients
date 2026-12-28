@@ -263,6 +263,7 @@ enum HorizonForegroundBuildingPainter {
         panOffsetPt: CGFloat,
         store: HorizonPlaceSceneStore = .shared,
         isPanoramicStrip: Bool = false,
+        renderScale: CGFloat = 2.0,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -314,7 +315,8 @@ enum HorizonForegroundBuildingPainter {
                         aloneTimeActive: aloneTimeActive,
                         layerOrder: store.layerOrder,
                         featherLeftEdge: false,
-                        isPanoramicStrip: isPanoramicStrip
+                        isPanoramicStrip: isPanoramicStrip,
+                        renderScale: renderScale
                     )
                 )
             }
@@ -356,6 +358,7 @@ enum HorizonForegroundBuildingPainter {
         let layerOrder: [String]
         var featherLeftEdge: Bool
         let isPanoramicStrip: Bool
+        let renderScale: CGFloat
     }
 
     nonisolated private static func drawCyclicPlaceSlice(
@@ -421,6 +424,7 @@ enum HorizonForegroundBuildingPainter {
                     includeSolarGlaze: false,
                     segmentLeftPt: p.segLeft,
                     segmentWidthPt: p.segW,
+                    renderScale: p.renderScale,
                     in: &layerCtx,
                     size: size
                 )
@@ -504,6 +508,7 @@ enum HorizonForegroundBuildingPainter {
         plan: HorizonForegroundBuildingPlan,
         skyWash: HorizonSkyWash,
         aloneTimeActive: Bool,
+        renderScale: CGFloat = 2.0,
         pack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1,
         in context: inout GraphicsContext
     ) {
@@ -569,6 +574,7 @@ enum HorizonForegroundBuildingPainter {
                 targetWidth: width,
                 nightGlow: CGFloat(placement.nightGlow),
                 opacity: buildingOpacity,
+                renderScale: renderScale,
                 in: &context
             )
         }

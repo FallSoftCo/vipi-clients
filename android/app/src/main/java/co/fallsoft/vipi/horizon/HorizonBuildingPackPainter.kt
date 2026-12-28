@@ -119,6 +119,7 @@ object HorizonPackRenderCache {
         val safeAlpha = if (opacity.isFinite()) opacity.coerceIn(0f, 1f) else 1f
         val glowBucket = (safeGlow * 20f).roundToInt()
         val alphaBucket = (safeAlpha * 20f).roundToInt()
+        if (alphaBucket < 1) return null
         val key = BuildingSpriteKey(building.id, bucketW, glowBucket, alphaBucket)
         synchronized(lock) {
             buildingSpriteCache[key]?.let {
@@ -128,8 +129,9 @@ object HorizonPackRenderCache {
         val scale = bucketW / vbW
         val groundY = HorizonBuildingPackCodec.BUILDINGS_PACK_V1.groundY
         val pad = ceil(8f * scale).toInt().coerceAtLeast(2)
-        val spriteH = (ceil(vbH * scale).toInt() + pad * 2).coerceIn(16, 512)
-        val spriteW = (bucketW + pad * 2).coerceIn(16, 544)
+        val spriteH = ceil(vbH * scale).toInt() + pad * 2
+        val spriteW = bucketW + pad * 2
+        if (spriteW !in 16..544 || spriteH !in 16..512) return null
         val bitmap = ImageBitmap(spriteW, spriteH)
         val canvas = Canvas(bitmap)
         val drawScope = CanvasDrawScope()
