@@ -437,4 +437,37 @@ enum CircleBroadcastPublisher {
         }
         return String(senderKey.prefix(8))
     }
+
+    /// Sends a private 1:1 DM reply stub from a Broadcast card, triggers `chat.synchronize()`,
+    /// and clears the pending stub once enqueued.
+    @MainActor
+    static func dispatchPrivateDmReply(
+        peerId: String,
+        stub: BroadcastDmReplyStub,
+        chat: ChatSession?,
+        store: BroadcastsLocalStore,
+        onOpenPeer: ((UUID) -> Void)? = nil
+    ) {
+        guard let uuid = SpatialShellProjection.resolvePeerUUID(peerId, chat: chat) else { return }
+        let cleanReply = stub.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let chat, !cleanReply.isEmpty {
+            let rawExcerpt = stub.previewSnippet.trimmingCharacters(in: .whitespacesAndNewlines)
+            let excerpt = rawExcerpt.isEmpty ? "Broadcast" : String(rawExcerpt.prefix(120))
+            let replyFeature = ChatFeatures.Reply(
+                message_id: UUID(uuidString: stub.broadcastId) ?? UUID(),
+                sender_id: uuid,
+                kind: "text",
+                excerpt: excerpt
+            )
+            if (try? chat.send(
+                cleanReply,
+                peer: uuid,
+                features: replyFeature.valid ? ChatFeatures(reply: replyFeature) : nil
+            )) != nil {
+                Task { await chat.synchronize() }
+                store.markDmReplyStubDispatched(stub.broadcastId)
+            }
+        }
+        onOpenPeer?(uuid)
+    }
 }

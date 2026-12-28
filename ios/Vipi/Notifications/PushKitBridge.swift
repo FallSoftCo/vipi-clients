@@ -850,6 +850,19 @@ import os
             callKit.reportCallEnded(callUUID: provisionalUUID, reason: .missed)
             return
         }
+        let wallNowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        let sanctuarySenderID = resolved.peer?.uuidString ?? ""
+        let silencedBySanctuary =
+            NotificationServiceProcessor.loadSanctuaryGate(root: NotificationAccess.root)?
+            .silences(senderID: sanctuarySenderID, nowMs: wallNowMs) ?? false
+        if !entry.pendingEnd, !entry.pendingAnswer, silencedBySanctuary {
+            Self.logger.notice("pushkit_headless_suppressed_sanctuary")
+            cancelColdLaunchRingTimeout(for: provisionalUUID)
+            pendingColdLaunchCalls.removeValue(forKey: provisionalUUID)
+            callKit.discardQueuedActions(for: provisionalUUID)
+            callKit.reportCallEnded(callUUID: provisionalUUID, reason: .completed)
+            return
+        }
         entry.resolvedOffer = resolved
         pendingColdLaunchCalls[provisionalUUID] = entry
         Self.logger.notice(

@@ -860,14 +860,20 @@ struct OnboardingView: View {
             .padding(.bottom, 16)
             .frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity)
-            .background(
-                LinearGradient(
-                    colors: [VipiDesign.canvas.opacity(0), VipiDesign.canvas.opacity(0.92), VipiDesign.canvas],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea(edges: .bottom)
-            )
+            .background {
+                VipiDesign.canvas
+                    .ignoresSafeArea(edges: .bottom)
+                    .overlay(alignment: .top) {
+                        LinearGradient(
+                            colors: [VipiDesign.canvas.opacity(0), VipiDesign.canvas],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 24)
+                        .offset(y: -24)
+                    }
+                    .allowsHitTesting(false)
+            }
     }
 
     private func onboardingCopy(

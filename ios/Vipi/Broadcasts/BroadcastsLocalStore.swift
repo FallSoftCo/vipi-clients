@@ -668,6 +668,16 @@ public final class BroadcastsLocalStore {
         return stubRes
     }
 
+    /// Removes a pending private DM reply stub once the real 1:1 DM send has been enqueued.
+    public func markDmReplyStubDispatched(_ broadcastId: String, nowMs: Int64? = nil) {
+        guard localState.pendingDmReplyStubs[broadcastId] != nil else { return }
+        let now = nowMs ?? clockMs()
+        var nextStubs = localState.pendingDmReplyStubs
+        nextStubs.removeValue(forKey: broadcastId)
+        localState = rebuildState(pendingDmReplyStubs: nextStubs)
+        persistAll(nowMs: now)
+    }
+
     /// Atomically removes all state for `peerId` and bumps Circle `keyEpoch` on affected slots.
     public func wipePeer(_ peerId: String, nowMs: Int64? = nil) {
         let now = nowMs ?? clockMs()

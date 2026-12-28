@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import XCTest
+import zlib
 
 @testable import VipiCore
 
@@ -393,5 +394,153 @@ final class SlangPackVectorTests: XCTestCase {
         let same = SlangTranslationAugmenter.augment(
             sourceLang: "es", targetLang: "es-MX", text: "no mames", packProvider: { _ in nil })
         XCTAssertEqual(same, .passthrough)
+    }
+
+    func testSlashAlternativesNeverLeakOnEnglishToLocalOrTwoHop() throws {
+        struct RecordSpec {
+            let key: String
+            let primary: String
+            let canon: String
+            let gloss: String
+        }
+
+        func appendU16LE(_ v: UInt16, to buf: inout Data) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendU32LE(_ v: UInt32, to buf: inout Data) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendU64LE(_ v: UInt64, to buf: inout Data) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func makeVsl1Pack(lang: String, sec1: [RecordSpec], sec3: [RecordSpec]) throws -> Vsl1PackReader {
+            var pool = Data()
+            func intern(_ s: String) -> (UInt32, UInt16) {
+                let bytes = Data(s.utf8)
+                let off = UInt32(pool.count)
+                pool.append(bytes)
+                return (off, UInt16(bytes.count))
+            }
+            func encodeSection(_ items: [RecordSpec]) -> Data {
+                let sorted =
+                    items
+                    .map { (hash: SlangNormalizer.fnv1a64($0.key), spec: $0) }
+                    .sorted { $0.hash < $1.hash }
+                var out = Data()
+                for entry in sorted {
+                    let (kOff, kLen) = intern(entry.spec.key)
+                    let (pOff, pLen) = intern(entry.spec.primary)
+                    let (cOff, cLen) = intern(entry.spec.canon)
+                    let (gOff, gLen) = intern(entry.spec.gloss)
+                    appendU64LE(entry.hash, to: &out)
+                    appendU32LE(kOff, to: &out)
+                    appendU16LE(kLen, to: &out)
+                    appendU16LE(0, to: &out)
+                    appendU32LE(pOff, to: &out)
+                    appendU16LE(pLen, to: &out)
+                    appendU16LE(cLen, to: &out)
+                    appendU32LE(cOff, to: &out)
+                    appendU32LE(gOff, to: &out)
+                    appendU16LE(gLen, to: &out)
+                    appendU16LE(0, to: &out)
+                }
+                return out
+            }
+            let s1Data = encodeSection(sec1)
+            let s3Data = encodeSection(sec3)
+            let s1Off = UInt32(Vsl1PackReader.headerSize)
+            let s2Off = s1Off + UInt32(s1Data.count)
+            let s3Off = s2Off
+            let poolOff = s3Off + UInt32(s3Data.count)
+
+            var payload = Data()
+            payload.append(s1Data)
+            payload.append(s3Data)
+            payload.append(pool)
+
+            let crc = payload.withUnsafeBytes { raw -> UInt32 in
+                let ptr = raw.bindMemory(to: Bytef.self).baseAddress
+                return UInt32(crc32(0, ptr, uInt(raw.count)))
+            }
+
+            var header = Data()
+            header.append(contentsOf: [0x56, 0x53, 0x4C, 0x31])  // "VSL1"
+            appendU16LE(1, to: &header)  // version
+            appendU16LE(0, to: &header)  // flags
+            var langBytes = Array(lang.utf8.prefix(8))
+            while langBytes.count < 8 { langBytes.append(0) }
+            header.append(contentsOf: langBytes)
+            appendU32LE(s1Off, to: &header)
+            appendU32LE(UInt32(sec1.count), to: &header)
+            appendU32LE(s2Off, to: &header)
+            appendU32LE(0, to: &header)
+            appendU32LE(s3Off, to: &header)
+            appendU32LE(UInt32(sec3.count), to: &header)
+            appendU32LE(poolOff, to: &header)
+            appendU32LE(UInt32(pool.count), to: &header)
+            appendU32LE(crc, to: &header)
+            header.append(contentsOf: [UInt8](repeating: 0, count: 12))  // reserved zeros
+
+            var full = Data()
+            full.append(header)
+            full.append(payload)
+            return try Vsl1PackReader(data: full)
+        }
+
+        let esPack = try makeVsl1Pack(
+            lang: "es",
+            sec1: [
+                RecordSpec(
+                    key: "sin bronca",
+                    primary: "no worries / all good",
+                    canon: "no hay problema",
+                    gloss: "casual reassurance"
+                )
+            ],
+            sec3: []
+        )
+        let frPack = try makeVsl1Pack(
+            lang: "fr",
+            sec1: [],
+            sec3: [
+                RecordSpec(
+                    key: "no worries",
+                    primary: "pas de souci / t'inquiète",
+                    canon: "",
+                    gloss: ""
+                )
+            ]
+        )
+        let packs: [String: Vsl1PackReader] = ["es": esPack, "fr": frPack]
+
+        // en -> fr must pick only the first clean phrase without leaking " / ".
+        let enToFr = SlangTranslationAugmenter.augment(
+            sourceLang: "en",
+            targetLang: "fr",
+            text: "no worries!",
+            packProvider: { packs[$0] }
+        )
+        guard case .directBypass(let enToFrOut, _) = enToFr else {
+            return XCTFail("Expected directBypass for en->fr, got \(enToFr)")
+        }
+        XCTAssertEqual(enToFrOut, "pas de souci!")
+        XCTAssertFalse(enToFrOut.contains(" / "))
+
+        // Two-hop es -> en -> fr must also strip " / " from destination primary.
+        let esToFr = SlangTranslationAugmenter.augment(
+            sourceLang: "es",
+            targetLang: "fr",
+            text: "sin bronca!",
+            packProvider: { packs[$0] }
+        )
+        guard case .directBypass(let esToFrOut, let gloss) = esToFr else {
+            return XCTFail("Expected directBypass for es->fr, got \(esToFr)")
+        }
+        XCTAssertEqual(esToFrOut, "pas de souci!")
+        XCTAssertFalse(esToFrOut.contains(" / "))
+        XCTAssertEqual(gloss, "casual reassurance")
     }
 }

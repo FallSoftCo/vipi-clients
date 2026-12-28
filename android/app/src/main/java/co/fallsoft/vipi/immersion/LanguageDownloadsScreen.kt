@@ -525,6 +525,28 @@ internal fun rememberPracticeLanguageSwitcher(
             }
         }
     val isDownloading = switcher.busy || switcher.downloadingNames != null
+    val allowCellular = LocalAllowCellularGrammarDownloads.current
+    val prefetchSource = translation?.source ?: source
+    val prefetchTarget = translation?.target
+    LaunchedEffect(context, prefetchSource, prefetchTarget, enabled, allowCellular) {
+        if (
+            enabled &&
+                prefetchTarget != null &&
+                co.fallsoft.vipi.core.slang.SlangTranslationAugmenter.canonicalSlangLanguage(
+                    prefetchSource
+                ) !=
+                    co.fallsoft.vipi.core.slang.SlangTranslationAugmenter.canonicalSlangLanguage(
+                        prefetchTarget
+                    )
+        ) {
+            SlangPackStore.prefetchForPairInBackground(
+                source = prefetchSource,
+                target = prefetchTarget,
+                context = context,
+                allowCellular = allowCellular,
+            )
+        }
+    }
     LaunchedEffect(translation, isDownloading) {
         translation?.setDownloadingModels(isDownloading)
     }

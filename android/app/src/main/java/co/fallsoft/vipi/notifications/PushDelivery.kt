@@ -520,6 +520,15 @@ internal object PushDelivery {
         kind: VipiPushKind? = null,
     ) {
         if (!allowed(context) || isUiActivelyVisible(context)) return
+        if (
+            !shouldAllowIncomingUnderSanctuary(
+                context = context,
+                peerId = null,
+                protectedStorageAvailable = true,
+            )
+        ) {
+            return
+        }
         val existing = runCatching { posted(context) }.getOrDefault(emptyList())
         if (existing.isNotEmpty()) return
         val channelId = NotificationTaxonomy.channelForKind(kind)

@@ -142,27 +142,32 @@ internal fun StudioTopBar(palette: VipiPalette, onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.grammar_packs_title),
-            color = palette.ink,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Text(
-            text = stringResource(R.string.grammar_offline_badge),
-            color = palette.practiceInk,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            modifier =
-                Modifier.clip(RoundedCornerShape(999.dp))
-                    .background(palette.practiceFill)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-        Spacer(Modifier.weight(1f))
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.grammar_packs_title),
+                color = palette.ink,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(
+                text = stringResource(R.string.grammar_offline_badge),
+                color = palette.practiceInk,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                modifier =
+                    Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(palette.practiceFill)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
         GrammarIconAction(
             icon = Icons.Outlined.Close,
             description = closeDesc,

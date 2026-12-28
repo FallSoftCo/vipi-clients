@@ -250,8 +250,11 @@ struct CallScreenView: View {
     }
 
     private var liveTranscriptList: some View {
-        let visible = loadedMessages.filter {
-            !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let visible = loadedMessages.filter { item in
+            let hasVoiceAttachment = item.attachments.contains { $0.kind == .voice }
+            if hasVoiceAttachment { return true }
+            let trimmed = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !trimmed.isEmpty && !NotificationEnvelope.isVoicePlaceholderText(trimmed)
         }
         return ScrollViewReader { proxy in
             ScrollView(showsIndicators: true) {
@@ -297,18 +300,39 @@ struct CallScreenView: View {
 
     private func inCallMessageBubble(_ item: ChatItem) -> some View {
         let outgoing = item.outgoing
+        let voiceAttachment = item.attachments.first { $0.kind == .voice }
+        let isVoicePlaceholder =
+            item.hasVoiceOnlyPlaceholder
+            || (voiceAttachment != nil && NotificationEnvelope.isVoicePlaceholderText(item.text))
+        let voiceTranscript = voiceAttachment?.transcript_preview?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         return HStack {
             if outgoing { Spacer(minLength: 42) }
-            Text(verbatim: item.text)
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.messageInk(outgoing))
-                .textSelection(.enabled)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    outgoing ? VipiDesign.outgoingBubble : VipiDesign.incomingBubble,
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                )
+            Group {
+                if isVoicePlaceholder {
+                    HStack(spacing: 6) {
+                        Image(systemName: "waveform")
+                            .font(.caption.weight(.semibold))
+                            .accessibilityHidden(true)
+                        Text(
+                            verbatim: (voiceTranscript?.isEmpty == false)
+                                ? voiceTranscript!
+                                : String(localized: "Voice note")
+                        )
+                    }
+                } else {
+                    Text(verbatim: item.text)
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(VipiDesign.messageInk(outgoing))
+            .textSelection(.enabled)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                outgoing ? VipiDesign.outgoingBubble : VipiDesign.incomingBubble,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
             if !outgoing { Spacer(minLength: 42) }
         }
     }

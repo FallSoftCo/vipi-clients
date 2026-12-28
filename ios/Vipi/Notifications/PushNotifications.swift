@@ -602,7 +602,10 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         }
         return await backgroundInboxSync()
     }
-    func presentForegroundNotification(kind: String?) async -> UNNotificationPresentationOptions {
+    func presentForegroundNotification(
+        kind: String?,
+        isPassiveSilent: Bool = false
+    ) async -> UNNotificationPresentationOptions {
         if kind == DeferredAlertScheduler.notificationKind {
             PushNotifications.shared.attachedChat?.reconcileDueDeferredAlerts()
             return [.banner, .sound]
@@ -613,8 +616,14 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         _ = await backgroundInboxSync()
         // Suppress duplicate banners ONLY when Vipi is actively focused in the foreground.
         // When `.inactive` (Notification Center, Control Center, Siri, Lock Screen overlay),
-        // present `[.banner, .sound]` so incoming alerts are never silently dropped.
-        return applicationStateProvider() == .active ? [] : [.banner, .sound]
+        // present `[.banner, .sound]` unless Sanctuary silenced the alert.
+        if applicationStateProvider() == .active {
+            return []
+        }
+        if isPassiveSilent {
+            return []
+        }
+        return [.banner, .sound]
     }
     enum NotificationResponsePayload: Equatable, Sendable {
         case quickReply(NotificationQuickReply.Payload)
@@ -711,9 +720,11 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
     ) {
-        let kind = notification.request.content.userInfo["kind"] as? String
+        let content = notification.request.content
+        let kind = content.userInfo["kind"] as? String
+        let isPassiveSilent = content.interruptionLevel == .passive && content.sound == nil
         Self.invokeOnMainActor(
-            { await self.presentForegroundNotification(kind: kind) },
+            { await self.presentForegroundNotification(kind: kind, isPassiveSilent: isPassiveSilent) },
             completionHandler: completionHandler
         )
     }

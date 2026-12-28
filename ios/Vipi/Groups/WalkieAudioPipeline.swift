@@ -297,7 +297,7 @@ final class WalkieAudioPipeline {
             transcriptPreview: snippet?.preview,
             transcriptLang: snippet?.lang
         )
-        let label = String(localized: "Voice walkie")
+        let label = "Voice walkie"
         switch target {
         case .direct(let peerID):
             guard chat.canOpenMediaPickerOffline(peerID) else {

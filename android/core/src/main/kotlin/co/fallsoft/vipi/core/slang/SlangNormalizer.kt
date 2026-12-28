@@ -27,7 +27,7 @@ object SlangNormalizer {
     val REGISTER_CODE_TO_NAME: Map<Int, String> =
         mapOf(0 to "casual", 1 to "slang", 2 to "idiom", 3 to "internet", 4 to "polite")
 
-    private val WHITESPACE_RUN_REGEX = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS)
+    private val WHITESPACE_RUN_REGEX = Pattern.compile("[\\s\\p{Z}]+")
 
     private val LAUGHTER_TOKEN_PATTERN =
         Pattern.compile(
@@ -42,18 +42,14 @@ object SlangNormalizer {
                 "(?:\u0445\u0430){2,}\u0445?|" +
                 "\u05d7{3,}|" +
                 "\u0647{3,}" +
-                ")[,\\.\\s!\uff01]*",
-            Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE or Pattern.UNICODE_CHARACTER_CLASS,
+                ")[,\\.\\s\\p{Z}!\uff01]*",
+            Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE,
         )
 
-    private val ELONGATION_PATTERN =
-        Pattern.compile("([^\\W\\d_])\\1{2,}", Pattern.UNICODE_CHARACTER_CLASS)
+    private val ELONGATION_PATTERN = Pattern.compile("(\\p{L})\\1{2,}")
 
     internal val TOKEN_SPAN_PATTERN: Pattern =
-        Pattern.compile(
-            "[^\\s,.;:!?¿¡()\\[\\]{}\"'«»“”‘’—–…\u061f\uff1f\uff01]+",
-            Pattern.UNICODE_CHARACTER_CLASS,
-        )
+        Pattern.compile("[^\\s\\p{Z},.;:!?¿¡()\\[\\]{}\"'«»“”‘’—–…\u061f\uff1f\uff01]+")
 
     private const val QUESTION_MARKS = "?؟？"
     private const val EXCLAMATION_MARKS = "!！"

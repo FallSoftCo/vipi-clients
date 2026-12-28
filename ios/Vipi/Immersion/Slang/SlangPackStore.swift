@@ -136,7 +136,9 @@ enum SlangPackError: Error, Equatable, Sendable {
         var seen = Set<String>()
         let targets = languages.compactMap { raw -> String? in
             let key = SlangTranslationAugmenter.canonicalLanguage(raw)
-            guard !key.isEmpty, seen.insert(key).inserted, catalog.pack(for: key) != nil else {
+            guard !key.isEmpty, seen.insert(key).inserted, catalog.pack(for: key) != nil,
+                !installedLanguages.contains(key)
+            else {
                 return nil
             }
             return key
@@ -149,7 +151,7 @@ enum SlangPackError: Error, Equatable, Sendable {
             defer { self.prefetchTasks.removeValue(forKey: id) }
             for lang in targets {
                 guard !Task.isCancelled, self.resetEpoch == epoch else { break }
-                guard !self.isInstalled(lang) else { continue }
+                guard !self.installedLanguages.contains(lang), !self.isInstalled(lang) else { continue }
                 do {
                     _ = try await self.ensureInstalled(language: lang, allowCellular: allowCellular)
                 } catch is CancellationError {

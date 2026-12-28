@@ -162,6 +162,7 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
     var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
     var onPublishRealVoicePostcard: (@MainActor @Sendable (URL, Int64, [Int], BroadcastsLocalStore) async -> Void)? =
         nil
+    var onRoutePrivateDmReply: (@MainActor (String, BroadcastDmReplyStub, BroadcastsLocalStore) -> Void)? = nil
     @ViewBuilder let backControl: () -> BackContent
     @ViewBuilder let identityControl: () -> IdentityContent
     @ViewBuilder let trailingControls: () -> TrailingContent
@@ -327,6 +328,7 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 onSyncBroadcasts: onSyncBroadcasts,
                 onDownloadVoiceCiphertext: onDownloadVoiceCiphertext,
                 onPublishRealVoicePostcard: onPublishRealVoicePostcard,
+                onRoutePrivateDmReply: onRoutePrivateDmReply,
                 onClose: { expandedBroadcastsOpen = false }
             )
         }
@@ -423,6 +425,7 @@ struct ParticipantChatHorizonBannerView: View {
     var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
     var onPublishRealVoicePostcard: (@MainActor @Sendable (URL, Int64, [Int], BroadcastsLocalStore) async -> Void)? =
         nil
+    var onRoutePrivateDmReply: (@MainActor (String, BroadcastDmReplyStub, BroadcastsLocalStore) -> Void)? = nil
 
     @State private var expandedBroadcastsOpen = false
     @State private var focusedPeerId: String?
@@ -536,6 +539,7 @@ struct ParticipantChatHorizonBannerView: View {
                     onSyncBroadcasts: onSyncBroadcasts,
                     onDownloadVoiceCiphertext: onDownloadVoiceCiphertext,
                     onPublishRealVoicePostcard: onPublishRealVoicePostcard,
+                    onRoutePrivateDmReply: onRoutePrivateDmReply,
                     onClose: { expandedBroadcastsOpen = false }
                 )
             }
@@ -556,6 +560,7 @@ private struct ParticipantScopedBroadcastsCoverView: View {
     var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
     var onPublishRealVoicePostcard: (@MainActor @Sendable (URL, Int64, [Int], BroadcastsLocalStore) async -> Void)? =
         nil
+    var onRoutePrivateDmReply: (@MainActor (String, BroadcastDmReplyStub, BroadcastsLocalStore) -> Void)? = nil
     let onClose: () -> Void
     @State private var voicePlayer = BroadcastVoicePostcardPlayer()
 
@@ -597,7 +602,9 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 onCardSeen: { broadcastsStore?.markBroadcastSeen($0) },
                 onSendPrivateDmReply: { broadcastId, replyText in
                     guard let store = broadcastsStore else { return }
-                    _ = store.routePrivateDmReply(broadcastId: broadcastId, replyText: replyText)
+                    _ = store.routePrivateDmReply(broadcastId: broadcastId, replyText: replyText) { peerId, stub in
+                        onRoutePrivateDmReply?(peerId, stub, store)
+                    }
                 },
                 onToggleVoicePlayback: { broadcastId in
                     guard let store = broadcastsStore,

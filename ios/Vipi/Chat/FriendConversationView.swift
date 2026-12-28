@@ -209,6 +209,10 @@ struct FriendConversationView: View {
                 await CircleBroadcastPublisher.publishVoicePostcardMedia(
                     sourceURL: sourceURL, durationMs: durationMs, waveform: waveform,
                     chat: chat, store: store, selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
+            },
+            onRoutePrivateDmReply: { peerId, stub, store in
+                CircleBroadcastPublisher.dispatchPrivateDmReply(
+                    peerId: peerId, stub: stub, chat: chat, store: store)
             }
         ) {
             HorizonFloatingBackButton { dismiss() }
@@ -516,6 +520,15 @@ struct FriendConversationView: View {
                     await ui.immersion.refreshAvailability()
                 }
                 guard !Task.isCancelled else { return }
+                let resolvedTarget = languageSelection.target
+                if SlangTranslationAugmenter.canonicalLanguage(state.knownLanguage)
+                    != SlangTranslationAugmenter.canonicalLanguage(resolvedTarget)
+                {
+                    SlangPackStore.shared.prefetchBestEffort(
+                        languages: [state.knownLanguage, resolvedTarget, "en"],
+                        allowCellular: CellularDownloadPreference.isAllowed()
+                    )
+                }
                 prepareVoices()
                 ui.immersion.warm(
                     ui.messages.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.id.uuidString, text: $0.text) })

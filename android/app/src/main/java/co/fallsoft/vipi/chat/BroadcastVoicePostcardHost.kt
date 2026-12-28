@@ -186,9 +186,10 @@ internal class BroadcastVoicePostcardController(
         }
         if (file == null || !file.isFile || isPublishing) return
         val remotePeersExist = hasRemoteCirclePeers(chat)
+        val api = chat?.sessionApi
         val device = chat?.eventDevice()
         val transport = chat?.sessionMediaTransport
-        if (remotePeersExist && (device == null || transport == null)) {
+        if (remotePeersExist && (api == null || device == null || transport == null)) {
             errorMessage = "Connect before publishing a voice postcard"
             return
         }
@@ -199,7 +200,15 @@ internal class BroadcastVoicePostcardController(
         scope.launch {
             try {
                 val content =
-                    encryptUploadAndBuildContent(chat, file, durMs, samples, device, transport)
+                    encryptUploadAndBuildContent(
+                        chat,
+                        file,
+                        durMs,
+                        samples,
+                        api,
+                        device,
+                        transport,
+                    )
                 val receipt =
                     CircleBroadcastPublisher.publish(chat, store, selfId, selfName, content)
                 if ((remotePeersExist && receipt == null) || !store.lastSyncError.isNullOrBlank()) {
@@ -224,6 +233,7 @@ internal class BroadcastVoicePostcardController(
         file: File,
         durMs: Long,
         samples: List<Int>,
+        api: co.fallsoft.vipi.transport.ChatTransport?,
         device: co.fallsoft.vipi.transport.DeviceCredential?,
         transport: co.fallsoft.vipi.transport.CiphertextTransport?,
     ): BroadcastInnerContent.VoicePostcard {
@@ -233,12 +243,15 @@ internal class BroadcastVoicePostcardController(
             withContext(Dispatchers.IO) {
                 cacheDir.mkdirs()
                 val manifest = repo.prepareFile(file, AttachmentKind.VOICE)
-                val cipherFile = repo.ciphertext(manifest.original)
-                if (device != null && transport != null) {
-                    transport.upload(manifest.original, cipherFile, device)
+                try {
+                    if (api != null && device != null && transport != null) {
+                        repo.ensureUploaded(manifest, api, transport, device)
+                    }
+                    file.copyTo(File(cacheDir, "${manifest.original.blobId}.m4a"), overwrite = true)
+                    manifest
+                } finally {
+                    repo.discard(manifest)
                 }
-                file.copyTo(File(cacheDir, "${manifest.original.blobId}.m4a"), overwrite = true)
-                manifest
             }
         return BroadcastInnerContent.VoicePostcard(
             mediaBlobId = prepared.original.blobId.toString(),

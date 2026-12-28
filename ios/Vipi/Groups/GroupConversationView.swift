@@ -82,6 +82,10 @@ struct GroupConversationView: View {
                 await CircleBroadcastPublisher.publishVoicePostcardMedia(
                     sourceURL: sourceURL, durationMs: durationMs, waveform: waveform,
                     chat: chat, store: store, selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
+            },
+            onRoutePrivateDmReply: { peerId, stub, store in
+                CircleBroadcastPublisher.dispatchPrivateDmReply(
+                    peerId: peerId, stub: stub, chat: chat, store: store)
             }
         ) {
             HorizonFloatingBackButton { dismiss() }
@@ -541,6 +545,22 @@ struct GroupConversationView: View {
         await Task.yield()
         ui.animateMessageInsertions = true
     }
+    private func resolveCoachTargetMessageID(
+        messages: [GroupMessageItem],
+        isActiveMember: Bool,
+        isGroupUnbootstrapped: Bool
+    ) -> UUID? {
+        guard isActiveMember, !isGroupUnbootstrapped else { return nil }
+        let isCrossLanguage =
+            SlangTranslationAugmenter.canonicalLanguage(state.knownLanguage)
+            != SlangTranslationAugmenter.canonicalLanguage(languageSelection.target)
+        guard isCrossLanguage else { return nil }
+        return messages.last(where: {
+            $0.sender != groups.account && !$0.hasMediaOnlyPlaceholder && $0.delivery != .withheld
+                && $0.callMe == nil && $0.paymentRequest == nil && $0.collabObj == nil
+        })?.id
+    }
+
     @ViewBuilder var conversationScroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -559,6 +579,7 @@ struct GroupConversationView: View {
                             subtitle:
                                 "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you."
                         )
+                        .padding(.top, 12)
                     }
                     ForEach(
                         ui.heldMessagesSnapshot.filter { !chat.blockedPeers.contains($0.sender_id) }, id: \.id
@@ -584,12 +605,11 @@ struct GroupConversationView: View {
                             let hasReactions = messageReactions(candidate).contains { $0.emoji != nil }
                             return allow && !hasReactions
                         }?.id
-                    let coachTargetMessageID: UUID? =
-                        isActiveMember && !isGroupUnbootstrapped
-                        ? messages.last(where: {
-                            $0.sender != groups.account && !$0.hasMediaOnlyPlaceholder && $0.delivery != .withheld
-                        })?.id
-                        : nil
+                    let coachTargetMessageID = resolveCoachTargetMessageID(
+                        messages: messages,
+                        isActiveMember: isActiveMember,
+                        isGroupUnbootstrapped: isGroupUnbootstrapped
+                    )
                     ForEach(Array(messages.enumerated()), id: \.element.id) { idx, message in
                         let isActionTarget = ui.selectedActions == message.id && message.delivery != .withheld
                         let startsDay = dayStarts.contains(message.id)
@@ -644,7 +664,7 @@ struct GroupConversationView: View {
                 .padding(.horizontal, 18).padding(.top, 10)
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
             }
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(messages.isEmpty ? nil : .bottom, for: .initialOffset)
             .defaultScrollAnchor(ui.followingLatest ? .bottom : nil, for: .sizeChanges)
             .modifier(groupScrollBehavior(proxy: proxy))
             .scrollDismissesKeyboard(.interactively).background {
@@ -855,6 +875,14 @@ struct GroupConversationView: View {
             await owner.refreshAvailability()
         }
         guard !Task.isCancelled else { return }
+        if SlangTranslationAugmenter.canonicalLanguage(state.knownLanguage)
+            != SlangTranslationAugmenter.canonicalLanguage(languageSelection.target)
+        {
+            SlangPackStore.shared.prefetchBestEffort(
+                languages: [state.knownLanguage, languageSelection.target, "en"],
+                allowCellular: CellularDownloadPreference.isAllowed()
+            )
+        }
         warmGroupImmersion(messages)
     }
 

@@ -79,8 +79,9 @@ public enum SlangTranslationAugmenter {
                 let hit = dstPack.lookupEnglishToLocal(enText: text),
                 !hit.record.primary.isEmpty
             {
+                let primary = firstCleanPhrase(hit.record.primary)
                 let out = SlangNormalizer.reattachEnvelope(
-                    hit.envelope, replacement: hit.record.primary, targetLang: dst)
+                    hit.envelope, replacement: primary, targetLang: dst)
                 return .directBypass(out, gloss: nil)
             }
             if let enPack = packProvider("en") {
@@ -106,8 +107,9 @@ public enum SlangTranslationAugmenter {
                         enText: candidate, polarity: srcHit.envelope.polarity),
                         !dstHit.record.primary.isEmpty
                     {
+                        let primary = firstCleanPhrase(dstHit.record.primary)
                         let out = SlangNormalizer.reattachEnvelope(
-                            srcHit.envelope, replacement: dstHit.record.primary, targetLang: dst)
+                            srcHit.envelope, replacement: primary, targetLang: dst)
                         let gloss = srcHit.record.gloss.isEmpty ? nil : srcHit.record.gloss
                         return .directBypass(out, gloss: gloss)
                     }

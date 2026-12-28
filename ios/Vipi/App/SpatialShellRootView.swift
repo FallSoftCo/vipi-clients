@@ -383,23 +383,12 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 onCardSeen: { store.markBroadcastSeen($0) },
                 onSendPrivateDmReply: { broadcastId, replyText in
                     _ = store.routePrivateDmReply(broadcastId: broadcastId, replyText: replyText) { peerId, stub in
-                        if let uuid = SpatialShellProjection.resolvePeerUUID(peerId, chat: chat) {
-                            let cleanReply = stub.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if let chat, !cleanReply.isEmpty {
-                                let rawExcerpt = stub.previewSnippet.trimmingCharacters(in: .whitespacesAndNewlines)
-                                let excerpt = rawExcerpt.isEmpty ? "Broadcast" : String(rawExcerpt.prefix(120))
-                                let replyFeature = ChatFeatures.Reply(
-                                    message_id: UUID(uuidString: stub.broadcastId) ?? UUID(),
-                                    sender_id: uuid,
-                                    kind: "text",
-                                    excerpt: excerpt
-                                )
-                                _ = try? chat.send(
-                                    cleanReply,
-                                    peer: uuid,
-                                    features: replyFeature.valid ? ChatFeatures(reply: replyFeature) : nil
-                                )
-                            }
+                        CircleBroadcastPublisher.dispatchPrivateDmReply(
+                            peerId: peerId,
+                            stub: stub,
+                            chat: chat,
+                            store: store
+                        ) { uuid in
                             coordinator.returnToChatsForNavigation()
                             callbacks.onOpenPeer(uuid)
                         }

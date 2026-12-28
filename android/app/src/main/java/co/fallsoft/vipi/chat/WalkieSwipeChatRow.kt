@@ -460,7 +460,10 @@ private fun dispatchReleaseOutcome(
         ChatRowReleaseKind.SETTLED_CALL_ME_OPEN,
         ChatRowReleaseKind.SETTLED_TRIAGE_OPEN -> onOpenRowIdChange(threadId)
         ChatRowReleaseKind.DISCARDED_TOO_SHORT,
-        ChatRowReleaseKind.DISMISSED_NOOP -> onOpenRowIdChange(null)
+        ChatRowReleaseKind.DISMISSED_NOOP -> {
+            onOpenRowIdChange(null)
+            actions.onExpressCancelled()
+        }
     }
 }
 

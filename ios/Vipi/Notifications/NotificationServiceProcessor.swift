@@ -102,6 +102,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
         let communication: CommunicationMetadata?
+        var sanctuarySenderID: String? = nil
     }
 
     private struct PendingInvocation {
@@ -431,7 +432,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     account: grant.account, target: card.target, message: card.id,
                     title: card.title, body: body, repeated: card.repeated,
                     badgeCount: card.badgeCount, allowReply: card.allowReply,
-                    resolvedSound: card.resolvedSound, communication: card.communication),
+                    resolvedSound: card.resolvedSound, communication: card.communication,
+                    sanctuarySenderID: card.sanctuarySenderID),
                 outcome: resolution.outcome,
                 reason: resolution.reason)
         } catch let suppression as CallNotificationSuppression {
@@ -567,6 +569,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
         let communication: CommunicationMetadata?
+        var sanctuarySenderID: String? = nil
     }
 
     private struct CardResolution: Sendable {
@@ -771,13 +774,18 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 uniquingKeysWith: { _, latest in latest }
             )
         )
+        let groupSenderID =
+            groupComm?.senderID
+            ?? groupMatch.messages.first(where: { $0.message_id == card.messageID })?.sender_id.uuidString
+            .lowercased()
         return CardResolution(
             card: ResolvedCard(
                 id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
                 title: card.title, body: card.body, repeated: card.repeated,
                 immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
                 badgeCount: card.badgeCount, allowReply: true, resolvedSound: card.resolvedSound,
-                communication: groupComm),
+                communication: groupComm,
+                sanctuarySenderID: groupSenderID),
             outcome: .decryptedGroup,
             reason: "ok")
     }
@@ -908,14 +916,15 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private func applySanctuaryGateIfNeeded(
         to display: UNMutableNotificationContent,
         target: DisplayTarget,
-        communication: CommunicationMetadata?
+        communication: CommunicationMetadata?,
+        sanctuarySenderID explicitSenderID: String?
     ) {
         let sanctuarySenderID: String
         switch target {
         case .direct(let peer):
             sanctuarySenderID = peer.uuidString.lowercased()
         case .group:
-            sanctuarySenderID = communication?.senderID.lowercased() ?? ""
+            sanctuarySenderID = (explicitSenderID ?? communication?.senderID ?? "").lowercased()
         }
         let effectiveNowMs = nowMs?() ?? Int64(Date().timeIntervalSince1970 * 1_000)
         if let gate = Self.loadSanctuaryGate(root: rootProvider()),
@@ -957,7 +966,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     display.sound = nil
                 }
             }
-            applySanctuaryGateIfNeeded(to: display, target: card.target, communication: card.communication)
+            applySanctuaryGateIfNeeded(
+                to: display, target: card.target, communication: card.communication,
+                sanctuarySenderID: card.sanctuarySenderID)
             if let badge = card.badgeCount, badge >= 0 {
                 display.badge = NSNumber(value: badge)
             }

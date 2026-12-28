@@ -68,7 +68,6 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
-import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
@@ -627,16 +626,6 @@ internal fun DirectConversationChatPaneShell(
                 if (showTranscript && !loaded && !hasError)
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
                 if (showTranscript && loaded) timeline()
-            }
-            Box(Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent())) {
-                FullMessageGestureCue(
-                    gestures,
-                    holdEducation,
-                    composing,
-                    deferGestureCue,
-                    foreground = foreground,
-                    onVisibilityChanged = onRevealCueVisibilityChanged,
-                )
             }
         }
     }

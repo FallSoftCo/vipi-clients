@@ -89,6 +89,8 @@ extension FriendConversationView {
                         }
                     )
                     .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
                 }
                 if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
@@ -109,6 +111,8 @@ extension FriendConversationView {
         }
         .vipiBannerAnimation(isPresented: hasTopStatusItems, value: hasTopStatusItems)
         .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
     }
 
     var hasTopStatusItems: Bool {
@@ -144,12 +148,19 @@ extension FriendConversationView {
                         title: "Just between you two",
                         subtitle: "Say hello. Your messages are end-to-end encrypted."
                     )
+                    .padding(.top, 12)
                 }
                 let dayStarts = TimelineDayGrouping.dividerIDs(for: ui.messages, id: \.id, date: messageDate)
                 let restingHintID = restingReactionCornerMessageID
+                let isCrossLanguageChat =
+                    SlangTranslationAugmenter.canonicalLanguage(state.knownLanguage)
+                    != SlangTranslationAugmenter.canonicalLanguage(languageSelection.target)
                 let coachTargetMessageID =
-                    !isMessageRequest && !blocked
-                    ? ui.messages.last(where: { !$0.outgoing && !$0.hasMediaOnlyPlaceholder })?.id
+                    !isMessageRequest && !blocked && isCrossLanguageChat
+                    ? ui.messages.last(where: {
+                        !$0.outgoing && !$0.hasMediaOnlyPlaceholder
+                            && $0.callMe == nil && $0.paymentRequest == nil && $0.collabObj == nil
+                    })?.id
                     : nil
                 ForEach(ui.messages) { item in
                     let reactionEntries = messageReactions(item)

@@ -81,6 +81,10 @@ struct GroupParticipantHorizonHeaderView: View {
                     await CircleBroadcastPublisher.publishVoicePostcardMedia(
                         sourceURL: sourceURL, durationMs: durationMs, waveform: waveform,
                         chat: chat, store: store, selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
+                },
+                onRoutePrivateDmReply: { peerId, stub, store in
+                    CircleBroadcastPublisher.dispatchPrivateDmReply(
+                        peerId: peerId, stub: stub, chat: chat, store: store)
                 }
             )
         }

@@ -68,7 +68,6 @@ import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
-import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
@@ -670,14 +669,6 @@ internal fun GroupConversationScreen(
                         list = list,
                     )
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
-                        FullMessageGestureCue(
-                            gestures,
-                            holdEducation,
-                            composerFocused,
-                            deferred = list.isScrollInProgress,
-                            foreground = foreground,
-                            onVisibilityChanged = { revealCueVisible = it },
-                        )
                         if (!imeVisible)
                             ChatArtifactModeStrip(
                                 pagerState.currentPage,

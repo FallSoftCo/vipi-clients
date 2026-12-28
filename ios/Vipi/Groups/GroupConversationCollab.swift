@@ -125,6 +125,8 @@ extension GroupConversationView {
                     }
                 )
                 .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
                 if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,
@@ -142,6 +144,8 @@ extension GroupConversationView {
         }
         .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
         .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
     }
     func sendGroupTabSplitConfirmPaid(splitID: String, debtorID: String) {
         guard let group else { return }

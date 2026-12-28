@@ -72,8 +72,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.CallEndReason
 import co.fallsoft.vipi.media.CallSessionState
+import co.fallsoft.vipi.media.formatVoiceNotificationBody
+import co.fallsoft.vipi.media.mediaLabel
+import co.fallsoft.vipi.media.sanitizeTranscriptPreview
 import co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -385,10 +389,12 @@ private fun CallLiveChatTranscriptPane(
         )
         return
     }
+    val context = LocalContext.current
     val revision = chat.revision
     val messages = remember(chat, call.peer, revision) { chat.messages(call.peer) }
     val listState = rememberLazyListState()
     var draft by remember(call.callId) { mutableStateOf("") }
+    var sendError by remember(call.callId) { mutableStateOf<String?>(null) }
     val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
 
     LaunchedEffect(messages.size) {
@@ -419,10 +425,7 @@ private fun CallLiveChatTranscriptPane(
                 items(messages, key = { it.id }) { item ->
                     val align = if (item.outgoing) Alignment.End else Alignment.Start
                     val bubbleBg = if (item.outgoing) palette.outgoing else palette.surface
-                    val bubbleText =
-                        item.text.ifBlank {
-                            if (item.attachments.isNotEmpty()) "📎 Attachment" else ""
-                        }
+                    val bubbleText = formatCallLiveChatBubbleText(context, item)
                     if (bubbleText.isBlank()) return@items
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -460,6 +463,16 @@ private fun CallLiveChatTranscriptPane(
         }
 
         if (showQuickComposer) {
+            sendError?.let { msg ->
+                Text(
+                    text = msg,
+                    color = palette.failed,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -477,7 +490,10 @@ private fun CallLiveChatTranscriptPane(
             ) {
                 BasicTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = {
+                        draft = it
+                        if (sendError != null) sendError = null
+                    },
                     textStyle = TextStyle(color = palette.ink, fontSize = 14.sp),
                     cursorBrush = SolidColor(palette.action),
                     singleLine = true,
@@ -509,9 +525,14 @@ private fun CallLiveChatTranscriptPane(
                             .semantics { role = Role.Button }
                             .clickable(enabled = canSend) {
                                 val textToSend = draft.trim()
-                                chat.send(textToSend, call.peer)
-                                chat.requestSynchronize()
-                                draft = ""
+                                try {
+                                    chat.send(textToSend, call.peer)
+                                    chat.requestSynchronize()
+                                    draft = ""
+                                    sendError = null
+                                } catch (err: Exception) {
+                                    sendError = ChatSession.explanation(context, err)
+                                }
                             }
                             .testTag("call-quick-compose-send"),
                 ) {
@@ -572,3 +593,29 @@ private fun formatCallStatusLine(call: ActiveVoiceCallState, elapsedSec: Long): 
         CallSessionState.CONNECTED,
         CallSessionState.IDLE -> formatCallElapsedTime(elapsedSec)
     }
+
+private fun formatCallLiveChatBubbleText(
+    context: android.content.Context,
+    item: ChatItem,
+): String {
+    if (item.hasVoiceOnlyPlaceholder) {
+        val fallbackLabel = context.getString(AttachmentKind.VOICE.mediaLabel())
+        val cleanTranscript =
+            sanitizeTranscriptPreview(item.attachments.firstOrNull()?.transcriptPreview)
+        return if (cleanTranscript != null) {
+            formatVoiceNotificationBody(cleanTranscript, fallbackLabel)
+        } else {
+            "🎤 $fallbackLabel"
+        }
+    }
+    if (item.hasMediaOnlyPlaceholder) {
+        return item.attachments
+            .firstOrNull()
+            ?.kind
+            ?.let { context.getString(it.mediaLabel()) }
+            .orEmpty()
+    }
+    return item.text.ifBlank {
+        item.attachments.firstOrNull()?.kind?.let { context.getString(it.mediaLabel()) }.orEmpty()
+    }
+}
