@@ -485,7 +485,7 @@ struct ChatGesturesGuideSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.68), .large])
         .accessibilityIdentifier("chat-gestures-sheet")
     }
 }

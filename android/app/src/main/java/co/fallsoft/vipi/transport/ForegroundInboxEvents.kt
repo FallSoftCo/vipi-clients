@@ -430,7 +430,7 @@ internal class ForegroundInboxEvents(
         internal const val MAX_BACKOFF_MS = 60_000L
         internal const val MAX_EVENT_TEXT_LENGTH = 131_072
 
-        private fun buildEventsRequest(
+        internal fun buildEventsRequest(
             base: HttpUrl,
             token: String,
             currentDevice: DeviceCredential,
@@ -440,6 +440,7 @@ internal class ForegroundInboxEvents(
                 .header("Authorization", "Bearer $token")
                 .header("X-Vipi-Device-ID", currentDevice.id.toString())
                 .header("X-Vipi-Device-Secret", currentDevice.secret)
+                .header("X-Vipi-Chat-Features", "1")
                 .header("X-Vipi-Chat-Events", "1")
                 .header("X-Vipi-Group-Protocol", "2")
                 .header("X-Vipi-Delivery-Stream", "1")

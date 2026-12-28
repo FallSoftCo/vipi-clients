@@ -565,6 +565,49 @@ extension ChatReauthenticationTests {
             rawHeaders.contains("x-vipi-group-protocol: 2"),
             "Expected /v1/events upgrade to send X-Vipi-Group-Protocol: 2 when acceptsGroupEnvelopes == false"
         )
+        XCTAssertTrue(
+            rawHeaders.contains("x-vipi-chat-features: 1"),
+            "Expected /v1/events upgrade to send X-Vipi-Chat-Features: 1 so chat_features_v1_until is not cleared"
+        )
+    }
+
+    func testOpenEventsAlwaysSendsChatFeaturesHeader() async throws {
+        final class HeaderBox: @unchecked Sendable {
+            private let lock = NSLock()
+            var value = ""
+            func set(_ next: String) {
+                lock.lock()
+                value = next
+                lock.unlock()
+            }
+            func get() -> String {
+                lock.lock()
+                defer { lock.unlock() }
+                return value
+            }
+        }
+        let captured = HeaderBox()
+        let server = try LoopbackHTTPServer { raw in
+            captured.set(raw.lowercased())
+            let body = #"{"error":"rejected"}"#
+            let headers =
+                "HTTP/1.1 403 Rejected\r\nContent-Type: application/json\r\n"
+                + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+            return Data((headers + body).utf8)
+        }
+        defer { server.close() }
+
+        let tokens = MockTokenSource(currentToken: "token-cf1")
+        let client = try ServiceClient(authentication: tokens, userID: "user_1", endpoint: server.endpoint)
+        let device = DeviceCredential(id: UUID(), secret: String(repeating: "a", count: 43))
+        let socket = try await client.openEvents(device: device)
+        defer { socket.close() }
+        _ = try? await socket.receiveEvent()
+        let rawHeaders = captured.get()
+        XCTAssertTrue(
+            rawHeaders.contains("x-vipi-chat-features: 1"),
+            "Expected /v1/events upgrade to always send X-Vipi-Chat-Features: 1"
+        )
     }
 
     func testGroupComposeSessionStaysNonNilWithoutTranslationOwner() async throws {

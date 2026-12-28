@@ -546,7 +546,7 @@ struct GroupConversationView: View {
         ui.animateMessageInsertions = true
     }
     private func resolveCoachTargetMessageID(
-        messages: [GroupMessageItem],
+        messages: [GroupMessage],
         isActiveMember: Bool,
         isGroupUnbootstrapped: Bool
     ) -> UUID? {

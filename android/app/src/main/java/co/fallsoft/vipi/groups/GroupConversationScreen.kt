@@ -58,6 +58,7 @@ import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHostWithGrammar
 import co.fallsoft.vipi.chat.MessageReminderTarget
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.recordTimelineViewportTop
 import co.fallsoft.vipi.chat.rememberBoundGestureDiscoveryCoach
 import co.fallsoft.vipi.chat.rememberChatArtifactCounts
 import co.fallsoft.vipi.chat.rememberDeepImmersionTooltipDismissed
@@ -506,7 +507,11 @@ internal fun GroupConversationScreen(
                         pagerState.currentPage,
                         changeMode,
                     )
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(
+                        Modifier.weight(1f)
+                            .fillMaxWidth()
+                            .recordTimelineViewportTop(gestures.actions)
+                    ) {
                         ChatArtifactsHorizontalPager(
                             pagerState = pagerState,
                             artifactsEnabled = true,

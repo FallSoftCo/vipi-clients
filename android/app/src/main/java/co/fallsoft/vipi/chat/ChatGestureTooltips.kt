@@ -488,10 +488,9 @@ private fun AnchoredGestureTooltipActions(
 }
 
 /**
- * Large, high-contrast, non-interactive pointer-caret tooltip floating in the upper focal area
- * pointing down toward the revealed message during the user's first 3 long-press reveals.
- * Deliberately installs zero pointer handlers so it NEVER interrupts the active hold-to-peek
- * gesture.
+ * Large, high-contrast, non-interactive pointer-caret tooltip floating above the composer pointing
+ * upward toward the revealed message during the user's first 3 long-press reveals. Deliberately
+ * installs zero pointer handlers so it NEVER interrupts the active hold-to-peek gesture.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -511,7 +510,7 @@ internal fun LongPressDisambiguationTooltip(
         if (motionEnabled) {
             fadeIn(VipiMotion.snappySpec(true)) +
                 scaleIn(initialScale = 0.95f, animationSpec = VipiMotion.snappySpec(true)) +
-                slideInVertically(animationSpec = VipiMotion.snappyIntOffset(true)) { -it / 4 }
+                slideInVertically(animationSpec = VipiMotion.snappyIntOffset(true)) { it / 4 }
         } else fadeIn(VipiMotion.fadeSpec(false))
     val exitTransition = fadeOut(VipiMotion.exitFastSpec(motionEnabled))
 
@@ -524,13 +523,13 @@ internal fun LongPressDisambiguationTooltip(
         val shape =
             remember(measuredWidthPx) {
                 AnchoredPointerTooltipShape(
-                    caretEdge = TooltipCaretEdge.BOTTOM,
+                    caretEdge = TooltipCaretEdge.TOP,
                     caretOffsetPx = measuredWidthPx / 2f,
                 )
             }
         Box(
             modifier =
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)
                     .widthIn(max = 336.dp)
                     .onSizeChanged { measuredWidthPx = it.width.toFloat() }
                     .shadow(elevation = 12.dp, shape = shape, clip = false)
@@ -541,7 +540,7 @@ internal fun LongPressDisambiguationTooltip(
         ) {
             Column(
                 modifier =
-                    Modifier.padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 22.dp),
+                    Modifier.padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 13.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(

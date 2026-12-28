@@ -156,8 +156,8 @@ internal fun RowScope.HorizonCompactThreadControls(
         ) {
             Icon(
                 imageVector =
-                    if (mode == ImmersionMode.FULL_MESSAGES) Icons.Outlined.Waves
-                    else Icons.Outlined.Anchor,
+                    if (mode == ImmersionMode.FULL_MESSAGES) Icons.Outlined.Anchor
+                    else Icons.Outlined.Waves,
                 contentDescription = modeDesc,
                 modifier = Modifier.size(18.dp),
             )

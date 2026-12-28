@@ -450,6 +450,7 @@ internal fun computeReactionPillOffset(
     outgoing: Boolean,
     marginPx: Int,
     gapPx: Int,
+    minTopPx: Int = marginPx,
 ): IntOffset {
     val bubbleLeft = (bubbleBounds.left - hostBounds.left).roundToInt()
     val bubbleRight = (bubbleBounds.right - hostBounds.left).roundToInt()
@@ -461,7 +462,7 @@ internal fun computeReactionPillOffset(
     val pillX =
         if (outgoing) (bubbleRight - pillWidthPx).coerceIn(marginPx, maxX)
         else bubbleLeft.coerceIn(marginPx, maxX)
-    val minY = marginPx
+    val minY = maxOf(marginPx, minTopPx)
     val maxBottom = (rootH - pillHeightPx - marginPx).coerceAtLeast(minY)
     val desiredAboveY = bubbleTop - pillHeightPx - gapPx
     val fallbackBelowY = (bubbleBottom + gapPx).coerceIn(minY, maxBottom)
@@ -554,6 +555,17 @@ internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
                                 val hostBounds =
                                     coordinates?.takeIf { it.isAttached }?.boundsInWindow()
                                         ?: rootBounds
+                                val viewportTopWindowY = gestures.actions.viewportTopWindowY
+                                val minTopPx =
+                                    if (viewportTopWindowY > 0f) {
+                                        maxOf(
+                                            marginPx,
+                                            (viewportTopWindowY - hostBounds.top).roundToInt() +
+                                                marginPx,
+                                        )
+                                    } else {
+                                        marginPx
+                                    }
                                 val offset =
                                     computeReactionPillOffset(
                                         bubbleBounds = currentActive.bounds,
@@ -565,6 +577,7 @@ internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
                                         outgoing = currentActive.outgoing,
                                         marginPx = marginPx,
                                         gapPx = gapPx,
+                                        minTopPx = minTopPx,
                                     )
                                 placeable.place(offset.x, offset.y)
                             }

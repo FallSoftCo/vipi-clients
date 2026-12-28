@@ -402,7 +402,7 @@ private fun BoxScope.GroupLongPressDisambiguationOverlay(
         coach = coach,
         gestures = gestures,
         nativeLanguageCode = nativeLanguageCode,
-        modifier = Modifier.align(Alignment.TopCenter),
+        modifier = Modifier.align(Alignment.BottomCenter),
     )
 }
 

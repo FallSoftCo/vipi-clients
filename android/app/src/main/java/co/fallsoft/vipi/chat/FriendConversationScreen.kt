@@ -1105,7 +1105,7 @@ private fun DirectConversationTimelineWithTooltips(
                 onOpenGuide = actions.onOpenGesturesGuide,
             )
         }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().recordTimelineViewportTop(data.gestures.actions)) {
         CompositionLocalProvider(LocalDirectGestureTooltipHost provides tooltipHost) {
             FriendConversationTimeline(data, state, host, actions)
         }
@@ -1113,7 +1113,7 @@ private fun DirectConversationTimelineWithTooltips(
             coach = coach,
             gestures = data.gestures,
             nativeLanguageCode = chrome.nativeLanguageCode,
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }

@@ -289,4 +289,59 @@ class VipiMotionTest {
             )
         assertEquals(IntOffset(60, 264), below)
     }
+
+    @Test
+    fun reactionPillOffsetHonorsMinTopPxBelowHorizonHeader() {
+        val host = Rect(0f, 108f, 1080f, 2400f)
+        // Horizon header bottom is at window Y = 456 (348px below host.top) + 36px margin = 384.
+        val minTopPx = 384
+        // Bubble sits below the Horizon header, with enough room above status bar (252 >= 36)
+        // that WITHOUT minTopPx the pill would overlap the Horizon header pills.
+        val flippedBelow =
+            computeReactionPillOffset(
+                bubbleBounds = Rect(60f, 700f, 600f, 850f),
+                hostBounds = host,
+                hostWidthPx = 1080,
+                hostHeightPx = 2292,
+                pillWidthPx = 800,
+                pillHeightPx = 324,
+                outgoing = false,
+                marginPx = 36,
+                gapPx = 24,
+                minTopPx = minTopPx,
+            )
+        assertEquals(IntOffset(60, 766), flippedBelow)
+
+        // Slightly lower bubble has enough room below the Horizon header: stays cleanly above.
+        val aboveBelowHeader =
+            computeReactionPillOffset(
+                bubbleBounds = Rect(60f, 900f, 600f, 1050f),
+                hostBounds = host,
+                hostWidthPx = 1080,
+                hostHeightPx = 2292,
+                pillWidthPx = 800,
+                pillHeightPx = 324,
+                outgoing = false,
+                marginPx = 36,
+                gapPx = 24,
+                minTopPx = minTopPx,
+            )
+        assertEquals(IntOffset(60, 444), aboveBelowHeader)
+
+        // Tall bubble extending past bottom clamps safely below the Horizon header.
+        val tallClamped =
+            computeReactionPillOffset(
+                bubbleBounds = Rect(60f, 460f, 600f, 2200f),
+                hostBounds = host,
+                hostWidthPx = 1080,
+                hostHeightPx = 2292,
+                pillWidthPx = 800,
+                pillHeightPx = 324,
+                outgoing = false,
+                marginPx = 36,
+                gapPx = 24,
+                minTopPx = minTopPx,
+            )
+        assertEquals(IntOffset(60, 1932), tallClamped)
+    }
 }

@@ -93,6 +93,7 @@ internal class TranscriptActions {
     var grammarTarget by mutableStateOf<GrammarSheetTarget?>(null)
     var pinchPreviewMessageId by mutableStateOf<String?>(null)
     var pinchPreviewScale by mutableFloatStateOf(1.0f)
+    var viewportTopWindowY by mutableFloatStateOf(0f)
 
     fun registerInteractiveCornerBounds(key: String, bounds: Rect?) {
         if (bounds == null || bounds.width <= 0f || bounds.height <= 0f) {
@@ -337,6 +338,14 @@ internal fun buildGrammarSheetTarget(
         language = chosenLang,
     )
 }
+
+internal fun Modifier.recordTimelineViewportTop(actions: TranscriptActions): Modifier =
+    this.onGloballyPositioned { coords ->
+        if (coords.isAttached) {
+            val top = coords.boundsInWindow().top
+            if (top > 0f) actions.viewportTopWindowY = top
+        }
+    }
 
 internal fun Modifier.registerInteractiveCornerBadge(
     actions: TranscriptActions,

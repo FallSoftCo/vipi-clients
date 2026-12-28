@@ -509,6 +509,9 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Events")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Delivery-Stream")
+        // Always advertise chat features on /v1/events so opening the socket never clears
+        // devices.chat_features_v1_until in backend/gateway and breaks live reactions.
+        request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Features")
         // Always advertise group protocol on /v1/events (matching Android ForegroundInboxEvents.kt:341)
         // so opening the socket before GET /v1/me finishes never drops group_invitations_changed,
         // group_changed, or skdm_requested for up to 3600s. Backend safely gates guest/non-v2 accounts.

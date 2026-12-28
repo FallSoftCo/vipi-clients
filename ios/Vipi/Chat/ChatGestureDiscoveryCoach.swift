@@ -462,8 +462,8 @@ struct AnchoredGestureTooltip: View {
     }
 }
 
-/// Large, high-contrast, non-interactive pointer-caret tooltip floating in the upper focal zone
-/// pointing down toward the revealed message during the user's first three Hold-to-Reveal gestures.
+/// Large, high-contrast, non-interactive pointer-caret tooltip floating cleanly above the composer
+/// pointing upward toward the revealed messages during the user's first three Hold-to-Reveal gestures.
 struct LongPressDisambiguationTooltip: View {
     let coach: GestureDiscoveryCoach
     let reading: ChatReadingState
@@ -489,7 +489,7 @@ struct LongPressDisambiguationTooltip: View {
     var body: some View {
         ZStack {
             if visible {
-                let bubbleShape = TooltipBubbleShape(caretEdge: .bottom, caretX: measuredWidth / 2)
+                let bubbleShape = TooltipBubbleShape(caretEdge: .top, caretX: measuredWidth / 2)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         Image(systemName: "hand.point.up.left.fill")
@@ -525,8 +525,8 @@ struct LongPressDisambiguationTooltip: View {
                     }
                 }
                 .padding(.horizontal, 14)
-                .padding(.top, 13)
-                .padding(.bottom, 22)
+                .padding(.top, 22)
+                .padding(.bottom, 13)
                 .frame(maxWidth: 312, alignment: .leading)
                 .background {
                     bubbleShape
@@ -543,7 +543,7 @@ struct LongPressDisambiguationTooltip: View {
                 .transition(
                     reduceMotion
                         ? .opacity
-                        : .opacity.combined(with: .move(edge: .top)).combined(with: .scale(scale: 0.95))
+                        : .opacity.combined(with: .move(edge: .bottom)).combined(with: .scale(scale: 0.95))
                 )
             }
         }
