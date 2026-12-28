@@ -456,6 +456,7 @@ internal class ChatSession(
     internal var cachedVaultLoadFailed = false
     internal var onPushRegistrationRetired: (() -> Unit)? = null
     internal var onVaultOpened: ((ChatSession) -> Unit)? = null
+    internal val cellRefreshGate = CellAffinityRefreshGate(PUSH_VERIFY_THROTTLE_MS)
     private var lastPushVerifyMonoMs: Long = 0L
 
     internal fun resetPushVerifyThrottle() {
@@ -470,9 +471,6 @@ internal class ChatSession(
             return false
         }
         val activeDevice = sessionCore?.device ?: return false
-        if (CellRoutingStore.getActivePinnedUrl() == null) {
-            refreshHomeCellAffinityBestEffort(this)
-        }
         if (
             !force &&
                 lastPushVerifyMonoMs > 0L &&
@@ -482,6 +480,9 @@ internal class ChatSession(
             return false
         }
         lastPushVerifyMonoMs = nowMonoMs
+        if (CellRoutingStore.getActivePinnedUrl() == null) {
+            refreshHomeCellAffinityBestEffort(this, nowMonoMs = nowMonoMs)
+        }
         return try {
             applyServerProfile(sessionRequest("GET", "/v1/me", device = activeDevice))
             true

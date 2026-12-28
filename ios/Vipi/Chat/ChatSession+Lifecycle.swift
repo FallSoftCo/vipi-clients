@@ -574,10 +574,22 @@ extension ChatSession {
         }
     }
 
-    func refreshHomeCellAffinityBestEffort() {
-        guard !closed, let core, let client = api as? ServiceClient else { return }
+    func refreshHomeCellAffinityBestEffort(nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard !closed, let core, let client = api as? ServiceClient,
+            client.endpoint == ServiceClient.defaultBaseURL
+        else { return }
+        guard !cellRefreshInFlight else { return }
+        if lastCellRefreshUptime.isFinite,
+            nowUptime >= lastCellRefreshUptime,
+            nowUptime - lastCellRefreshUptime < Self.cellRefreshRetryCooldownSeconds
+        {
+            return
+        }
+        cellRefreshInFlight = true
+        lastCellRefreshUptime = nowUptime
         let device = core.device
         Task { @MainActor [weak self, weak client] in
+            defer { self?.cellRefreshInFlight = false }
             guard let self, let client, !self.closed else { return }
             let outcome = await client.refreshHomeCellAffinity(
                 device: device,
@@ -629,11 +641,12 @@ extension ChatSession {
             return false
         }
         let bootstrap = client?.endpoint.absoluteString ?? CellRoutingPolicy.defaultBootstrapBaseURL
+        let previousPinned = CellRoutingStore.pinnedHomeCellURL(bootstrapBaseURL: bootstrap)
         if let hint,
             let saved = CellRoutingStore.savePinnedHomeCellURL(hint, bootstrapBaseURL: bootstrap),
             let savedURL = URL(string: saved)
         {
-            if let client {
+            if let client, previousPinned != saved {
                 restartEventsStreamIfPinned(.pinned(savedURL), client: client)
             }
             return true

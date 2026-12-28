@@ -191,9 +191,9 @@ internal constructor(
         if (!initialUserModified && _userID == null) {
             _userID = persistedUserId
             isGuest = GuestSessionStore.isPersistedGuestSession(records)
-        }
-        if (_userID != null) {
-            CellRoutingStore.setActivePinnedUrl(persistedHomeCell)
+            if (_userID != null) {
+                CellRoutingStore.setActivePinnedUrl(persistedHomeCell)
+            }
         }
     }
 

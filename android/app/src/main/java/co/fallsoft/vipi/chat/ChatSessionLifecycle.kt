@@ -710,17 +710,78 @@ internal suspend fun ChatSession.startSession() {
     }
 }
 
-internal fun refreshHomeCellAffinityBestEffort(session: ChatSession) {
-    val client = session.sessionApi as? ServiceClient ?: return
-    if (session.isSessionClosed) return
-    session.sessionMediaScope.launch {
-        if (!session.isSessionClosed) {
+internal const val CELL_AFFINITY_RETRY_COOLDOWN_MS = ChatSession.PUSH_VERIFY_THROTTLE_MS
+
+internal class CellAffinityRefreshGate(
+    private val cooldownMs: Long = CELL_AFFINITY_RETRY_COOLDOWN_MS
+) {
+    private val inFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val lastAttemptMonoMs = java.util.concurrent.atomic.AtomicLong(Long.MIN_VALUE)
+
+    fun tryAcquire(nowMonoMs: Long): Boolean {
+        val lastAttempt = lastAttemptMonoMs.get()
+        if (
+            lastAttempt != Long.MIN_VALUE &&
+                nowMonoMs >= lastAttempt &&
+                nowMonoMs - lastAttempt < cooldownMs
+        ) {
+            return false
+        }
+        if (!inFlight.compareAndSet(false, true)) return false
+        lastAttemptMonoMs.set(nowMonoMs)
+        return true
+    }
+
+    fun release() {
+        inFlight.set(false)
+    }
+}
+
+internal suspend fun refreshHomeCellAffinityWithGate(
+    gate: CellAffinityRefreshGate,
+    client: ServiceClient,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    device: DeviceCredential?,
+    nowMonoMs: Long,
+    shouldCommit: () -> Boolean,
+): Boolean {
+    if (!client.useDynamicHomeCell || !shouldCommit()) return false
+    if (!gate.tryAcquire(nowMonoMs)) return false
+    try {
+        if (shouldCommit()) {
             CellRoutingStore.refreshFromService(
                 serviceClient = client,
-                records = session.sessionRecords,
-                device = session.sessionCore?.device,
-                shouldCommit = { !session.isSessionClosed },
+                records = records,
+                device = device,
+                shouldCommit = shouldCommit,
             )
+        }
+        return true
+    } finally {
+        gate.release()
+    }
+}
+
+internal fun refreshHomeCellAffinityBestEffort(
+    session: ChatSession,
+    nowMonoMs: Long = System.nanoTime() / 1_000_000L,
+) {
+    val client = session.sessionApi as? ServiceClient ?: return
+    if (session.isSessionClosed || !client.useDynamicHomeCell) return
+    val gate = session.cellRefreshGate
+    if (!gate.tryAcquire(nowMonoMs)) return
+    session.sessionMediaScope.launch {
+        try {
+            if (!session.isSessionClosed) {
+                CellRoutingStore.refreshFromService(
+                    serviceClient = client,
+                    records = session.sessionRecords,
+                    device = session.sessionCore?.device,
+                    shouldCommit = { !session.isSessionClosed },
+                )
+            }
+        } finally {
+            gate.release()
         }
     }
 }

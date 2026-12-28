@@ -813,6 +813,251 @@ final class CellRoutingAffinityTests: XCTestCase {
         auth.commitNewGuestSession(record: guest, session: guest.toVipiSession(refreshedAt: Date()))
         XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
     }
+
+    @MainActor
+    func testC1FinishFallsoftLinkRelocatesAndHandles401Interaction() async throws {
+        let keys = [
+            "session", "pending-identity-link", "profile-user_old_link_c1", "profile-user_new_link_c1"
+        ]
+        let saved = try keys.map { ($0, try KeychainStore.read(account: $0)) }
+        defer {
+            CellRoutingStore.clearPinnedHomeCellURL()
+            for (key, data) in saved {
+                if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
+            }
+        }
+
+        func makeUnsignedJWT(sub: String, expOffset: TimeInterval = 3600) -> String {
+            func b64url(_ s: String) -> String {
+                Data(s.utf8).base64EncodedString()
+                    .replacingOccurrences(of: "+", with: "-")
+                    .replacingOccurrences(of: "/", with: "_")
+                    .replacingOccurrences(of: "=", with: "")
+            }
+            let exp = Int(Date().timeIntervalSince1970 + expOffset)
+            return "\(b64url(#"{"alg":"none","typ":"JWT"}"#)).\(b64url(#"{"sub":"\#(sub)","exp":\#(exp)}"#)).sig"
+        }
+
+        func seedJournal() throws -> (IdentityLinkJournal, VipiSession) {
+            let intent = IdentityLinkIntent(
+                accountID: UUID(),
+                requestID: UUID(),
+                oldUserID: "user_old_link_c1",
+                deviceID: UUID(),
+                deviceSecret: String(repeating: "a", count: 43)
+            )
+            let old = VipiSession(
+                userID: "user_old_link_c1",
+                accessToken: makeUnsignedJWT(sub: "user_old_link_c1"),
+                refreshToken: "rt-old",
+                authority: .vipiProduction
+            )
+            let candidate = VipiSession(
+                userID: "user_new_link_c1",
+                accessToken: makeUnsignedJWT(sub: "user_new_link_c1"),
+                refreshToken: "rt-new",
+                authority: .fallsoftVipiProduction
+            )
+            let journal = try IdentityLinkJournal(intent: intent, candidate: candidate)
+            try KeychainStore.save(JSONEncoder().encode(old), account: "session")
+            try KeychainStore.save(JSONEncoder().encode(journal), account: "pending-identity-link")
+            return (journal, old)
+        }
+
+        func makeReceipt(_ journal: IdentityLinkJournal) throws -> Data {
+            try JSONSerialization.data(withJSONObject: [
+                "request_id": journal.intent.requestID.uuidString,
+                "account_id": journal.intent.accountID.uuidString,
+                "authority_id": IdentityAuthority.fallsoftVipiProduction.rawValue,
+                "authentication_subject": journal.candidate.userID,
+                "binding_revision": 1
+            ])
+        }
+
+        func makeProfile(_ journal: IdentityLinkJournal) throws -> Data {
+            try JSONEncoder().encode(
+                IdentityLinkProfile(
+                    id: journal.intent.accountID,
+                    username: "linked_c1",
+                    display_name: "Linked C1"
+                )
+            )
+        }
+
+        // Case 1: 409 account_exists_on_other_cell pins valid URL, retries once, and succeeds.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        var (journal, _) = try seedJournal()
+        var auth = AuthenticationManager()
+        var postCount = 0
+        var pinOnSecondPost: String?
+        auth.qualificationLinkRequest = { method, path, _, _, _ in
+            if method == "POST", path == "/v1/identity-links/fallsoft" {
+                postCount += 1
+                if postCount == 1 {
+                    throw ServiceFailure(
+                        status: 409,
+                        code: "account_exists_on_other_cell",
+                        homePublicURL: "https://eu.api.mambovipi.app"
+                    )
+                }
+                pinOnSecondPost = CellRoutingStore.pinnedHomeCellURL()
+                return try makeReceipt(journal)
+            }
+            return try makeProfile(journal)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 2)
+        XCTAssertEqual(pinOnSecondPost, "https://eu.api.mambovipi.app")
+        XCTAssertEqual(auth.session?.userID, "user_new_link_c1")
+
+        // Case 2: Repeated 409 account_exists_on_other_cell is strictly bounded to 2 POSTs.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        postCount = 0
+        auth.qualificationLinkRequest = { _, _, _, _, _ in
+            postCount += 1
+            throw ServiceFailure(
+                status: 409,
+                code: "account_exists_on_other_cell",
+                homePublicURL: "https://ap.api.mambovipi.app"
+            )
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNotNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 2)
+
+        // Case 3: 409 with nil (rejected) homePublicURL fails immediately without looping.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        postCount = 0
+        auth.qualificationLinkRequest = { _, _, _, _, _ in
+            postCount += 1
+            throw ServiceFailure(status: 409, code: "account_exists_on_other_cell", homePublicURL: nil)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNotNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+
+        // Case 4: 401 -> refresh -> 409 -> pin -> succeeds in exactly 3 POSTs.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        let refreshedOldJWT = makeUnsignedJWT(sub: "user_old_link_c1")
+        auth.qualificationRefreshExchange = { _, _ in
+            AuthenticationManager.RefreshExchangeResult(
+                userID: "user_old_link_c1",
+                accessToken: refreshedOldJWT,
+                refreshToken: "rt-old-refreshed"
+            )
+        }
+        postCount = 0
+        var pinOnThirdPost: String?
+        auth.qualificationLinkRequest = { method, path, _, _, _ in
+            if method == "POST", path == "/v1/identity-links/fallsoft" {
+                postCount += 1
+                if postCount == 1 {
+                    throw ServiceFailure(status: 401, code: "token_expired")
+                }
+                if postCount == 2 {
+                    throw ServiceFailure(
+                        status: 409,
+                        code: "account_exists_on_other_cell",
+                        homePublicURL: "https://ash.api.mambovipi.app"
+                    )
+                }
+                pinOnThirdPost = CellRoutingStore.pinnedHomeCellURL()
+                return try makeReceipt(journal)
+            }
+            return try makeProfile(journal)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 3)
+        XCTAssertEqual(pinOnThirdPost, "https://ash.api.mambovipi.app")
+
+        // Case 5: 409 -> pin -> 401 -> refresh -> succeeds in exactly 3 POSTs.
+        CellRoutingStore.clearPinnedHomeCellURL()
+        (journal, _) = try seedJournal()
+        auth = AuthenticationManager()
+        let refreshedOldJWT2 = makeUnsignedJWT(sub: "user_old_link_c1")
+        auth.qualificationRefreshExchange = { _, _ in
+            AuthenticationManager.RefreshExchangeResult(
+                userID: "user_old_link_c1",
+                accessToken: refreshedOldJWT2,
+                refreshToken: "rt-old-refreshed-2"
+            )
+        }
+        postCount = 0
+        auth.qualificationLinkRequest = { method, path, _, _, _ in
+            if method == "POST", path == "/v1/identity-links/fallsoft" {
+                postCount += 1
+                if postCount == 1 {
+                    throw ServiceFailure(
+                        status: 409,
+                        code: "account_exists_on_other_cell",
+                        homePublicURL: "https://eu.api.mambovipi.app"
+                    )
+                }
+                if postCount == 2 {
+                    throw ServiceFailure(status: 401, code: "token_expired")
+                }
+                return try makeReceipt(journal)
+            }
+            return try makeProfile(journal)
+        }
+        await auth.resumeFallsoftLink()
+        XCTAssertNil(auth.errorMessage)
+        XCTAssertEqual(postCount, 3)
+        XCTAssertEqual(auth.session?.userID, "user_new_link_c1")
+    }
+
+    @MainActor
+    func testH3RefreshHomeCellAffinityBestEffortCoalescesAndAppliesCooldown() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-h3-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let cellCalls = OSAllocatedUnfairLock(initialState: 0)
+        CellStubURLProtocol.handler = { req in
+            cellCalls.withLock { $0 += 1 }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, Data(#"{"detail":"Not Found"}"#.utf8))
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_h3_ios",
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        let chat = try ChatSession(api: client, userID: "user_h3_ios")
+        defer { try? chat.close() }
+        let vault = try MessageVault(account: UUID(), directory: tempDir)
+        let core = try MessagingCore(vault: vault)
+        chat.vault = vault
+        chat.core = core
+
+        for _ in 0..<5 {
+            chat.refreshHomeCellAffinityBestEffort(nowUptime: 100.0)
+        }
+        // Within 30s cooldown window.
+        chat.refreshHomeCellAffinityBestEffort(nowUptime: 115.0)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(cellCalls.withLock { $0 }, 1)
+
+        // After 30s cooldown expires, one fresh attempt runs.
+        chat.refreshHomeCellAffinityBestEffort(nowUptime: 130.0)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(cellCalls.withLock { $0 }, 2)
+    }
 }
 
 @MainActor

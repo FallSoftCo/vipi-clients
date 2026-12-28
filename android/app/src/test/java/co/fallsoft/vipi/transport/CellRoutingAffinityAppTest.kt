@@ -1273,4 +1273,129 @@ class CellRoutingAffinityAppTest {
         authNull.applyDeferredInitialUserId("user_m4", null)
         assertNull(CellRoutingStore.getActivePinnedUrl())
     }
+
+    @Test
+    fun m4DeferredInitialUserIdDoesNotOverwriteSessionModifiedDuringLoad() {
+        val records = makePrivateRecords()
+        val auth =
+            Authentication(
+                appContextOrNull = null,
+                records = records,
+                deferInitialSessionRead = true,
+            )
+        // Simulate a sign-in or guest activation completing while deferred IO read was in flight.
+        auth.userID = "user_live_race"
+        CellRoutingStore.setActivePinnedUrl("https://eu.api.mambovipi.app")
+
+        auth.applyDeferredInitialUserId("user_stale_disk", "https://ash.api.mambovipi.app")
+        assertEquals("user_live_race", auth.userID)
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+
+        // Even a stale null pin from the pre-sign-in read must not wipe the live pin.
+        val auth2 =
+            Authentication(
+                appContextOrNull = null,
+                records = records,
+                deferInitialSessionRead = true,
+            )
+        auth2.userID = "user_live_race_2"
+        CellRoutingStore.setActivePinnedUrl("https://ap.api.mambovipi.app")
+        auth2.applyDeferredInitialUserId(null, null)
+        assertEquals("user_live_race_2", auth2.userID)
+        assertEquals("https://ap.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+    }
+
+    @Test
+    fun h3RefreshHomeCellAffinityWithGateCoalescesAndAppliesCooldown(): Unit = runBlocking {
+        val cellCalls = AtomicInteger(0)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            cellCalls.incrementAndGet()
+            entered.countDown()
+            release.await(5, TimeUnit.SECONDS)
+            val bytes = """{"detail":"Not Found"}""".toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(404, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_h3_gate")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(auth, "user_h3_gate", http = makeLoopbackClient(server.address.port))
+            val gate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+
+            val first =
+                async(Dispatchers.IO) {
+                    co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                        gate = gate,
+                        client = client,
+                        records = records,
+                        device = null,
+                        nowMonoMs = 10_000L,
+                        shouldCommit = { true },
+                    )
+                }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+
+            // Concurrent burst while in-flight must coalesce cleanly to 1 request.
+            val concurrentSkipped =
+                (1..5).map {
+                    co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                        gate = gate,
+                        client = client,
+                        records = records,
+                        device = null,
+                        nowMonoMs = 45_000L,
+                        shouldCommit = { true },
+                    )
+                }
+            assertTrue(concurrentSkipped.none { it })
+            release.countDown()
+            assertTrue(first.await())
+            assertEquals(1, cellCalls.get())
+
+            // Within 30s cooldown after 404, retries are suppressed.
+            assertFalse(
+                co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                    gate = gate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 25_000L,
+                    shouldCommit = { true },
+                )
+            )
+            assertEquals(1, cellCalls.get())
+
+            // After cooldown expires, a fresh attempt is allowed.
+            assertTrue(
+                co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                    gate = gate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 40_000L,
+                    shouldCommit = { true },
+                )
+            )
+            assertEquals(2, cellCalls.get())
+        } finally {
+            release.countDown()
+            server.stop(0)
+        }
+    }
 }
