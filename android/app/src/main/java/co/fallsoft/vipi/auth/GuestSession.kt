@@ -497,12 +497,12 @@ internal object GuestSessionStore {
 }
 
 internal class GuestSessionApi(
-    endpoint: String = co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+    endpoint: String = co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL,
     private val http: OkHttpClient = VipiHttpClients.apiClient,
 ) {
     private val bootstrapEndpointUrl: String = endpoint
     private val useDynamicHomeCell: Boolean =
-        endpoint == co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+        endpoint == co.fallsoft.vipi.transport.CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
     internal val baseUrl =
         endpoint.toHttpUrl().also {
             require(

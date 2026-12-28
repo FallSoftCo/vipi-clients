@@ -66,7 +66,7 @@ public struct BroadcastsApiError: Error, Equatable, Sendable {
 ///   explicit `410` expiry signaling.
 @MainActor
 public final class BroadcastsApiClient {
-    public static let defaultBaseURL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+    public static let defaultBaseURL = URL(string: CellRoutingStore.activeBootstrapBaseURL)!
     public static let pathBroadcasts = "/v1/broadcasts"
     public static let pathBroadcastsAck = "/v1/broadcasts/ack"
 

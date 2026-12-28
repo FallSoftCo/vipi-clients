@@ -49,7 +49,7 @@ final class CellRoutingAffinityTests: XCTestCase {
         XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
         XCTAssertEqual(
             CellRoutingStore.effectiveAPIBaseURL(defaults: defaults).absoluteString,
-            CellRoutingPolicy.defaultBootstrapBaseURL
+            CellRoutingStore.activeBootstrapBaseURL
         )
 
         let saved = CellRoutingStore.savePinnedHomeCellURL(
@@ -80,7 +80,7 @@ final class CellRoutingAffinityTests: XCTestCase {
         XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
         XCTAssertEqual(
             CellRoutingStore.effectiveAPIBaseURL(defaults: defaults).absoluteString,
-            CellRoutingPolicy.defaultBootstrapBaseURL
+            CellRoutingStore.activeBootstrapBaseURL
         )
 
         defaults.set(
@@ -158,7 +158,7 @@ final class CellRoutingAffinityTests: XCTestCase {
 
         let pinned = await client.refreshHomeCellAffinity(defaults: defaults)
         XCTAssertEqual(pinned, .pinned(URL(string: "https://eu.api.mambovipi.app")!))
-        XCTAssertEqual(seenHosts.last, "api.mambovipi.app")
+        XCTAssertEqual(seenHosts.last, URL(string: CellRoutingStore.activeBootstrapBaseURL)!.host)
 
         // Second call now targets pinned host directly and returns unchanged
         let unchanged = await client.refreshHomeCellAffinity(defaults: defaults)
@@ -356,7 +356,13 @@ final class CellRoutingAffinityTests: XCTestCase {
 
     @MainActor
     func testSecondaryClientDefaultsAndMeshServerClockFollowBootstrapPolicy() {
-        let bootstrapURL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+        #if DEBUG && VIPI_MESH_BOOTSTRAP
+        let expectedBootstrap = CellRoutingPolicy.meshBootstrapBaseURL
+        #else
+        let expectedBootstrap = CellRoutingPolicy.defaultBootstrapBaseURL
+        #endif
+        XCTAssertEqual(CellRoutingStore.activeBootstrapBaseURL, expectedBootstrap)
+        let bootstrapURL = URL(string: expectedBootstrap)!
         XCTAssertEqual(ServiceClient.defaultBaseURL, bootstrapURL)
         XCTAssertEqual(BroadcastsApiClient.defaultBaseURL, bootstrapURL)
         XCTAssertEqual(GuestSessionAPI.defaultEndpoint, bootstrapURL)

@@ -84,4 +84,46 @@ class CellRoutingPolicyCoreTest {
             ),
         )
     }
+
+    @Test
+    fun bootstrapBaseUrlHelperSwitchesBetweenDefaultAndMesh() {
+        assertEquals("https://api.mambovipi.app", CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL)
+        assertEquals("https://mesh.api.mambovipi.app", CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL)
+        assertEquals(
+            "https://api.mambovipi.app",
+            CellRoutingPolicy.bootstrapBaseUrl(useMeshBootstrap = false),
+        )
+        assertEquals(
+            "https://mesh.api.mambovipi.app",
+            CellRoutingPolicy.bootstrapBaseUrl(useMeshBootstrap = true),
+        )
+        assertEquals(
+            "https://eu.api.mambovipi.app",
+            CellRoutingPolicy.resolvePinnedHomeCellUrl(
+                candidate = "https://eu.api.mambovipi.app/",
+                bootstrapBaseUrl = CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            ),
+        )
+        assertEquals(
+            true,
+            CellRoutingPolicy.isTrustedApiHost(
+                "mesh.api.mambovipi.app",
+                CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            ),
+        )
+        assertEquals(
+            true,
+            CellRoutingPolicy.isTrustedApiHost(
+                "ash.api.mambovipi.app",
+                CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            ),
+        )
+        assertEquals(
+            false,
+            CellRoutingPolicy.isTrustedApiHost(
+                "sandbox.api.mambovipi.app",
+                CellRoutingPolicy.MESH_BOOTSTRAP_BASE_URL,
+            ),
+        )
+    }
 }

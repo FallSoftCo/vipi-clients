@@ -22,7 +22,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     static let maxEnvelopeBytes = 800_000
     static let defaultEndpoint = URL(
         string: "/v1/notifications/envelope",
-        relativeTo: URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+        relativeTo: URL(string: CellRoutingStore.activeBootstrapBaseURL)!
     )!.absoluteURL
 
     static func envelopeEndpoint(for baseEndpoint: URL) -> URL {

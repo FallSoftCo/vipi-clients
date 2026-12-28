@@ -17,8 +17,13 @@ import Foundation
 ///   canonical golden fixture `qa/protocol/cell-routing-vectors-v1.json`.
 public enum CellRoutingPolicy {
     public static let defaultBootstrapBaseURL = "https://api.mambovipi.app"
+    public static let meshBootstrapBaseURL = "https://mesh.api.mambovipi.app"
     public static let apiHostSuffix = "api.mambovipi.app"
     public static let meshBootstrapHost = "mesh.api.mambovipi.app"
+
+    public static func bootstrapBaseURL(useMeshBootstrap: Bool) -> String {
+        useMeshBootstrap ? meshBootstrapBaseURL : defaultBootstrapBaseURL
+    }
     public static let appGroupDefaultsKey = "pinnedHomeCellUrl"
     public static let jsonFieldHomePublicURL = "home_public_url"
     public static let pathCell = "/v1/cell"

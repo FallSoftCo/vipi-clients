@@ -23,6 +23,28 @@ val qualifyGroups =
         .gradleProperty("vipiGroupsQualification")
         .map { it.toBooleanStrict() }
         .getOrElse(false)
+val meshBootstrap =
+    providers.gradleProperty("VIPI_MESH_BOOTSTRAP").map { it.toBooleanStrict() }.getOrElse(false)
+
+if (meshBootstrap) {
+    gradle.taskGraph.whenReady {
+        val forbidden = allTasks.firstOrNull { task ->
+            task.project == project &&
+                (task.name.contains("release", ignoreCase = true) ||
+                    task.name.equals("bundle", ignoreCase = true) ||
+                    task.name.equals("bundleDebug", ignoreCase = true) ||
+                    task.name.endsWith("Bundle") ||
+                    task.name.equals("bundleDebugResources", ignoreCase = true) ||
+                    task.name.endsWith("ForBundle"))
+        }
+        if (forbidden != null) {
+            throw GradleException(
+                "VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds (task: ${forbidden.path})"
+            )
+        }
+    }
+}
+
 val skipBergamotPacks =
     providers.gradleProperty("vipiSkipBergamotPacks").map { it.toBooleanStrict() }.getOrElse(false)
 val bergamotManifestFile = rootProject.file("../data/translation/bergamot-v3-manifest.json")
@@ -159,6 +181,7 @@ android {
             enableUnitTestCoverage = enableCoverage
             enableAndroidTestCoverage = enableCoverage
             buildConfigField("boolean", "GROUPS_QUALIFICATION", qualifyGroups.toString())
+            buildConfigField("boolean", "VIPI_MESH_BOOTSTRAP", meshBootstrap.toString())
             if (qualifySourceContext)
                 applicationIdSuffix =
                     when {
@@ -186,6 +209,7 @@ android {
                 ndk.abiFilters.add(it)
             }
             buildConfigField("String", "WORKOS_CLIENT_ID", "\"$productionClientId\"")
+            buildConfigField("boolean", "VIPI_MESH_BOOTSTRAP", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -391,6 +415,9 @@ val verifyProductionRelease =
                 "Source-context qualification is a debug-only isolated package."
             }
             check(!qualifyGroups) { "Groups qualification is never a release configuration." }
+            check(!meshBootstrap) {
+                "VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds."
+            }
             if (qualifyRelease) return@doLast
             check(productionClientId.isNotBlank()) {
                 "Set VIPI_WORKOS_CLIENT_ID (or vipiWorkosClientId) to the production public WorkOS client ID."

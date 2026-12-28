@@ -14,9 +14,14 @@ import VipiCore
 /// - Cleared unconditionally on sign-out, account switch, and full local account erasure.
 enum CellRoutingStore {
     static let appGroupIdentifier = "group.co.fallsoft.vipi.notifications"
+    #if DEBUG && VIPI_MESH_BOOTSTRAP
+    static let activeBootstrapBaseURL = CellRoutingPolicy.meshBootstrapBaseURL
+    #else
+    static let activeBootstrapBaseURL = CellRoutingPolicy.defaultBootstrapBaseURL
+    #endif
 
     static func pinnedHomeCellURL(
-        bootstrapBaseURL: String = CellRoutingPolicy.defaultBootstrapBaseURL,
+        bootstrapBaseURL: String = activeBootstrapBaseURL,
         defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)
     ) -> String? {
         guard let raw = defaults?.string(forKey: CellRoutingPolicy.appGroupDefaultsKey) else {
@@ -29,7 +34,7 @@ enum CellRoutingStore {
     }
 
     static func effectiveAPIBaseURL(
-        bootstrapBaseURL: URL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!,
+        bootstrapBaseURL: URL = URL(string: activeBootstrapBaseURL)!,
         defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)
     ) -> URL {
         let pinned = pinnedHomeCellURL(
@@ -46,7 +51,7 @@ enum CellRoutingStore {
     @discardableResult
     static func savePinnedHomeCellURL(
         _ candidate: String?,
-        bootstrapBaseURL: String = CellRoutingPolicy.defaultBootstrapBaseURL,
+        bootstrapBaseURL: String = activeBootstrapBaseURL,
         defaults: UserDefaults? = UserDefaults(suiteName: appGroupIdentifier)
     ) -> String? {
         guard
