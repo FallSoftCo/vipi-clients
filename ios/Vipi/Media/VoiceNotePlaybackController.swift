@@ -3,6 +3,57 @@ import Observation
 import SwiftUI
 import UIKit
 
+/// Lightweight playback progress bus so a collapsible caption card rendered below a compact
+/// voice bubble can highlight the active spoken segment without expanding or altering the bubble.
+@MainActor @Observable final class VoiceNotePlaybackMonitor {
+    static let shared = VoiceNotePlaybackMonitor()
+    private(set) var activeAttachmentID: String?
+    private(set) var isPlaying = false
+    @ObservationIgnored private var elapsedProvider: (@MainActor () -> Double)?
+
+    func attach(attachmentID: String, isPlaying: Bool, elapsed: @escaping @MainActor () -> Double) {
+        activeAttachmentID = attachmentID
+        self.isPlaying = isPlaying
+        elapsedProvider = elapsed
+    }
+
+    func detach(attachmentID: String) {
+        guard activeAttachmentID == attachmentID else { return }
+        activeAttachmentID = nil
+        isPlaying = false
+        elapsedProvider = nil
+    }
+
+    func elapsedSeconds(for attachmentID: String) -> Double? {
+        guard activeAttachmentID == attachmentID, let elapsedProvider else { return nil }
+        return elapsedProvider()
+    }
+}
+
+/// Voice recording and draft previews can share the same in-process audio handoff.
+@MainActor enum VoiceAudioHandoff {
+    private static weak var owner: AnyObject?
+    private static var yieldCurrent: (() -> Void)?
+
+    static func owns(_ candidate: AnyObject) -> Bool { owner === candidate }
+    static func claim(_ candidate: AnyObject, onYield: @escaping () -> Void) {
+        if !owns(candidate) { stopCurrent() }
+        owner = candidate
+        yieldCurrent = onYield
+    }
+    static func release(_ candidate: AnyObject) {
+        guard owns(candidate) else { return }
+        owner = nil
+        yieldCurrent = nil
+    }
+    static func stopCurrent() {
+        let previous = yieldCurrent
+        owner = nil
+        yieldCurrent = nil
+        previous?()
+    }
+}
+
 /// Hardware adapter for proximity-sensor earpiece routing during voice-note playback.
 @MainActor protocol VoiceNoteProximityAdapting: AnyObject {
     var isProximityMonitoringEnabled: Bool { get set }
@@ -60,6 +111,7 @@ import UIKit
             }
         }
         activeControllers = live
+        VoiceWaveformStore.clearMemoryCache()
     }
 
     let player: VoiceNotePlayer
@@ -67,6 +119,7 @@ import UIKit
     private(set) var activeMessageID: UUID?
     private(set) var activeSenderName: String?
     private(set) var activeDurationHint: Double = 0
+    private(set) var activeWaveform: [Float]?
     private(set) var visibleAttachmentIDs = Set<String>()
     private(set) var state: VoiceNotePlayer.State = .idle
     private(set) var duration: Double = 0
@@ -78,6 +131,7 @@ import UIKit
     @ObservationIgnored private var activeLoad: (@MainActor () async throws -> URL)?
     @ObservationIgnored private var activeSavePosition: ((Double, Double) -> Void)?
     @ObservationIgnored private var activeClearPosition: (() -> Void)?
+    @ObservationIgnored private var activeOnWaveform: (([Float]) -> Void)?
     @ObservationIgnored private var activeOnFinished: ((Float) -> Void)?
 
     private final class ObserverBox: @unchecked Sendable {
@@ -175,6 +229,7 @@ import UIKit
         initialPosition: Double,
         savePosition: @escaping (Double, Double) -> Void,
         clearPosition: @escaping () -> Void,
+        onWaveform: (([Float]) -> Void)? = nil,
         onFinished: ((Float) -> Void)?,
         load: @escaping @MainActor () async throws -> URL
     ) {
@@ -182,6 +237,7 @@ import UIKit
             activeLoad = load
             activeSavePosition = savePosition
             activeClearPosition = clearPosition
+            activeOnWaveform = onWaveform
             activeOnFinished = onFinished
             if let senderName { activeSenderName = senderName }
             if let messageID { activeMessageID = messageID }
@@ -197,6 +253,7 @@ import UIKit
             initialPosition: initialPosition,
             savePosition: savePosition,
             clearPosition: clearPosition,
+            onWaveform: onWaveform,
             onFinished: onFinished,
             load: load
         )
@@ -212,6 +269,7 @@ import UIKit
         rate: Float,
         savePosition: @escaping (Double, Double) -> Void,
         clearPosition: @escaping () -> Void,
+        onWaveform: (([Float]) -> Void)? = nil,
         onFinished: ((Float) -> Void)?,
         load: @escaping @MainActor () async throws -> URL
     ) {
@@ -224,6 +282,7 @@ import UIKit
                 initialPosition: initialPosition,
                 savePosition: savePosition,
                 clearPosition: clearPosition,
+                onWaveform: onWaveform,
                 onFinished: onFinished,
                 load: load
             )
@@ -271,9 +330,11 @@ import UIKit
         activeMessageID = nil
         activeSenderName = nil
         activeDurationHint = 0
+        activeWaveform = nil
         activeLoad = nil
         activeSavePosition = nil
         activeClearPosition = nil
+        activeOnWaveform = nil
         activeOnFinished = nil
         state = .idle
         duration = 0
@@ -309,6 +370,7 @@ import UIKit
         initialPosition: Double,
         savePosition: @escaping (Double, Double) -> Void,
         clearPosition: @escaping () -> Void,
+        onWaveform: (([Float]) -> Void)? = nil,
         onFinished: ((Float) -> Void)?,
         load: @escaping @MainActor () async throws -> URL
     ) {
@@ -320,9 +382,11 @@ import UIKit
         activeMessageID = messageID
         activeSenderName = senderName
         activeDurationHint = durationHint
+        activeWaveform = VoiceWaveformStore.load(attachmentID: attachmentID)
         activeLoad = load
         activeSavePosition = savePosition
         activeClearPosition = clearPosition
+        activeOnWaveform = onWaveform
         activeOnFinished = onFinished
         duration = 0
         if initialPosition > 0 {
@@ -336,6 +400,11 @@ import UIKit
             let useEarpiece = !self.proximityAdapter.hasExternalAudioOutput && self.proximityAdapter.proximityState
             try self.proximityAdapter.applyAudioRoute(earpiece: useEarpiece)
             self.isEarpieceRouted = useEarpiece
+        }
+        player.onWaveformExtracted = { [weak self] peaks in
+            guard let self else { return }
+            self.activeWaveform = peaks
+            self.activeOnWaveform?(peaks)
         }
         player.onPositionSnapshot = { [weak self] pos, total in
             self?.activeSavePosition?(pos, total)
@@ -485,10 +554,16 @@ struct VoiceNoteMiniPlayerBar: View {
                     .animation(
                         minimumInterval: reduceMotion ? 0.25 : 1.0 / 15.0,
                         paused: controller.state != .playing)
-                ) { _ in
+                ) { context in
                     let total = max(0, controller.effectiveDuration)
                     let elapsed = min(max(0, controller.elapsed), total)
                     let progress = total > 0 ? min(max(elapsed / total, 0), 1) : 0
+                    let miniPeaks =
+                        controller.activeWaveform
+                        ?? VoiceWaveformExtractor.fallbackEnvelope(
+                            attachmentID: controller.activeAttachmentID ?? "mini",
+                            durationMillis: total > 0 ? Int64(total * 1000) : nil
+                        )
                     Button {
                         if let id = controller.activeMessageID {
                             onJumpToMessage?(id)
@@ -510,15 +585,17 @@ struct VoiceNoteMiniPlayerBar: View {
                                     .font(.caption2.monospacedDigit())
                                     .foregroundStyle(VipiDesign.secondary)
                             }
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(VipiDesign.secondary.opacity(0.22)).frame(height: 3)
-                                    Capsule()
-                                        .fill(VipiDesign.highlight)
-                                        .frame(width: max(0, geo.size.width * progress), height: 3)
-                                }
-                            }
-                            .frame(height: 3)
+                            VoiceWaveformBarsView(
+                                peaks: miniPeaks,
+                                progress: progress,
+                                isPlaying: controller.state == .playing,
+                                barCount: VoiceWaveformExtractor.miniBarCount,
+                                playedColor: VipiDesign.highlight,
+                                unplayedColor: VipiDesign.secondary.opacity(0.28),
+                                barWidth: 2.0,
+                                animationPhase: context.date.timeIntervalSinceReferenceDate
+                            )
+                            .frame(height: 16)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())

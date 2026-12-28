@@ -1,0 +1,2599 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ro",
+  "language_name": "Romanian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Romanian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Romanian_slang",
+    "https://en.wiktionary.org/wiki/Category:Romanian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Romanian_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Romanian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Romanian_text_messaging_slang",
+    "https://dexonline.ro/",
+    "https://en.wiktionary.org/wiki/Appendix:Romanian_slang",
+    "https://www.wordreference.com/roen/",
+    "https://tatoeba.org/en/sentences/search?from=ron"
+  ],
+  "whole_utterances": [
+    {
+      "key": "pe bune",
+      "en": "for real / seriously / honestly",
+      "canonical": "serios, sincer",
+      "gloss": "lit. on good-ones (ubiquitous Romanian 'for real'!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "pe bune?",
+      "en": "for real? / seriously?",
+      "canonical": "vorbești serios?",
+      "gloss": "disbelief question",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "fără glumă",
+      "en": "no cap / no kidding",
+      "canonical": "serios, fără minciuni",
+      "gloss": "honestly / seriously",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nici vorbă",
+      "en": "no way / not a chance",
+      "canonical": "în niciun caz",
+      "gloss": "lit. not even talk (no way!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu se poate",
+      "en": "no way / impossible",
+      "canonical": "este imposibil",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "glumești?",
+      "en": "are you kidding me?",
+      "canonical": "vorbești serios?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "glumești",
+      "en": "you're kidding",
+      "canonical": "nu vorbești serios",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "glumesc",
+      "en": "just kidding",
+      "canonical": "doar glumeam",
+      "gloss": "joke retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doar glumeam",
+      "en": "I was just kidding",
+      "canonical": "a fost doar o glumă",
+      "gloss": "retracting a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mă iei la mișto?",
+      "en": "are you pulling my leg / messing with me?",
+      "canonical": "glumești cu mine?",
+      "gloss": "classic Romanian idiom: teasing!",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a lua la mișto",
+      "en": "pull someone's leg / tease",
+      "canonical": "a glumi pe seama cuiva",
+      "gloss": "teasing playfully",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ce tare",
+      "en": "that's awesome / cool",
+      "canonical": "ce grozav",
+      "gloss": "lit. how strong (ubiquitous Romanian praise!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "foarte mișto",
+      "en": "really awesome / super cool",
+      "canonical": "foarte grozav",
+      "gloss": "classic Romanian slang (mișto = cool)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ce nebunie",
+      "en": "that's wild / crazy",
+      "canonical": "este incredibil",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ce păcat",
+      "en": "what a shame / too bad",
+      "canonical": "este păcat",
+      "gloss": "pity / regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "păcat",
+      "en": "too bad / what a shame",
+      "canonical": "ce păcat",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ce nasol",
+      "en": "that sucks / what a bummer",
+      "canonical": "ce neplăcut",
+      "gloss": "Romanian slang: rough / sucks",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ce ușurare",
+      "en": "what a relief",
+      "canonical": "din fericire",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "din fericire",
+      "en": "thank goodness / luckily",
+      "canonical": "ce bine",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "la naiba",
+      "en": "damn it / shoot",
+      "canonical": "ce necaz",
+      "gloss": "mild exclamation of frustration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "la dracu",
+      "en": "damn it / hell",
+      "canonical": "ce ghinion",
+      "gloss": "stronger colloquial exclamation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doamne ferește",
+      "en": "God forbid / no way",
+      "canonical": "să nu dea Domnul",
+      "gloss": "expressive idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ce faci?",
+      "en": "how's it going? / what's up?",
+      "canonical": "ce mai faci?",
+      "gloss": "universal Romanian greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ce mai faci?",
+      "en": "how have you been?",
+      "canonical": "cum o mai duci?",
+      "gloss": "warm check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ce zici?",
+      "en": "what's up? / what do you say?",
+      "canonical": "ce părere ai?",
+      "gloss": "casual greeting or asking opinion",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cum merge?",
+      "en": "how's it going?",
+      "canonical": "cum îți merge?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de când nu ne-am văzut!",
+      "en": "long time no see!",
+      "canonical": "a trecut mult timp de când nu ne-am văzut!",
+      "gloss": "warm reunion greeting",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bună dimineața",
+      "en": "good morning",
+      "canonical": "bună dimineața",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bună ziua",
+      "en": "hello / good day",
+      "canonical": "bună ziua",
+      "gloss": "polite daytime greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "noapte bună",
+      "en": "good night",
+      "canonical": "noapte bună",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ne vedem curând",
+      "en": "see you soon",
+      "canonical": "pe curând",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pe curând",
+      "en": "see you soon",
+      "canonical": "ne vedem curând",
+      "gloss": "concise warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ne vedem mâine",
+      "en": "see you tomorrow",
+      "canonical": "pe mâine",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne vedem mai târziu",
+      "en": "catch you later",
+      "canonical": "pe mai târziu",
+      "gloss": "same-day farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vorbim curând",
+      "en": "talk soon",
+      "canonical": "ne auzim curând",
+      "gloss": "warm chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne auzim",
+      "en": "talk soon / keep in touch",
+      "canonical": "vorbim curând",
+      "gloss": "lit. we hear each other (very Romanian!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ai grijă de tine",
+      "en": "take care",
+      "canonical": "să ai grijă de tine",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "drum bun",
+      "en": "safe travels",
+      "canonical": "călătorie plăcută",
+      "gloss": "lit. good road (travel wish)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ajungi cu bine acasă",
+      "en": "get home safe",
+      "canonical": "să ajungi cu bine acasă",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dă-mi mesaj când ajungi acasă",
+      "en": "text me when you get home",
+      "canonical": "scrie-mi când ajungi acasă",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "somn ușor",
+      "en": "sleep tight",
+      "canonical": "să dormi bine",
+      "gloss": "lit. light sleep (warm goodnight!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vise plăcute",
+      "en": "sweet dreams",
+      "canonical": "noapte bună cu vise frumoase",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "poftă bună",
+      "en": "enjoy your meal",
+      "canonical": "poftă bună",
+      "gloss": "mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "însănătoșire grabnică",
+      "en": "get well soon",
+      "canonical": "să te faci bine repede",
+      "gloss": "recovery wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "să te faci bine",
+      "en": "get well soon",
+      "canonical": "însănătoșire grabnică",
+      "gloss": "casual recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "la mulți ani",
+      "en": "happy birthday / happy new year",
+      "canonical": "la mulți ani",
+      "gloss": "lit. to many years (celebration wish!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "sănătate",
+      "en": "bless you",
+      "canonical": "sănătate",
+      "gloss": "after a sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "noroc",
+      "en": "cheers / good luck",
+      "canonical": "noroc și sănătate",
+      "gloss": "toast or casual greeting/luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mi-e dor de tine",
+      "en": "miss you",
+      "canonical": "îmi este dor de tine",
+      "gloss": "iconic Romanian 'dor' (longing)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "te iubesc",
+      "en": "love you",
+      "canonical": "te iubesc mult",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sunt atât de mândru de tine",
+      "en": "so proud of you",
+      "canonical": "sunt foarte mândru de tine",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nici o problemă",
+      "en": "no problem",
+      "canonical": "nicio problemă",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nicio problemă",
+      "en": "no problem",
+      "canonical": "nu este nicio problemă",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stai liniștit",
+      "en": "no worries / don't worry",
+      "canonical": "nu îți face griji",
+      "gloss": "lit. stay calm (warm Romanian reassurance!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu-ți face griji",
+      "en": "no worries / don't worry",
+      "canonical": "stai liniștit",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu face nimic",
+      "en": "no big deal / never mind",
+      "canonical": "nu contează, e în regulă",
+      "gloss": "lit. doesn't make anything",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "totul e bine",
+      "en": "all good",
+      "canonical": "totul este în regulă",
+      "gloss": "check-in reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "e în regulă",
+      "en": "all good / sounds good",
+      "canonical": "este bine",
+      "gloss": "reassurance / agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sună bine",
+      "en": "sounds good",
+      "canonical": "mi se pare o idee bună",
+      "gloss": "agreement to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sună a plan",
+      "en": "sounds like a plan",
+      "canonical": "este un plan excelent",
+      "gloss": "agreed on plan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bătut în cuie",
+      "en": "it's a deal / locked in",
+      "canonical": "este stabilit definitiv",
+      "gloss": "lit. hammered in nails (settled!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mă bag",
+      "en": "I'm down / count me in",
+      "canonical": "vreau să particip",
+      "gloss": "lit. I put myself in (Romanian slang: I'm in!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "contează pe mine",
+      "en": "count me in / count on me",
+      "canonical": "poți conta pe mine",
+      "gloss": "joining / support",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sigur că da",
+      "en": "of course / sure thing",
+      "canonical": "desigur",
+      "gloss": "enthusiastic agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "desigur",
+      "en": "of course",
+      "canonical": "bineînțeles",
+      "gloss": "certainly",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bineînțeles",
+      "en": "of course",
+      "canonical": "desigur",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cu siguranță",
+      "en": "for sure / definitely",
+      "canonical": "sigur că da",
+      "gloss": "confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "poți paria pe asta",
+      "en": "you bet",
+      "canonical": "cu siguranță",
+      "gloss": "lit. you can bet on that",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "are sens",
+      "en": "makes sense",
+      "canonical": "este logic",
+      "gloss": "understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bun punct",
+      "en": "good point",
+      "canonical": "ai dreptate în privința asta",
+      "gloss": "valid observation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ai dreptate",
+      "en": "fair enough / you're right",
+      "canonical": "este corect",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bună alegere",
+      "en": "good call",
+      "canonical": "alegere inspirată",
+      "gloss": "praising a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "am înțeles",
+      "en": "got it / understood",
+      "canonical": "am priceput",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "la fel și eu",
+      "en": "same here / me too",
+      "canonical": "și eu simt la fel",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "și eu la fel",
+      "en": "same here",
+      "canonical": "la fel și pentru mine",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "greșeala mea",
+      "en": "my bad",
+      "canonical": "scuze, a fost vina mea",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "scuze, vina mea",
+      "en": "my bad",
+      "canonical": "îmi pare rău, a fost greșeala mea",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "îmi pare rău",
+      "en": "I'm sorry",
+      "canonical": "scuză-mă",
+      "gloss": "standard apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cu plăcere",
+      "en": "you're welcome / my pleasure",
+      "canonical": "cu mare drag",
+      "gloss": "warm reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "cu mare drag",
+      "en": "my pleasure",
+      "canonical": "cu toată plăcerea",
+      "gloss": "warm Romanian reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "n-ai pentru ce",
+      "en": "don't mention it",
+      "canonical": "nu ai pentru ce, cu plăcere",
+      "gloss": "lit. you have nothing for what",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mersi mult",
+      "en": "thanks a ton",
+      "canonical": "mulțumesc foarte mult",
+      "gloss": "ubiquitous casual Romanian thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mulțumesc din suflet",
+      "en": "thanks a ton",
+      "canonical": "mulțumesc enorm",
+      "gloss": "lit. thank you from the soul",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fac eu cinste",
+      "en": "my treat / it's on me",
+      "canonical": "plătesc eu nota",
+      "gloss": "lit. I make honor (classic Romanian: my treat!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "e din partea mea",
+      "en": "it's on me",
+      "canonical": "plătesc eu pentru asta",
+      "gloss": "covering the bill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cum vrei tu",
+      "en": "up to you / suit yourself",
+      "canonical": "decizia îți aparține",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "depinde de tine",
+      "en": "up to you",
+      "canonical": "alegi cum preferi",
+      "gloss": "choice deferral",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sunt pe drum",
+      "en": "on my way",
+      "canonical": "vin acum spre tine",
+      "gloss": "transit status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vin imediat",
+      "en": "on my way / coming right now",
+      "canonical": "ajung îndată",
+      "gloss": "heading there now",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mă întorc imediat",
+      "en": "be right back",
+      "canonical": "revin într-o clipă",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stai o secundă",
+      "en": "wait a second / hold on",
+      "canonical": "așteaptă un moment",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "o clipă",
+      "en": "hold on / hang on",
+      "canonical": "așteaptă puțin",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu te grăbi",
+      "en": "take your time / no rush",
+      "canonical": "ia-ți tot timpul",
+      "gloss": "reassuring no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fără grabă",
+      "en": "no rush",
+      "canonical": "nu este nicio grabă",
+      "gloss": "relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anunță-mă",
+      "en": "let me know",
+      "canonical": "spune-mi când afli",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ține-mă la curent",
+      "en": "keep me posted",
+      "canonical": "informează-mă cu noutățile",
+      "gloss": "lit. keep me in the current",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "las-o baltă",
+      "en": "never mind / drop it / give up",
+      "canonical": "uită de asta, nu contează",
+      "gloss": "lit. leave it a puddle (classic Romanian idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu contează",
+      "en": "never mind / doesn't matter",
+      "canonical": "lasă, e în regulă",
+      "gloss": "dropping a topic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "habar n-am",
+      "en": "no idea / beats me",
+      "canonical": "nu am nicio idee",
+      "gloss": "ubiquitous colloquial 'no clue!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu știu",
+      "en": "I don't know / no idea",
+      "canonical": "habar nu am",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "cine știe",
+      "en": "beats me / who knows",
+      "canonical": "nimeni nu știe",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "apropo",
+      "en": "by the way",
+      "canonical": "că tot veni vorba",
+      "gloss": "topic pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "că tot veni vorba",
+      "en": "by the way / speaking of which",
+      "canonical": "apropo",
+      "gloss": "lit. since talk came to it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ca să fiu sincer",
+      "en": "to be honest",
+      "canonical": "sincer vorbind",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu o să te mint",
+      "en": "not gonna lie",
+      "canonical": "ca să fiu sincer",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "asta e",
+      "en": "it is what it is / oh well",
+      "canonical": "nu avem ce face",
+      "gloss": "lit. that's it (classic Romanian acceptance!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pe scurt",
+      "en": "long story short / in a nutshell",
+      "canonical": "în rezumat",
+      "gloss": "concise summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "în câteva cuvinte",
+      "en": "in a nutshell",
+      "canonical": "pe scurt",
+      "gloss": "brief summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "floare la ureche",
+      "en": "piece of cake",
+      "canonical": "foarte ușor de făcut",
+      "gloss": "lit. a flower at the ear (iconic Romanian: super easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a da colțul",
+      "en": "kick the bucket / give out",
+      "canonical": "a se strica definitiv sau a muri",
+      "gloss": "lit. give the corner",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mult noroc",
+      "en": "good luck",
+      "canonical": "îți doresc mult succes",
+      "gloss": "wishing success",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "baftă",
+      "en": "good luck / break a leg",
+      "canonical": "mult succes!",
+      "gloss": "ubiquitous casual Romanian good luck!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "îți țin pumnii",
+      "en": "fingers crossed for you",
+      "canonical": "sper din suflet să reușești",
+      "gloss": "lit. I hold my fists for you!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "țin pumnii!",
+      "en": "fingers crossed!",
+      "canonical": "sper mult să iasă bine!",
+      "gloss": "emphatic hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bat în lemn",
+      "en": "knock on wood",
+      "canonical": "să sperăm că nu se strică norocul",
+      "gloss": "warding off bad luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rezistă",
+      "en": "hang in there",
+      "canonical": "nu renunța, fii tare",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "capul sus",
+      "en": "keep your chin up / hang in there",
+      "canonical": "fii optimist și curajos",
+      "gloss": "encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "poți să o faci",
+      "en": "you got this",
+      "canonical": "o să reușești cu siguranță",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bravo",
+      "en": "good job / way to go",
+      "canonical": "felicitări, foarte bine",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ai nimerit-o la fix",
+      "en": "nailed it",
+      "canonical": "ai făcut-o perfect",
+      "gloss": "spot on!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "treabă bună",
+      "en": "good job",
+      "canonical": "ai făcut o treabă excelentă",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mor de foame",
+      "en": "I'm starving",
+      "canonical": "îmi este foarte foame",
+      "gloss": "lit. dying of hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sunt frânt de oboseală",
+      "en": "I'm exhausted",
+      "canonical": "sunt complet epuizat",
+      "gloss": "lit. broken from tiredness",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sunt rupt",
+      "en": "I'm exhausted",
+      "canonical": "sunt extrem de obosit",
+      "gloss": "slang: wiped out",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "calmează-te",
+      "en": "calm down",
+      "canonical": "liniștește-te",
+      "gloss": "de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ia-o mai ușor",
+      "en": "take it easy",
+      "canonical": "nu te stresa",
+      "gloss": "relax / take care",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "relaxează-te",
+      "en": "chill out",
+      "canonical": "stai liniștit",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu scot o vorbă",
+      "en": "my lips are sealed",
+      "canonical": "păstrez secretul",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zi-mi bârfa",
+      "en": "spill the tea",
+      "canonical": "spune-mi toate noutățile",
+      "gloss": "tell me the gossip",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "termină",
+      "en": "cut it out / knock it off",
+      "canonical": "încetează cu asta",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "potolește-te",
+      "en": "knock it off / calm down",
+      "canonical": "încetează imediat",
+      "gloss": "stop doing that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lasă-mă în pace",
+      "en": "give me a break / leave me alone",
+      "canonical": "dă-mi pace puțin",
+      "gloss": "exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "care e șmecheria?",
+      "en": "what's the catch?",
+      "canonical": "care este capcana ascunsă?",
+      "gloss": "lit. what's the trick?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mai bine mai târziu decât niciodată",
+      "en": "better late than never",
+      "canonical": "e preferabil târziu decât deloc",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ușor de zis, greu de făcut",
+      "en": "easier said than done",
+      "canonical": "mai simplu în vorbe decât în fapte",
+      "gloss": "proverb: easy to say, hard to do",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vorbești de lup",
+      "en": "speak of the devil",
+      "canonical": "tocmai vorbeam despre tine",
+      "gloss": "lit. speak of the wolf (and he's at the door)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nu mă simt prea bine",
+      "en": "under the weather",
+      "canonical": "mă simt puțin răcit sau slăbit",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "din an în paști",
+      "en": "once in a blue moon",
+      "canonical": "extrem de rar",
+      "gloss": "lit. from year to Easter (very rarely!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "costă o avere",
+      "en": "cost an arm and a leg",
+      "canonical": "este extrem de scump",
+      "gloss": "very expensive",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mă bag la somn",
+      "en": "hit the sack",
+      "canonical": "mă duc la culcare",
+      "gloss": "going to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gata pe ziua de azi",
+      "en": "call it a day",
+      "canonical": "închei munca pentru astăzi",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a strânge din dinți",
+      "en": "bite the bullet",
+      "canonical": "a îndura o greutate cu curaj",
+      "gloss": "lit. clench one's teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a o lua pe scurtătură",
+      "en": "cut corners",
+      "canonical": "a lucra superficial pentru a economisi timp",
+      "gloss": "taking shortcuts",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pe aceeași lungime de undă",
+      "en": "on the same page",
+      "canonical": "în deplin acord",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "din senin",
+      "en": "out of the blue",
+      "canonical": "pe neașteptate",
+      "gloss": "lit. out of a clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "până acum e bine",
+      "en": "so far so good",
+      "canonical": "deocamdată totul merge bine",
+      "gloss": "positive progress",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "timpul zboară",
+      "en": "time flies",
+      "canonical": "timpul trece foarte repede",
+      "gloss": "rapid time",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sunt numai urechi",
+      "en": "I'm all ears",
+      "canonical": "te ascult cu mare atenție",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "am rămas mască",
+      "en": "mind blown / stunned",
+      "canonical": "am rămas complet uimit",
+      "gloss": "lit. I remained a mask (classic Romanian idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a face din țânțar armăsar",
+      "en": "make a mountain out of a molehill",
+      "canonical": "a exagera enorm",
+      "gloss": "lit. make a stallion out of a mosquito",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a freca menta",
+      "en": "slack off / waste time",
+      "canonical": "a nu face nimic util",
+      "gloss": "lit. rub the mint (classic Romanian idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a da cu bățul în baltă",
+      "en": "mess up / put one's foot in it",
+      "canonical": "a face o gafă",
+      "gloss": "lit. hit the puddle with a stick",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "cf",
+      "canonical": "ce faci",
+      "gloss": "ce faci (how's it going / wyd)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "bn",
+      "canonical": "bine",
+      "gloss": "bine (good / well)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ms",
+      "canonical": "mersi",
+      "gloss": "mersi (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "nuj",
+      "canonical": "nu știu",
+      "gloss": "nu știu (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nush",
+      "canonical": "nu știu",
+      "gloss": "nu știu (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nj",
+      "canonical": "nu știu",
+      "gloss": "nu știu (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dc",
+      "canonical": "de ce",
+      "gloss": "de ce (why)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pt",
+      "canonical": "pentru",
+      "gloss": "pentru (for)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cv",
+      "canonical": "ceva",
+      "gloss": "ceva (something)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vb",
+      "canonical": "vorbim",
+      "gloss": "vorbim / vorbesc (let's talk / talking)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pwp",
+      "canonical": "pup",
+      "gloss": "pup (kisses)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cn",
+      "canonical": "cine",
+      "gloss": "cine (who)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cnv",
+      "canonical": "cineva",
+      "gloss": "cineva (someone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cpl",
+      "canonical": "cu plăcere",
+      "gloss": "cu plăcere (you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ft",
+      "canonical": "foarte",
+      "gloss": "foarte (very)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mn",
+      "canonical": "mine",
+      "gloss": "mine (me)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tn",
+      "canonical": "tine",
+      "gloss": "tine (you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "fct",
+      "canonical": "făcut",
+      "gloss": "făcut (done / made)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "app",
+      "canonical": "apropo",
+      "gloss": "apropo (by the way)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "inf",
+      "canonical": "în fine",
+      "gloss": "în fine (anyway)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "inm",
+      "canonical": "inima mea",
+      "gloss": "inima mea (my heart / sweetheart)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "apropo",
+      "canonical": "apropo",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ca să fiu sincer",
+      "canonical": "sincer",
+      "gloss": "clause opener: to be honest",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pe scurt",
+      "canonical": "în rezumat",
+      "gloss": "clause opener: long story short",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "nu se poate",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "scuze, greșeala mea",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "sună bine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "totul e bine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "stai liniștit, nicio problemă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "nicio problemă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "nu face nimic",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "on my way",
+      "local": "sunt pe drum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "mă întorc imediat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "pe bune",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "for real?",
+      "local": "pe bune?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "no cap",
+      "local": "pe bune, fără glumă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "nu contează, lasă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "rezistă, capul sus!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "floare la ureche",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "multă baftă!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "de când nu ne-am văzut!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ai grijă de tine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "ce faci",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "what's up?",
+      "local": "ce faci?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "how's it going?",
+      "local": "cum merge?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "corect, ai dreptate",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "are sens",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "cu mare drag",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "n-ai pentru ce",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "îți țin pumnii",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "bună alegere",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "contează pe mine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "mă bag",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "doar glumeam",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "cum vrei tu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "anunță-mă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "ține-mă la curent",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "ne vedem mai târziu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "vorbim curând",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "somn ușor",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "vise plăcute",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "same here",
+      "local": "la fel și eu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "mult noroc",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "asta e",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "stai o clipă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "stai o secundă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "o clipă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "hai",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "you bet",
+      "local": "poți paria pe asta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "habar n-am",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "habar n-am",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "mor de foame",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "sunt frânt de oboseală",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "nu o să te mint",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "ca să fiu sincer",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "apropo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "mersi mult",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "cu plăcere",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "bless you",
+      "local": "sănătate!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "cheers",
+      "local": "noroc!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "what a shame",
+      "local": "ce păcat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "păcat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "that's wild",
+      "local": "ce nebunie",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ce tare",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "bineînțeles",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "sigur că da",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "am înțeles",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "fac eu cinste",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "e din partea mea",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "depinde de tine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "nu te grăbi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "fără grabă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "dă-mi mesaj când ajungi acasă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "să ajungi cu bine acasă",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "drum bun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "get well soon",
+      "local": "însănătoșire grabnică",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "la mulți ani!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "poftă bună!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good morning",
+      "local": "bună dimineața",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "noapte bună",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "see you soon",
+      "local": "pe curând",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "ne vedem mâine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "mi-e dor de tine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "te iubesc",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so proud of you",
+      "local": "sunt atât de mândru de tine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "bravo, foarte bine!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "ai nimerit-o la fix!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "treabă bună",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "bun punct",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "cu siguranță",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "poți să o faci",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "calmează-te",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ia-o mai ușor",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "relaxează-te",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "nu scot o vorbă",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "spune-mi tot",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "termină",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "potolește-te",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "lasă-mă în pace",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "glumești",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "glumești?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "care e șmecheria?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "pe scurt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "mai bine mai târziu decât niciodată",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "mai ușor de zis decât de făcut",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "vorbești de lup",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "nu mă simt prea bine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "din an în paști",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "costă o avere",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "mă bag la somn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "gata pe ziua de azi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "a strânge din dinți",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "a o lua pe scurtătură",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "luându-te la mișto",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "pe aceeași lungime de undă",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "din senin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "până acum e bine",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "timpul zboară",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "ce ușurare",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "țin pumnii!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "sunt numai urechi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "am rămas mască",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "sună a plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "în câteva cuvinte",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

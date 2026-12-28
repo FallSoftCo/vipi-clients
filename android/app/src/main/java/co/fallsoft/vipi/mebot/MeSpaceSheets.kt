@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.mebot
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +20,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Undo
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,8 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
@@ -115,6 +129,13 @@ internal fun MeSpaceThemePickerSheetContent(
     }
 }
 
+private data class DirectoryBentoTileSpec(
+    val destination: MeDirectoryDestination,
+    @StringRes val labelRes: Int,
+    val icon: ImageVector,
+    val accent: Color,
+)
+
 @Composable
 internal fun MeSpaceDirectorySheetContent(
     colors: MeThemeResolvedColors,
@@ -123,99 +144,195 @@ internal fun MeSpaceDirectorySheetContent(
     onReturnToChats: (() -> Unit)? = null,
     onPick: (MeDirectoryDestination) -> Unit,
 ) {
-    val entries =
+    val studioTiles =
         listOf(
-            MeDirectoryDestination.SETUP_WIZARD to R.string.me_wizard_directory_item,
-            MeDirectoryDestination.APP_THEMES to R.string.me_space_themes_title,
-            MeDirectoryDestination.MIRROR to R.string.mirror_studio_title,
-            MeDirectoryDestination.ALONE_TIME to R.string.me_space_step_alone_time,
-            MeDirectoryDestination.ROUTINE_AND_ETIQUETTE to R.string.me_directory_routine,
-            MeDirectoryDestination.CUSTOM_SOUNDS to R.string.me_directory_sounds,
-            MeDirectoryDestination.LEARNED_PHRASES to R.string.me_directory_memory,
-            MeDirectoryDestination.HISTORY_BACKUP to R.string.me_directory_backup,
-            MeDirectoryDestination.DELETE_ACCOUNT to R.string.me_directory_delete_account,
-        )
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.me_directory_title),
-            color = colors.ink,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 8.dp),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.SETUP_WIZARD,
+                labelRes = R.string.me_wizard_directory_item,
+                icon = Icons.Outlined.AutoAwesome,
+                accent = Color(0xFFF6B756),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.APP_THEMES,
+                labelRes = R.string.me_space_themes_title,
+                icon = Icons.Outlined.Palette,
+                accent = Color(0xFFE08C79),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.MIRROR,
+                labelRes = R.string.mirror_studio_title,
+                icon = Icons.Outlined.Face,
+                accent = Color(0xFF7FA8C9),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.ALONE_TIME,
+                labelRes = R.string.me_space_step_alone_time,
+                icon = Icons.Outlined.SelfImprovement,
+                accent = Color(0xFF6B9C88),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.ROUTINE_AND_ETIQUETTE,
+                labelRes = R.string.me_directory_routine,
+                icon = Icons.Outlined.Bedtime,
+                accent = Color(0xFF8B7DB8),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.CUSTOM_SOUNDS,
+                labelRes = R.string.me_directory_sounds,
+                icon = Icons.Outlined.GraphicEq,
+                accent = Color(0xFFD9725B),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.LEARNED_PHRASES,
+                labelRes = R.string.me_directory_memory,
+                icon = Icons.Outlined.Book,
+                accent = Color(0xFF5D8AA8),
+            ),
+            DirectoryBentoTileSpec(
+                destination = MeDirectoryDestination.HISTORY_BACKUP,
+                labelRes = R.string.me_directory_backup,
+                icon = Icons.Outlined.Backup,
+                accent = Color(0xFF7C8F6E),
+            ),
         )
 
-        if (undoDepth > 0) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clickable(onClick = onUndo)
-                        .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.me_space_undo_count, undoDepth),
-                    color = colors.accentSwatch,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Icon(
-                    Icons.AutoMirrored.Outlined.Undo,
-                    contentDescription = null,
-                    tint = colors.accentSwatch,
-                    modifier = Modifier.size(18.dp),
-                )
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .testTag("me-directory-bento-sheet"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.me_directory_title),
+                color = colors.ink,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (undoDepth > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.accentSwatch.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, colors.accentSwatch.copy(alpha = 0.35f)),
+                    modifier =
+                        Modifier.clickable(role = Role.Button, onClick = onUndo)
+                            .testTag("me-directory-undo"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Undo,
+                            contentDescription = null,
+                            tint = colors.accentSwatch,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.me_space_undo_count, undoDepth),
+                            color = colors.accentSwatch,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             }
-            HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.55f))
         }
 
         if (onReturnToChats != null) {
-            Row(
+            Surface(
+                color = colors.botCardFill,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, colors.separator),
                 modifier =
                     Modifier.fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
-                        .clickable(onClick = onReturnToChats)
-                        .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                        .clickable(role = Role.Button, onClick = onReturnToChats)
+                        .testTag("me-directory-return-chats"),
             ) {
-                Text(
-                    text = stringResource(R.string.me_return_to_chats),
-                    color = colors.ink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowForward,
-                    contentDescription = null,
-                    tint = colors.secondaryInk,
-                    modifier = Modifier.size(16.dp),
-                )
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.me_return_to_chats),
+                        color = colors.ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = null,
+                        tint = colors.secondaryInk,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
-            HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.55f))
         }
 
-        entries.forEachIndexed { idx, (dest, labelRes) ->
-            val isDestructive = dest == MeDirectoryDestination.DELETE_ACCOUNT
+        // 2-Column Tactile Bento Grid
+        studioTiles.chunked(2).forEach { pair ->
             Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clickable { onPick(dest) }
-                        .padding(vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                pair.forEach { spec ->
+                    DirectoryBentoTile(
+                        spec = spec,
+                        colors = colors,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onPick(spec.destination) },
+                    )
+                }
+                if (pair.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        // Calm destructive vault capsule tucked safely at the bottom
+        Surface(
+            color = colors.surface,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, colors.separator.copy(alpha = 0.75f)),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clickable(role = Role.Button) {
+                        onPick(MeDirectoryDestination.DELETE_ACCOUNT)
+                    }
+                    .testTag("me-directory-delete-account"),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(labelRes),
-                    color = if (isDestructive) colors.accentSwatch else colors.ink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.DeleteOutline,
+                        contentDescription = null,
+                        tint = colors.accentSwatch,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.me_directory_delete_account),
+                        color = colors.accentSwatch,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = null,
@@ -223,10 +340,56 @@ internal fun MeSpaceDirectorySheetContent(
                     modifier = Modifier.size(16.dp),
                 )
             }
-            if (idx < entries.lastIndex) {
-                HorizontalDivider(thickness = 0.5.dp, color = colors.separator.copy(alpha = 0.45f))
-            }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun DirectoryBentoTile(
+    spec: DirectoryBentoTileSpec,
+    colors: MeThemeResolvedColors,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = colors.surface,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, colors.separator),
+        modifier =
+            modifier
+                .defaultMinSize(minHeight = 96.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .testTag("me-directory-tile-${spec.destination.wire}"),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                modifier =
+                    Modifier.size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(spec.accent.copy(alpha = 0.20f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    spec.icon,
+                    contentDescription = null,
+                    tint = colors.ink,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(spec.labelRes),
+                color = colors.ink,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 18.sp,
+            )
+        }
     }
 }

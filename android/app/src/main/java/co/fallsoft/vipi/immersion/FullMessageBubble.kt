@@ -175,6 +175,7 @@ internal fun FullMessageBubble(
             face = face,
             audio = audio,
             focusedWordIndex = null,
+            onTapToHearLearned = gestures.onTapToHearLearned,
         )
     }
     val playAt by rememberUpdatedState { position: Offset ->
@@ -194,6 +195,7 @@ internal fun FullMessageBubble(
                     textViewRef = textViewRef,
                     position = position,
                 ),
+            onTapToHearLearned = gestures.onTapToHearLearned,
         )
     }
     LaunchedEffect(isVisibleInViewport, face, speech.state, lesson, gestures.meaning) {
@@ -431,7 +433,7 @@ internal fun FullMessageBubble(
                     view.reveal = { gestures.showOriginal(byTouch = false) }
                     view.practice = {
                         gestures.accessibilityMeaning = false
-                        gestures.held = false
+                        gestures.endTouchHold()
                     }
                     view.script = if (alternateReading) ({ gestures.toggleScript() }) else null
                     view.switchLanguage = if (!alternateReading) switchLanguage else null
@@ -629,12 +631,14 @@ private fun dispatchBubbleTap(
     face: FullMessageTranslation?,
     audio: ConversationAutoplay,
     focusedWordIndex: Int?,
+    onTapToHearLearned: (() -> Unit)? = null,
 ) {
     if (state?.phase == MessageTranslationPhase.QUOTA_PAUSED && translation.quota != null) {
         translation.quota.onExplicitIntentOnPaused(id)
         return
     }
     if (canPlayFace) {
+        onTapToHearLearned?.invoke()
         translation.quota?.recordExemptInteraction(
             ImmersionInteractionEvent.AUDIO_PLAYBACK_TAP,
             id,

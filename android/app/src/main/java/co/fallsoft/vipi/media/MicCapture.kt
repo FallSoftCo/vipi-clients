@@ -55,6 +55,8 @@ internal class MicCapture(private val context: Context, private val account: UUI
     private var recorder: MediaRecorder? = null
     private var file: File? = null
     private var recordingCallback: AudioManager.AudioRecordingCallback? = null
+    private val peakLock = Any()
+    private val recordedPeaks = ArrayList<Float>(256)
     var startedAt = 0L
         private set
 
@@ -125,6 +127,7 @@ internal class MicCapture(private val context: Context, private val account: UUI
             active.registerAudioRecordingCallback(context.mainExecutor, monitor)
             recordingCallback = monitor
             active.prepare()
+            synchronized(peakLock) { recordedPeaks.clear() }
             active.start()
             startedAt = SystemClock.elapsedRealtime()
         } catch (failure: Exception) {
@@ -135,9 +138,43 @@ internal class MicCapture(private val context: Context, private val account: UUI
 
     fun amplitude(): Float {
         val amplitude = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
-        return ((20.0 * log10(maxOf(1, amplitude) / 32767.0) + 60.0) / 60.0)
-            .coerceIn(0.0, 1.0)
-            .toFloat()
+        val normalized =
+            ((20.0 * log10(maxOf(1, amplitude) / 32767.0) + 60.0) / 60.0)
+                .coerceIn(0.0, 1.0)
+                .toFloat()
+        recordPeakSample(normalized)
+        return normalized
+    }
+
+    private fun recordPeakSample(sample: Float) {
+        synchronized(peakLock) {
+            if (recordedPeaks.size >= 512) {
+                // Keep memory bounded on long recordings by folding adjacent pairs via max.
+                val compacted = ArrayList<Float>(256)
+                var i = 0
+                while (i < recordedPeaks.size) {
+                    val a = recordedPeaks[i]
+                    val b = if (i + 1 < recordedPeaks.size) recordedPeaks[i + 1] else a
+                    compacted.add(maxOf(a, b))
+                    i += 2
+                }
+                recordedPeaks.clear()
+                recordedPeaks.addAll(compacted)
+            }
+            recordedPeaks.add(sample)
+        }
+    }
+
+    /** Returns and clears the normalized real-time metering peaks captured during this session. */
+    fun consumeRecordedWaveform(): List<Float> {
+        val snapshot =
+            synchronized(peakLock) {
+                if (recordedPeaks.isEmpty()) return emptyList()
+                val copy = ArrayList(recordedPeaks)
+                recordedPeaks.clear()
+                copy
+            }
+        return normalizeWaveformPeaks(snapshot, VOICE_NOTE_WAVEFORM_BARS)
     }
 
     fun finish(keep: Boolean): File? {

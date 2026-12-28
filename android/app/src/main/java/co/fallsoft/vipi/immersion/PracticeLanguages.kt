@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.speech.NeuralVoiceCatalog
@@ -121,9 +120,7 @@ internal fun knownVipiLanguageCode(tag: String): String? {
 internal fun savedImmersionMode(preferences: android.content.SharedPreferences): ImmersionMode =
     preferences.getString("immersionMode", null)?.let { name ->
         ImmersionMode.entries.firstOrNull { it.name == name }
-    }
-        ?: if (BuildConfig.DEFAULT_FULL_IMMERSION) ImmersionMode.FULL_MESSAGES
-        else ImmersionMode.NEW_WORD
+    } ?: ImmersionMode.FULL_MESSAGES
 
 /** Earlier releases could persist just one side when the other still matched the device default. */
 internal fun restoredLanguagePair(

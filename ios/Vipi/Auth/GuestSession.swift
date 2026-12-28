@@ -904,6 +904,8 @@ enum GuestVaultStore {
         }
         try? HistoryBackupStore.erasePrivateFiles(account: account)
         try? AttachmentRepository.eraseFiles(account: account)
+        ShareInboxStore.wipeAll()
+        ShareDirectDonations.deleteAllDonations()
         defaults.removeObject(forKey: "notifications-enabled-" + accountKey)
         ConversationImmersion.evictActiveMemoryCaches()
         await VoiceTranscriptCoordinator.shared.evictStaleForEpoch()

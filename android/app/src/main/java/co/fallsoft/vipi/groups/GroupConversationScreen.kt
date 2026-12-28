@@ -51,13 +51,16 @@ import co.fallsoft.vipi.chat.ChatInlinePlansPane
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationWindowInsets
+import co.fallsoft.vipi.chat.DeepImmersionTooltipCard
 import co.fallsoft.vipi.chat.JumpBackAutoClearEffect
 import co.fallsoft.vipi.chat.JumpBackSource
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHostWithGrammar
 import co.fallsoft.vipi.chat.MessageReminderTarget
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.rememberBoundGestureDiscoveryCoach
 import co.fallsoft.vipi.chat.rememberChatArtifactCounts
+import co.fallsoft.vipi.chat.rememberDeepImmersionTooltipDismissed
 import co.fallsoft.vipi.chat.scrollToChatArtifactPage
 import co.fallsoft.vipi.chat.toggleSavedMessageWithFeedback
 import co.fallsoft.vipi.core.suspendRunCatching
@@ -236,6 +239,7 @@ internal fun GroupConversationScreen(
             ConversationAutoplay(translation, speech, scope) { voiceHelp = true }
         }
     val gestures = rememberGroupGesturesWithHints(session, groupID, translation.mode, scope)
+    val gestureCoach = rememberBoundGestureDiscoveryCoach(gestures)
     val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
     var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
     val missingInputs = translation.missingInputLanguages
@@ -302,7 +306,7 @@ internal fun GroupConversationScreen(
                 if (draftLoaded) session.flushDraft(groupID)
                 audio.background()
                 speech.stop()
-                gestures.held = false
+                gestures.endTouchHold()
             }
         }
         lifecycle.addObserver(observer)
@@ -490,6 +494,19 @@ internal fun GroupConversationScreen(
                         translation = translation,
                         switcher = switcher,
                     )
+                    val (deepTooltipDismissed) = rememberDeepImmersionTooltipDismissed()
+                    val deepTooltipVisible =
+                        translation.mode == ImmersionMode.FULL_MESSAGES &&
+                            !deepTooltipDismissed &&
+                            !imeVisible &&
+                            pagerState.currentPage == ChatArtifactPage.CHAT.index
+                    GroupDeepImmersionTooltip(
+                        translation,
+                        audio,
+                        imeVisible,
+                        pagerState.currentPage,
+                        changeMode,
+                    )
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ChatArtifactsHorizontalPager(
                             pagerState = pagerState,
@@ -525,6 +542,9 @@ internal fun GroupConversationScreen(
                                         savedMessageIds,
                                         qol.activeDigest,
                                         qol.jumpBackAnchor,
+                                        gestureCoach = gestureCoach,
+                                        deepTooltipVisible = deepTooltipVisible,
+                                        isActiveMember = isActiveMember,
                                     ),
                                     GroupTimelineHost(
                                         inputFocus,
@@ -642,42 +662,13 @@ internal fun GroupConversationScreen(
                             },
                         )
                     }
-                    val readable =
-                        remember(messages, session.account) {
-                            messages
-                                .filter {
-                                    it.delivery == GroupDelivery.RECEIVED &&
-                                        it.sender != session.account
-                                }
-                                .map { it.id }
-                                .toSet()
-                        }
-                    LaunchedEffect(groupID, foreground) {
-                        if (foreground) {
-                            withContext(Dispatchers.IO) {
-                                suspendRunCatching { session.clearManualUnread(groupID) }
-                            }
-                        }
-                    }
-                    LaunchedEffect(groupID, foreground, list, readable) {
-                        if (readable.isEmpty()) return@LaunchedEffect
-                        snapshotFlow {
-                            list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? UUID }.toSet()
-                        }
-                            .distinctUntilChanged()
-                            .collect { visible ->
-                                if (foreground && visible.isNotEmpty()) {
-                                    val visibleReadable = visible.intersect(readable)
-                                    if (visibleReadable.isNotEmpty()) {
-                                        withContext(Dispatchers.IO) {
-                                            suspendRunCatching {
-                                                session.markRead(groupID, visibleReadable)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                    }
+                    GroupReadReceiptEffects(
+                        groupID = groupID,
+                        foreground = foreground,
+                        session = session,
+                        messages = messages,
+                        list = list,
+                    )
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
                         FullMessageGestureCue(
                             gestures,
@@ -687,13 +678,12 @@ internal fun GroupConversationScreen(
                             foreground = foreground,
                             onVisibilityChanged = { revealCueVisible = it },
                         )
-                        if (!imeVisible) {
+                        if (!imeVisible)
                             ChatArtifactModeStrip(
                                 pagerState.currentPage,
                                 artifactCounts,
                                 ::selectArtifactPage,
                             )
-                        }
                         GroupConversationComposer(
                             mediaHost =
                                 GroupComposerMediaHost(
@@ -734,6 +724,14 @@ internal fun GroupConversationScreen(
                             author = ::author,
                             scope = scope,
                         )
+                        if (isActiveMember && !imeVisible)
+                            GroupWalkiePullUpOverlay(
+                                chat,
+                                session,
+                                group,
+                                groupPhotoRepository,
+                                blockedPeers,
+                            )
                     } else {
                         ChatArtifactFooterOnly(
                             pagerState.currentPage,
@@ -785,6 +783,30 @@ internal fun GroupConversationScreen(
             )
         }
     }
+}
+
+@Composable
+private fun GroupDeepImmersionTooltip(
+    translation: ConversationTranslation,
+    audio: ConversationAutoplay,
+    imeVisible: Boolean,
+    currentPage: Int,
+    changeMode: (ImmersionMode) -> Unit,
+) {
+    val (deepTooltipDismissed, dismissDeepTooltip) = rememberDeepImmersionTooltipDismissed()
+    DeepImmersionTooltipCard(
+        visible =
+            translation.mode == ImmersionMode.FULL_MESSAGES &&
+                !deepTooltipDismissed &&
+                !imeVisible &&
+                currentPage == ChatArtifactPage.CHAT.index,
+        onSwitchToShallow = {
+            dismissDeepTooltip()
+            audio.stopPlayback()
+            changeMode(ImmersionMode.NEW_WORD)
+        },
+        onKeepDeep = dismissDeepTooltip,
+    )
 }
 
 @Composable
@@ -892,4 +914,43 @@ private fun GroupConversationSafetyDialogs(
         scope = scope,
         isV2 = group?.isV2 == true,
     )
+}
+
+@Composable
+private fun GroupReadReceiptEffects(
+    groupID: UUID,
+    foreground: Boolean,
+    session: GroupsSession,
+    messages: List<GroupMessage>,
+    list: androidx.compose.foundation.lazy.LazyListState,
+) {
+    val readable =
+        remember(messages, session.account) {
+            messages
+                .filter { it.delivery == GroupDelivery.RECEIVED && it.sender != session.account }
+                .map { it.id }
+                .toSet()
+        }
+    LaunchedEffect(groupID, foreground) {
+        if (foreground) {
+            withContext(Dispatchers.IO) {
+                suspendRunCatching { session.clearManualUnread(groupID) }
+            }
+        }
+    }
+    LaunchedEffect(groupID, foreground, list, readable) {
+        if (readable.isEmpty()) return@LaunchedEffect
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? UUID }.toSet() }
+            .distinctUntilChanged()
+            .collect { visible ->
+                if (foreground && visible.isNotEmpty()) {
+                    val visibleReadable = visible.intersect(readable)
+                    if (visibleReadable.isNotEmpty()) {
+                        withContext(Dispatchers.IO) {
+                            suspendRunCatching { session.markRead(groupID, visibleReadable) }
+                        }
+                    }
+                }
+            }
+    }
 }

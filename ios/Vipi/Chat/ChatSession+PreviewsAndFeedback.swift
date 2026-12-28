@@ -90,6 +90,9 @@ extension ChatSession {
         guard ready, !closed, !needsReauthentication,
             !blockedPeers.contains(peer), !changedIdentities.contains(peer),
             !isDirectMuted(peer),
+            AloneTimeLocalStore.currentSanctuaryGate().allowsIncomingRing(
+                from: peer.uuidString.lowercased(), nowMs: now
+            ),
             voiceCalls?.activeCall == nil, isActive
         else { return }
         if !isTrustedLive(peer) {
@@ -116,6 +119,9 @@ extension ChatSession {
         guard ready, !closed, !needsReauthentication, voiceCalls?.activeCall == nil, isActive,
             message.delivery == .received, message.features?.reaction == nil,
             message.sender != profile?.id, !blockedPeers.contains(message.sender),
+            AloneTimeLocalStore.currentSanctuaryGate().allowsIncomingRing(
+                from: message.sender.uuidString.lowercased(), nowMs: now
+            ),
             let groups, groups.isActive(message.groupID),
             let snapshot = groups.snapshot(message.groupID),
             snapshot.resolvedPushLevel != .muted, !groups.preferences(message.groupID).muted

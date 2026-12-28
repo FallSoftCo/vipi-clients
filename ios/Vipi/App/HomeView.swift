@@ -250,6 +250,12 @@ struct HomeView: View {
                                 Text(notice).font(.body).foregroundStyle(VipiDesign.secondary)
                                     .vipiBannerTransition()
                             }
+                            if let walkieError = walkieStore.audioPipeline.lastError, !walkieError.isEmpty {
+                                Text(walkieError).font(.footnote.weight(.medium))
+                                    .foregroundStyle(VipiDesign.destructiveText)
+                                    .accessibilityIdentifier("home-walkie-error-banner")
+                                    .vipiBannerTransition()
+                            }
                             if showsFunding, let chat {
                                 FundingSurveyCard(choose: chat.chooseFundingResponse)
                                     .vipiBannerTransition()
@@ -668,7 +674,10 @@ struct HomeView: View {
     private var visibleForegroundPreview: ChatSession.IncomingPreview? {
         guard scenePhase == .active, let chat, let preview = chat.incomingPreview,
             chat.ready, !chat.needsReauthentication, chat.voiceCalls?.activeCall == nil,
-            !isCurrentlyViewingDestination(preview.destination)
+            !isCurrentlyViewingDestination(preview.destination),
+            AloneTimeLocalStore.currentSanctuaryGate().allowsIncomingRing(
+                from: preview.peer.uuidString.lowercased(), nowMs: chat.now
+            )
         else { return nil }
         if preview.isRedacted && !chat.previewsWhileOpen && !isOnSecondaryScreen {
             return nil

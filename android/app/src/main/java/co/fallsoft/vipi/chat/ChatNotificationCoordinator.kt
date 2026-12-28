@@ -1,10 +1,60 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.formatVoiceNotificationBody
 import co.fallsoft.vipi.media.mediaLabel
+import co.fallsoft.vipi.media.sanitizeTranscriptPreview
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
 import org.json.JSONObject
+
+/**
+ * Formats an attachment-only notification body. For voice attachments carrying a valid E2EE
+ * sender-side transcript preview, returns `"🎤 \"<sanitized>\""` without downloading audio.
+ */
+internal fun formatAttachmentNotificationPreview(
+    attachment: AttachmentManifest?,
+    attachmentLabel: (AttachmentKind) -> String?,
+    sanitizePreview: (String) -> String?,
+): String? {
+    attachment ?: return null
+    val fallback = attachmentLabel(attachment.kind)?.let(sanitizePreview)
+    if (attachment.kind == AttachmentKind.VOICE) {
+        val cleanTranscript = sanitizeTranscriptPreview(attachment.transcriptPreview)
+        if (cleanTranscript != null) {
+            return formatVoiceNotificationBody(cleanTranscript, fallback.orEmpty())
+        }
+    }
+    return fallback
+}
+
+/**
+ * Resolves `(preview, originalForImmersion)` for a notification, treating voice/media-only
+ * placeholders (including `"Voice message"` and `"Voice walkie"`) as attachment-only so E2EE
+ * `transcriptPreview` is rendered and placeholder strings are never sent to translation.
+ */
+internal fun resolveNotificationPreview(
+    text: String,
+    attachments: List<AttachmentManifest>,
+    attachmentLabel: (AttachmentKind) -> String?,
+    sanitizePreview: (String) -> String?,
+): Pair<String?, String?> {
+    val mediaOnly = isMediaOnlyPlaceholder(text, attachments)
+    val preview =
+        if (text.isNotBlank() && !mediaOnly) sanitizePreview(text)
+        else
+            formatAttachmentNotificationPreview(
+                attachment = attachments.firstOrNull(),
+                attachmentLabel = attachmentLabel,
+                sanitizePreview = sanitizePreview,
+            )
+    val originalForImmersion = text.takeIf {
+        preview != null && !mediaOnly && it.isNotBlank() && it.length <= 512
+    }
+    return preview to originalForImmersion
+}
 
 internal fun ChatSession.updateNotificationPreviews(enabled: Boolean) {
     val store = sessionVault ?: return
@@ -81,14 +131,15 @@ internal fun buildGroupNotificationDeliveries(
                         ?: chat.contacts[message.sender]?.username
                 resolved?.let(PushDelivery::previewLine)
             } else null
-        val rawText =
-            message.text.takeIf { it.isNotBlank() }
-                ?: message.attachments.firstOrNull()?.kind?.let {
-                    chat.appContext.getString(it.mediaLabel())
-                }
-        val basePreview = if (allowPreviews) rawText?.let(PushDelivery::previewLine) else null
-        val originalForImmersion =
-            message.text.takeIf { basePreview != null && it.isNotBlank() && it.length <= 512 }
+        val (basePreview, originalForImmersion) =
+            if (allowPreviews) {
+                resolveNotificationPreview(
+                    text = message.text,
+                    attachments = message.attachments,
+                    attachmentLabel = { kind -> chat.appContext.getString(kind.mediaLabel()) },
+                    sanitizePreview = PushDelivery::previewLine,
+                )
+            } else null to null
         val face = originalForImmersion?.let {
             chat.translationFor(ConversationRef.Group(group.id))?.state(message.renderID, it)?.value
         }
@@ -175,20 +226,28 @@ internal fun buildIncomingGroupBanner(
                     ?: chat.contacts[message.sender]?.username
             resolved?.let(PushDelivery::previewLine)
         } else null
-    val rawText =
-        message.text.takeIf { it.isNotBlank() }
-            ?: message.attachments.firstOrNull()?.kind?.let {
-                chat.appContext.getString(it.mediaLabel())
-            }
     val preview =
         if (chat.notificationPreviews) {
+            val mediaOnly = isMediaOnlyPlaceholder(message.text, message.attachments)
             val face =
-                chat
-                    .translationFor(ConversationRef.Group(group.id))
-                    ?.state(message.renderID, message.text)
-                    ?.value
-            val preferred = face?.let { it.practiceReading ?: it.practiceText } ?: rawText
-            preferred?.let(PushDelivery::previewLine)
+                if (mediaOnly) null
+                else
+                    chat
+                        .translationFor(ConversationRef.Group(group.id))
+                        ?.state(message.renderID, message.text)
+                        ?.value
+            val translated = face?.let { it.practiceReading ?: it.practiceText }
+            if (translated != null) {
+                PushDelivery.previewLine(translated)
+            } else {
+                resolveNotificationPreview(
+                        text = message.text,
+                        attachments = message.attachments,
+                        attachmentLabel = { kind -> chat.appContext.getString(kind.mediaLabel()) },
+                        sanitizePreview = PushDelivery::previewLine,
+                    )
+                    .first
+            }
         } else null
     return ChatSession.IncomingBannerMessage(
         conversation = ConversationRef.Group(group.id),

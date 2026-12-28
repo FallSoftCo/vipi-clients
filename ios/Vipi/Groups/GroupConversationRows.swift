@@ -257,10 +257,12 @@ extension GroupConversationView {
             isAvailable: resolvedGrammar != nil,
             onExpandInline: {
                 ui.overlayRegistry.inlineGrammarMessageID = message.id
+                state.gestureCoach.markLearnedPinchForGrammar()
             },
             onExpandFull: {
                 guard let resolved = resolvedGrammar else { return }
                 ui.overlayRegistry.inlineGrammarMessageID = message.id
+                state.gestureCoach.markLearnedPinchForGrammar()
                 ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
                     id: message.id,
                     text: resolved.text,

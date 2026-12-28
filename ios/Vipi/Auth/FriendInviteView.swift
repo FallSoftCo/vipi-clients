@@ -191,8 +191,12 @@ struct FriendInviteView: View {
                     guard addresses.contains(target) else { return }
                 }
                 guard !Task.isCancelled, phase == .active else { return }
+                let rawDisplay = chat.profile?.display_name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let firstWord = rawDisplay.split(separator: " ").first.map(String.init) ?? ""
+                let inviterLabel = firstWord.isEmpty ? username : firstWord
+                let shareURL = InvitationContinuation.appendingInviterFragment(to: url, name: inviterLabel)
                 draft = .make(
-                    channel: channel, body: FriendInvitation.message(username: username, url: url),
+                    channel: channel, body: FriendInvitation.message(username: username, url: shareURL),
                     recipient: target?.address)
             } catch {
                 if !Task.isCancelled {

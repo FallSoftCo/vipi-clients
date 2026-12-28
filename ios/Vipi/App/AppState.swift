@@ -40,6 +40,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         didSet { defaults.set(voiceNoteCaptionsEnabled, forKey: "voiceNoteCaptionsEnabled") }
     }
     let chatReading: ChatReadingState
+    let gestureCoach: GestureDiscoveryCoach
     let translationServices: MessageTranslationServices
     let onboardingLanguagePreparation: LanguagePreparation
     var onboardingDownloadPair: TranslationPair?
@@ -70,9 +71,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     private let defaults: UserDefaults
 
     @discardableResult func acceptInvitation(_ url: URL, owner: String? = nil) -> Bool {
+        let inviter = InvitationContinuation.inviterName(in: url)
         if let groupToken = InvitationContinuation.groupToken(in: url) {
             do {
-                try invitations.receive(groupToken, owner: owner, kind: .group)
+                try invitations.receive(groupToken, owner: owner, kind: .group, inviterName: inviter)
                 invitationUsername = nil
             } catch {
                 invitations.notice = String(localized: "Couldn’t save this invitation. Reopen the original link.")
@@ -81,7 +83,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         }
         if let token = InvitationContinuation.token(in: url) {
             do {
-                try invitations.receive(token, owner: owner, kind: .friend)
+                try invitations.receive(token, owner: owner, kind: .friend, inviterName: inviter)
                 invitationUsername = nil
             } catch {
                 invitations.notice = String(localized: "Couldn’t save this invitation. Reopen the original link.")
@@ -150,6 +152,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     func resetForFreshStart() {
         isAuthenticated = false
         guestMode = false
+        immersionMode = .fullMessages
         onboarding = .welcome
         invitationUsername = nil
         pendingNotificationPreviews = nil
@@ -163,6 +166,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
         spatialShell.resetForSignOutOrErasure(defaults: defaults)
+        DeepImmersionTooltipStore.reset(defaults: defaults)
+        gestureCoach.reset()
         ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .signOut)
         Task { await GrammarEngine.shared.closeAll() }
     }
@@ -310,6 +315,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         self.translationServices = services
         onboardingLanguagePreparation = services.makePreparation()
         chatReading = ChatReadingState(defaults: defaults)
+        gestureCoach = GestureDiscoveryCoach(defaults: defaults)
+        gestureCoach.bind(to: chatReading)
         self.defaults = defaults
         invitationUsername = defaults.string(forKey: "invitationUsername").flatMap {
             URL(string: "https://api.mambovipi.app/invite/" + $0).flatMap(FriendInvitationLink.username)
@@ -326,7 +333,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             knownLanguage: initialKnown,
             targetLanguage: initialTarget
         )
-        immersionMode = ImmersionMode(rawValue: defaults.string(forKey: "immersionMode") ?? "") ?? .incremental
+        immersionMode = ImmersionMode(rawValue: defaults.string(forKey: "immersionMode") ?? "") ?? .fullMessages
         animateConversationBackground =
             defaults.object(forKey: "animateConversationBackground") == nil
             ? true : defaults.bool(forKey: "animateConversationBackground")
@@ -348,7 +355,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             if !args.contains("-vipi-source") { knownLanguage = "en" }
             if !args.contains("-vipi-target") { targetLanguage = "es" }
             if !args.contains("-immersionMode") {
-                immersionMode = .incremental
+                immersionMode = .fullMessages
             }
         }
         if args.contains("-vipi-language") { onboarding = .language }

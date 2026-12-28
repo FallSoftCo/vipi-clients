@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ActionFooter
+import co.fallsoft.vipi.chat.AnchoredGestureTooltip
 import co.fallsoft.vipi.chat.AppliedReactionsBadge
 import co.fallsoft.vipi.chat.BubbleFooterColumn
 import co.fallsoft.vipi.chat.ChatFeatures
@@ -38,6 +39,7 @@ import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.ConversationMessageRow
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationTranscriptItem
+import co.fallsoft.vipi.chat.GestureDiscoveryCoach
 import co.fallsoft.vipi.chat.GroupBurstFlags
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
@@ -127,6 +129,11 @@ internal data class GroupMessageRowState(
     val showReactionCornerHint: Boolean = false,
     val saved: Boolean = false,
     val burst: GroupBurstFlags = GroupBurstFlags(showSenderName = true, showSenderAvatar = true),
+    val gestureCoach: GestureDiscoveryCoach? = null,
+    val deepTooltipVisible: Boolean = false,
+    val composing: Boolean = false,
+    val voiceActive: Boolean = false,
+    val onOpenGesturesGuide: () -> Unit = {},
 )
 
 internal data class GroupMessageRowActions(
@@ -293,6 +300,18 @@ internal fun GroupMessageRow(
                 ) {
                     ctx.chat.openGroupMedia(ctx.groupID, message.sender, activeVoice, voiceRepo)
                 }
+            }
+            state.gestureCoach?.let { coach ->
+                AnchoredGestureTooltip(
+                    coach = coach,
+                    gestures = ctx.gestures,
+                    nativeLanguageCode = ctx.translation.source,
+                    deepTooltipVisible = state.deepTooltipVisible,
+                    composing = state.composing,
+                    voiceActive = state.voiceActive,
+                    onOpenGuide = state.onOpenGesturesGuide,
+                    outgoing = outgoing,
+                )
             }
         }
     }

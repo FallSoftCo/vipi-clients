@@ -22,7 +22,7 @@ private struct CallAudioRoutePicker: UIViewRepresentable {
     }
 }
 
-/// Hosts the full-screen Guava & ink voice call presentation across the signed-in app root
+/// Hosts the full-screen Living Horizon 1:1 voice call presentation across the signed-in app root
 /// so incoming or active calls surface cleanly above any open sheets or modal covers.
 struct VoiceCallOverlayHostModifier: ViewModifier {
     let chat: ChatSession?
@@ -59,7 +59,7 @@ struct VoiceCallOverlayHostModifier: ViewModifier {
                 )
             ) {
                 if let controller = chat?.voiceCalls, let call = controller.activeCall {
-                    CallScreenView(controller: controller, call: call)
+                    CallScreenView(controller: controller, call: call, chat: chat)
                         .interactiveDismissDisabled(true)
                 }
             }
@@ -102,176 +102,72 @@ struct VoiceCallOverlayHostModifier: ViewModifier {
     }
 }
 
-/// Calm full-screen Guava & ink 1:1 E2EE voice call interface.
-///
-/// Design Invariants:
-/// - **Golden Calm Invariant:** Zero health banners when `healthState == .calm` (and not showing
-///   a brief post-recovery whisper).
-/// - **Asymmetric Clarity:** Explicitly distinguishes uplink vs. downlink stalls, network handoffs,
-///   and Bluetooth Zero-PCM mic faults with 1-tap `[Use Phone Mic]` recovery.
-/// - **Instant Clips Fallback:** Non-blocking 1-tap transition to reliable hold-to-speak clips with
-///   `0.75×` learner replay speed.
+/// 3-Zone Modern Smartphone Voice Call Screen:
+/// - **Top ~38% (resizable `18%..72%`):** Shared Living Horizon Call Stage (`CallHorizonStageView`)
+///   with two illustrated callers talking across the skyline + live sound-wave ribbons driven by
+///   real `localAudioLevel` & `remoteAudioLevel` WebRTC stats.
+/// - **Middle ~48%:** Live Browsable Chat Transcript (`chat.messages(call.peer)`) + quick inline send
+///   without ever leaving the call screen!
+/// - **Bottom ~14%:** Floating Thumb-Zone Glass Call Dock (`Mute`, `Speaker`, `Compose`, `Clips`, `End`).
 struct CallScreenView: View {
     let controller: VoiceCallController
     let call: ActiveVoiceCall
+    var chat: ChatSession? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var stageFraction: CGFloat = CallHorizonStageMath.defaultFraction
     @State private var holdingClipButton = false
+    @State private var composeExpanded = false
+    @State private var messageDraft = ""
+    @State private var loadedMessages: [ChatItem] = []
+    @State private var sendError: String?
+    @FocusState private var composerFocused: Bool
 
     var body: some View {
-        ZStack {
-            VipiDesign.canvas.ignoresSafeArea()
+        GeometryReader { proxy in
+            let totalH = max(320, proxy.size.height)
+            let targetFraction =
+                composerFocused
+                ? min(CallHorizonStageMath.minFraction, CallHorizonStageMath.clampStageFraction(stageFraction))
+                : CallHorizonStageMath.clampStageFraction(stageFraction)
+            let stageH = min(totalH * 0.68, max(120, totalH * targetFraction))
 
-            VStack(spacing: 0) {
-                topEncryptionHeader
-                    .padding(.top, 16)
-                    .padding(.horizontal, 20)
+            ZStack {
+                VipiDesign.canvas.ignoresSafeArea()
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        callerIdentityHero
-                            .padding(.top, call.state == .instantClips ? 12 : 28)
+                VStack(spacing: 0) {
+                    CallHorizonStageView(
+                        call: call,
+                        chat: chat,
+                        localAudioLevel: controller.localAudioLevel,
+                        remoteAudioLevel: controller.remoteAudioLevel,
+                        ringSilencedBySanctuary: controller.isRingSilencedBySanctuary,
+                        stageFraction: $stageFraction,
+                        totalHeight: totalH,
+                        topSafeAreaInset: proxy.safeAreaInsets.top,
+                        reduceMotion: reduceMotion
+                    )
+                    .frame(height: stageH)
+                    .ignoresSafeArea(edges: .top)
 
-                        healthStatusSurface
-                            .padding(.top, 20)
-                            .padding(.horizontal, 20)
+                    middleChatAndHealthZone
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                        if let error = controller.lastError, !error.isEmpty {
-                            HStack(spacing: 8) {
-                                Text(error)
-                                    .font(.footnote.weight(.medium))
-                                    .foregroundStyle(VipiDesign.destructiveText)
-                                    .multilineTextAlignment(.center)
-                                if controller.lastErrorIsMicDenied,
-                                    let url = URL(string: UIApplication.openSettingsURLString)
-                                {
-                                    Link("Open Settings", destination: url)
-                                        .font(.footnote.weight(.semibold))
-                                }
-                                Button {
-                                    controller.clearLastError()
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(VipiDesign.secondary)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(String(localized: "Dismiss"))
-                                .accessibilityIdentifier("call-error-dismiss")
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.top, 10)
-                            .accessibilityIdentifier("call-error-banner")
-                        }
-
-                        if call.state == .instantClips {
-                            instantClipsPanel
-                                .padding(.top, 18)
-                                .padding(.horizontal, 20)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 16)
+                    floatingThumbCallDock
+                        .padding(.horizontal, 14)
+                        .padding(.top, 6)
+                        .padding(.bottom, 12)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-
-                controlDock
-                    .padding(.top, 8)
-                    .padding(.bottom, 30)
-                    .padding(.horizontal, 16)
             }
-            .frame(maxWidth: VipiDesign.conversationWidth)
+        }
+        .onAppear {
+            reloadTranscript()
+        }
+        .onChange(of: chat?.revision) { _, _ in
+            reloadTranscript()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voice-call-overlay")
-    }
-
-    // MARK: - Top E2EE Badge
-
-    private var topEncryptionHeader: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "lock.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(VipiDesign.highlight)
-                .accessibilityHidden(true)
-            Text("End-to-end encrypted")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(VipiDesign.secondary)
-            if let prefix = call.dtlsFingerprintPrefix, !prefix.isEmpty {
-                Text("·")
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
-                Text(verbatim: prefix)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(VipiDesign.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(VipiDesign.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(VipiDesign.outline, lineWidth: 0.75))
-        .accessibilityIdentifier("call-e2ee-badge")
-    }
-
-    // MARK: - Caller Identity & Timer
-
-    private var callerIdentityHero: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                if !reduceMotion && (call.state == .outgoingDialing || call.state == .incomingRinging) {
-                    Circle()
-                        .stroke(VipiDesign.highlight.opacity(0.28), lineWidth: 2)
-                        .frame(width: 118, height: 118)
-                }
-                ContactAvatar(peer: call.peer, name: call.peerName, size: 96, jpeg: call.peerAvatarJPEG)
-            }
-
-            Text(call.peerName)
-                .font(.title2.weight(.bold))
-                .foregroundStyle(VipiDesign.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.horizontal, 20)
-                .accessibilityIdentifier("call-peer-name")
-
-            statusSubtitle
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(VipiDesign.secondary)
-                .accessibilityIdentifier("call-status-label")
-        }
-    }
-
-    @ViewBuilder
-    private var statusSubtitle: some View {
-        switch call.state {
-        case .outgoingDialing:
-            Text(call.statusHint ?? String(localized: "Calling…"))
-        case .incomingRinging:
-            Text(
-                call.isPreRingWarm
-                    ? String(localized: "Incoming voice call · Ready")
-                    : String(localized: "Incoming voice call")
-            )
-        case .connecting:
-            Text("Connecting…")
-        case .reconnecting:
-            Text("Reconnecting…")
-        case .instantClips:
-            Text("Instant Clips · Zero lost words")
-        case .connected:
-            if let connectedAtMs = call.connectedAtMs {
-                let startDate = Date(timeIntervalSince1970: Double(connectedAtMs) / 1_000.0)
-                TimelineView(.periodic(from: .now, by: 1.0)) { context in
-                    Text(verbatim: Self.formatDuration(from: startDate, to: context.date))
-                        .monospacedDigit()
-                }
-            } else {
-                Text("Connected")
-            }
-        case .idle, .ended:
-            Text(Self.endReasonLabel(controller.lastEndReason))
-        }
     }
 
     static func endReasonLabel(_ reason: CallHangupReason?) -> String {
@@ -284,7 +180,177 @@ struct CallScreenView: View {
         }
     }
 
-    // MARK: - Calm Anti-"Can You Hear Me?" Health Surface
+    // MARK: - Middle Zone: Health Banners + Instant Clips + Live Browsable Chat
+
+    private var middleChatAndHealthZone: some View {
+        VStack(spacing: 0) {
+            healthAndErrorStack
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+            if call.state == .instantClips {
+                instantClipsPanel
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+
+            liveTranscriptList
+
+            if composeExpanded || composerFocused {
+                quickComposeBar
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+                    .padding(.bottom, 4)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var healthAndErrorStack: some View {
+        VStack(spacing: 8) {
+            healthStatusSurface
+
+            if let error = controller.lastError, !error.isEmpty {
+                HStack(spacing: 8) {
+                    Text(error)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(VipiDesign.destructiveText)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    if controller.lastErrorIsMicDenied,
+                        let url = URL(string: UIApplication.openSettingsURLString)
+                    {
+                        Link("Settings", destination: url)
+                            .font(.caption.weight(.semibold))
+                    }
+                    Button {
+                        controller.clearLastError()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(VipiDesign.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Dismiss"))
+                    .accessibilityIdentifier("call-error-dismiss")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityIdentifier("call-error-banner")
+            }
+
+            if let sendError, !sendError.isEmpty {
+                Text(sendError)
+                    .font(.caption)
+                    .foregroundStyle(VipiDesign.destructiveText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var liveTranscriptList: some View {
+        let visible = loadedMessages.filter {
+            !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        return ScrollViewReader { proxy in
+            ScrollView(showsIndicators: true) {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    if chat == nil {
+                        Text(String(localized: "Talking with \(call.peerName)"))
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 24)
+                    } else if visible.isEmpty {
+                        Text(String(localized: "Browse or send a note here without leaving the call."))
+                            .font(.footnote)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 20)
+                            .padding(.horizontal, 24)
+                    } else {
+                        ForEach(visible.suffix(60)) { item in
+                            inCallMessageBubble(item)
+                                .id(item.id)
+                        }
+                    }
+                    Color.clear.frame(height: 6).id("call-chat-bottom")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onAppear {
+                if !visible.isEmpty {
+                    proxy.scrollTo("call-chat-bottom", anchor: .bottom)
+                }
+            }
+            .onChange(of: visible.last?.id) { _, _ in
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    proxy.scrollTo("call-chat-bottom", anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    private func inCallMessageBubble(_ item: ChatItem) -> some View {
+        let outgoing = item.outgoing
+        return HStack {
+            if outgoing { Spacer(minLength: 42) }
+            Text(verbatim: item.text)
+                .font(.subheadline)
+                .foregroundStyle(VipiDesign.messageInk(outgoing))
+                .textSelection(.enabled)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    outgoing ? VipiDesign.outgoingBubble : VipiDesign.incomingBubble,
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+            if !outgoing { Spacer(minLength: 42) }
+        }
+    }
+
+    private var quickComposeBar: some View {
+        let clean = messageDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return HStack(spacing: 8) {
+            TextField(
+                String(localized: "Send a note while talking…"),
+                text: $messageDraft
+            )
+            .focused($composerFocused)
+            .font(.subheadline)
+            .foregroundStyle(VipiDesign.ink)
+            .submitLabel(.send)
+            .onSubmit { sendInCallMessage() }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 42)
+            .background(VipiDesign.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(VipiDesign.outline, lineWidth: 0.8))
+            .accessibilityIdentifier("call-live-chat-input")
+
+            Button {
+                sendInCallMessage()
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(VipiDesign.onHighlight)
+                    .frame(width: 42, height: 42)
+                    .background(
+                        clean.isEmpty ? VipiDesign.highlight.opacity(0.35) : VipiDesign.highlight,
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(VipiPressStyle())
+            .disabled(clean.isEmpty || chat == nil)
+            .accessibilityLabel(String(localized: "Send message"))
+            .accessibilityIdentifier("call-live-chat-send")
+        }
+    }
+
+    // MARK: - Health Status Surface (Golden Calm Invariant)
 
     @ViewBuilder
     private var healthStatusSurface: some View {
@@ -312,7 +378,6 @@ struct CallScreenView: View {
                 ) {
                     controller.switchToPhoneMic()
                 }
-
             case .handoffReconnecting:
                 calmInfoPill(
                     symbol: "arrow.triangle.2.circlepath",
@@ -320,7 +385,6 @@ struct CallScreenView: View {
                     emphasize: true,
                     id: "call-health-handoff"
                 )
-
             case .uplinkDegraded:
                 calmInfoPill(
                     symbol: "waveform.badge.exclamationmark",
@@ -328,7 +392,6 @@ struct CallScreenView: View {
                     emphasize: true,
                     id: "call-health-uplink"
                 )
-
             case .downlinkDegraded:
                 calmInfoPill(
                     symbol: "antenna.radiowaves.left.and.right.slash",
@@ -336,7 +399,6 @@ struct CallScreenView: View {
                     emphasize: false,
                     id: "call-health-downlink"
                 )
-
             case .offerInstantClips:
                 actionHealthPill(
                     symbol: "waveform.circle.fill",
@@ -347,10 +409,8 @@ struct CallScreenView: View {
                 ) {
                     controller.switchToInstantClips()
                 }
-
             case .recovered:
                 backOnlineWhisperView
-
             case .calm:
                 if call.showBackOnlineWhisper {
                     backOnlineWhisperView
@@ -385,21 +445,21 @@ struct CallScreenView: View {
     private func calmInfoPill(symbol: String, text: String, emphasize: Bool, id: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.footnote.weight(.semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(emphasize ? VipiDesign.highlight : VipiDesign.secondary)
             Text(text)
-                .font(.footnote.weight(.medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(VipiDesign.ink)
                 .multilineTextAlignment(.center)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .background(
             emphasize ? VipiDesign.highlight.opacity(0.12) : VipiDesign.surface,
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(emphasize ? VipiDesign.highlight.opacity(0.32) : VipiDesign.outline, lineWidth: 1)
         )
         .accessibilityIdentifier(id)
@@ -413,21 +473,20 @@ struct CallScreenView: View {
         accentFill: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                Text(message)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.ink)
-                    .multilineTextAlignment(.center)
-            }
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.highlight)
+            Text(message)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(VipiDesign.ink)
+                .lineLimit(2)
+            Spacer(minLength: 4)
             Button(action: action) {
                 Text(actionTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 40)
-                    .padding(.horizontal, 18)
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 34)
+                    .padding(.horizontal, 12)
                     .foregroundStyle(accentFill ? VipiDesign.onHighlight : VipiDesign.highlight)
                     .background(
                         accentFill ? VipiDesign.highlight : VipiDesign.highlight.opacity(0.14),
@@ -437,40 +496,38 @@ struct CallScreenView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier(actionID)
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(VipiDesign.highlight.opacity(0.34), lineWidth: 1)
         )
     }
 
-    // MARK: - Instant Clips Fallback Panel (Hold-to-Speak + 0.75× Learner Replay)
+    // MARK: - Instant Clips Fallback Panel
 
     private var instantClipsPanel: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             HStack {
                 Text("Instant Clips")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(VipiDesign.ink)
                 Spacer()
                 Button {
                     controller.toggleClipPlaybackRate()
                 } label: {
                     Text(verbatim: call.clipPlaybackRate < 0.9 ? "0.75× Learner" : "1× Speed")
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(
                             call.clipPlaybackRate < 0.9 ? VipiDesign.onHighlight : VipiDesign.highlight
                         )
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .padding(.vertical, 4)
                         .background(
                             call.clipPlaybackRate < 0.9 ? VipiDesign.highlight : VipiDesign.highlight.opacity(0.14),
                             in: Capsule()
                         )
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("call-clips-speed-toggle")
@@ -486,23 +543,20 @@ struct CallScreenView: View {
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: playing ? "stop.fill" : "play.fill")
-                                        .font(.caption.weight(.semibold))
+                                        .font(.caption2.weight(.semibold))
                                     Text(
                                         clip.outgoing
                                             ? String(localized: "You · \(clip.durationLabel)")
                                             : "\(call.peerName) · \(clip.durationLabel)"
                                     )
-                                    .font(.caption.weight(.medium))
+                                    .font(.caption2.weight(.medium))
                                 }
                                 .foregroundStyle(clip.outgoing ? VipiDesign.onHighlight : VipiDesign.ink)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
                                 .background(
                                     clip.outgoing ? VipiDesign.highlight : VipiDesign.surface,
                                     in: Capsule()
-                                )
-                                .overlay(
-                                    Capsule().strokeBorder(VipiDesign.outline, lineWidth: clip.outgoing ? 0 : 0.75)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -511,17 +565,17 @@ struct CallScreenView: View {
                 }
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: call.isRecordingClip ? "waveform" : "mic.fill")
-                    .font(.headline)
+                    .font(.subheadline)
                 Text(call.isRecordingClip ? "Release to send clip" : "Hold to speak")
                     .font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(call.isRecordingClip ? .white : VipiDesign.onHighlight)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 46)
             .background(
                 call.isRecordingClip ? VipiDesign.callEndBackground : VipiDesign.highlight,
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .contentShape(Rectangle())
             .gesture(
@@ -538,13 +592,6 @@ struct CallScreenView: View {
                     }
             )
             .accessibilityLabel(call.isRecordingClip ? "Stop and send instant clip" : "Record instant clip")
-            .accessibilityAction {
-                if call.isRecordingClip {
-                    controller.finishAndSendInstantClip()
-                } else {
-                    controller.startRecordingInstantClip()
-                }
-            }
             .accessibilityIdentifier("call-hold-to-speak")
             .onDisappear {
                 if holdingClipButton {
@@ -553,21 +600,21 @@ struct CallScreenView: View {
                 }
             }
         }
-        .padding(14)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(12)
+        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(VipiDesign.outline, lineWidth: 1)
         )
     }
 
-    // MARK: - Bottom Control Dock
+    // MARK: - Bottom Zone: Floating Thumb-Zone Glass Call Dock
 
     @ViewBuilder
-    private var controlDock: some View {
+    private var floatingThumbCallDock: some View {
         if call.state == .incomingRinging {
             HStack(spacing: 48) {
-                callDockButton(
+                dockCircleButton(
                     title: String(localized: "Decline"),
                     symbol: "phone.down.fill",
                     background: VipiDesign.callEndBackground,
@@ -576,8 +623,7 @@ struct CallScreenView: View {
                 ) {
                     controller.declineIncomingCall()
                 }
-
-                callDockButton(
+                dockCircleButton(
                     title: String(localized: "Answer"),
                     symbol: "phone.fill",
                     background: VipiDesign.highlight,
@@ -587,69 +633,83 @@ struct CallScreenView: View {
                     controller.answerIncomingCall()
                 }
             }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 12)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.8))
         } else {
-            VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                dockCircleButton(
+                    title: call.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
+                    symbol: call.isMuted ? "mic.slash.fill" : "mic.fill",
+                    background: call.isMuted ? VipiDesign.highlight : VipiDesign.surface.opacity(0.88),
+                    foreground: call.isMuted ? VipiDesign.onHighlight : VipiDesign.ink,
+                    id: "call-mute-button"
+                ) {
+                    controller.toggleMute()
+                }
+
+                dockCircleButton(
+                    title: call.audioRoute.displayName,
+                    symbol: call.audioRoute.symbolName,
+                    background: call.isSpeakerOn ? VipiDesign.highlight : VipiDesign.surface.opacity(0.88),
+                    foreground: call.isSpeakerOn ? VipiDesign.onHighlight : VipiDesign.ink,
+                    id: "call-speaker-button"
+                ) {
+                    controller.toggleSpeaker()
+                }
+
+                dockCircleButton(
+                    title: String(localized: "Note"),
+                    symbol: composeExpanded ? "keyboard.chevron.compact.down" : "bubble.left.fill",
+                    background: composeExpanded ? VipiDesign.highlight : VipiDesign.surface.opacity(0.88),
+                    foreground: composeExpanded ? VipiDesign.onHighlight : VipiDesign.ink,
+                    id: "call-chat-compose-toggle"
+                ) {
+                    composeExpanded.toggle()
+                    composerFocused = composeExpanded
+                }
+
+                dockCircleButton(
+                    title: call.state == .instantClips ? String(localized: "Live") : String(localized: "Clips"),
+                    symbol: call.state == .instantClips ? "phone.connection.fill" : "waveform.circle.fill",
+                    background: call.state == .instantClips ? VipiDesign.highlight : VipiDesign.surface.opacity(0.88),
+                    foreground: call.state == .instantClips ? VipiDesign.onHighlight : VipiDesign.ink,
+                    id: "call-clips-toggle-button"
+                ) {
+                    if call.state == .instantClips {
+                        controller.resumeLiveCallFromClips()
+                    } else {
+                        controller.switchToInstantClips()
+                    }
+                }
+
                 CallAudioRoutePicker(tintColor: UIColor(VipiDesign.ink))
                     .frame(width: 44, height: 44)
-                    .background(VipiDesign.surface, in: Circle())
-                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
+                    .background(VipiDesign.surface.opacity(0.88), in: Circle())
+                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.55), lineWidth: 0.7))
                     .accessibilityLabel(String(localized: "Choose audio route"))
                     .accessibilityIdentifier("call-audio-route-picker")
 
-                HStack(alignment: .top, spacing: 8) {
-                    callDockButton(
-                        title: call.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
-                        symbol: call.isMuted ? "mic.slash.fill" : "mic.fill",
-                        background: call.isMuted ? VipiDesign.highlight : VipiDesign.surface,
-                        foreground: call.isMuted ? VipiDesign.onHighlight : VipiDesign.ink,
-                        id: "call-mute-button"
-                    ) {
-                        controller.toggleMute()
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    callDockButton(
-                        title: call.audioRoute.displayName,
-                        symbol: call.audioRoute.symbolName,
-                        background: call.isSpeakerOn ? VipiDesign.highlight : VipiDesign.surface,
-                        foreground: call.isSpeakerOn ? VipiDesign.onHighlight : VipiDesign.ink,
-                        id: "call-speaker-button"
-                    ) {
-                        controller.toggleSpeaker()
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    callDockButton(
-                        title: call.state == .instantClips ? String(localized: "Live") : String(localized: "Clips"),
-                        symbol: call.state == .instantClips ? "phone.connection.fill" : "waveform.circle.fill",
-                        background: call.state == .instantClips ? VipiDesign.highlight : VipiDesign.surface,
-                        foreground: call.state == .instantClips ? VipiDesign.onHighlight : VipiDesign.ink,
-                        id: "call-clips-toggle-button"
-                    ) {
-                        if call.state == .instantClips {
-                            controller.resumeLiveCallFromClips()
-                        } else {
-                            controller.switchToInstantClips()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    callDockButton(
-                        title: String(localized: "End"),
-                        symbol: "phone.down.fill",
-                        background: VipiDesign.callEndBackground,
-                        foreground: .white,
-                        id: "call-end-button"
-                    ) {
-                        controller.endActiveCall(reason: .completed)
-                    }
-                    .frame(maxWidth: .infinity)
+                dockCircleButton(
+                    title: String(localized: "End"),
+                    symbol: "phone.down.fill",
+                    background: VipiDesign.callEndBackground,
+                    foreground: .white,
+                    id: "call-end-button"
+                ) {
+                    controller.endActiveCall(reason: .completed)
                 }
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(VipiDesign.outline.opacity(0.65), lineWidth: 0.8))
+            .shadow(color: Color.black.opacity(0.10), radius: 10, y: 4)
         }
     }
 
-    private func callDockButton(
+    private func dockCircleButton(
         title: String,
         symbol: String,
         background: Color,
@@ -657,34 +717,42 @@ struct CallScreenView: View {
         id: String,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(foreground)
-                    .frame(width: 60, height: 60)
-                    .background(background, in: Circle())
-                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.6), lineWidth: 0.75))
-                Text(title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(VipiDesign.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
+        Button {
+            VipiHaptics.selectionChanged()
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(foreground)
+                .frame(width: 48, height: 48)
+                .background(background, in: Circle())
+                .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.45), lineWidth: 0.6))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle())
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
     }
 
-    private static func formatDuration(from start: Date, to now: Date) -> String {
-        let elapsed = max(0, Int(now.timeIntervalSince(start)))
-        let hours = elapsed / 3_600
-        let minutes = (elapsed % 3_600) / 60
-        let seconds = elapsed % 60
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+    private func reloadTranscript() {
+        guard let chat else {
+            loadedMessages = []
+            return
         }
-        return String(format: "%02d:%02d", minutes, seconds)
+        loadedMessages = (try? chat.messages(call.peer)) ?? []
+    }
+
+    private func sendInCallMessage() {
+        guard let chat else { return }
+        let trimmed = messageDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        do {
+            _ = try chat.send(trimmed, peer: call.peer)
+            messageDraft = ""
+            sendError = nil
+            reloadTranscript()
+            Task { await chat.synchronize() }
+        } catch {
+            sendError = ChatSession.explanation(error)
+        }
     }
 }

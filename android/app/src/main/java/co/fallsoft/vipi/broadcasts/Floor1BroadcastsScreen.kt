@@ -100,6 +100,7 @@ internal data class Floor1BroadcastsUiState(
     val peerPlaceIds: List<String> = emptyList(),
     val peerPlaceLabels: Map<String, String> = emptyMap(),
     val syncErrorCode: String? = null,
+    val voiceRecorderHooks: VoicePostcardRecorderHooks? = null,
 ) {
     val localMinuteOfDay: Int
         get() {
@@ -291,12 +292,27 @@ internal fun Floor1BroadcastsScreen(
                 Color(horizonLayout.skyWash.zenithArgb).luminance() < 0.45f
             }
         BroadcastsStatusBarAppearanceEffect(isDarkSky = isDarkSky)
+        var ritualSheetKind by remember { mutableStateOf<GreetingRitualKind?>(null) }
+        val activeRitualWindow =
+            remember(state.deck.activeRitualWindow, state.localMinuteOfDay) {
+                state.deck.activeRitualWindow.isActive ||
+                    state.localMinuteOfDay in
+                        BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
+                    state.localMinuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+                    state.localMinuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
+            }
+        val isNight =
+            state.localMinuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+                state.localMinuteOfDay < BroadcastsPolicy.MORNING_START_MIN
+        val currentRitualKind =
+            if (isNight) GreetingRitualKind.GOODNIGHT else GreetingRitualKind.MORNING
         val horizonUiState =
             LivingHorizonUiState(
                 expandFraction = 1f,
                 fullFillHeightDp = stageHeightPt,
                 localMinuteOfDay = state.localMinuteOfDay,
                 aloneTimeActive = state.aloneTimeActive,
+                activeRitualWindow = activeRitualWindow,
                 peers = effectiveHorizonPeers,
                 focusedPeerId = focusedSenderId,
                 showInSpaceBroadcastStrip = false,
@@ -331,8 +347,18 @@ internal fun Floor1BroadcastsScreen(
             motionEnabled = motionEnabled,
             pauseHorizonAmbient = pagerState.isScrollInProgress,
             onJumpToPage = jumpToPage,
+            onLampTapped = { ritualSheetKind = currentRitualKind },
             onReturnToHorizon = actions.onReturnToHorizon,
         )
+        ritualSheetKind?.let { kind ->
+            DailyRitualModalSheet(
+                ritualKind = kind,
+                onSendRitual = { chosenKind, sceneId, note ->
+                    actions.onPublishRitual(chosenKind, sceneId, note)
+                },
+                onDismiss = { ritualSheetKind = null },
+            )
+        }
 
         // 2. Whisper-minimal top spatial chrome (floating circular `⌄` + local sky time badge).
         Floor1FloatingTopChrome(
@@ -416,6 +442,7 @@ private fun Floor1BottomOverlayDock(
                 },
                 onDismiss = { dockState.onComposerOpenChange(false) },
                 modifier = Modifier.padding(horizontal = 18.dp),
+                voiceRecorderHooks = state.voiceRecorderHooks,
             )
         }
         if (!dockState.composerOpen) {
@@ -510,6 +537,7 @@ private fun Floor1StageBackdrop(
     motionEnabled: Boolean,
     pauseHorizonAmbient: Boolean,
     onJumpToPage: (Int) -> Unit,
+    onLampTapped: () -> Unit,
     onReturnToHorizon: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize().background(apronBrush)) {
@@ -523,6 +551,7 @@ private fun Floor1StageBackdrop(
                                 DailyRitualMomentPolicy.cardIndexForSender(cards, tappedPeerId)
                             if (targetIdx >= 0) onJumpToPage(targetIdx)
                         },
+                        onLampTapped = onLampTapped,
                         onToggleHorizonStage = onReturnToHorizon,
                     ),
                 reduceMotionOverride = !motionEnabled,

@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.media
 
+import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -50,15 +51,43 @@ internal class VoiceDrafts(
     @Synchronized fun pending(peer: UUID): Deferred<AttachmentManifest>? = saves[key(peer)]
 
     @Synchronized
-    fun save(peer: UUID, recording: File): Deferred<AttachmentManifest> {
+    fun save(
+        peer: UUID,
+        recording: File,
+        context: Context? = null,
+        candidateLanguageCodes: List<String> = emptyList(),
+    ): Deferred<AttachmentManifest> {
         check(!closed) { "VoiceDrafts closed" }
         val storageKey = key(peer)
         check(storageKey !in saves && current(peer) == null)
+        val appContext = context?.applicationContext
         val task =
             scope.async(start = CoroutineStart.LAZY) {
                 var prepared: AttachmentManifest? = null
                 try {
-                    val item = repository.prepare(Uri.fromFile(recording), AttachmentKind.VOICE)
+                    val rawItem = repository.prepare(Uri.fromFile(recording), AttachmentKind.VOICE)
+                    prepared = rawItem
+                    val durationMs = rawItem.durationMillis ?: 0L
+                    val item =
+                        if (
+                            appContext != null &&
+                                candidateLanguageCodes.isNotEmpty() &&
+                                durationMs in 1L..SHORT_NOTIFICATION_TRANSCRIPT_MAX_DURATION_MS
+                        ) {
+                            val snippet =
+                                ShortVoiceTranscriptHelper.transcribeShortClipBestEffort(
+                                    context = appContext,
+                                    audioFile = recording,
+                                    durationMs = durationMs,
+                                    candidateLanguageCodes = candidateLanguageCodes,
+                                )
+                            if (snippet != null) {
+                                rawItem.copy(
+                                    transcriptPreview = snippet.first,
+                                    transcriptLang = snippet.second,
+                                )
+                            } else rawItem
+                        } else rawItem
                     prepared = item
                     ensureActive()
                     synchronized(commitLock) {

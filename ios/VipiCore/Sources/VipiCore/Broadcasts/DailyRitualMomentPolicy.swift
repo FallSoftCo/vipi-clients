@@ -45,6 +45,14 @@ public struct DailyRitualContextualMoment: Equatable, Hashable, Sendable {
 public enum DailyRitualMomentPolicy: Sendable {
     public static let compactScrollHidePt: Int = 72
 
+    /// Returns the active local civil ritual window (`.morning`, `.goodnight`, or `.dissolved`).
+    public static func activeRitualWindow(
+        nowMs: Int64,
+        localZoneId: String
+    ) -> ActiveRitualWindow {
+        BroadcastsDeckEngine.activeRitualWindow(nowMs: nowMs, localZoneId: localZoneId)
+    }
+
     public static func evaluate(
         nowMs: Int64,
         localZoneId: String,

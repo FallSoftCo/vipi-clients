@@ -304,4 +304,63 @@ class VoiceNoteTranscriptCoreTest {
             ),
         )
     }
+
+    @Test
+    fun sanitizeTranscriptPreviewStripsBidiControlsCollapsesWhitespaceAndCapsCodePoints() {
+        assertEquals(30_000L, SHORT_NOTIFICATION_TRANSCRIPT_MAX_DURATION_MS)
+        assertEquals(1_800L, SENDER_TRANSCRIPT_BUDGET_MS)
+        assertEquals(220, MAX_TRANSCRIPT_PREVIEW_CHARS)
+
+        assertNull(sanitizeTranscriptPreview(null))
+        assertNull(sanitizeTranscriptPreview(""))
+        assertNull(sanitizeTranscriptPreview("   \n\r\t\u00A0  "))
+        assertNull(
+            sanitizeTranscriptPreview(
+                "\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069\u200E\u200F\u061C\u200B\uFEFF\u0000"
+            )
+        )
+
+        assertEquals(
+            "Meet at 5pm",
+            sanitizeTranscriptPreview(
+                "  \u202EMeet\n\r\t\u000B\u000C\u0085\u2028\u2029at   \u2066\u200E\u061C\u00075pm\u2069\u00A0 "
+            ),
+        )
+
+        val exact = "a".repeat(MAX_TRANSCRIPT_PREVIEW_CHARS)
+        assertEquals(exact, sanitizeTranscriptPreview(exact))
+
+        val truncated = sanitizeTranscriptPreview("a".repeat(MAX_TRANSCRIPT_PREVIEW_CHARS + 10))
+        assertEquals("a".repeat(MAX_TRANSCRIPT_PREVIEW_CHARS - 1) + "…", truncated)
+        assertEquals(
+            MAX_TRANSCRIPT_PREVIEW_CHARS,
+            truncated?.codePointCount(0, truncated.length),
+        )
+
+        // Surrogate-pair emoji must never be split at the 220-code-point cap
+        val emojiStream = "👋".repeat(MAX_TRANSCRIPT_PREVIEW_CHARS + 5)
+        val truncatedEmoji = sanitizeTranscriptPreview(emojiStream)
+        assertEquals("👋".repeat(MAX_TRANSCRIPT_PREVIEW_CHARS - 1) + "…", truncatedEmoji)
+        assertEquals(
+            MAX_TRANSCRIPT_PREVIEW_CHARS,
+            truncatedEmoji?.codePointCount(0, truncatedEmoji.length),
+        )
+
+        // Language tag sanitizer (matches iOS ASCII [a-z0-9-]{2,16} contract)
+        assertEquals("es-mx", sanitizeTranscriptLang("  ES_MX "))
+        assertEquals("es-mx", sanitizeTranscriptLang("  ES-MX "))
+        assertEquals("ja", sanitizeTranscriptLang("ja"))
+        assertNull(sanitizeTranscriptLang(""))
+        assertNull(sanitizeTranscriptLang("e"))
+        assertNull(sanitizeTranscriptLang("en/../../evil"))
+        assertNull(sanitizeTranscriptLang("a".repeat(17)))
+
+        // Notification formatter
+        assertEquals(
+            "🎤 \"Meet at 5pm\"",
+            formatVoiceNotificationBody(" \u202EMeet\nat 5pm ", "Voice message"),
+        )
+        assertEquals("Voice message", formatVoiceNotificationBody(null, "Voice message"))
+        assertEquals("Voice message", formatVoiceNotificationBody(" \u200E\n ", "Voice message"))
+    }
 }

@@ -1,0 +1,2534 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "hu",
+  "language_name": "Hungarian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Hungarian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Hungarian_slang",
+    "https://en.wiktionary.org/wiki/Category:Hungarian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Hungarian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Hungarian_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Hungarian_text_messaging_slang",
+    "https://dailynewshungary.com/",
+    "https://www.hungarianpod101.com/",
+    "https://lingoseven.com/",
+    "local:hungarian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "semmi gond",
+      "en": "no problem / no worries",
+      "canonical": "nincs probléma",
+      "gloss": "lit. no trouble",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "semmi baj",
+      "en": "no worries / all good",
+      "canonical": "nincs baj",
+      "gloss": "lit. nothing wrong",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "köszi",
+      "en": "thanks",
+      "canonical": "köszönöm",
+      "gloss": "casual clipping of köszönöm",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "kösz",
+      "en": "thanks / thx",
+      "canonical": "köszönöm",
+      "gloss": "short casual thanks",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "köszi szépen",
+      "en": "thanks a ton",
+      "canonical": "köszönöm szépen",
+      "gloss": "lit. thanks nicely",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szia",
+      "en": "hi / bye",
+      "canonical": "szervusz",
+      "gloss": "universal informal greeting/farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sziasztok",
+      "en": "hi everyone / bye everyone",
+      "canonical": "szervusztok",
+      "gloss": "plural informal greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne már",
+      "en": "no way / come on / seriously?",
+      "canonical": "ne mondd",
+      "gloss": "disbelief or protest",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nyugi",
+      "en": "calm down / chill out / no worries",
+      "canonical": "nyugodj meg",
+      "gloss": "colloquial clipping of nyugalom",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi újság?",
+      "en": "what's up? / what's new?",
+      "canonical": "mi a helyzet?",
+      "gloss": "lit. what news?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi újság",
+      "en": "what's up",
+      "canonical": "mi a helyzet",
+      "gloss": "lit. what news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mizu?",
+      "en": "what's up?",
+      "canonical": "mi újság?",
+      "gloss": "chat contraction of mi újság?",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mizu",
+      "en": "what's up",
+      "canonical": "mi újság",
+      "gloss": "chat contraction",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "adom",
+      "en": "I agree / I'm down / good point",
+      "canonical": "egyetértek",
+      "gloss": "lit. I give it (youth slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "király",
+      "en": "cool / awesome",
+      "canonical": "nagyszerű",
+      "gloss": "lit. king",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szuper",
+      "en": "awesome / great",
+      "canonical": "nagyszerű",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "okés",
+      "en": "okay / sounds good",
+      "canonical": "rendben",
+      "gloss": "casual variant of oké",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rendben",
+      "en": "sounds good / got it / all right",
+      "canonical": "rendben van",
+      "gloss": "lit. in order",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jól hangzik",
+      "en": "sounds good",
+      "canonical": "jól hangzik",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "minden oké",
+      "en": "all good",
+      "canonical": "minden rendben",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "minden rendben",
+      "en": "all good / everything is fine",
+      "canonical": "minden jó",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nem nagy szám",
+      "en": "no big deal / nothing special",
+      "canonical": "nem jelentős",
+      "gloss": "lit. not a big number",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "semmi para",
+      "en": "no worries / no stress",
+      "canonical": "nincs probléma",
+      "gloss": "slang para (paranoia/worry)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "elgurult a gyógyszere",
+      "en": "lost their mind / went crazy",
+      "canonical": "elveszítette a fejét",
+      "gloss": "lit. their pills rolled away",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "felkapja a vizet",
+      "en": "get easily offended / lose temper",
+      "canonical": "gyorsan megsértődik",
+      "gloss": "lit. picks up the water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gőze sincs",
+      "en": "has no idea / hasn't a clue",
+      "canonical": "fogalma sincs",
+      "gloss": "lit. doesn't even have steam",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fogalmam sincs",
+      "en": "no idea / beats me",
+      "canonical": "nem tudom",
+      "gloss": "lit. I don't even have a concept",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nekem nyolc",
+      "en": "I don't care / whatever",
+      "canonical": "nekem mindegy",
+      "gloss": "lit. it's eight to me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nekem mindegy",
+      "en": "whatever / up to you",
+      "canonical": "nem számít",
+      "gloss": "lit. all the same to me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "be van sózva",
+      "en": "hyperactive / ants in pants",
+      "canonical": "nyughatatlan",
+      "gloss": "lit. to be salted",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "felköti a gatyáját",
+      "en": "buckle down / prepare for a challenge",
+      "canonical": "összeszedi magát",
+      "gloss": "lit. tie up one's pants",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "két legyet üt egy csapásra",
+      "en": "kill two birds with one stone",
+      "canonical": "egyszerre két dolgot intéz el",
+      "gloss": "lit. hit two flies with one stroke",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se füle se farka",
+      "en": "makes no sense at all",
+      "canonical": "értelmetlen",
+      "gloss": "lit. neither ear nor tail",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "itatja az egereket",
+      "en": "crying whinily",
+      "canonical": "sír",
+      "gloss": "lit. giving drink to the mice",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "az ő asztala",
+      "en": "right up their alley / their specialty",
+      "canonical": "az ő szakterülete",
+      "gloss": "lit. that's their table",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a csapból is folyik",
+      "en": "it's everywhere / overplayed",
+      "canonical": "mindenhol ezt hallani",
+      "gloss": "lit. even flows from the tap",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "a füle botját sem mozdítja",
+      "en": "doesn't lift a finger / ignores completely",
+      "canonical": "egyáltalán nem reagál",
+      "gloss": "lit. doesn't move the stick of his ear",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "a könyökén jön ki",
+      "en": "sick and tired of something",
+      "canonical": "nagyon elege van belőle",
+      "gloss": "lit. comes out of their elbow",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "a kákán is csomót keres",
+      "en": "nitpicking / finding fault everywhere",
+      "canonical": "mindenben hibát keres",
+      "gloss": "lit. looks for knots on a rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "a jég hátán is megél",
+      "en": "can survive anywhere",
+      "canonical": "mindenhol feltalálja magát",
+      "gloss": "lit. survives on the back of ice",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "a sarkára áll",
+      "en": "stand one's ground / take charge",
+      "canonical": "határozottan fellép",
+      "gloss": "lit. stands on their heels",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dunát lehetne rekeszteni",
+      "en": "huge abundance / plenty",
+      "canonical": "rengeteg van belőle",
+      "gloss": "lit. could dam the Danube with it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "szívesen",
+      "en": "you're welcome / gladly",
+      "canonical": "szívesen segítettem",
+      "gloss": "lit. with heart",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nincs mit",
+      "en": "don't mention it / you're welcome",
+      "canonical": "szívesen",
+      "gloss": "lit. nothing (to thank for)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "igazán nincs mit",
+      "en": "my pleasure / don't mention it",
+      "canonical": "örömmel",
+      "gloss": "warm reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bocs",
+      "en": "sorry / my bad",
+      "canonical": "bocsánat",
+      "gloss": "clipped casual apology",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bocsi",
+      "en": "sorry / my bad",
+      "canonical": "bocsánat",
+      "gloss": "soft casual apology",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "az én hibám",
+      "en": "my bad / my fault",
+      "canonical": "én hibáztam",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "úton vagyok",
+      "en": "I'm on my way",
+      "canonical": "már megyek",
+      "gloss": "lit. on road I am",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mindjárt jövök",
+      "en": "be right back",
+      "canonical": "hamarosan visszajövök",
+      "gloss": "lit. soon I come",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tényleg?",
+      "en": "for real? / really?",
+      "canonical": "valóban?",
+      "gloss": "surprise/confirmation",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "komolyan?",
+      "en": "seriously? / for real?",
+      "canonical": "tényleg?",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "komolyan",
+      "en": "for real / seriously",
+      "canonical": "valóban",
+      "gloss": "emphatic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eskü",
+      "en": "no cap / I swear",
+      "canonical": "esküszöm",
+      "gloss": "youth slang clipping of esküszöm",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "felejtsd el",
+      "en": "never mind / forget it",
+      "canonical": "nem számít",
+      "gloss": "lit. forget it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tarts ki",
+      "en": "hang in there",
+      "canonical": "ne add fel",
+      "gloss": "lit. hold out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne add fel",
+      "en": "hang in there / don't give up",
+      "canonical": "tarts ki",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pofonegyszerű",
+      "en": "piece of cake / super easy",
+      "canonical": "nagyon könnyű",
+      "gloss": "lit. slap-simple",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gyerekjáték",
+      "en": "piece of cake / child's play",
+      "canonical": "nagyon egyszerű",
+      "gloss": "lit. child's game",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "egy kalappal",
+      "en": "break a leg / good luck",
+      "canonical": "sok sikert",
+      "gloss": "lit. with a hat (traditional wish)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "régen láttalak",
+      "en": "long time no see",
+      "canonical": "rég találkoztunk",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vigyázz magadra",
+      "en": "take care",
+      "canonical": "légy óvatos",
+      "gloss": "lit. watch out for yourself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hogy vagy?",
+      "en": "how's it going? / how are you?",
+      "canonical": "hogy érzed magad?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hogy mennek a dolgok?",
+      "en": "how's it going?",
+      "canonical": "mi a helyzet?",
+      "gloss": "lit. how go the things?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jogos",
+      "en": "fair enough / good point",
+      "canonical": "igazad van",
+      "gloss": "lit. rightful/valid",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "van értelme",
+      "en": "makes sense",
+      "canonical": "logikus",
+      "gloss": "lit. has sense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szorítok",
+      "en": "fingers crossed",
+      "canonical": "drukkolok",
+      "gloss": "lit. I'm squeezing (for you)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "drukkolok",
+      "en": "fingers crossed / rooting for you",
+      "canonical": "szurkolok",
+      "gloss": "casual wishing luck",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jó ötlet",
+      "en": "good call / good idea",
+      "canonical": "remek döntés",
+      "gloss": "lit. good idea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "benne vagyok",
+      "en": "count me in / I'm down",
+      "canonical": "számíthatsz rám",
+      "gloss": "lit. I'm in it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "számíthatsz rám",
+      "en": "count me in",
+      "canonical": "benne vagyok",
+      "gloss": "lit. you can count on me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "csak vicceltem",
+      "en": "just kidding",
+      "canonical": "csak tréfáltam",
+      "gloss": "playful softener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ahogy gondolod",
+      "en": "suit yourself / up to you",
+      "canonical": "rajtad múlik",
+      "gloss": "lit. as you think",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rajtad múlik",
+      "en": "up to you",
+      "canonical": "te döntesz",
+      "gloss": "lit. depends on you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szólj",
+      "en": "let me know",
+      "canonical": "jelezz vissza",
+      "gloss": "lit. speak/call",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "írj ha van valami",
+      "en": "keep me posted",
+      "canonical": "értesíts",
+      "gloss": "lit. write if there's something",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "később beszélünk",
+      "en": "catch you later",
+      "canonical": "hamarosan beszélünk",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hamarosan beszélünk",
+      "en": "talk soon",
+      "canonical": "nemsokára beszélünk",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aludj jól",
+      "en": "sleep tight",
+      "canonical": "jó éjszakát",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szép álmokat",
+      "en": "sweet dreams",
+      "canonical": "jó pihenést",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "én is így vagyok vele",
+      "en": "same here",
+      "canonical": "szintén",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szintén",
+      "en": "same here / likewise",
+      "canonical": "én is",
+      "gloss": "short reciprocal reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sok sikert",
+      "en": "good luck",
+      "canonical": "minden jót",
+      "gloss": "lit. much success",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ez van",
+      "en": "it is what it is",
+      "canonical": "ezen nem lehet változtatni",
+      "gloss": "lit. this is",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "várj egy kicsit",
+      "en": "hold on / wait a second",
+      "canonical": "egy pillanat",
+      "gloss": "lit. wait a little",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "egy pillanat",
+      "en": "wait a second / hang on",
+      "canonical": "várj egy percet",
+      "gloss": "lit. one blink",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ugyan már",
+      "en": "come on",
+      "canonical": "ne már",
+      "gloss": "mild disbelief/urging",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "persze",
+      "en": "of course / sure thing / you bet",
+      "canonical": "természetesen",
+      "gloss": "universal casual yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "naná",
+      "en": "you bet / of course",
+      "canonical": "természetesen",
+      "gloss": "enthusiastic colloquial yes",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "éhen halok",
+      "en": "I'm starving",
+      "canonical": "nagyon éhes vagyok",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hulla fáradt vagyok",
+      "en": "I'm exhausted",
+      "canonical": "teljesen kimerültem",
+      "gloss": "lit. I'm corpse-tired",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "őszintén szólva",
+      "en": "to be honest / not gonna lie",
+      "canonical": "megmondom őszintén",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "egyébként",
+      "en": "by the way",
+      "canonical": "amúgy",
+      "gloss": "discourse connector",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "amúgy",
+      "en": "by the way / anyway",
+      "canonical": "egyébként",
+      "gloss": "super common colloquial btw",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "egészségedre",
+      "en": "bless you / cheers",
+      "canonical": "egészségedre",
+      "gloss": "after a sneeze or toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "milyen kár",
+      "en": "what a shame / too bad",
+      "canonical": "de kár",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de kár",
+      "en": "too bad / what a shame",
+      "canonical": "sajnálatos",
+      "gloss": "short pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ez durva",
+      "en": "that's wild / crazy",
+      "canonical": "ez elképesztő",
+      "gloss": "slang durva (rough/wild)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ez állat",
+      "en": "that's awesome / wild",
+      "canonical": "ez fantasztikus",
+      "gloss": "lit. this is beast (slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "simán",
+      "en": "sure thing / easily / for sure",
+      "canonical": "könnyedén",
+      "gloss": "lit. smoothly",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vettem",
+      "en": "got it",
+      "canonical": "értettem",
+      "gloss": "lit. I took it",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "én állom",
+      "en": "my treat / it's on me",
+      "canonical": "én fizetem",
+      "gloss": "lit. I stand it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne siess",
+      "en": "take your time / no rush",
+      "canonical": "ráérsz",
+      "gloss": "lit. don't hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jó utat",
+      "en": "safe travels",
+      "canonical": "biztonságos utat",
+      "gloss": "lit. good journey",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "érj haza épségben",
+      "en": "get home safe",
+      "canonical": "juss haza biztonságban",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jobbulást",
+      "en": "get well soon",
+      "canonical": "gyors gyógyulást",
+      "gloss": "lit. betterment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "boldog születésnapot",
+      "en": "happy birthday",
+      "canonical": "boldog szülinapot",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "boldog szülinapot",
+      "en": "happy birthday (casual)",
+      "canonical": "boldog születésnapot",
+      "gloss": "clipped szülinap",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jó étvágyat",
+      "en": "enjoy your meal",
+      "canonical": "jó étvágyat kívánok",
+      "gloss": "bon appétit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jó reggelt",
+      "en": "good morning",
+      "canonical": "szép reggelt",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jó éjszakát",
+      "en": "good night",
+      "canonical": "jó éjt",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jó éjt",
+      "en": "night / good night",
+      "canonical": "jó éjszakát",
+      "gloss": "clipped night farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hiányzol",
+      "en": "miss you",
+      "canonical": "hiányzol nekem",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szeretlek",
+      "en": "love you",
+      "canonical": "nagyon szeretlek",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "büszke vagyok rád",
+      "en": "so proud of you",
+      "canonical": "nagyon büszke vagyok rád",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ügyes vagy",
+      "en": "good job / way to go",
+      "canonical": "szép munka",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szép munka",
+      "en": "good job",
+      "canonical": "jól csináltad",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "telitalálat",
+      "en": "nailed it / bullseye",
+      "canonical": "tökéletes találat",
+      "gloss": "lit. full hit",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "simán menni fog",
+      "en": "you got this",
+      "canonical": "meg fogod csinálni",
+      "gloss": "encouragement",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nyugodj meg",
+      "en": "calm down",
+      "canonical": "lazíts",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lazíts",
+      "en": "chill out / take it easy",
+      "canonical": "pihenj kicsit",
+      "gloss": "relaxed vibe",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lakat alatt a szám",
+      "en": "my lips are sealed",
+      "canonical": "nem mondom el senkinek",
+      "gloss": "lit. my mouth is under lock",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mesélj mindent",
+      "en": "spill the tea",
+      "canonical": "mondd el a pletykát",
+      "gloss": "gossip prompt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hagyd abba",
+      "en": "cut it out / knock it off",
+      "canonical": "fejezd be",
+      "gloss": "request to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szállj le rólam",
+      "en": "give me a break",
+      "canonical": "hagyj békén",
+      "gloss": "lit. get off me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hagyj már",
+      "en": "give me a break / come on",
+      "canonical": "hagyd békén",
+      "gloss": "colloquial dismissal",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi a buktató?",
+      "en": "what's the catch?",
+      "canonical": "hol van a csapda?",
+      "gloss": "hidden downside",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "röviden összefoglalva",
+      "en": "long story short / in a nutshell",
+      "canonical": "dióhéjban",
+      "gloss": "summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dióhéjban",
+      "en": "in a nutshell",
+      "canonical": "röviden",
+      "gloss": "lit. in a walnut shell",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jobb későn mint soha",
+      "en": "better late than never",
+      "canonical": "inkább későn mint soha",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "könnyebb mondani mint megtenni",
+      "en": "easier said than done",
+      "canonical": "nehezebb megvalósítani",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "emlegetik a szamarat",
+      "en": "speak of the devil",
+      "canonical": "pont rólad beszéltünk",
+      "gloss": "lit. mention the donkey",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nincs valami jól",
+      "en": "under the weather",
+      "canonical": "kissé gyengélkedik",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szökőévente egyszer",
+      "en": "once in a blue moon",
+      "canonical": "nagyon ritkán",
+      "gloss": "lit. once a leap year",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "egy vagyonba kerül",
+      "en": "cost an arm and a leg",
+      "canonical": "iszonyú drága",
+      "gloss": "lit. costs a fortune",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eldobom az ágyat",
+      "en": "hit the sack",
+      "canonical": "megyek aludni",
+      "gloss": "sleep idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mára elég volt",
+      "en": "call it a day",
+      "canonical": "fejezzük be mára",
+      "gloss": "stop for today",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "összeszorítja a fogát",
+      "en": "bite the bullet",
+      "canonical": "kibírja a nehézséget",
+      "gloss": "lit. clenches teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "spórol a minőségen",
+      "en": "cut corners",
+      "canonical": "felületesen csinálja",
+      "gloss": "cheap shortcut",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "csak húzlak",
+      "en": "pulling your leg",
+      "canonical": "csak ugratlak",
+      "gloss": "teasing",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "egy hullámhosszon",
+      "en": "on the same page",
+      "canonical": "egyetértésben",
+      "gloss": "lit. on one wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "derült égből villámcsapás",
+      "en": "out of the blue",
+      "canonical": "teljesen váratlanul",
+      "gloss": "lit. lightning from clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eddig minden jó",
+      "en": "so far so good",
+      "canonical": "eddig rendben",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "repül az idő",
+      "en": "time flies",
+      "canonical": "gyorsan telik az idő",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "micsoda megkönnyebbülés",
+      "en": "what a relief",
+      "canonical": "nagy megkönnyebbülés",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "csupa fül vagyok",
+      "en": "I'm all ears",
+      "canonical": "figyelek",
+      "gloss": "lit. I am all ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "leesett az állam",
+      "en": "mind blown",
+      "canonical": "elképedtem",
+      "gloss": "lit. my jaw dropped",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "viszlát hamarosan",
+      "en": "see you soon",
+      "canonical": "találkozunk hamarosan",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "holnap találkozunk",
+      "en": "see you tomorrow",
+      "canonical": "viszlát holnap",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "milyen jól hangzik",
+      "en": "sounds like a plan",
+      "canonical": "jó terv",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "sztem",
+      "canonical": "szerintem",
+      "gloss": "in my opinion / I think",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szvsz",
+      "canonical": "saját szerény véleményem szerint",
+      "gloss": "IMHO (in my humble opinion)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vmi",
+      "canonical": "valami",
+      "gloss": "something (sth)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vki",
+      "canonical": "valaki",
+      "gloss": "someone (sb)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vhol",
+      "canonical": "valahol",
+      "gloss": "somewhere",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vhogy",
+      "canonical": "valahogy",
+      "gloss": "somehow",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vmikor",
+      "canonical": "valamikor",
+      "gloss": "sometime",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "szal",
+      "canonical": "szóval",
+      "gloss": "so / anyway",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hogyh",
+      "canonical": "hogyhogy",
+      "gloss": "how come?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stb.",
+      "canonical": "és a többi",
+      "gloss": "etc. / and so on",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pl.",
+      "canonical": "például",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kb.",
+      "canonical": "körülbelül",
+      "gloss": "approximately / about",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "üdv",
+      "canonical": "üdvözlet",
+      "gloss": "regards / greetings",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "még1x",
+      "canonical": "még egyszer",
+      "gloss": "one more time",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "asap",
+      "canonical": "amint lehet",
+      "gloss": "borrowed chat acronym ASAP",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "nem tudom",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "egyébként",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "őszintén szólva",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "mindjárt jövök",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "ne már",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "az én hibám",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "jól hangzik",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "minden oké",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "semmi baj",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "semmi gond",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no big deal",
+      "local": "nem nagy szám",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "úton vagyok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "mindjárt jövök",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "komolyan",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "komolyan?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "eskü",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "felejtsd el",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "tarts ki",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "pofonegyszerű",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "egy kalappal",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "régen láttalak",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "vigyázz magadra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "mi újság",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "mi újság?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "hogy vagy?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "jogos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "van értelme",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "igazán nincs mit",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "nincs mit",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "szorítok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "jó ötlet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "benne vagyok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "benne vagyok",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "csak vicceltem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "ahogy gondolod",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "szólj",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "írj ha van valami",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "később beszélünk",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "hamarosan beszélünk",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "aludj jól",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "szép álmokat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "szintén",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "sok sikert",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ez van",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "várj egy kicsit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "egy pillanat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "várj egy pillanat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ugyan már",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "naná",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "gőze sincs",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "fogalmam sincs",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "éhen halok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "hulla fáradt vagyok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "őszintén szólva",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "őszintén szólva",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "amúgy",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "köszi szépen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "szívesen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "egészségedre",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "egészségedre",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "milyen kár",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "de kár",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "ez durva",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ez király",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "persze",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "simán",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "vettem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "én állom",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "én fizetem",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "rajtad múlik",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ne siess",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "nem sürgős",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "írj ha hazaértél",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "érj haza épségben",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "jó utat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "jobbulást",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "boldog születésnapot",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "jó étvágyat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "jó reggelt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "jó éjszakát",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "viszlát hamarosan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "holnap találkozunk",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "hiányzol",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "szeretlek",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "büszke vagyok rád",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "ügyes vagy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "telitalálat",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "szép munka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "adom",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "simán",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "simán menni fog",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "nyugi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "nyugi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "lazíts",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "lakat alatt a szám",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "mesélj mindent",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "hagyd abba",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "fejezd be",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "hagyj már",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "csak viccelsz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "tényleg viccelsz?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "mi a buktató?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "röviden összefoglalva",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "jobb későn mint soha",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "könnyebb mondani mint megtenni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "emlegetik a szamarat",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "nincs valami jól",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "szökőévente egyszer",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "egy vagyonba kerül",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "megyek aludni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "mára elég volt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "összeszorítja a fogát",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "spórol a minőségen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "csak húzlak",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "egy hullámhosszon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "derült égből villámcsapás",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "eddig minden jó",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "repül az idő",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "micsoda megkönnyebbülés",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "szorítok!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "csupa fül vagyok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "leesett az állam",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "ez jó tervnek hangzik",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "dióhéjban",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

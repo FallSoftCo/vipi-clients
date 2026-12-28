@@ -527,9 +527,12 @@ internal object PushDelivery {
         val notification =
             buildMessageNotification(
                 context = context,
-                account = account,
-                body = body,
-                channelId = channelId,
+                spec =
+                    MessageNotificationSpec(
+                        account = account,
+                        body = body,
+                        channelId = channelId,
+                    ),
             )
         try {
             NotificationManagerCompat.from(context).notify(FALLBACK_TAG, ALERT_ID, notification)
@@ -952,19 +955,76 @@ internal object PushDelivery {
         return resolvedChannel to isSilent
     }
 
+    private const val SANCTUARY_PREFS_NAME = "alone_time_prefs"
+    private const val SANCTUARY_KEY_ACTIVE = "gate_active"
+    private const val SANCTUARY_KEY_EXPIRES_AT_MS = "gate_expires_at_ms"
+    private const val SANCTUARY_KEY_VIP_IDS_CSV = "gate_vip_ids_csv"
+
+    /**
+     * Reads the shared `AloneTimeSanctuaryGate` SharedPreferences snapshot without importing
+     * `alonetime` so the `notifications -> {transport, crypto}` architecture DAG stays strict.
+     */
+    internal fun shouldAllowIncomingUnderSanctuary(
+        context: Context,
+        peerId: String?,
+        protectedStorageAvailable: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (!protectedStorageAvailable) return true
+        val prefs =
+            runCatching {
+                context.applicationContext.getSharedPreferences(
+                    SANCTUARY_PREFS_NAME,
+                    Context.MODE_PRIVATE,
+                )
+            }
+                .getOrNull() ?: return true
+        val active = prefs.getBoolean(SANCTUARY_KEY_ACTIVE, false)
+        if (!active) return true
+        val expiresAt =
+            if (prefs.contains(SANCTUARY_KEY_EXPIRES_AT_MS)) {
+                prefs.getLong(SANCTUARY_KEY_EXPIRES_AT_MS, 0L).takeIf { it > 0L }
+            } else null
+        if (expiresAt != null && nowMs >= expiresAt) return true
+        val normalizedPeer =
+            peerId?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotEmpty() }
+                ?: return false
+        val vipRaw = prefs.getString(SANCTUARY_KEY_VIP_IDS_CSV, "").orEmpty()
+        return vipRaw.split(',').any {
+            it.trim().lowercase(java.util.Locale.ROOT) == normalizedPeer
+        }
+    }
+
+    private data class MessageNotificationSpec(
+        val account: String,
+        val peer: UUID? = null,
+        val groupId: UUID? = null,
+        val title: String? = null,
+        val body: String? = null,
+        val groupKey: String? = null,
+        val senderName: String? = null,
+        val allowReply: Boolean = false,
+        val allowShortcut: Boolean = true,
+        val channelId: String = CHANNEL,
+        val silent: Boolean = false,
+        val senderId: UUID? = null,
+    )
+
     private fun buildMessageNotification(
         context: Context,
-        account: String,
-        peer: UUID? = null,
-        groupId: UUID? = null,
-        title: String? = null,
-        body: String? = null,
-        groupKey: String? = null,
-        senderName: String? = null,
-        allowReply: Boolean = false,
-        channelId: String = CHANNEL,
-        silent: Boolean = false,
+        spec: MessageNotificationSpec,
     ): Notification {
+        val account = spec.account
+        val peer = spec.peer
+        val groupId = spec.groupId
+        val title = spec.title
+        val body = spec.body
+        val groupKey = spec.groupKey
+        val senderName = spec.senderName
+        val allowReply = spec.allowReply
+        val channelId = spec.channelId
+        val silent = spec.silent
+        val senderId = spec.senderId
         val identifier =
             when {
                 peer != null -> tag(account, peer)
@@ -1004,17 +1064,23 @@ internal object PushDelivery {
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         if (body != null && groupKey != null) {
-            builder.setGroup(groupKey).setPublicVersion(buildMessageNotification(context, account))
+            builder
+                .setGroup(groupKey)
+                .setPublicVersion(
+                    buildMessageNotification(context, MessageNotificationSpec(account = account))
+                )
             val meta =
                 QuickReplyMeta(
-                    account,
-                    peer,
-                    groupId,
-                    groupKey,
-                    title,
-                    body,
-                    senderName,
-                    allowReply,
+                    account = account,
+                    peer = peer,
+                    groupId = groupId,
+                    tag = groupKey,
+                    title = title,
+                    body = body,
+                    senderName = senderName,
+                    allowReply = allowReply,
+                    allowShortcut = spec.allowShortcut,
+                    senderId = senderId,
                 )
             applyMessageStyleAndReply(context, builder, meta)
         }
@@ -1042,8 +1108,20 @@ internal object PushDelivery {
                     it.peer !in chat.peersNeedingRecovery &&
                     !chat.isDirectMuted(it.peer)
             }
+        val nowMs = System.currentTimeMillis()
         for (thread in unread) {
             val peer = thread.peer
+            if (
+                !shouldAllowIncomingUnderSanctuary(
+                    context,
+                    peer.toString(),
+                    protectedStorageAvailable,
+                    nowMs,
+                )
+            ) {
+                logPushInfo("direct_alert_suppressed reason=sanctuary")
+                continue
+            }
             val name =
                 chat.contacts[peer]?.let { previewLine(it.displayName) ?: previewLine(it.username) }
             val receipt =
@@ -1051,76 +1129,125 @@ internal object PushDelivery {
                     .getOrNull() ?: continue
             val newDelivery = if (receipt.pending) mapOf(peer to receipt.id) else emptyMap()
             if (receipt.isMessageRequest) {
-                if (
-                    !shouldPostMessageRequestAlert(
-                        chat.notificationPreviews,
-                        protectedStorageAvailable,
-                    )
-                ) {
-                    hidden.peers += peer
-                    hidden.directDeliveries.putAll(newDelivery)
-                } else {
-                    val peerTag = tag(chat.userID, peer)
-                    val requestBody =
-                        context.getString(R.string.notification_new_message_request_body)
-                    alerts +=
-                        Alert(
-                            tag = peerTag,
-                            notification =
-                                buildMessageNotification(
-                                    context = context,
-                                    account = chat.userID,
-                                    peer = peer,
-                                    title = null,
-                                    body = requestBody,
-                                    groupKey = peerTag,
-                                    channelId = NotificationTaxonomy.CHANNEL_MESSAGE_REQUESTS,
-                                ),
-                            deliveries = newDelivery,
-                        )
-                }
+                appendMessageRequestAlert(
+                    context = context,
+                    chat = chat,
+                    peer = peer,
+                    newDelivery = newDelivery,
+                    protectedStorageAvailable = protectedStorageAvailable,
+                    alerts = alerts,
+                    hidden = hidden,
+                )
                 continue
             }
             val body = if (name != null) receipt.preview else null
-            if (body != null) {
-                val peerTag = tag(chat.userID, peer)
-                val slot =
-                    if (receipt.isCallMe) CustomSoundSlot.CALL_ME else CustomSoundSlot.MESSAGE
-                val route =
-                    if (receipt.pending) {
-                        CustomSoundSyncCoordinator.resolveDirectAlertRoute(
-                            context = context,
-                            chat = chat,
-                            peer = peer,
-                            slot = slot,
-                            isMessageRequest = false,
-                            displayLabel = name,
-                        )
-                    } else null
-                val (resolvedChannel, isSilent) =
-                    resolveAlertChannelAndSilence(route, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
+            if (body != null && name != null) {
                 alerts +=
-                    Alert(
-                        tag = peerTag,
-                        notification =
-                            buildMessageNotification(
-                                context = context,
-                                account = chat.userID,
-                                peer = peer,
-                                title = name,
-                                body = body,
-                                groupKey = peerTag,
-                                allowReply = protectedStorageAvailable,
-                                channelId = resolvedChannel,
-                                silent = isSilent,
-                            ),
-                        deliveries = newDelivery,
+                    buildDirectMessageAlert(
+                        context = context,
+                        chat = chat,
+                        peer = peer,
+                        name = name,
+                        body = body,
+                        receipt = receipt,
+                        newDelivery = newDelivery,
+                        protectedStorageAvailable = protectedStorageAvailable,
                     )
             } else {
                 hidden.peers += peer
                 hidden.directDeliveries.putAll(newDelivery)
             }
         }
+    }
+
+    private fun appendMessageRequestAlert(
+        context: Context,
+        chat: ChatSession,
+        peer: UUID,
+        newDelivery: Map<UUID, String>,
+        protectedStorageAvailable: Boolean,
+        alerts: MutableList<Alert>,
+        hidden: HiddenAlertsAccumulator,
+    ) {
+        if (!shouldPostMessageRequestAlert(chat.notificationPreviews, protectedStorageAvailable)) {
+            hidden.peers += peer
+            hidden.directDeliveries.putAll(newDelivery)
+            return
+        }
+        val peerTag = tag(chat.userID, peer)
+        val requestBody = context.getString(R.string.notification_new_message_request_body)
+        alerts +=
+            Alert(
+                tag = peerTag,
+                notification =
+                    buildMessageNotification(
+                        context = context,
+                        spec =
+                            MessageNotificationSpec(
+                                account = chat.userID,
+                                peer = peer,
+                                title = null,
+                                body = requestBody,
+                                groupKey = peerTag,
+                                channelId = NotificationTaxonomy.CHANNEL_MESSAGE_REQUESTS,
+                            ),
+                    ),
+                deliveries = newDelivery,
+            )
+    }
+
+    private fun buildDirectMessageAlert(
+        context: Context,
+        chat: ChatSession,
+        peer: UUID,
+        name: String,
+        body: String,
+        receipt: ChatSession.NotificationDelivery,
+        newDelivery: Map<UUID, String>,
+        protectedStorageAvailable: Boolean,
+    ): Alert {
+        val peerTag = tag(chat.userID, peer)
+        val slot = if (receipt.isCallMe) CustomSoundSlot.CALL_ME else CustomSoundSlot.MESSAGE
+        val route =
+            if (receipt.pending) {
+                CustomSoundSyncCoordinator.resolveDirectAlertRoute(
+                    context = context,
+                    chat = chat,
+                    peer = peer,
+                    slot = slot,
+                    isMessageRequest = false,
+                    displayLabel = name,
+                )
+            } else null
+        val (resolvedChannel, isSilent) =
+            resolveAlertChannelAndSilence(route, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
+        if (protectedStorageAvailable && !chat.isGuest) {
+            NotificationAvatarIcons.persistAvatarBytes(
+                context,
+                peer.toString(),
+                chat.avatar(peer)?.jpeg,
+            )
+        }
+        return Alert(
+            tag = peerTag,
+            notification =
+                buildMessageNotification(
+                    context = context,
+                    spec =
+                        MessageNotificationSpec(
+                            account = chat.userID,
+                            peer = peer,
+                            title = name,
+                            body = body,
+                            groupKey = peerTag,
+                            allowReply = protectedStorageAvailable,
+                            allowShortcut = !chat.isGuest,
+                            channelId = resolvedChannel,
+                            silent = isSilent,
+                        ),
+                ),
+            deliveries = newDelivery,
+        )
     }
 
     private fun collectGroupAlerts(
@@ -1131,7 +1258,19 @@ internal object PushDelivery {
         hidden: HiddenAlertsAccumulator,
         protectedStorageAvailable: Boolean,
     ) {
+        val nowMs = System.currentTimeMillis()
         for (delivery in groupDeliveries) {
+            if (
+                !shouldAllowIncomingUnderSanctuary(
+                    context = context,
+                    peerId = delivery.senderId?.toString(),
+                    protectedStorageAvailable = protectedStorageAvailable,
+                    nowMs = nowMs,
+                )
+            ) {
+                logPushInfo("group_alert_suppressed reason=sanctuary")
+                continue
+            }
             val newGroupDelivery =
                 if (delivery.pending) mapOf(delivery.groupId to delivery.messageId) else emptyMap()
             val formattedBody =
@@ -1156,21 +1295,33 @@ internal object PushDelivery {
                         route,
                         NotificationTaxonomy.CHANNEL_GROUP_MESSAGES,
                     )
+                if (protectedStorageAvailable && !chat.isGuest && delivery.senderId != null) {
+                    NotificationAvatarIcons.persistAvatarBytes(
+                        context,
+                        delivery.senderId.toString(),
+                        chat.avatar(delivery.senderId)?.jpeg,
+                    )
+                }
                 alerts +=
                     Alert(
                         tag = gTag,
                         notification =
                             buildMessageNotification(
                                 context = context,
-                                account = chat.userID,
-                                groupId = delivery.groupId,
-                                title = delivery.groupTitle,
-                                body = formattedBody,
-                                groupKey = gTag,
-                                senderName = delivery.senderName,
-                                allowReply = protectedStorageAvailable,
-                                channelId = resolvedChannel,
-                                silent = isSilent,
+                                spec =
+                                    MessageNotificationSpec(
+                                        account = chat.userID,
+                                        groupId = delivery.groupId,
+                                        title = delivery.groupTitle,
+                                        body = formattedBody,
+                                        groupKey = gTag,
+                                        senderName = delivery.senderName,
+                                        allowReply = protectedStorageAvailable,
+                                        allowShortcut = !chat.isGuest,
+                                        channelId = resolvedChannel,
+                                        silent = isSilent,
+                                        senderId = delivery.senderId,
+                                    ),
                             ),
                         groupDeliveries = newGroupDelivery,
                     )
@@ -1232,11 +1383,18 @@ internal object PushDelivery {
                     notification =
                         buildMessageNotification(
                             context = context,
-                            account = chat.userID,
-                            peer = singlePeer,
-                            groupId = singleGroup,
-                            body = NotificationTaxonomy.fallbackCopyForKind(context, hiddenKind),
-                            channelId = NotificationTaxonomy.channelForKind(hiddenKind),
+                            spec =
+                                MessageNotificationSpec(
+                                    account = chat.userID,
+                                    peer = singlePeer,
+                                    groupId = singleGroup,
+                                    body =
+                                        NotificationTaxonomy.fallbackCopyForKind(
+                                            context,
+                                            hiddenKind,
+                                        ),
+                                    channelId = NotificationTaxonomy.channelForKind(hiddenKind),
+                                ),
                         ),
                     deliveries = hidden.directDeliveries,
                     groupDeliveries = hidden.groupDeliveries,

@@ -1,0 +1,2670 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "sw",
+  "language_name": "Swahili",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Swahili_idioms",
+    "https://en.wiktionary.org/wiki/Category:Swahili_slang",
+    "https://en.wiktionary.org/wiki/Category:Swahili_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Swahili_phrasebook",
+    "https://mawenziadventures.com/swahili-greetings-slang/",
+    "https://www.targumi.com/swahili-greetings/",
+    "local://vipi-grammar-lab/swahili-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "mambo",
+      "en": "hey, what's up!",
+      "canonical": "habari zako",
+      "gloss": "Class 6 plural 'matters' (East Africa's #1 casual greeting)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mambo?",
+      "en": "what's up?",
+      "canonical": "habari gani?",
+      "gloss": "casual peer-to-peer greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mambo vipi?",
+      "en": "what's up? / how's it going?",
+      "canonical": "habari zako zinaendaje?",
+      "gloss": "iconic East African friendly greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vipi?",
+      "en": "how's it going? / what's up?",
+      "canonical": "habari gani?",
+      "gloss": "breezy casual greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "sasa vipi?",
+      "en": "hey, how's it going?",
+      "canonical": "habari yako sasa?",
+      "gloss": "Kenyan/East African casual greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niaje?",
+      "en": "what's up? / how are things?",
+      "canonical": "habari gani?",
+      "gloss": "popular Kenyan/Nairobi casual greeting",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "habari yako?",
+      "en": "how are you?",
+      "canonical": "hali yako ni vipi?",
+      "gloss": "classic warm greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "habari za leo?",
+      "en": "how is your day going?",
+      "canonical": "habari za siku ya leo?",
+      "gloss": "warm East African greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "habari gani?",
+      "en": "what's the news? / how are you?",
+      "canonical": "unaendeleaje?",
+      "gloss": "polite pan-East African greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "uko poa?",
+      "en": "are you doing good?",
+      "canonical": "je, uko salama?",
+      "gloss": "friendly casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "unaendeleaje?",
+      "en": "how's it going?",
+      "canonical": "mambo yanaendaje?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shikamoo",
+      "en": "respectful greeting to an elder",
+      "canonical": "heshima yangu kwako",
+      "gloss": "lit. I hold your feet (always answered Marahaba!)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "marahaba",
+      "en": "thank you / blessed be you (elder's reply)",
+      "canonical": "asante, ubarikiwe",
+      "gloss": "dedicated warm reply to shikamoo",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "poa",
+      "en": "cool / great / all good",
+      "canonical": "nzuri sana, salama",
+      "gloss": "lit. cool down (#1 reply to mambo?)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "poa kabisa",
+      "en": "super cool / totally fine",
+      "canonical": "nzuri sana kabisa",
+      "gloss": "enthusiastic reply to mambo?",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "poa sana",
+      "en": "very cool / awesome",
+      "canonical": "nzuri sana",
+      "gloss": "upbeat reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "safi",
+      "en": "clean / awesome / spot-on!",
+      "canonical": "nzuri sana, kamili",
+      "gloss": "Arabic-loan 'clean/pure' used everywhere for 'great!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "safi sana",
+      "en": "that's awesome! / brilliant!",
+      "canonical": "nzuri kupita kiasi",
+      "gloss": "enthusiastic approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "freshi",
+      "en": "fresh / super good!",
+      "canonical": "nzuri sana",
+      "gloss": "youth/Sheng/Bongo favorite reply to mambo?",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "freshi kabisa",
+      "en": "all fresh / doing awesome!",
+      "canonical": "salama kabisa",
+      "gloss": "enthusiastic casual status",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shwari",
+      "en": "calm / peaceful / all good",
+      "canonical": "salama na utulivu",
+      "gloss": "coastal & pan-East African 'all calm and well'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fiti",
+      "en": "great / all good / fit",
+      "canonical": "vizuri sana",
+      "gloss": "Kenyan/East African casual 'fine / cool'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sawa",
+      "en": "okay / alright / sounds good",
+      "canonical": "ndiyo, imekubaliwa",
+      "gloss": "all-purpose East African confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "sawa sawa",
+      "en": "alright! / sounds great! / all good!",
+      "canonical": "ndiyo kabisa, imekubaliwa",
+      "gloss": "reduplicated warm confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hamna shida",
+      "en": "no problem! / no worries!",
+      "canonical": "hakuna tatizo lolote",
+      "gloss": "everyday Nairobi & Dar es Salaam favorite",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "haina shida",
+      "en": "no worries / it's alright",
+      "canonical": "hakuna shida",
+      "gloss": "colloquial reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hakuna matata",
+      "en": "no worries / no trouble",
+      "canonical": "hakuna tatizo",
+      "gloss": "famous East African reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hakuna tatizo",
+      "en": "no problem at all",
+      "canonical": "hamna shida",
+      "gloss": "clear standard reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hamna tabu",
+      "en": "no trouble at all / no worries",
+      "canonical": "hakuna shida yoyote",
+      "gloss": "coastal & Tanzanian everyday reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "usijali",
+      "en": "don't worry / no worries",
+      "canonical": "usiwe na wasiwasi",
+      "gloss": "warm everyday reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "karibu",
+      "en": "welcome / you're welcome / come in!",
+      "canonical": "karibu sana",
+      "gloss": "hospitality pillar covering welcome & you're welcome",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "karibu sana",
+      "en": "you're very welcome! / come right in!",
+      "canonical": "unakaribishwa kwa moyo mkunjufu",
+      "gloss": "heartfelt hospitality",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "asante",
+      "en": "thank you",
+      "canonical": "shukrani",
+      "gloss": "universal Swahili thanks",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "asante sana",
+      "en": "thank you very much!",
+      "canonical": "shukrani nyingi sana",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "shukrani",
+      "en": "thanks a ton!",
+      "canonical": "asante sana",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "pole",
+      "en": "I feel for you / take it easy",
+      "canonical": "nakupa pole",
+      "gloss": "heartfelt East African empathy (NOT an apology for guilt!)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "pole sana",
+      "en": "I'm so sorry you're going through that!",
+      "canonical": "nakupa pole nyingi",
+      "gloss": "deep empathy for illness, fatigue, or tough times",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "pole kwa kazi",
+      "en": "thank you for your hard work!",
+      "canonical": "hongera na pole kwa majukumu",
+      "gloss": "warm empathy offered to anyone working",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pole kwa safari",
+      "en": "hope you recover from the journey!",
+      "canonical": "pole na uchovu wa safari",
+      "gloss": "classic East African welcome after travel",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hongera",
+      "en": "congratulations! / way to go!",
+      "canonical": "pongezi nyingi",
+      "gloss": "universal enthusiastic praise",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hongera sana",
+      "en": "huge congrats! / well done!",
+      "canonical": "pongezi nyingi sana",
+      "gloss": "enthusiastic celebration",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "samahani",
+      "en": "sorry / excuse me",
+      "canonical": "naomba radhi",
+      "gloss": "standard apology for a mistake",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "samahani, kosa langu",
+      "en": "my bad, sorry",
+      "canonical": "naomba msamaha, nilikosea mimi",
+      "gloss": "informal admission of mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kweli?",
+      "en": "really? / for real?",
+      "canonical": "je, ni kweli kabisa?",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "kweli kabisa",
+      "en": "for real / totally true",
+      "canonical": "ni hakika kabisa",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aah wapi",
+      "en": "no way! / yeah right!",
+      "canonical": "haiwezekani, sikubaliani",
+      "gloss": "classic East African skeptical disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haiwezekani",
+      "en": "no way! / impossible!",
+      "canonical": "jambo hili haliwezekani",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "acha utani",
+      "en": "you're kidding! / stop joking!",
+      "canonical": "usiwe unanitania",
+      "gloss": "playful disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "unanitania?",
+      "en": "are you kidding me?",
+      "canonical": "je, unanichezea shere?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "natania tu",
+      "en": "just kidding!",
+      "canonical": "nilikuwa nafanya mzaha tu",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kumbe",
+      "en": "oh, I see! / turns out!",
+      "canonical": "basi ndivyo ilivyo",
+      "gloss": "expressive discovery filler",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "haya basi",
+      "en": "alright then! / okay, let's wrap up",
+      "canonical": "sawa, twende sasa",
+      "gloss": "classic conversational pivot and closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "twende",
+      "en": "let's go!",
+      "canonical": "tuondoke sasa",
+      "gloss": "upbeat prompt to head out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "baadaye",
+      "en": "catch you later! / later!",
+      "canonical": "tutaonana baadaye",
+      "gloss": "casual parting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tutaonana",
+      "en": "see you soon!",
+      "canonical": "tutakutana tena hivi karibuni",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tutaonana baadaye",
+      "en": "catch you later!",
+      "canonical": "tutakutana baadaye",
+      "gloss": "everyday goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tutaonana kesho",
+      "en": "see you tomorrow!",
+      "canonical": "tutakutana kesho",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "kwa heri",
+      "en": "goodbye!",
+      "canonical": "kwaheri ya kuonana",
+      "gloss": "standard goodbye",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "safari njema",
+      "en": "safe travels!",
+      "canonical": "nakutakia safari salama",
+      "gloss": "lit. good journey",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "fika salama",
+      "en": "get home safe!",
+      "canonical": "ufike nyumbani salama",
+      "gloss": "warm send-off",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kila la heri",
+      "en": "all the best! / good luck!",
+      "canonical": "nakutakia mafanikio mema",
+      "gloss": "heartfelt wish for success",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "nakutakia kila la heri",
+      "en": "wishing you good luck!",
+      "canonical": "kila la heri katika safari yako",
+      "gloss": "warm encouragement",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "habari za asubuhi",
+      "en": "good morning",
+      "canonical": "asubuhi njema",
+      "gloss": "morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "asubuhi njema",
+      "en": "good morning!",
+      "canonical": "uwe na asubuhi njema",
+      "gloss": "warm morning wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "usiku mwema",
+      "en": "good night!",
+      "canonical": "ulale salama",
+      "gloss": "standard goodnight",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lala salama",
+      "en": "sleep tight!",
+      "canonical": "uwe na usingizi mzuri",
+      "gloss": "lit. sleep in peace",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ndoto njema",
+      "en": "sweet dreams!",
+      "canonical": "uote ndoto nzuri",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uugue pole",
+      "en": "get well soon!",
+      "canonical": "upone haraka",
+      "gloss": "traditional warm recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "upone haraka",
+      "en": "get well soon!",
+      "canonical": "nakutakia uponyaji wa haraka",
+      "gloss": "everyday recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "heri ya siku ya kuzaliwa",
+      "en": "happy birthday!",
+      "canonical": "nakutakia siku njema ya kuzaliwa",
+      "gloss": "standard birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "karibu chakula",
+      "en": "enjoy your meal! / join us to eat!",
+      "canonical": "furahia chakula chako",
+      "gloss": "East African meal hospitality",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chakula chema",
+      "en": "enjoy your meal!",
+      "canonical": "mlo mwema",
+      "gloss": "bon appétit",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "afya",
+      "en": "bless you! (after sneezing)",
+      "canonical": "uwe na afya njema",
+      "gloss": "lit. health!",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "maisha marefu",
+      "en": "cheers! / to a long life!",
+      "canonical": "afya njema, maisha marefu",
+      "gloss": "warm celebratory toast",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jitunze",
+      "en": "take care!",
+      "canonical": "jiangalie vizuri",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nijulishe ukifika nyumbani",
+      "en": "text me when you get home",
+      "canonical": "nitumie ujumbe ukifika nyumbani salama",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nimekukumbuka",
+      "en": "miss you!",
+      "canonical": "ninakukumbuka sana",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nakupenda",
+      "en": "love you",
+      "canonical": "ninakupenda sana",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "najivunia wewe",
+      "en": "so proud of you!",
+      "canonical": "ninajivunia sana mafanikio yako",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kazi nzuri",
+      "en": "good job! / well done!",
+      "canonical": "umefanya kazi bora sana",
+      "gloss": "universal praise",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "umegonga ndipo",
+      "en": "nailed it! / hit the bullseye!",
+      "canonical": "umefaulu kabisa, umepata sawa",
+      "gloss": "lit. you hit right there!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "unaweza",
+      "en": "you got this!",
+      "canonical": "una uwezo wa kufanikiwa",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kaza buti",
+      "en": "hang in there! / keep pushing!",
+      "canonical": "vumilia na endelea kujitahidi",
+      "gloss": "lit. tighten your boot (classic East African idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vumilia",
+      "en": "hang in there!",
+      "canonical": "endelea kuwa na subira",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tulia",
+      "en": "calm down / chill out",
+      "canonical": "kuwa mtulivu, usihamanike",
+      "gloss": "soothing everyday advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pole pole",
+      "en": "take it easy / slowly",
+      "canonical": "usiharakishe, fanya taratibu",
+      "gloss": "classic East African motto",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pole pole ndio mwendo",
+      "en": "slow and steady wins the race / take it easy",
+      "canonical": "subira na utaratibu huleta mafanikio",
+      "gloss": "iconic East African proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "subiri kidogo",
+      "en": "hold on / wait a second",
+      "canonical": "ngoja kidogo tafadhali",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngoja sekunde moja",
+      "en": "wait a second",
+      "canonical": "subiri kidogo tu",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niko njiani",
+      "en": "on my way",
+      "canonical": "ninakuja sasa hivi",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "narudi sasa hivi",
+      "en": "be right back",
+      "canonical": "nitarudi baada ya dakika chache",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "usiharakishe",
+      "en": "no rush / take your time",
+      "canonical": "chukua muda wako",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chukua muda wako",
+      "en": "take your time",
+      "canonical": "fanya kwa utulivu bila haraka",
+      "gloss": "patient reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ni juu yako",
+      "en": "it's up to you / suit yourself",
+      "canonical": "uamuzi ni wako",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vyovyote upendavyo",
+      "en": "suit yourself / whatever you prefer",
+      "canonical": "fanya kama unavyoona inafaa",
+      "gloss": "flexible agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nihesabu ndani",
+      "en": "count me in!",
+      "canonical": "mimi pia nimo",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nimo",
+      "en": "I'm down! / I'm in!",
+      "canonical": "ninashiriki pia",
+      "gloss": "crisp Swahili 'I'm in!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nitalipa mimi",
+      "en": "it's on me / my treat",
+      "canonical": "bili ni juu yangu leo",
+      "gloss": "generous treat offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bili ni juu yangu",
+      "en": "it's on me!",
+      "canonical": "mimi ndiye nitakayelipa",
+      "gloss": "insisting to pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hata mimi",
+      "en": "same here!",
+      "canonical": "mimi pia ninahisi hivyo",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nijulishe",
+      "en": "let me know",
+      "canonical": "niambie utakapojua",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "endelea kunijulisha",
+      "en": "keep me posted",
+      "canonical": "nipashe habari kadri mambo yanavyoendelea",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sijui kabisa",
+      "en": "no idea / beats me",
+      "canonical": "sina wazo lolote",
+      "gloss": "honest 'idk'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sina wazo",
+      "en": "no idea",
+      "canonical": "sijui chochote kuhusu hilo",
+      "gloss": "casual 'no idea'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nakufa njaa",
+      "en": "I'm starving",
+      "canonical": "nina njaa kali sana",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nimechoka hoi",
+      "en": "I'm completely exhausted",
+      "canonical": "nimechoka sana kabisa",
+      "gloss": "lit. tired to the point of collapse",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kusema ukweli",
+      "en": "to be honest / not gonna lie",
+      "canonical": "ukweli mtupu ni kwamba",
+      "gloss": "candid framing",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sitadanganya",
+      "en": "not gonna lie",
+      "canonical": "ukweli ni kwamba",
+      "gloss": "conversational candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kwa njia nyingine",
+      "en": "by the way",
+      "canonical": "pia nilisahau kukuambia",
+      "gloss": "side-note marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kumbe pia",
+      "en": "by the way",
+      "canonical": "halafu tena",
+      "gloss": "casual aside",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bila shaka",
+      "en": "of course / for sure!",
+      "canonical": "hakika kabisa",
+      "gloss": "lit. without doubt",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hakika",
+      "en": "for sure / definitely / you bet!",
+      "canonical": "kweli kabisa",
+      "gloss": "strong confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ndiyo kabisa",
+      "en": "sure thing / totally!",
+      "canonical": "bila shaka yoyote",
+      "gloss": "enthusiastic agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nimeelewa",
+      "en": "got it / understood",
+      "canonical": "nimefahamu vizuri",
+      "gloss": "standard confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nimekupata",
+      "en": "got it! / I hear you!",
+      "canonical": "nimekuelewa kabisa",
+      "gloss": "lit. I got you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hoja nzuri",
+      "en": "good point!",
+      "canonical": "umesema jambo la maana",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "inaingia akilini",
+      "en": "makes sense",
+      "canonical": "ina mantiki kabisa",
+      "gloss": "lit. it enters the mind",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sawa, inaeleweka",
+      "en": "fair enough",
+      "canonical": "hiyo inaeleweka kabisa",
+      "gloss": "reasonable acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uamuzi mzuri",
+      "en": "good call!",
+      "canonical": "umefanya chaguo sahihi",
+      "gloss": "approving a decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bahati mbaya",
+      "en": "too bad / what a shame",
+      "canonical": "inasikitisha sana",
+      "gloss": "lit. bad luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "inasikitisha sana",
+      "en": "what a shame",
+      "canonical": "ni jambo la kusikitisha",
+      "gloss": "sympathetic regret",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haya sasa",
+      "en": "come on! / here we go!",
+      "canonical": "twende basi",
+      "gloss": "urging or mild disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "acha hiyo",
+      "en": "cut it out! / knock it off!",
+      "canonical": "komesha jambo hilo",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "acha kunisumbua",
+      "en": "give me a break!",
+      "canonical": "niache nipumzike kidogo",
+      "gloss": "exasperated plea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siri yako iko salama",
+      "en": "my lips are sealed",
+      "canonical": "sitamwambia mtu yeyote",
+      "gloss": "promise of secrecy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niambie yote",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "nipashe udaku wote",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "muda mrefu hatujaonana",
+      "en": "long time no see!",
+      "canonical": "tumeonana baada ya muda mrefu sana",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rahisi kama kula ugali",
+      "en": "piece of cake",
+      "canonical": "rahisi sana kufanya",
+      "gloss": "lit. as easy as eating ugali (East African idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chapa kazi",
+      "en": "work hard / hustle",
+      "canonical": "fanya kazi kwa bidii",
+      "gloss": "Wiktionary-verified East African idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "chemsha bongo",
+      "en": "brain-teaser / puzzle",
+      "canonical": "jaribio la kufikiri sana",
+      "gloss": "Wiktionary-verified idiom: boil the brain",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kufumba na kufumbua",
+      "en": "in the blink of an eye / out of the blue",
+      "canonical": "ghafla bin vuu, kwa haraka sana",
+      "gloss": "Wiktionary-verified idiom: closing and opening the eyes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kwa shingo upande",
+      "en": "reluctantly / half-heartedly",
+      "canonical": "bila kupenda sana",
+      "gloss": "Wiktionary-verified idiom: with neck to the side",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kula chumvi nyingi",
+      "en": "live a long, wise life",
+      "canonical": "kuishi miaka mingi na kupata hekima",
+      "gloss": "Wiktionary-verified idiom: eat much salt",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bonge la mtu",
+      "en": "big shot / huge deal",
+      "canonical": "mtu mkubwa au muhimu sana",
+      "gloss": "Wiktionary-verified Tanzanian slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "fyata ulimi",
+      "en": "hold one's tongue / keep quiet",
+      "canonical": "nyamaza kimya",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kunja sura",
+      "en": "frown / look grumpy",
+      "canonical": "kuonyesha hasira usoni",
+      "gloss": "Wiktionary-verified idiom: fold the face",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kunjua uso",
+      "en": "cheer up / smile!",
+      "canonical": "tabasamu, furahi",
+      "gloss": "Wiktionary-verified idiom: unfold the face",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kwa ufupi",
+      "en": "long story short / in a nutshell",
+      "canonical": "kwa maneno machache",
+      "gloss": "brief summary",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kawia ufike",
+      "en": "better late than never",
+      "canonical": "heri kuchelewa kuliko kutofika kabisa",
+      "gloss": "classic Swahili proverb: delay so you arrive",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kusema ni rahisi kuliko kutenda",
+      "en": "easier said than done",
+      "canonical": "maneno ni mepesi lakini vitendo ni vigumu",
+      "gloss": "classic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taja nyoka, nyoka ajitokeza",
+      "en": "speak of the devil!",
+      "canonical": "tulikuwa tunakuzungumzia tu ukafika",
+      "gloss": "idiomatic equivalent of speak of the devil",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sijisikii vizuri leo",
+      "en": "under the weather",
+      "canonical": "mwili wangu hauko sawa leo",
+      "gloss": "feeling slightly unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mara moja kwa mwaka",
+      "en": "once in a blue moon",
+      "canonical": "nadra sana kutokea",
+      "gloss": "very rarely",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ghali sana kama dhahabu",
+      "en": "cost an arm and a leg",
+      "canonical": "bei yake ni kubwa mno",
+      "gloss": "very expensive",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "naenda kulala",
+      "en": "hit the sack",
+      "canonical": "ninakwenda kupumzika kitandani",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "inatosha kwa leo",
+      "en": "call it a day",
+      "canonical": "tumalize kazi kwa siku ya leo",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kujikaza kisabuni",
+      "en": "bite the bullet / tough it out",
+      "canonical": "kuvumilia hali ngumu kwa ujasiri",
+      "gloss": "classic East African idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kufanya kazi kwa kulipua",
+      "en": "cut corners",
+      "canonical": "kufanya kazi ovyo ili kuokoa muda",
+      "gloss": "sloppy shortcutting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tuko pamoja",
+      "en": "on the same page / we're together!",
+      "canonical": "tunakubaliana kabisa",
+      "gloss": "ubiquitous warm East African affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ghafla bin vuu",
+      "en": "out of the blue",
+      "canonical": "ghafla bila kutarajia",
+      "gloss": "classic Swahili emphatic idiom for 'suddenly!'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mpaka sasa mambo ni mazuri",
+      "en": "so far so good",
+      "canonical": "hadi sasa kila kitu kinaenda vizuri",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "muda unakwenda kasi",
+      "en": "time flies",
+      "canonical": "wakati unapita haraka sana",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "afadhali sana",
+      "en": "what a relief!",
+      "canonical": "nimepata ahueni kubwa",
+      "gloss": "glad a worry passed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nakusikiliza kwa makini",
+      "en": "I'm all ears",
+      "canonical": "nimeweka masikio yote kwako",
+      "gloss": "attentive listening",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nimeshangaa sana",
+      "en": "mind blown!",
+      "canonical": "akili yangu imesimama kwa mshangao",
+      "gloss": "amazed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "huo ni mpango mzuri",
+      "en": "sounds like a plan",
+      "canonical": "mpango mzuri sana, nimekubali",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuna mtego gani?",
+      "en": "what's the catch?",
+      "canonical": "kuna tatizo gani la siri hapa?",
+      "gloss": "lit. what trap is there?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ndivyo ilivyo",
+      "en": "it is what it is",
+      "canonical": "hatuna budi kukubali hali ilivyo",
+      "gloss": "philosophical acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "Mungu akipenda",
+      "en": "fingers crossed! / God willing!",
+      "canonical": "inshallah, natumai itafanikiwa",
+      "gloss": "hopeful East African phrase",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rada ni gani?",
+      "en": "what's the plan?",
+      "canonical": "tuna mpango gani leo?",
+      "gloss": "Kenyan urban slang 'what's the radar/plan?'",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mishe mishe",
+      "en": "daily hustle / errands",
+      "canonical": "shughuli za kila siku za kutafuta riziki",
+      "gloss": "Tanzanian urban slang for hustle",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "usipime",
+      "en": "out of this world! / crazy good!",
+      "canonical": "nzuri kupita kipimo",
+      "gloss": "Tanzanian slang: don't even measure it!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hii ni noma",
+      "en": "that's wild! / crazy!",
+      "canonical": "hii ni hatari sana au ya kushangaza",
+      "gloss": "East African youth slang for 'wild / intense!'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "hbr",
+      "canonical": "habari",
+      "gloss": "East African SMS/WhatsApp shorthand for habari (news/hello)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mbo",
+      "canonical": "mambo",
+      "gloss": "SMS/WhatsApp shorthand for mambo (what's up)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vp",
+      "canonical": "vipi",
+      "gloss": "SMS/WhatsApp shorthand for vipi (how's it going)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xaxa",
+      "canonical": "sasa",
+      "gloss": "Kenyan/Tanzanian chat spelling of sasa (hey/now)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xana",
+      "canonical": "sana",
+      "gloss": "East African chat spelling of sana (very much)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xawa",
+      "canonical": "sawa",
+      "gloss": "East African chat spelling of sawa (okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nxuri",
+      "canonical": "nzuri",
+      "gloss": "East African chat spelling of nzuri (good)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "axante",
+      "canonical": "asante",
+      "gloss": "East African chat spelling of asante (thank you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "asnt",
+      "canonical": "asante",
+      "gloss": "SMS shorthand for asante (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cna",
+      "canonical": "sina",
+      "gloss": "Swahili chat spelling replacing si- with c- (I don't have)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cku",
+      "canonical": "siku",
+      "gloss": "Swahili chat spelling of siku (day)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cwezi",
+      "canonical": "siwezi",
+      "gloss": "Swahili chat spelling of siwezi (I can't)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cjui",
+      "canonical": "sijui",
+      "gloss": "Swahili chat spelling of sijui (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xijui",
+      "canonical": "sijui",
+      "gloss": "Swahili chat spelling of sijui (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bdae",
+      "canonical": "baadaye",
+      "gloss": "SMS shorthand for baadaye (later)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bdye",
+      "canonical": "baadaye",
+      "gloss": "SMS shorthand for baadaye (later)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nko",
+      "canonical": "niko",
+      "gloss": "SMS shorthand for niko (I am at)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kbs",
+      "canonical": "kabisa",
+      "gloss": "SMS shorthand for kabisa (totally/completely)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "smhn",
+      "canonical": "samahani",
+      "gloss": "SMS shorthand for samahani (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kwaheri",
+      "canonical": "kwa heri",
+      "gloss": "common fused spelling of kwa heri (goodbye)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "haiwezekani! aah wapi!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "samahani, kosa langu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "sawa sawa, inapendeza",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "mambo yote shwari, poa kabisa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "usijali, hamna shida",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "hamna shida, hakuna tatizo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "si jambo kubwa, usijali",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "niko njiani",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "narudi sasa hivi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "kweli kabisa",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "kweli? unasema kweli?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "kweli tupu, bila utani",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "usijali, acha tu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "kaza buti, vumilia",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "rahisi sana kama kula ugali",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "kila la heri, fanya kweli!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "muda mrefu hatujaonana!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "jitunze vizuri",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "mambo vipi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "what's up?",
+      "local": "mambo vipi?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "how's it going?",
+      "local": "unaendeleaje? mambo vipi?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "sawa, inaeleweka",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "inaingia akilini kabisa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "karibu sana, kwa furaha",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "usijali, karibu sana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "Mungu akipenda, natumai itafanikiwa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "uamuzi mzuri sana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "nihesabu ndani, nimo!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "nimo, twende!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "natania tu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "vyovyote upendavyo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "nijulishe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "endelea kunijulisha",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "tutaonana baadaye",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "tutazungumza hivi karibuni",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "lala salama",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "ndoto njema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "hata mimi pia",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "kila la heri!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ndivyo ilivyo, hakuna jinsi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "subiri kidogo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "ngoja sekunde moja",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "ngoja kidogo tu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "haya sasa, acha hiyo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "bila shaka, hakika!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "sijui kabisa, sina wazo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "sina wazo lolote",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "nakufa njaa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "nimechoka hoi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "sitadanganya, kusema ukweli",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "kusema ukweli",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "pia, nilisahau kukuambia",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "asante sana, shukrani nyingi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "karibu sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "bless you",
+      "local": "afya!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "cheers",
+      "local": "maisha marefu, afya!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "inasikitisha sana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "bahati mbaya sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "hii ni noma, haiwezekani!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "safi sana, poa kabisa!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "bila shaka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sure thing",
+      "local": "hakika, sawa kabisa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "nimekupata, nimeelewa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "leo ni juu yangu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "bili ni juu yangu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ni juu yako",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "chukua muda wako",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "usiharakishe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "nijulishe ukifika nyumbani",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "fika nyumbani salama",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "safari njema!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "get well soon",
+      "local": "uugue pole, upone haraka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "heri ya siku ya kuzaliwa!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "karibu chakula, mlo mwema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "habari za asubuhi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "usiku mwema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "tutaonana hivi karibuni",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "tutaonana kesho",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "miss you",
+      "local": "nimekukumbuka sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "nakupenda",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "najivunia wewe sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "hongera sana, safi!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "umegonga ndipo!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "kazi nzuri sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "hoja nzuri sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "hakika kabisa, bila shaka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "unaweza kabisa!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "tulia",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "pole pole, tulia",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "tulia tu, usijali",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "siri yako iko salama nami",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "niambie yote, kuna nini?",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "acha hiyo sasa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "komesha hiyo mara moja",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "acha kunisumbua bwana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "acha utani!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "unanitania kweli?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "kuna mtego gani hapa?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "kwa ufupi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "kawia ufike, heri kuchelewa kuliko kutofika",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "kusema ni rahisi kuliko kutenda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "tulikuwa tunakuzungumzia tu ukafika!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "sijisikii vizuri leo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "nadra sana, mara moja kwa mwaka",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "ghali sana kama dhahabu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "naenda kulala sasa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "inatosha kwa leo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "kujikaza kisabuni na kuvumilia",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "kufanya kazi kwa kulipua",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "nakutania tu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "tuko pamoja kabisa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "ghafla bin vuu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "mpaka sasa mambo ni mazuri",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "muda unakwenda kasi sana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "afadhali sana!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "Mungu akipenda itafanikiwa!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "nakusikiliza kwa makini sana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "nimeshangaa sana, akili imesimama!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "huo ni mpango mzuri, sawa!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "kwa maneno machache",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

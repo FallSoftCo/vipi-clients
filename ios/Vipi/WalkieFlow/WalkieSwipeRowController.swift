@@ -108,6 +108,7 @@ public struct WalkieSwipeRowUiState: Equatable, Sendable {
 public struct WalkieSwipeRowActions {
     public let onOpenThread: () -> Void
     public let onCallMeTap: () -> Void
+    public let onExpressStarted: (ExpressCaptureMode) -> Void
     public let onExpressCommitted: (CommittedExpressCapture) -> Void
     public let onExpressCancelled: () -> Void
     public let onQuickWalkieAction: () -> Void
@@ -117,6 +118,7 @@ public struct WalkieSwipeRowActions {
     public init(
         onOpenThread: @escaping () -> Void = {},
         onCallMeTap: @escaping () -> Void = {},
+        onExpressStarted: @escaping (ExpressCaptureMode) -> Void = { _ in },
         onExpressCommitted: @escaping (CommittedExpressCapture) -> Void = { _ in },
         onExpressCancelled: @escaping () -> Void = {},
         onQuickWalkieAction: @escaping () -> Void = {},
@@ -125,6 +127,7 @@ public struct WalkieSwipeRowActions {
     ) {
         self.onOpenThread = onOpenThread
         self.onCallMeTap = onCallMeTap
+        self.onExpressStarted = onExpressStarted
         self.onExpressCommitted = onExpressCommitted
         self.onExpressCancelled = onExpressCancelled
         self.onQuickWalkieAction = onQuickWalkieAction

@@ -867,6 +867,7 @@ import WorkOS
         wipeClipHandoff()
         ConversationImmersion.evictActiveMemoryCaches()
         ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .signOut)
+        SpatialShellCoordinator.wipeAllStoresForSignOut()
         UserDefaults.standard.removeObject(forKey: "invitationUsername")
         UserDefaults.standard.removeObject(forKey: "pendingNotificationPreviews")
         Task {

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.gestures.stopScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -25,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -376,6 +379,7 @@ internal fun FriendConversationScreen(
             dialogs,
             scope,
         )
+    val gestureCoach = rememberBoundGestureDiscoveryCoach(gestures)
     val lifecycle = LocalLifecycleOwner.current
     var foreground by rememberLifecycleResumedState(lifecycle)
     val peerTyping = foreground && chat.isPeerTyping(peer)
@@ -509,27 +513,21 @@ internal fun FriendConversationScreen(
         withFrameNanos {}
         if (followingLatest && messages.isNotEmpty()) revealNewestMessage(motionEnabled)
     }
-    DirectConversationMarkReadEffect(
-        context = context,
-        chat = chat,
-        peer = peer,
-        followingLatest = followingLatest,
-        foreground = foreground,
-        onClearNewBelow = { newMessagesBelow = 0 },
-    )
     val overlayOpen = isDirectOverlayOpen(dialogs, requestDialogs, qol)
     val savedIds = rememberSavedMessageIds(chat.streakVault, chat.revision, conversation)
-    DirectConversationVisibleMessagesEffect(
-        chat = chat,
-        peer = peer,
-        list = list,
-        messages = messages,
-        messageTextInset =
-            with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() },
-        foreground = foreground,
-        overlayOpen = overlayOpen,
-        isMessageRequest = isMessageRequest,
-    )
+    DirectConversationVisibilityAndReadEffects(
+        context,
+        chat,
+        peer,
+        list,
+        messages,
+        followingLatest,
+        foreground,
+        overlayOpen,
+        isMessageRequest,
+    ) {
+        newMessagesBelow = 0
+    }
     val voicePlayback = co.fallsoft.vipi.media.LocalVoiceNotePlaybackController.current
     ImmersionBrowserHost(
         sourceLanguage = source,
@@ -648,8 +646,8 @@ internal fun FriendConversationScreen(
                 contentWindowInsets =
                     WindowInsets.systemBars.only(ConversationWindowInsets.scaffoldSides),
                 topBar = {
-                    Column {
-                        FriendConversationTopBar(
+                    DirectConversationTopBarSlot(
+                        topBarContext =
                             FriendTopBarContext(
                                 chat,
                                 peer,
@@ -663,6 +661,7 @@ internal fun FriendConversationScreen(
                                 if (drawerAllowed && !blocked) dialogs.plans else null,
                                 scope,
                             ),
+                        topBarState =
                             FriendTopBarState(
                                 blocked,
                                 dialogs.blockBusy,
@@ -671,23 +670,21 @@ internal fun FriendConversationScreen(
                                 metrics.compact,
                                 metrics.compactBarHeight,
                             ),
-                            buildFriendTopBarMenuActions(
-                                DirectTopBarMenuEnv(
-                                    dialogs,
-                                    requestDialogs,
-                                    qol,
-                                    keyboardInsets,
-                                    viewDensity,
-                                    composing,
-                                    audio,
-                                    focusManager,
-                                    isMessageRequest,
-                                    blocked,
-                                    drawerAllowed,
-                                ),
-                                onOpenLanguageBridge = { dialogs.showContactProfile = true },
-                                menuOption = ::menuOption,
+                        menuEnv =
+                            DirectTopBarMenuEnv(
+                                dialogs,
+                                requestDialogs,
+                                qol,
+                                keyboardInsets,
+                                viewDensity,
+                                composing,
+                                audio,
+                                focusManager,
+                                isMessageRequest,
+                                blocked,
+                                drawerAllowed,
                             ),
+                        actions =
                             FriendTopBarActions(
                                 onConversationLanguage,
                                 onUseDefaultConversationLanguage,
@@ -696,98 +693,93 @@ internal fun FriendConversationScreen(
                                 { error = it },
                                 back,
                             ),
-                        )
-                        voicePlayback?.let {
-                            co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it)
-                        }
-                    }
+                        voicePlayback = voicePlayback,
+                        onOpenLanguageBridge = { dialogs.showContactProfile = true },
+                        menuOption = ::menuOption,
+                    )
                 },
                 bottomBar = {
-                    if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
-                        Column {
-                            DirectChatModeStripSlot(
-                                visible =
-                                    artifactsEnabled &&
-                                        !imeVisible &&
-                                        !voiceActive &&
-                                        !(metrics.landscapeCompact && composing),
-                                page = pagerState.currentPage,
-                                counts = artifactCounts,
-                                onSelectPage = selectArtifactPage,
-                                compact = metrics.landscapeCompact,
-                            )
-                            FriendConversationComposer(
-                                FriendComposerContext(
-                                    chat,
-                                    peer,
-                                    photoOwner,
-                                    photoRepository,
-                                    source,
-                                    target,
-                                    translation,
-                                    switcher,
-                                    speech,
-                                    warmups,
-                                    draftActions,
-                                    ::author,
-                                ),
-                                FriendComposerState(
-                                    text,
-                                    loaded,
-                                    blocked,
-                                    dialogs.blockBusy,
-                                    isMessageRequest,
-                                    requestDialogs,
-                                    voiceActive,
-                                    rejectedDraftEdit,
-                                    messageTooLong,
-                                    dialogs.showVoiceHelp,
-                                    downloadsEnabled,
-                                    error,
-                                    bubbleFailures,
-                                    localGuestOutgoingCount,
-                                ),
-                                FriendComposerLayout(
-                                    metrics.compact,
-                                    metrics.footerMaxHeight,
-                                    metrics.minimumComposerHeight,
-                                    metrics.composerMaxHeight,
-                                    composerStatusScroll,
-                                    inputFocus,
-                                ),
-                                FriendComposerInputActions(
-                                    { text = it },
-                                    { voiceActive = it },
-                                    { rejectedDraftEdit = it },
-                                    { error = it },
-                                    { composing = it },
-                                    sendMedia,
-                                    sendText,
-                                ),
-                                FriendComposerNavActions(
-                                    onNotificationPermission,
-                                    ::acceptRequest,
-                                    { dialogs.confirmBlock = true },
-                                    { dialogs.showSecurityNumber = true },
-                                    back,
-                                    {
-                                        if (audio?.enabled == true || audio?.manualMessage != null)
-                                            audio.stopPlayback()
-                                    },
-                                    if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
-                                ),
+                    DirectChatBottomBar(
+                        page = pagerState.currentPage,
+                        counts = artifactCounts,
+                        showStrip =
+                            artifactsEnabled &&
+                                !imeVisible &&
+                                !voiceActive &&
+                                !(metrics.landscapeCompact && composing),
+                        onSelectPage = selectArtifactPage,
+                        composerContext =
+                            FriendComposerContext(
+                                chat,
+                                peer,
+                                photoOwner,
+                                photoRepository,
+                                source,
+                                target,
+                                translation,
+                                switcher,
+                                speech,
+                                warmups,
+                                draftActions,
+                                ::author,
+                            ),
+                        composerState =
+                            FriendComposerState(
+                                text,
+                                loaded,
+                                blocked,
+                                dialogs.blockBusy,
+                                isMessageRequest,
+                                requestDialogs,
+                                voiceActive,
+                                rejectedDraftEdit,
+                                messageTooLong,
+                                dialogs.showVoiceHelp,
+                                downloadsEnabled,
+                                error,
+                                bubbleFailures,
+                                localGuestOutgoingCount,
+                            ),
+                        composerLayout =
+                            FriendComposerLayout(
+                                metrics.compact,
+                                metrics.footerMaxHeight,
+                                metrics.minimumComposerHeight,
+                                metrics.composerMaxHeight,
+                                composerStatusScroll,
+                                inputFocus,
+                            ),
+                        inputActions =
+                            FriendComposerInputActions(
+                                { text = it },
+                                { voiceActive = it },
+                                { rejectedDraftEdit = it },
+                                { error = it },
+                                { composing = it },
+                                sendMedia,
+                                sendText,
+                            ),
+                        navActions =
+                            FriendComposerNavActions(
+                                onNotificationPermission,
+                                ::acceptRequest,
+                                { dialogs.confirmBlock = true },
+                                { dialogs.showSecurityNumber = true },
+                                back,
+                                {
+                                    if (audio?.enabled == true || audio?.manualMessage != null)
+                                        audio.stopPlayback()
+                                },
+                                if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
+                            ),
+                        extras =
+                            DirectBottomBarExtras(
+                                imeVisible,
+                                metrics.landscapeCompact,
                                 notificationEducation,
                                 if (artifactsEnabled) dialogs.plans else null,
-                            )
-                        }
-                    } else {
-                        ChatArtifactFooterOnly(
-                            pagerState.currentPage,
-                            artifactCounts,
-                            imeVisible,
-                            selectArtifactPage,
-                        )
-                    }
+                            ),
+                    )
                 },
             ) { padding ->
                 DirectConversationArtifactPager(
@@ -827,7 +819,8 @@ internal fun FriendConversationScreen(
                         foreground = foreground && !overlayOpen,
                         onRevealCueVisibilityChanged = { revealCueVisit = revealCueVisit.seen(it) },
                     ) {
-                        FriendConversationTimeline(
+                        DirectConversationTimelineWithTooltips(
+                            gestureCoach,
                             FriendTimelineData(
                                 chat,
                                 peer,
@@ -880,6 +873,16 @@ internal fun FriendConversationScreen(
                                 { gesturesGuideDismissed = true },
                                 { dialogs.showSecurityNumber = true },
                                 if (artifactsEnabled) dialogs::openTabSplit else null,
+                            ),
+                            DirectTooltipChromeState(
+                                source,
+                                target,
+                                translation?.mode == ImmersionMode.FULL_MESSAGES,
+                                imeVisible,
+                                pagerState.currentPage == ChatArtifactPage.CHAT.index,
+                                voiceActive,
+                                metrics.compact,
+                                onImmersionMode != null,
                             ),
                         )
                     }
@@ -938,6 +941,180 @@ internal fun FriendConversationScreen(
             }
             ChatGrammarOverlayHost(gestures, speech, target, audio)
         }
+    }
+}
+
+private data class DirectBottomBarExtras(
+    val imeVisible: Boolean,
+    val compact: Boolean,
+    val notificationEducation: ReplyNotificationEducation?,
+    val plans: CollabPlanSheetState?,
+)
+
+@Composable
+private fun DirectChatBottomBar(
+    page: Int,
+    counts: ChatArtifactCounts,
+    showStrip: Boolean,
+    onSelectPage: (ChatArtifactPage) -> Unit,
+    composerContext: FriendComposerContext,
+    composerState: FriendComposerState,
+    composerLayout: FriendComposerLayout,
+    inputActions: FriendComposerInputActions,
+    navActions: FriendComposerNavActions,
+    extras: DirectBottomBarExtras,
+) {
+    if (page == ChatArtifactPage.CHAT.index) {
+        Column {
+            DirectChatModeStripSlot(showStrip, page, counts, onSelectPage, extras.compact)
+            FriendConversationComposer(
+                composerContext,
+                composerState,
+                composerLayout,
+                inputActions,
+                navActions,
+                extras.notificationEducation,
+                extras.plans,
+            )
+        }
+    } else {
+        ChatArtifactFooterOnly(page, counts, extras.imeVisible, onSelectPage)
+    }
+}
+
+@Composable
+private fun DirectConversationVisibilityAndReadEffects(
+    context: android.content.Context,
+    chat: ChatSession,
+    peer: UUID,
+    list: androidx.compose.foundation.lazy.LazyListState,
+    messages: List<ChatItem>,
+    followingLatest: Boolean,
+    foreground: Boolean,
+    overlayOpen: Boolean,
+    isMessageRequest: Boolean,
+    onClearNewBelow: () -> Unit,
+) {
+    DirectConversationMarkReadEffect(
+        context = context,
+        chat = chat,
+        peer = peer,
+        followingLatest = followingLatest,
+        foreground = foreground,
+        onClearNewBelow = onClearNewBelow,
+    )
+    DirectConversationVisibleMessagesEffect(
+        chat = chat,
+        peer = peer,
+        list = list,
+        messages = messages,
+        messageTextInset =
+            with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() },
+        foreground = foreground,
+        overlayOpen = overlayOpen,
+        isMessageRequest = isMessageRequest,
+    )
+}
+
+@Composable
+private fun DirectConversationTopBarSlot(
+    topBarContext: FriendTopBarContext,
+    topBarState: FriendTopBarState,
+    menuEnv: DirectTopBarMenuEnv,
+    actions: FriendTopBarActions,
+    voicePlayback: co.fallsoft.vipi.media.VoiceNotePlaybackController?,
+    onOpenLanguageBridge: () -> Unit,
+    menuOption: (() -> Unit) -> () -> Unit,
+) {
+    Column {
+        FriendConversationTopBar(
+            topBarContext,
+            topBarState,
+            buildFriendTopBarMenuActions(menuEnv, onOpenLanguageBridge, menuOption),
+            actions,
+        )
+        voicePlayback?.let { co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it) }
+    }
+}
+
+private data class DirectTooltipChromeState(
+    val nativeLanguageCode: String,
+    val targetLanguageCode: String,
+    val deepModeActive: Boolean,
+    val imeVisible: Boolean,
+    val onChatPage: Boolean,
+    val voiceActive: Boolean,
+    val compact: Boolean,
+    val hasImmersionModeAction: Boolean,
+)
+
+@Composable
+private fun DirectConversationTimelineWithTooltips(
+    coach: GestureDiscoveryCoach,
+    data: FriendTimelineData,
+    state: FriendTimelineState,
+    host: FriendTimelineHost,
+    actions: FriendTimelineActions,
+    chrome: DirectTooltipChromeState,
+) {
+    val (deepTooltipDismissed) = rememberDeepImmersionTooltipDismissed()
+    val deepTooltipVisible =
+        shouldShowDirectDeepImmersionTooltip(
+            deepModeActive = chrome.deepModeActive,
+            dismissed = deepTooltipDismissed,
+            blocked = state.blocked,
+            isMessageRequest = state.isMessageRequest,
+            compact = chrome.compact,
+            hasImmersionModeAction = chrome.hasImmersionModeAction,
+        ) && !chrome.imeVisible && chrome.onChatPage
+    val coachTargetMessageId =
+        remember(
+            data.messages,
+            chrome.nativeLanguageCode,
+            chrome.targetLanguageCode,
+            state.isMessageRequest,
+            state.blocked,
+        ) {
+            findLatestDirectGestureTooltipMessageId(
+                messages = data.messages,
+                sourceLanguage = chrome.nativeLanguageCode,
+                targetLanguage = chrome.targetLanguageCode,
+                isMessageRequest = state.isMessageRequest,
+                blocked = state.blocked,
+            )
+        }
+    val tooltipHost =
+        remember(
+            coach,
+            coachTargetMessageId,
+            data.gestures,
+            chrome.nativeLanguageCode,
+            deepTooltipVisible,
+            state.composing,
+            chrome.voiceActive,
+            actions.onOpenGesturesGuide,
+        ) {
+            DirectGestureTooltipHost(
+                coach = coach,
+                targetMessageId = coachTargetMessageId,
+                gestures = data.gestures,
+                nativeLanguageCode = chrome.nativeLanguageCode,
+                deepTooltipVisible = deepTooltipVisible,
+                composing = state.composing,
+                voiceActive = chrome.voiceActive,
+                onOpenGuide = actions.onOpenGesturesGuide,
+            )
+        }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalDirectGestureTooltipHost provides tooltipHost) {
+            FriendConversationTimeline(data, state, host, actions)
+        }
+        LongPressDisambiguationTooltip(
+            coach = coach,
+            gestures = data.gestures,
+            nativeLanguageCode = chrome.nativeLanguageCode,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
 }
 

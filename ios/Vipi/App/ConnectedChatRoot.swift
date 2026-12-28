@@ -575,7 +575,6 @@ struct ProfileSetupView: View {
     @State private var nameBlurred = false
     @State private var usernameBlurred = false
     @State private var submittedUsername: String?
-    @State private var showDelete = false
     @FocusState private var focusedField: Field?
 
     init(chat: ChatSession) {
@@ -881,14 +880,6 @@ struct ProfileSetupView: View {
                 profileFooterSection
             }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }.clipped().background(VipiDesign.canvas).scrollDismissesKeyboard(.interactively)
-            .sheet(isPresented: $showDelete) {
-                NavigationStack {
-                    DeleteAccountView(chat: chat)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) { Button("Back") { showDelete = false } }
-                        }
-                }
-            }
     }
 
     @ViewBuilder private var serverErrorBannerSection: some View {
@@ -946,9 +937,6 @@ struct ProfileSetupView: View {
                 .disabled(chat.busy || authentication.busy)
                 .accessibilityIdentifier("profile-sign-out")
             Spacer()
-            Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
-                VipiDesign.destructiveText
-            ).disabled(chat.busy)
         }
     }
 

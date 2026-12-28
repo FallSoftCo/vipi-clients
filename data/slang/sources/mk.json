@@ -1,0 +1,2301 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "mk",
+  "language_name": "Macedonian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Macedonian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Macedonian_slang",
+    "https://en.wiktionary.org/wiki/Category:Macedonian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Macedonian_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Macedonian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Macedonian_interjections",
+    "https://en.wiktionary.org/wiki/Category:Macedonian_proverbs",
+    "https://talkpal.ai/vocabulary/macedonian-slang/",
+    "https://amww.org.au/",
+    "vipi-grammar-lab:dist/macedonian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "нема гајле",
+      "en": "no worries",
+      "canonical": "нема проблем",
+      "gloss": "lit. no worry (Turkish loanword)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нема проблем",
+      "en": "no problem",
+      "canonical": "сѐ е во ред",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "нема на што",
+      "en": "don't mention it",
+      "canonical": "повели",
+      "gloss": "lit. nothing on what",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "нема врска",
+      "en": "never mind",
+      "canonical": "не е важно",
+      "gloss": "lit. no connection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сѐ е во ред",
+      "en": "all good",
+      "canonical": "добро е",
+      "gloss": "all in order",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "важи",
+      "en": "sounds good",
+      "canonical": "договорено",
+      "gloss": "lit. it is valid (deal!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "договорено",
+      "en": "deal",
+      "canonical": "важи",
+      "gloss": "agreed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ајде",
+      "en": "come on / let's go",
+      "canonical": "да одиме",
+      "gloss": "versatile urging particle",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ај",
+      "en": "come on / bye",
+      "canonical": "ајде",
+      "gloss": "clipped chat/spoken form of ајде",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "фала",
+      "en": "thanks",
+      "canonical": "благодарам",
+      "gloss": "ubiquitous colloquial thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "фала многу",
+      "en": "thanks a ton",
+      "canonical": "многу благодарам",
+      "gloss": "emphatic casual thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "браво",
+      "en": "way to go",
+      "canonical": "одлично",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "супер",
+      "en": "great",
+      "canonical": "одлично",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "баш",
+      "en": "really",
+      "canonical": "навистина",
+      "gloss": "emphatic particle",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "море",
+      "en": "hey / man",
+      "canonical": "еј",
+      "gloss": "colloquial Balkan emphatic particle",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "бре",
+      "en": "come on / man",
+      "canonical": "ајде",
+      "gloss": "emphatic intensifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "нели",
+      "en": "right?",
+      "canonical": "така ли е",
+      "gloss": "tag question marker",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "чао",
+      "en": "bye",
+      "canonical": "до видување",
+      "gloss": "casual goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "здраво",
+      "en": "hi",
+      "canonical": "добар ден",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "еј",
+      "en": "hey",
+      "canonical": "здраво",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "како си?",
+      "en": "how are you?",
+      "canonical": "како оди?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "како сте?",
+      "en": "how are you?",
+      "canonical": "како сте?",
+      "gloss": "polite check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "како оди?",
+      "en": "how's it going?",
+      "canonical": "како си?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "што има?",
+      "en": "what's up?",
+      "canonical": "што е ново?",
+      "gloss": "lit. what has?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "одамна не сме се виделе",
+      "en": "long time no see",
+      "canonical": "многу време помина",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нема шанси",
+      "en": "no way",
+      "canonical": "невозможно",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ма дај",
+      "en": "come on",
+      "canonical": "престани",
+      "gloss": "disbelief / urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "се зезаш",
+      "en": "you're kidding",
+      "canonical": "се шегуваш",
+      "gloss": "teasing disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "се зезаш?",
+      "en": "are you kidding me?",
+      "canonical": "се шегуваш?",
+      "gloss": "disbelief question",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "се шегувам",
+      "en": "just kidding",
+      "canonical": "само се шегувам",
+      "gloss": "only joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "навистина?",
+      "en": "for real?",
+      "canonical": "сериозно?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сериозно",
+      "en": "seriously",
+      "canonical": "навистина",
+      "gloss": "for real",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "без шега",
+      "en": "no joke",
+      "canonical": "сериозно",
+      "gloss": "seriously",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "искрено кажано",
+      "en": "to be honest",
+      "canonical": "искрено",
+      "gloss": "frankly speaking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "моја грешка",
+      "en": "my bad",
+      "canonical": "извини",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "извини",
+      "en": "sorry",
+      "canonical": "прости",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "не грижи се",
+      "en": "don't worry",
+      "canonical": "нема гајле",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "звучи добро",
+      "en": "sounds good",
+      "canonical": "добра идеја",
+      "gloss": "agreement to plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "звучи како план",
+      "en": "sounds like a plan",
+      "canonical": "важи",
+      "gloss": "plan agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сметај на мене",
+      "en": "count me in",
+      "canonical": "доаѓам",
+      "gloss": "count on me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "јас сум за",
+      "en": "i'm down",
+      "canonical": "се согласувам",
+      "gloss": "I am for",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "фер е",
+      "en": "fair enough",
+      "canonical": "праведно е",
+      "gloss": "reasonable point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "има смисла",
+      "en": "makes sense",
+      "canonical": "логично е",
+      "gloss": "logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "добра поента",
+      "en": "good point",
+      "canonical": "добар аргумент",
+      "gloss": "valid point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "добра одлука",
+      "en": "good call",
+      "canonical": "паметен избор",
+      "gloss": "smart choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "како сакаш",
+      "en": "suit yourself",
+      "canonical": "твој избор",
+      "gloss": "do as you prefer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на тебе е",
+      "en": "up to you",
+      "canonical": "ти одлучуваш",
+      "gloss": "your call",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "полека",
+      "en": "take it easy",
+      "canonical": "без брзање",
+      "gloss": "slowly / no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "без брзање",
+      "en": "no rush",
+      "canonical": "полека",
+      "gloss": "no hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "смири се",
+      "en": "calm down",
+      "canonical": "опушти се",
+      "gloss": "calming phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "опушти се",
+      "en": "chill out",
+      "canonical": "смири се",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "јас честам",
+      "en": "my treat",
+      "canonical": "јас плаќам",
+      "gloss": "I treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на моја сметка",
+      "en": "it's on me",
+      "canonical": "јас плаќам",
+      "gloss": "on my bill",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "чувај се",
+      "en": "take care",
+      "canonical": "пази се",
+      "gloss": "warm goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "се гледаме",
+      "en": "see you",
+      "canonical": "до видување",
+      "gloss": "casual bye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "се гледаме наскоро",
+      "en": "see you soon",
+      "canonical": "наскоро се гледаме",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "се гледаме утре",
+      "en": "see you tomorrow",
+      "canonical": "утре се гледаме",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "се слушаме",
+      "en": "talk soon",
+      "canonical": "ќе се слушнеме",
+      "gloss": "lit. we hear each other",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "јави ми",
+      "en": "let me know",
+      "canonical": "извести ме",
+      "gloss": "reach out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "информирај ме",
+      "en": "keep me posted",
+      "canonical": "јавувај ми",
+      "gloss": "keep updated",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на пат сум",
+      "en": "on my way",
+      "canonical": "доаѓам",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "доаѓам",
+      "en": "on my way",
+      "canonical": "стигнувам",
+      "gloss": "arriving shortly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "веднаш се враќам",
+      "en": "be right back",
+      "canonical": "брзо се враќам",
+      "gloss": "returning shortly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "држи се",
+      "en": "hang in there",
+      "canonical": "не се предавај",
+      "gloss": "stay strong",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "почекај малку",
+      "en": "hold on",
+      "canonical": "момент",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "секунда",
+      "en": "wait a second",
+      "canonical": "момент",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "доста",
+      "en": "cut it out",
+      "canonical": "престани",
+      "gloss": "enough / stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "престани",
+      "en": "knock it off",
+      "canonical": "застани",
+      "gloss": "stop doing that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "остави ме на мира",
+      "en": "give me a break",
+      "canonical": "престани",
+      "gloss": "leave me alone",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "немам поим",
+      "en": "no idea",
+      "canonical": "не знам",
+      "gloss": "clueless",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кој би знаел",
+      "en": "beats me",
+      "canonical": "немам поим",
+      "gloss": "who knows",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "умирам од глад",
+      "en": "i'm starving",
+      "canonical": "многу сум гладен",
+      "gloss": "very hungry",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "преморен сум",
+      "en": "i'm exhausted",
+      "canonical": "многу сум уморен",
+      "gloss": "exhausted",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "патем",
+      "en": "by the way",
+      "canonical": "инаку",
+      "gloss": "incidentally",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "каква штета",
+      "en": "what a shame",
+      "canonical": "штета",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "штета",
+      "en": "too bad",
+      "canonical": "жал ми е",
+      "gloss": "pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "какво олеснување",
+      "en": "what a relief",
+      "canonical": "конечно добро",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "секако",
+      "en": "of course",
+      "canonical": "нормално",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "сигурно",
+      "en": "for sure",
+      "canonical": "секако",
+      "gloss": "definitely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "сто посто",
+      "en": "for sure",
+      "canonical": "сигурно",
+      "gloss": "100%",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "исто и кај мене",
+      "en": "same here",
+      "canonical": "и јас",
+      "gloss": "me too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "со среќа",
+      "en": "good luck",
+      "canonical": "многу среќа",
+      "gloss": "good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "на здравје",
+      "en": "bless you / cheers",
+      "canonical": "живели",
+      "gloss": "after sneeze or toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "пријатно јадење",
+      "en": "enjoy your meal",
+      "canonical": "добар апетит",
+      "gloss": "bon appétit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "добро утро",
+      "en": "good morning",
+      "canonical": "убаво утро",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "добра ноќ",
+      "en": "good night",
+      "canonical": "лека ноќ",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "слатки сништа",
+      "en": "sweet dreams",
+      "canonical": "добра ноќ",
+      "gloss": "bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "спиј добро",
+      "en": "sleep tight",
+      "canonical": "добра ноќ",
+      "gloss": "bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "среќен роденден",
+      "en": "happy birthday",
+      "canonical": "сѐ најдобро",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "среќен пат",
+      "en": "safe travels",
+      "canonical": "убаво патување",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "пиши кога ќе стигнеш",
+      "en": "text me when you get home",
+      "canonical": "јави кога ќе дојдеш дома",
+      "gloss": "safety check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "брзо оздравување",
+      "en": "get well soon",
+      "canonical": "оздрави брзо",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ми недостасуваш",
+      "en": "miss you",
+      "canonical": "ми фалиш",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "те сакам",
+      "en": "love you",
+      "canonical": "многу те сакам",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "горд сум на тебе",
+      "en": "so proud of you",
+      "canonical": "браво",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "можеш ти",
+      "en": "you got this",
+      "canonical": "ќе успееш",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "топ е",
+      "en": "that's awesome",
+      "canonical": "одлично е",
+      "gloss": "slang great",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "лудило е",
+      "en": "that's wild",
+      "canonical": "неверојатно е",
+      "gloss": "lit. madness",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "секоја чест",
+      "en": "respect / well done",
+      "canonical": "браво",
+      "gloss": "lit. every honor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "разбрав",
+      "en": "got it",
+      "canonical": "сфатив",
+      "gloss": "understood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "фати око",
+      "en": "catch someone's eye",
+      "canonical": "се допадна",
+      "gloss": "lit. catch eye",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "мешаш баби и жаби",
+      "en": "compare apples and oranges",
+      "canonical": "споредуваш неспоредливо",
+      "gloss": "lit. mixing grandmas and frogs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "јади бурек",
+      "en": "stop talking nonsense",
+      "canonical": "не зборувај глупости",
+      "gloss": "lit. eat burek! (playful dismissal)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "има мува на капата",
+      "en": "guilty conscience",
+      "canonical": "се чувствува виновен",
+      "gloss": "lit. has a fly on the cap",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кога врба роди грозје",
+      "en": "when pigs fly",
+      "canonical": "никогаш",
+      "gloss": "lit. when willow bears grapes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "шпанско село",
+      "en": "all greek to me",
+      "canonical": "неразбирливо",
+      "gloss": "lit. Spanish village",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "капка во морето",
+      "en": "drop in the bucket",
+      "canonical": "многу малку",
+      "gloss": "lit. drop in the sea",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "продава магла",
+      "en": "talk hot air",
+      "canonical": "лаже",
+      "gloss": "lit. sells fog",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "држам палци",
+      "en": "fingers crossed",
+      "canonical": "посакувам среќа",
+      "gloss": "lit. hold thumbs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "мачкина кашлица",
+      "en": "piece of cake",
+      "canonical": "многу лесно",
+      "gloss": "lit. cat's cough",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ние за волкот",
+      "en": "speak of the devil",
+      "canonical": "токму доаѓа",
+      "gloss": "lit. we about the wolf",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "од ведро небо",
+      "en": "out of the blue",
+      "canonical": "неочекувано",
+      "gloss": "lit. from clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "еднаш на сто години",
+      "en": "once in a blue moon",
+      "canonical": "многу ретко",
+      "gloss": "lit. once in 100 years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "чинеше цело богатство",
+      "en": "cost an arm and a leg",
+      "canonical": "беше многу скапо",
+      "gloss": "cost a fortune",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на иста бранова должина",
+      "en": "on the same page",
+      "canonical": "се разбираме",
+      "gloss": "lit. on same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "те влечам за нос",
+      "en": "pulling your leg",
+      "canonical": "се шегувам со тебе",
+      "gloss": "lit. pulling your nose",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "молчи како риба",
+      "en": "my lips are sealed",
+      "canonical": "нема да кажам",
+      "gloss": "lit. silent as a fish",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кажи сѐ",
+      "en": "spill the tea",
+      "canonical": "раскажи ги новостите",
+      "gloss": "prompt for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "цел сум уво",
+      "en": "i'm all ears",
+      "canonical": "внимателно слушам",
+      "gloss": "attentive listening",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "одам на спиење",
+      "en": "hit the sack",
+      "canonical": "легнувам",
+      "gloss": "bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "доста за денес",
+      "en": "call it a day",
+      "canonical": "завршуваме за денес",
+      "gloss": "wrap up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "стисни заби",
+      "en": "bite the bullet",
+      "canonical": "издржи",
+      "gloss": "lit. clench teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "накратко",
+      "en": "in a nutshell",
+      "canonical": "кратко кажано",
+      "gloss": "in brief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "да ја скратам приказната",
+      "en": "long story short",
+      "canonical": "накратко",
+      "gloss": "in short",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "подобро доцна отколку никогаш",
+      "en": "better late than never",
+      "canonical": "пословица",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "лесно е да се каже",
+      "en": "easier said than done",
+      "canonical": "потешко е да се направи",
+      "gloss": "lit. easy to say",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "времето лета",
+      "en": "time flies",
+      "canonical": "времето брзо минува",
+      "gloss": "lit. time flies",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "засега добро",
+      "en": "so far so good",
+      "canonical": "засега сѐ е добро",
+      "gloss": "so far fine",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "каде е цаката?",
+      "en": "what's the catch?",
+      "canonical": "кој е скриениот проблем?",
+      "gloss": "lit. where's the trick?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не можам да поверувам",
+      "en": "mind blown",
+      "canonical": "неверојатно",
+      "gloss": "amazed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не се чувствувам добро",
+      "en": "under the weather",
+      "canonical": "ми е лошо",
+      "gloss": "feeling off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "тоа е што е",
+      "en": "it is what it is",
+      "canonical": "не може да се смени",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "погоди во центар",
+      "en": "nailed it",
+      "canonical": "совршено",
+      "gloss": "lit. hit dead center",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "нз",
+      "canonical": "не знам",
+      "gloss": "chat acronym for не знам (IDK)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нп",
+      "canonical": "нема проблем",
+      "gloss": "chat acronym for нема проблем (no problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "мн",
+      "canonical": "многу",
+      "gloss": "chat shorthand for многу (very/a lot)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "спр",
+      "canonical": "супер",
+      "gloss": "chat shorthand for супер (great)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "позз",
+      "canonical": "поздрав",
+      "gloss": "chat shorthand for поздрав (cheers/hi)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нмш",
+      "canonical": "нема на што",
+      "gloss": "chat acronym for you're welcome",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ај",
+      "canonical": "ајде",
+      "gloss": "clipped chat/spoken form of ајде (come on/let's go)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "фл",
+      "canonical": "фала",
+      "gloss": "chat shorthand for фала (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ср",
+      "canonical": "среќен роденден",
+      "gloss": "chat acronym for happy birthday",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нпр",
+      "canonical": "на пример",
+      "gloss": "standard abbreviation for for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "плс",
+      "canonical": "ве молам",
+      "gloss": "transliterated 'pls' (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "мсг",
+      "canonical": "порака",
+      "gloss": "chat shorthand for message",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "нема шанси",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "моја грешка",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "важи, звучи добро",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "сѐ е во ред",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "нема гајле",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "нема проблем",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "не е ништо страшно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "на пат сум",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "веднаш се враќам",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "навистина",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "навистина?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "без шега",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "нема врска",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "држи се",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "мачкина кашлица",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "со среќа, растури",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "одамна не сме се виделе",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "чувај се",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "што има",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "што има?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "како оди?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "фер е",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "има смисла",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "со задоволство",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "нема на што",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "држам палци",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "добра одлука",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "сметај на мене",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "јас сум за",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "се шегувам",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "како сакаш",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "јави ми",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "информирај ме",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "се гледаме подоцна",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "се слушаме наскоро",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "спиј добро",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "слатки сништа",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "исто и кај мене",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "со среќа",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "тоа е што е",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "почекај малку",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "секунда",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "почекај",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ајде де",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "секако",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "кој би знаел",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "немам поим",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "умирам од глад",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "преморен сум",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "искрено кажано",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "искрено",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "патем",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "фала многу",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "нема на што",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "на здравје",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "на здравје",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "каква штета",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "штета",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "тоа е лудило",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "тоа е топ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "секако",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "важи",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "разбрав",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "јас честам",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "на моја сметка",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "на тебе е",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "полека, без брзање",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "без брзање",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "пиши ми кога ќе стигнеш дома",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "врати се безбедно дома",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "среќен пат",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "брзо оздравување",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "среќен роденден",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "пријатно јадење",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "добро утро",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "добра ноќ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "се гледаме наскоро",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "се гледаме утре",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "ми недостасуваш",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "те сакам",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "горд сум на тебе",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "секоја чест",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "погоди во центар",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "браво, одлична работа",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "добра поента",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "сто посто",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "можеш ти",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "смири се",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "полека, опуштено",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "опушти се",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "молчи како риба",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "кажи сѐ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "доста",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "престани",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "остави ме на мира",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "се зезаш",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "се зезаш ли?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "каде е цаката?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "да ја скратам приказната",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "подобро доцна отколку никогаш",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "лесно е да се каже, потешко да се направи",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "ние за волкот",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "не се чувствувам добро",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "еднаш на сто години",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "чини цело богатство",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "одам на спиење",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "доста за денес",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "стисни заби",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "работи површно",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "те влечам за нос",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "на иста бранова должина",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "од ведро небо",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "засега добро",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "времето лета",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "какво олеснување",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "држам палци!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "цел сум уво",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "не можам да поверувам",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "звучи како план",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "накратко",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

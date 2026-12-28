@@ -9,7 +9,7 @@ import XCTest
 
 // MARK: - Thread-Safe URLProtocol Mock for NotificationServiceProcessor
 
-private final class NotificationServiceMockProtocol: URLProtocol, @unchecked Sendable {
+private final class NotificationServiceMockProtocol: URLProtocol {
     struct MockResponse: Sendable {
         let statusCode: Int
         let headers: [String: String]
@@ -282,6 +282,7 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         let title: String
         let body: String
         let hasSound: Bool
+        let interruptionLevel: UNNotificationInterruptionLevel
         let localPeer: String?
         let localMessage: String?
     }
@@ -313,6 +314,7 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
                         title: content.title,
                         body: content.body,
                         hasSound: content.sound != nil,
+                        interruptionLevel: content.interruptionLevel,
                         localPeer: content.userInfo["local_peer"] as? String,
                         localMessage: content.userInfo["local_message"] as? String
                     )
@@ -780,6 +782,77 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         }
     }
 
+    func testNotificationServiceSanctuaryGateSilencesNonVIPAndAllowsVIP() async throws {
+        let env = try makeFixture(acceptOnBob: true)
+        defer {
+            NotificationServiceMockProtocol.state.reset(handler: nil)
+            env.cleanup()
+        }
+        let now = Int64(Date().timeIntervalSince1970 * 1_000)
+        let grant = env.grant
+        let bobDir = env.bobDir
+        let gateURL = bobDir.appendingPathComponent(NotificationServiceProcessor.sanctuaryGateFileName)
+
+        let msg1 = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Hey non-VIP", createdAt: now, now: now, silent: false)
+        let env1 = try makeEnvelopeJSON(
+            routed: msg1, peer: env.alice, displayName: "Alice", acceptedAt: Double(now) / 1_000.0)
+        let nonVIPGate: [String: Any] = [
+            "isActive": true,
+            "expiresAtMs": now + 60_000,
+            "vipPeerIds": [UUID().uuidString.lowercased()]
+        ]
+        try JSONSerialization.data(withJSONObject: nonVIPGate).write(to: gateURL)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: env1)
+        }
+        let processor = NotificationServiceProcessor(
+            sessionFactory: makeMockSessionFactory(),
+            grantProvider: { grant },
+            rootProvider: { bobDir },
+            nowMs: { now }
+        )
+        let silenced = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertFalse(silenced.hasSound)
+        XCTAssertEqual(silenced.interruptionLevel, .passive)
+
+        // VIP sender breaks through normally.
+        let msg2 = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Hey VIP", createdAt: now + 10, now: now + 10, silent: false)
+        let env2 = try makeEnvelopeJSON(
+            routed: msg2, peer: env.alice, displayName: "Alice", acceptedAt: Double(now + 10) / 1_000.0)
+        let vipGate: [String: Any] = [
+            "isActive": true,
+            "expiresAtMs": now + 60_000,
+            "vipPeerIds": [env.alice.uuidString.lowercased()]
+        ]
+        try JSONSerialization.data(withJSONObject: vipGate).write(to: gateURL)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: env2)
+        }
+        let vipDelivered = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertTrue(vipDelivered.hasSound)
+        XCTAssertNotEqual(vipDelivered.interruptionLevel, .passive)
+
+        // Expired gate does NOT silence non-VIP.
+        let msg3 = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "After expiry", createdAt: now + 20, now: now + 20, silent: false)
+        let env3 = try makeEnvelopeJSON(
+            routed: msg3, peer: env.alice, displayName: "Alice", acceptedAt: Double(now + 20) / 1_000.0)
+        let expiredGate: [String: Any] = [
+            "isActive": true,
+            "expiresAtMs": now - 1,
+            "vipPeerIds": []
+        ]
+        try JSONSerialization.data(withJSONObject: expiredGate).write(to: gateURL)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: env3)
+        }
+        let expiredDelivered = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertTrue(expiredDelivered.hasSound)
+        XCTAssertNotEqual(expiredDelivered.interruptionLevel, .passive)
+    }
+
     // MARK: - 3. Bundled Golden Wire Vectors: chat_features
 
     func testChatFeaturesGoldenWireVectors() throws {
@@ -1018,5 +1091,297 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         XCTAssertEqual(try KeychainStore.read(account: "profile-" + otherUser), Data("p2".utf8))
         XCTAssertTrue(remainingPending.contains(otherRem.record.notificationIdentifier))
         XCTAssertTrue(remainingPending.contains(otherSnoozeID))
+    }
+
+    // MARK: - Short Local Voice & Walkie Notification Transcripts
+
+    private func makeVoiceManifest(
+        durationMillis: Int = 6_400,
+        transcriptPreview: String? = nil,
+        transcriptLang: String? = nil
+    ) -> AttachmentManifest {
+        AttachmentManifest(
+            version: 1,
+            id: UUID().uuidString.lowercased(),
+            kind: .voice,
+            key: Data(repeating: 0x42, count: 32),
+            original: MediaPart(
+                blobID: UUID().uuidString.lowercased(),
+                role: "original",
+                plaintextBytes: 4_096,
+                ciphertextBytes: 4_124,
+                ciphertextSHA256: String(repeating: "a", count: 64)
+            ),
+            thumbnail: nil,
+            filename: "voice.m4a",
+            contentType: "audio/mp4",
+            width: nil,
+            height: nil,
+            durationMillis: durationMillis,
+            transcript_preview: transcriptPreview,
+            transcript_lang: transcriptLang
+        )
+    }
+
+    func testAttachmentManifestBackwardCompatibleAndSanitizedTranscriptRoundTrip() throws {
+        // Legacy JSON without transcript fields decodes cleanly and omits them on re-encode.
+        let legacyID = UUID().uuidString.lowercased()
+        let blobID = UUID().uuidString.lowercased()
+        let legacyKeyB64 = Data(repeating: 0x11, count: 32).base64EncodedString()
+        let legacySHA = String(repeating: "b", count: 64)
+        let legacyJSON = """
+            {
+              "version": 1,
+              "id": "\(legacyID)",
+              "kind": "voice",
+              "key": "\(legacyKeyB64)",
+              "original": {
+                "blob_id": "\(blobID)",
+                "role": "original",
+                "plaintext_bytes": 1024,
+                "ciphertext_bytes": 1052,
+                "ciphertext_sha256": "\(legacySHA)"
+              },
+              "filename": "voice.m4a",
+              "content_type": "audio/mp4",
+              "duration_ms": 4200
+            }
+            """.data(using: .utf8)!
+        let decodedLegacy = try JSONDecoder().decode(AttachmentManifest.self, from: legacyJSON)
+        try decodedLegacy.validate()
+        XCTAssertNil(decodedLegacy.transcript_preview)
+        XCTAssertNil(decodedLegacy.transcript_lang)
+        let reencodedLegacy = String(decoding: try JSONEncoder().encode(decodedLegacy), as: UTF8.self)
+        XCTAssertFalse(reencodedLegacy.contains("transcript_preview"))
+        XCTAssertFalse(reencodedLegacy.contains("transcript_lang"))
+
+        // Manifest with BiDi/control/multiline transcript sanitizes on decode and round-trips cleanly.
+        let dirtyJSON = """
+            {
+              "version": 1,
+              "id": "\(legacyID)",
+              "kind": "voice",
+              "key": "\(legacyKeyB64)",
+              "original": {
+                "blob_id": "\(blobID)",
+                "role": "original",
+                "plaintext_bytes": 1024,
+                "ciphertext_bytes": 1052,
+                "ciphertext_sha256": "\(legacySHA)"
+              },
+              "filename": "voice.m4a",
+              "content_type": "audio/mp4",
+              "duration_ms": 4200,
+              "transcript_preview": "  Running\\u202E\\nlate\\t\\u2066now\\u2069\\u0000  ",
+              "transcript_lang": " EN_us "
+            }
+            """.data(using: .utf8)!
+        let decodedDirty = try JSONDecoder().decode(AttachmentManifest.self, from: dirtyJSON)
+        try decodedDirty.validate()
+        XCTAssertEqual(decodedDirty.transcript_preview, "Running late now")
+        XCTAssertEqual(decodedDirty.transcript_lang, "en-us")
+        let roundTrip = try JSONDecoder().decode(
+            AttachmentManifest.self, from: JSONEncoder().encode(decodedDirty))
+        XCTAssertEqual(roundTrip, decodedDirty)
+    }
+
+    func testShortVoiceTranscriptHelperSkipsLongClipsAndFailsOpenOnTimeout() async {
+        final class FakeEngine: VoiceNoteTranscriptEngine, @unchecked Sendable {
+            private let lock = NSLock()
+            private var capCalls = 0
+            private var transcribeCalls = 0
+            let installedLangs: Set<String>
+            let delayMs: UInt64
+            let output: String
+
+            init(installedLangs: Set<String>, delayMs: UInt64 = 0, output: String = "Hey there") {
+                self.installedLangs = installedLangs
+                self.delayMs = delayMs
+                self.output = output
+            }
+
+            func counts() -> (cap: Int, transcribe: Int) {
+                lock.withLock { (capCalls, transcribeCalls) }
+            }
+
+            func capability(for languageCode: String) async -> VoiceTranscriptCapability {
+                lock.withLock { capCalls += 1 }
+                if installedLangs.contains(languageCode) {
+                    return .availableOffline(
+                        engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+                        localeIdentifier: "\(languageCode)-US",
+                        maxAudioDurationMs: 180_000
+                    )
+                }
+                return .unavailable(reason: .offlineAssetMissing)
+            }
+
+            func transcribe(
+                audioURL: URL, languageCode: String, audioDurationMs: Int64
+            ) async throws -> VoiceTranscriptMetadata {
+                lock.withLock { transcribeCalls += 1 }
+                if delayMs > 0 {
+                    try await Task.sleep(for: .milliseconds(Int64(delayMs)))
+                }
+                return VoiceTranscriptMetadata(
+                    engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+                    languageCode: languageCode,
+                    localeIdentifier: "\(languageCode)-US",
+                    audioDurationMs: audioDurationMs,
+                    segments: [VoiceTranscriptSegment(index: 0, text: output, startMs: 0, durationMs: 500)],
+                    fullText: output,
+                    generatedAtEpochMs: 1_765_500_000_000
+                )
+            }
+        }
+
+        let dummyURL = FileManager.default.temporaryDirectory.appendingPathComponent("short-clip-\(UUID()).m4a")
+
+        // 1. Duration > 30s skips engine completely.
+        let overLimitEngine = FakeEngine(installedLangs: ["en"])
+        let overLimitResult = await ShortVoiceTranscriptHelper.transcribeShortClipBestEffort(
+            audioURL: dummyURL,
+            durationMs: 30_001,
+            candidateLanguageCodes: ["en"],
+            engine: overLimitEngine
+        )
+        XCTAssertNil(overLimitResult)
+        XCTAssertEqual(overLimitEngine.counts().cap, 0)
+        XCTAssertEqual(overLimitEngine.counts().transcribe, 0)
+
+        // 2. Uninstalled model skips transcribe completely.
+        let missingModelEngine = FakeEngine(installedLangs: [])
+        let missingModelResult = await ShortVoiceTranscriptHelper.transcribeShortClipBestEffort(
+            audioURL: dummyURL,
+            durationMs: 4_000,
+            candidateLanguageCodes: ["en"],
+            engine: missingModelEngine
+        )
+        XCTAssertNil(missingModelResult)
+        XCTAssertEqual(missingModelEngine.counts().cap, 1)
+        XCTAssertEqual(missingModelEngine.counts().transcribe, 0)
+
+        // 3. Slow engine hits timeout and fails open promptly.
+        let slowEngine = FakeEngine(installedLangs: ["en"], delayMs: 2_500, output: "Too slow")
+        let started = ProcessInfo.processInfo.systemUptime
+        let timeoutResult = await ShortVoiceTranscriptHelper.transcribeShortClipBestEffort(
+            audioURL: dummyURL,
+            durationMs: 5_000,
+            candidateLanguageCodes: ["en"],
+            engine: slowEngine,
+            timeoutSeconds: 0.15
+        )
+        let elapsed = ProcessInfo.processInfo.systemUptime - started
+        XCTAssertNil(timeoutResult)
+        XCTAssertLessThan(elapsed, 1.0)
+
+        // 4. Installed fallback language succeeds and sanitizes output.
+        let readyEngine = FakeEngine(installedLangs: ["es"], output: "  Hola\n\u{202E}amigos!  ")
+        let ok = await ShortVoiceTranscriptHelper.transcribeShortClipBestEffort(
+            audioURL: dummyURL,
+            durationMs: 3_500,
+            candidateLanguageCodes: ["en", "es"],
+            engine: readyEngine
+        )
+        XCTAssertEqual(ok?.preview, "Hola amigos!")
+        XCTAssertEqual(ok?.lang, "es")
+    }
+
+    func testNotificationServiceShowsVoiceTranscriptOnlyForUnlockedKnownSenderAndRedactsWhenHiddenOrRequest()
+        async throws
+    {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+
+        // Known, trusted sender with voice note placeholder + walkie placeholder.
+        let env = try makeFixture(acceptOnBob: true)
+        defer {
+            NotificationServiceMockProtocol.state.reset(handler: nil)
+            env.cleanup()
+        }
+        let grant = env.grant
+        let bobDir = env.bobDir
+        let processor = NotificationServiceProcessor(
+            sessionFactory: makeMockSessionFactory(),
+            grantProvider: { grant },
+            rootProvider: { bobDir },
+            nowMs: { now }
+        )
+
+        let voiceManifest = makeVoiceManifest(
+            transcriptPreview: "Meet me\u{202E} downstairs\nin five",
+            transcriptLang: "en"
+        )
+        let routedVoice = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Voice message", createdAt: now, now: now,
+            attachments: [voiceManifest])
+        let voiceJSON = try makeEnvelopeJSON(
+            routed: routedVoice, peer: env.alice, displayName: "Alice", acceptedAt: Double(now) / 1000.0)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: voiceJSON)
+        }
+        let deliveredVoice = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertEqual(deliveredVoice.title, "Alice")
+        XCTAssertEqual(deliveredVoice.body, "🎤 \"Meet me downstairs in five\"")
+
+        // Walkie-Talkie placeholder also shows instant transcript preview.
+        let walkieManifest = makeVoiceManifest(transcriptPreview: "Coffee in ten?", transcriptLang: "en")
+        let routedWalkie = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Voice walkie", createdAt: now + 10, now: now + 10,
+            attachments: [walkieManifest])
+        let walkieJSON = try makeEnvelopeJSON(
+            routed: routedWalkie, peer: env.alice, displayName: "Alice", acceptedAt: Double(now + 10) / 1000.0)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: walkieJSON)
+        }
+        let deliveredWalkie = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertEqual(deliveredWalkie.body, "🎤 \"Coffee in ten?\"")
+
+        // Hidden preview strictly redacts transcript_preview back to generic "Voice message".
+        let hiddenManifest = makeVoiceManifest(transcriptPreview: "Top secret code 9999", transcriptLang: "en")
+        let routedHidden = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Voice message", createdAt: now + 20, now: now + 20,
+            attachments: [hiddenManifest])
+        let hiddenJSON = try makeEnvelopeJSON(
+            routed: routedHidden, peer: env.alice, displayName: "Alice", acceptedAt: Double(now + 20) / 1000.0)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: hiddenJSON)
+        }
+        let hiddenContent = UNMutableNotificationContent()
+        hiddenContent.title = "Vipi"
+        hiddenContent.body = "You have a new message."
+        hiddenContent.sound = .default
+        hiddenContent.userInfo = [
+            "kind": "inbox_changed",
+            "preview": String(repeating: "t", count: 120),
+            "hide_preview": true
+        ]
+        let hiddenReq = UNNotificationRequest(identifier: UUID().uuidString, content: hiddenContent, trigger: nil)
+        let deliveredHidden = await deliver(processor, request: hiddenReq)
+        XCTAssertEqual(deliveredHidden.body, String(localized: "Voice message"))
+        XCTAssertFalse(deliveredHidden.body.contains("9999"))
+
+        // Unaccepted message request strictly redacts transcript_preview to "New message request".
+        let reqEnv = try makeFixture(acceptOnBob: false)
+        defer { reqEnv.cleanup() }
+        let reqGrant = reqEnv.grant
+        let reqBobDir = reqEnv.bobDir
+        let reqProcessor = NotificationServiceProcessor(
+            sessionFactory: makeMockSessionFactory(),
+            grantProvider: { reqGrant },
+            rootProvider: { reqBobDir },
+            nowMs: { now }
+        )
+        let reqManifest = makeVoiceManifest(transcriptPreview: "Secret stranger snippet", transcriptLang: "en")
+        let routedReq = try reqEnv.aliceCore.queue(
+            id: UUID(), peer: reqEnv.bob, text: "Voice message", createdAt: now, now: now,
+            attachments: [reqManifest])
+        let reqJSON = try makeEnvelopeJSON(
+            routed: routedReq, peer: reqEnv.alice, displayName: "Stranger", acceptedAt: Double(now) / 1000.0)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: reqJSON)
+        }
+        let deliveredReq = await deliver(reqProcessor, request: makeNotificationRequest())
+        XCTAssertEqual(deliveredReq.body, String(localized: "New message request"))
+        XCTAssertFalse(deliveredReq.body.contains("stranger"))
     }
 }

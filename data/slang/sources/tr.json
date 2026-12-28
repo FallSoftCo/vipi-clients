@@ -1,0 +1,2832 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "tr",
+  "language_name": "Turkish",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Turkish_idioms",
+    "https://en.wiktionary.org/wiki/Category:Turkish_slang",
+    "https://en.wiktionary.org/wiki/Category:Turkish_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Turkish_phrasebook",
+    "https://fluenturk.com/turkish-slang/",
+    "https://www.turkishclass101.com/blog/turkish-text-slang/",
+    "https://turkishonboard.com/turkish-slang/",
+    "local://vipi-grammar-lab/turkish-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "kolay gelsin",
+      "en": "hope your work goes smoothly!",
+      "canonical": "işinizde kolaylıklar dilerim",
+      "gloss": "lit. may it come easy (said to anyone working/helping)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "eline sağlık",
+      "en": "bless your hands! / delicious! / great job!",
+      "canonical": "emeğine sağlık, çok güzel olmuş",
+      "gloss": "lit. health to your hand (said after food or crafted work)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ellerine sağlık",
+      "en": "bless your hands! (warm/polite)",
+      "canonical": "ellerinize sağlık, harika olmuş",
+      "gloss": "plural/polite form of eline sağlık",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geçmiş olsun",
+      "en": "get well soon! / glad you got through that!",
+      "canonical": "acil şifalar dilerim",
+      "gloss": "lit. may it be past (for illness, accidents, or bad experiences)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "afiyet olsun",
+      "en": "enjoy your meal! / bon appétit!",
+      "canonical": "yemeğiniz afiyetle olsun",
+      "gloss": "universal Turkish meal blessing",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "eyvallah",
+      "en": "thanks man / cheers / alright / take care",
+      "canonical": "sağ olasın, teşekkür ederim",
+      "gloss": "versatile warm Turkish expression of thanks, agreement, or parting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "aynen",
+      "en": "totally / exactly / agreed",
+      "canonical": "kesinlikle öyle, katılıyorum",
+      "gloss": "lit. identically (#1 Turkish conversational agreement)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "aynen öyle",
+      "en": "spot on / exactly right",
+      "canonical": "tam olarak öyle",
+      "gloss": "emphatic agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "boş ver",
+      "en": "never mind / forget it / let it go",
+      "canonical": "önemseme, üzerinde durma",
+      "gloss": "lit. give empty (brush off worry)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hiç sorun değil",
+      "en": "no problem at all!",
+      "canonical": "hiçbir sakıncası yok",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sorun değil",
+      "en": "no problem / no worries",
+      "canonical": "önemli değil",
+      "gloss": "everyday reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "önemli değil",
+      "en": "don't mention it / no big deal",
+      "canonical": "rica ederim, sorun değil",
+      "gloss": "lit. not important",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "canın sağ olsun",
+      "en": "no worries! / don't sweat it!",
+      "canonical": "sen iyi ol yeter, önemli değil",
+      "gloss": "lit. may your soul be healthy (warmest Turkish reassurance after a mishap)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sağ ol",
+      "en": "thanks!",
+      "canonical": "teşekkür ederim",
+      "gloss": "lit. be healthy/alive (everyday warm 'thanks')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sağ olasın",
+      "en": "thanks a ton!",
+      "canonical": "çok teşekkür ederim",
+      "gloss": "warm heartfelt thanks",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hadi ya",
+      "en": "no way! / really?!",
+      "canonical": "gerçekten mi, inanamıyorum",
+      "gloss": "everyday disbelief/surprise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hadi canım",
+      "en": "no way! / you're kidding!",
+      "canonical": "olamaz, şaka yapıyorsun",
+      "gloss": "lit. come on my soul (disbelief)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yok artık",
+      "en": "no way! / that's wild!",
+      "canonical": "bu kadarı da olamaz",
+      "gloss": "lit. no longer (strong disbelief)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yok ya",
+      "en": "nah / really? / no way",
+      "canonical": "sanmıyorum, ciddi misin",
+      "gloss": "casual mild disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne haber",
+      "en": "what's up? / what's the news?",
+      "canonical": "nasılsın, ne var ne yok?",
+      "gloss": "universal friendly greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "naber",
+      "en": "what's up?",
+      "canonical": "ne haber, nasılsın?",
+      "gloss": "clipped everyday spoken form of ne haber",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne var ne yok",
+      "en": "what's new? / how's it going?",
+      "canonical": "durumlar nasıl, neler oluyor?",
+      "gloss": "lit. what is there, what isn't?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "iyilik sağlık",
+      "en": "all good / doing well",
+      "canonical": "her şey yolunda, iyiyim",
+      "gloss": "lit. goodness and health (classic reply to ne var ne yok)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "her şey yolunda",
+      "en": "everything's on track / all good",
+      "canonical": "her şey gayet iyi gidiyor",
+      "gloss": "lit. everything is on the road",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sıkıntı yok",
+      "en": "no worries / all good",
+      "canonical": "hiçbir sorun yok",
+      "gloss": "lit. no distress",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dert etme",
+      "en": "don't worry / no worries",
+      "canonical": "endişelenme, sorun değil",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "merak etme",
+      "en": "don't worry",
+      "canonical": "endişelenme",
+      "gloss": "reassuring 'no worries'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tamam",
+      "en": "okay / sounds good",
+      "canonical": "anlaştık, uygun",
+      "gloss": "universal confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "tamamdır",
+      "en": "all set! / sounds good! / got it!",
+      "canonical": "tamam, halledildi",
+      "gloss": "emphatic chat confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anlaştık",
+      "en": "deal! / sounds like a plan!",
+      "canonical": "mutabık kaldık",
+      "gloss": "lit. we understood each other",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "olur",
+      "en": "sounds good / works for me",
+      "canonical": "uygun, kabul",
+      "gloss": "lit. it happens/works",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "süper",
+      "en": "awesome! / great!",
+      "canonical": "harika, mükemmel",
+      "gloss": "everyday enthusiastic approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "harika",
+      "en": "that's awesome! / wonderful!",
+      "canonical": "çok güzel, mükemmel",
+      "gloss": "upbeat praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "efsane",
+      "en": "legendary! / awesome!",
+      "canonical": "olağanüstü, müthiş",
+      "gloss": "lit. legend (modern Turkish slang for 'amazing!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şahane",
+      "en": "fantastic! / gorgeous!",
+      "canonical": "mükemmel",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oha",
+      "en": "whoa! / that's wild!",
+      "canonical": "inanılmaz, çok şaşırtıcı",
+      "gloss": "casual shock/amazement exclamation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "valla",
+      "en": "honestly / for real",
+      "canonical": "vallahi, gerçekten",
+      "gloss": "clipped vallahi (seriously / no lie)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "vallahi",
+      "en": "honestly / I swear",
+      "canonical": "gerçekten, yemin ederim",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "cidden",
+      "en": "for real / seriously",
+      "canonical": "gerçekten, ciddi olarak",
+      "gloss": "everyday 'seriously'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cidden mi?",
+      "en": "for real? / seriously?",
+      "canonical": "gerçekten mi?",
+      "gloss": "surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gerçekten mi?",
+      "en": "really? / for real?",
+      "canonical": "sahiden mi?",
+      "gloss": "everyday disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şaka yapıyorsun",
+      "en": "you're kidding!",
+      "canonical": "ciddi olamazsın",
+      "gloss": "playful disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şaka mı yapıyorsun?",
+      "en": "are you kidding me?",
+      "canonical": "benimle dalga mı geçiyorsun?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şaka yaptım",
+      "en": "just kidding!",
+      "canonical": "sadece şaka yapıyordum",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "takılıyorum",
+      "en": "just teasing / pulling your leg",
+      "canonical": "seninle şakalaşıyorum",
+      "gloss": "friendly teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dalga geçme",
+      "en": "stop kidding / cut it out!",
+      "canonical": "benimle alay etme",
+      "gloss": "lit. don't pass waves",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kanka",
+      "en": "bestie / bro / mate",
+      "canonical": "yakın arkadaşım",
+      "gloss": "from kan kardeşi (blood brother)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hocam",
+      "en": "my friend / buddy / boss (polite-casual)",
+      "canonical": "arkadaşım, sayın arkadaş",
+      "gloss": "lit. my teacher (classic university & everyday respectful buddy address)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "abi",
+      "en": "bro / older brother",
+      "canonical": "ağabey",
+      "gloss": "ubiquitous respectful-friendly male address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "abla",
+      "en": "sis / older sister",
+      "canonical": "büyük kız kardeş",
+      "gloss": "ubiquitous respectful-friendly female address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "inşallah",
+      "en": "hopefully / God willing",
+      "canonical": "umarım öyle olur",
+      "gloss": "ubiquitous hopeful future qualifier",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "maşallah",
+      "en": "wonderful! / bless it!",
+      "canonical": "ne güzel, nazar değmesin",
+      "gloss": "praise and warding off the evil eye",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "Allah var",
+      "en": "to be honest / frankly",
+      "canonical": "doğrusunu söylemek gerekirse",
+      "gloss": "Wiktionary-verified idiom: God exists (honestly!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "aklıma gelmişken",
+      "en": "by the way",
+      "canonical": "bu arada, hazır aklıma gelmişken",
+      "gloss": "Wiktionary-verified idiom: while it came to mind",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "arada sırada",
+      "en": "once in a while",
+      "canonical": "ara sıra, nadiren",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "aklını kaçırmak",
+      "en": "lose one's mind",
+      "canonical": "delirmek, çılgına dönmek",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "çam devirmek",
+      "en": "put one's foot in one's mouth",
+      "canonical": "farkında olmadan pot kırmak",
+      "gloss": "lit. knock down a pine tree (tactless blunder)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ipe un sermek",
+      "en": "make excuses / stall",
+      "canonical": "bahaneler uydurup işi yokuşa sürmek",
+      "gloss": "lit. spread flour on a rope (procrastinate)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tuzlu",
+      "en": "pricey / steep",
+      "canonical": "oldukça pahalı",
+      "gloss": "lit. salty (colloquial for expensive)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dandik",
+      "en": "cheap / shoddy / tacky",
+      "canonical": "kalitesiz, kötü yapılmış",
+      "gloss": "everyday slang for poor quality",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gıcık",
+      "en": "annoying / irritating",
+      "canonical": "sinir bozucu",
+      "gloss": "colloquial 'annoying'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kafaya takma",
+      "en": "don't stress over it / let it go",
+      "canonical": "bunu kendine dert etme",
+      "gloss": "lit. don't attach it to your head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "takma kafana",
+      "en": "don't sweat it!",
+      "canonical": "hiç üzülme, önemseme",
+      "gloss": "warm reassurance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kusura bakma",
+      "en": "my bad / sorry about that",
+      "canonical": "özür dilerim, affedersin",
+      "gloss": "lit. don't look at the fault (everyday warm apology)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pardon",
+      "en": "excuse me / sorry",
+      "canonical": "affedersiniz",
+      "gloss": "quick casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "benim hatam",
+      "en": "my bad / my fault",
+      "canonical": "hata bendeydi, kusura bakma",
+      "gloss": "direct admission",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rica ederim",
+      "en": "you're welcome / my pleasure",
+      "canonical": "bir şey değil, memnuniyetle",
+      "gloss": "polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ne demek",
+      "en": "don't mention it! / of course!",
+      "canonical": "rica ederim, lafı bile olmaz",
+      "gloss": "lit. what does it mean? (warm 'you're welcome!')",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lafı bile olmaz",
+      "en": "don't mention it!",
+      "canonical": "hiç sözünü etme, önemli değil",
+      "gloss": "lit. not even a word of it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "memnuniyetle",
+      "en": "my pleasure / gladly",
+      "canonical": "büyük bir sevinçle",
+      "gloss": "polite warm agreement",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tabii ki",
+      "en": "of course!",
+      "canonical": "elbette, kesinlikle",
+      "gloss": "standard 'of course'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "elbette",
+      "en": "of course / sure thing",
+      "canonical": "kesinlikle, tabii ki",
+      "gloss": "confident confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kesinlikle",
+      "en": "for sure / definitely",
+      "canonical": "hiç şüphesiz",
+      "gloss": "strong agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haklısın",
+      "en": "good point / you're right",
+      "canonical": "doğru söylüyorsun",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mantıklı",
+      "en": "makes sense / fair enough",
+      "canonical": "akla yatkın, doğru",
+      "gloss": "lit. logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "olabilir",
+      "en": "could be / fair enough",
+      "canonical": "mümkün",
+      "gloss": "reasonable acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anladım",
+      "en": "got it / understood",
+      "canonical": "kavradım",
+      "gloss": "everyday confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "çaktım",
+      "en": "got it! / caught on!",
+      "canonical": "hemen anladım",
+      "gloss": "slang 'I caught on!'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bir dakika",
+      "en": "wait a second / hold on",
+      "canonical": "lütfen bir saniye bekle",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bir saniye",
+      "en": "wait a second",
+      "canonical": "kısa bir an bekle",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bekle biraz",
+      "en": "hang on a bit",
+      "canonical": "biraz bekle lütfen",
+      "gloss": "casual pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yoldayım",
+      "en": "on my way",
+      "canonical": "şu an yola çıktım, geliyorum",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hemen dönüyorum",
+      "en": "be right back",
+      "canonical": "birazdan geri geleceğim",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "acele etme",
+      "en": "no rush / take your time",
+      "canonical": "hiç telaşlanma, rahat ol",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rahat ol",
+      "en": "chill out / take it easy",
+      "canonical": "sakin ol, endişelenme",
+      "gloss": "lit. be comfortable",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sakin ol",
+      "en": "calm down",
+      "canonical": "heyecanlanma, rahatla",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kendini kasma",
+      "en": "chill out / don't stress",
+      "canonical": "rahat ol, gerginlik yapma",
+      "gloss": "lit. don't tense yourself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sen bilirsin",
+      "en": "up to you / suit yourself",
+      "canonical": "karar senin, nasıl istersen",
+      "gloss": "lit. you know best",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nasıl istersen",
+      "en": "whatever you prefer / up to you",
+      "canonical": "senin tercihin neyse o olsun",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ben varım",
+      "en": "I'm down! / count me in!",
+      "canonical": "ben de katılıyorum",
+      "gloss": "lit. I exist/I'm in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beni de yaz",
+      "en": "count me in!",
+      "canonical": "beni de listeye ekle, geliyorum",
+      "gloss": "lit. write me down too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "benden",
+      "en": "it's on me / my treat",
+      "canonical": "hesabı ben ödüyorum",
+      "gloss": "lit. from me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hesap benden",
+      "en": "it's on me!",
+      "canonical": "bu sefer ben ısmarlıyorum",
+      "gloss": "insisting to pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ben de aynı",
+      "en": "same here!",
+      "canonical": "ben de aynı durumdayım",
+      "gloss": "shared experience",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aynen ben de",
+      "en": "same here!",
+      "canonical": "ben de aynı fikirdeyim",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haber ver",
+      "en": "let me know",
+      "canonical": "bana bilgi ver",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "haberdar et",
+      "en": "keep me posted",
+      "canonical": "gelişmelerden beni haberdar et",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hiç fikrim yok",
+      "en": "no idea / beats me",
+      "canonical": "gerçekten hiçbir bilgim yok",
+      "gloss": "honest 'idk'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne bileyim",
+      "en": "beats me! / how should I know?",
+      "canonical": "nereden bileyim, fikrim yok",
+      "gloss": "lit. what do I know?",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "açlıktan ölüyorum",
+      "en": "I'm starving",
+      "canonical": "çok fazla acıktım",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kurt gibi açım",
+      "en": "I'm starving",
+      "canonical": "aşırı derecede açım",
+      "gloss": "lit. I'm hungry as a wolf",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bittim",
+      "en": "I'm exhausted / wiped out",
+      "canonical": "çok yoruldum, halim kalmadı",
+      "gloss": "lit. I'm finished",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pestilim çıktı",
+      "en": "I'm totally exhausted",
+      "canonical": "aşırı derecede yoruldum",
+      "gloss": "lit. my fruit-leather came out (classic Turkish idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yalan yok",
+      "en": "not gonna lie",
+      "canonical": "dürüst olmak gerekirse",
+      "gloss": "lit. no lie",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dürüst olmak gerekirse",
+      "en": "to be honest",
+      "canonical": "açıkçası",
+      "gloss": "candid framing",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "açıkçası",
+      "en": "to be honest / frankly",
+      "canonical": "dürüstçe söylemek gerekirse",
+      "gloss": "everyday candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bu arada",
+      "en": "by the way",
+      "canonical": "aklıma gelmişken",
+      "gloss": "universal conversational side-note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "çok teşekkürler",
+      "en": "thanks a ton!",
+      "canonical": "çok teşekkür ederim",
+      "gloss": "warm gratitude",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "çok yaşa",
+      "en": "bless you! (after sneezing)",
+      "canonical": "sağlıklı ve uzun yaşa",
+      "gloss": "lit. live long! (reply: sen de gör!)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şerefe",
+      "en": "cheers!",
+      "canonical": "sağlığımıza",
+      "gloss": "lit. to honor! (standard toast)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "yazık oldu",
+      "en": "what a shame / too bad",
+      "canonical": "çok üzüldüm, talihsizlik",
+      "gloss": "everyday regret/sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tüh",
+      "en": "darn / too bad!",
+      "canonical": "ne yazık",
+      "gloss": "short disappointed exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hadi ama",
+      "en": "come on!",
+      "canonical": "yapma ama, hadi lütfen",
+      "gloss": "friendly urging or mild protest",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yapma ya",
+      "en": "oh come on! / no way!",
+      "canonical": "gerçekten mi, üzüldüm",
+      "gloss": "sympathetic disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "evden çıkınca yaz",
+      "en": "text me when you leave",
+      "canonical": "çıkarken haber ver",
+      "gloss": "chat coordination",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eve varınca yaz",
+      "en": "text me when you get home",
+      "canonical": "eve sağ salim ulaşınca haber ver",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sağ salim git",
+      "en": "get home safe!",
+      "canonical": "güvenle eve ulaş",
+      "gloss": "warm send-off",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iyi yolculuklar",
+      "en": "safe travels!",
+      "canonical": "hayırlı ve güvenli yolculuklar",
+      "gloss": "standard travel wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yolun açık olsun",
+      "en": "safe travels! / wishing you all the best!",
+      "canonical": "yolculuğun güzel ve sorunsuz geçsin",
+      "gloss": "lit. may your road be open",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doğum günün kutlu olsun",
+      "en": "happy birthday!",
+      "canonical": "nice mutlu yıllara",
+      "gloss": "standard birthday wish",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nice mutlu yıllara",
+      "en": "happy birthday! / many happy returns!",
+      "canonical": "yeni yaşın kutlu olsun",
+      "gloss": "warm birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "günaydın",
+      "en": "good morning",
+      "canonical": "hayırlı sabahlar",
+      "gloss": "universal morning greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "iyi geceler",
+      "en": "good night",
+      "canonical": "huzurlu geceler",
+      "gloss": "universal night farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tatlı rüyalar",
+      "en": "sweet dreams",
+      "canonical": "güzel rüyalar gör",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iyi uykular",
+      "en": "sleep tight!",
+      "canonical": "rahat ve deliksiz uyu",
+      "gloss": "warm goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "görüşürüz",
+      "en": "catch you later / see you soon!",
+      "canonical": "yakında tekrar görüşelim",
+      "gloss": "universal Turkish casual goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "yakında görüşürüz",
+      "en": "see you soon",
+      "canonical": "çok yakında tekrar buluşuruz",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yarın görüşürüz",
+      "en": "see you tomorrow",
+      "canonical": "yarın buluşuruz",
+      "gloss": "everyday farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kendine iyi bak",
+      "en": "take care!",
+      "canonical": "sağlığına ve kendine dikkat et",
+      "gloss": "warmest Turkish parting phrase",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "Allah'a emanet ol",
+      "en": "take care / stay safe!",
+      "canonical": "kendine çok iyi bak",
+      "gloss": "lit. be entrusted to God (heartfelt goodbye)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seni özledim",
+      "en": "miss you!",
+      "canonical": "sana çok hasret kaldım",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seni seviyorum",
+      "en": "love you",
+      "canonical": "sana büyük sevgi duyuyorum",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seninle gurur duyuyorum",
+      "en": "so proud of you!",
+      "canonical": "seninle gerçekten iftihar ediyorum",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aferin",
+      "en": "good job! / well done!",
+      "canonical": "çok başarılısın",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "helal olsun",
+      "en": "way to go! / respect! / nailed it!",
+      "canonical": "bravo, hakkını verdin",
+      "gloss": "enthusiastic Turkish praise & respect",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "harikasın",
+      "en": "you're awesome! / nailed it!",
+      "canonical": "mükemmel iş çıkardın",
+      "gloss": "upbeat personal praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şov yaptın",
+      "en": "nailed it! / crushed it!",
+      "canonical": "olağanüstü bir performans gösterdin",
+      "gloss": "lit. you put on a show",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yaparsın sen",
+      "en": "you got this!",
+      "canonical": "bunu kesinlikle başarırsın",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bol şans",
+      "en": "good luck!",
+      "canonical": "şansın bol olsun",
+      "gloss": "universal good-luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hayırlısı",
+      "en": "it is what it is / hoping for the best",
+      "canonical": "hakkımızda en hayırlısı olsun",
+      "gloss": "philosophical Turkish acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kısmet",
+      "en": "it is what it is / fate",
+      "canonical": "nasip neyse o olur",
+      "gloss": "everyday acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dayan",
+      "en": "hang in there!",
+      "canonical": "sabret, vazgeçme",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sık dişini",
+      "en": "hang in there / bite the bullet",
+      "canonical": "biraz daha sabret",
+      "gloss": "lit. grit your teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "çocuk oyuncağı",
+      "en": "piece of cake",
+      "canonical": "aşırı derecede kolay",
+      "gloss": "lit. child's toy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ağzım sıkıdır",
+      "en": "my lips are sealed",
+      "canonical": "kimseye tek kelime etmem",
+      "gloss": "lit. my mouth is tight",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dökül bakalım",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "anlat bakalım neler olmuş",
+      "gloss": "lit. pour out, let's see!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kes şunu",
+      "en": "cut it out! / knock it off!",
+      "canonical": "artık bunu yapmayı bırak",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yeter artık",
+      "en": "knock it off / enough already!",
+      "canonical": "daha fazla devam etme",
+      "gloss": "firm 'enough!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bi rahat bırak",
+      "en": "give me a break!",
+      "canonical": "beni biraz kendi halime bırak",
+      "gloss": "exasperated plea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bit yeniği var",
+      "en": "what's the catch? / something's fishy",
+      "canonical": "bu işin içinde gizli bir sorun var",
+      "gloss": "lit. there's a louse-bite in it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uzun lafın kısası",
+      "en": "long story short",
+      "canonical": "kısacası, özetle",
+      "gloss": "lit. the short of the long word",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kısacası",
+      "en": "in a nutshell / long story short",
+      "canonical": "özetlemek gerekirse",
+      "gloss": "brief summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geç olsun güç olmasın",
+      "en": "better late than never",
+      "canonical": "geç olması hiç olmamasından iyidir",
+      "gloss": "classic Turkish proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "söylemesi kolay",
+      "en": "easier said than done",
+      "canonical": "konuşması kolay ama uygulaması zor",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iyi insan lafının üstüne gelir",
+      "en": "speak of the devil!",
+      "canonical": "tam senden bahsediyorduk ki geldin",
+      "gloss": "lit. a good person arrives upon their mention!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kırgınlığım var",
+      "en": "under the weather",
+      "canonical": "kendimi biraz halsiz hissediyorum",
+      "gloss": "colloquial 'feeling a bit sick'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kırk yılda bir",
+      "en": "once in a blue moon",
+      "canonical": "son derece nadiren",
+      "gloss": "lit. once in forty years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ateş pahası",
+      "en": "cost an arm and a leg",
+      "canonical": "aşırı derecede pahalı",
+      "gloss": "lit. price of fire",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kafayı vurup yatacağım",
+      "en": "hit the sack",
+      "canonical": "hemen uyuyacağım",
+      "gloss": "lit. hit my head [on the pillow] and sleep",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bugünlük bu kadar",
+      "en": "call it a day",
+      "canonical": "bugünkü çalışmayı burada bitirelim",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "işi savsaklamak",
+      "en": "cut corners",
+      "canonical": "işi özen göstermeden baştan savma yapmak",
+      "gloss": "sloppy shortcutting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aynı frekanstayız",
+      "en": "on the same page",
+      "canonical": "tamamen aynı fikirdeyiz",
+      "gloss": "lit. on the same frequency",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "durup dururken",
+      "en": "out of the blue",
+      "canonical": "hiçbir sebep yokken aniden",
+      "gloss": "lit. while just standing",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şimdiye kadar her şey yolunda",
+      "en": "so far so good",
+      "canonical": "şu ana kadar her şey güzel gidiyor",
+      "gloss": "progress check",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zaman su gibi akıyor",
+      "en": "time flies",
+      "canonical": "vakit çok hızlı geçiyor",
+      "gloss": "lit. time flows like water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oh be",
+      "en": "what a relief!",
+      "canonical": "sonunda içim rahatladı",
+      "gloss": "classic Turkish sigh of relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dört kulakla dinliyorum",
+      "en": "I'm all ears",
+      "canonical": "seni büyük bir dikkatle dinliyorum",
+      "gloss": "lit. listening with four ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beynim yandı",
+      "en": "mind blown!",
+      "canonical": "aklım durdu, çok şaşırdım",
+      "gloss": "lit. my brain burned (modern Turkish slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "şansımız yaver gitsin",
+      "en": "fingers crossed!",
+      "canonical": "umarım her şey yolunda gider",
+      "gloss": "hopeful idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nerelerdesin?",
+      "en": "long time no see! / where have you been?",
+      "canonical": "görüşmeyeli çok oldu",
+      "gloss": "warm reunion check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yerinde bir karar",
+      "en": "good call",
+      "canonical": "çok isabetli bir karar",
+      "gloss": "approving a decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "slm",
+      "canonical": "selam",
+      "gloss": "standard Turkish chat abbreviation for selam (hi)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mrb",
+      "canonical": "merhaba",
+      "gloss": "standard Turkish chat abbreviation for merhaba (hello)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "nbr",
+      "canonical": "ne haber",
+      "gloss": "standard Turkish chat abbreviation for ne haber (what's up)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "nslsn",
+      "canonical": "nasılsın",
+      "gloss": "Turkish chat shorthand for nasılsın (how are you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tmm",
+      "canonical": "tamam",
+      "gloss": "standard Turkish chat abbreviation for tamam (okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "kib",
+      "canonical": "kendine iyi bak",
+      "gloss": "standard Turkish texting acronym for take care",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aeo",
+      "canonical": "Allah'a emanet ol",
+      "gloss": "Turkish texting acronym for stay safe / bye",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "kb",
+      "canonical": "kusura bakma",
+      "gloss": "Turkish texting acronym for sorry / my bad",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "öd",
+      "canonical": "önemli değil",
+      "gloss": "Turkish texting acronym for you're welcome (accent_fold_safe=false: collides with od)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bgn",
+      "canonical": "bugün",
+      "gloss": "Turkish chat shorthand for bugün (today)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tşk",
+      "canonical": "teşekkürler",
+      "gloss": "standard Turkish abbreviation for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "tskr",
+      "canonical": "teşekkürler",
+      "gloss": "ASCII chat shorthand for teşekkürler",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eyv",
+      "canonical": "eyvallah",
+      "gloss": "common Turkish chat clip of eyvallah",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eyw",
+      "canonical": "eyvallah",
+      "gloss": "internet spelling of eyvallah",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "inş",
+      "canonical": "inşallah",
+      "gloss": "standard Turkish chat abbreviation for inşallah",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maş",
+      "canonical": "maşallah",
+      "gloss": "Turkish chat abbreviation for maşallah",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hg",
+      "canonical": "hoş geldin",
+      "gloss": "Turkish chat acronym for welcome",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hb",
+      "canonical": "hoş bulduk",
+      "gloss": "Turkish chat acronym for glad to be here (reply to hg)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grşrz",
+      "canonical": "görüşürüz",
+      "gloss": "Turkish chat shorthand for see you later",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "grsrz",
+      "canonical": "görüşürüz",
+      "gloss": "ASCII chat shorthand for görüşürüz",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bişi",
+      "canonical": "bir şey",
+      "gloss": "spoken/chat contraction of bir şey (something)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bişey",
+      "canonical": "bir şey",
+      "gloss": "fused chat spelling of bir şey",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "napıyon",
+      "canonical": "ne yapıyorsun",
+      "gloss": "colloquial spoken/chat contraction of ne yapıyorsun",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "napıyosun",
+      "canonical": "ne yapıyorsun",
+      "gloss": "colloquial chat contraction of ne yapıyorsun",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "noldu",
+      "canonical": "ne oldu",
+      "gloss": "colloquial contraction of ne oldu (what happened)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "noluyo",
+      "canonical": "ne oluyor",
+      "gloss": "colloquial contraction of ne oluyor (what's going on)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nerdesin",
+      "canonical": "neredesin",
+      "gloss": "spoken/chat contraction of neredesin (where are you)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gçmş olsn",
+      "canonical": "geçmiş olsun",
+      "gloss": "Turkish chat shorthand for get well soon",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kly glsn",
+      "canonical": "kolay gelsin",
+      "gloss": "Turkish chat shorthand for hope work goes smoothly",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "yok artık! hadi canım!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "kusura bakma, benim hatam",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "kulağa hoş geliyor, olur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "her şey yolunda, sıkıntı yok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "canın sağ olsun, dert etme",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "hiç sorun değil",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "önemli değil, büyütülecek bir şey yok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "yoldayım",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "hemen dönüyorum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "cidden, vallahi",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "cidden mi? gerçekten mi?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "yemin ederim, şakasız",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "boş ver, önemli değil",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "dayan, sık dişini",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "çocuk oyuncağı",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "bol şans, şov yap!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "görüşmeyeli çok oldu, nerelerdesin!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "kendine iyi bak",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "naber, ne var ne yok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "naber? ne var ne yok?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "nasıl gidiyor?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "haklısın, mantıklı",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "çok mantıklı",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "memnuniyetle, rica ederim",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ne demek, lafı bile olmaz",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "şansımız yaver gitsin, umarım olur",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "yerinde bir karar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "beni de yaz, ben varım",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ben varım, uyar bana",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "şaka yaptım",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "sen bilirsin, nasıl istersen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "haber ver",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "keep me posted",
+      "local": "beni haberdar et",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "sonra görüşürüz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "yakında konuşuruz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "iyi uykular",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "tatlı rüyalar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "aynen ben de",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "bol şans",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "olan olmuş, hayırlısı",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "bir dakika",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "bir saniye bekle",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "bekle biraz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "hadi ama",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "tabii ki, aynen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ne bileyim, hiç fikrim yok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "hiçbir fikrim yok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "açlıktan ölüyorum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "pestilim çıktı, bittim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "yalan yok",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "dürüst olmak gerekirse",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "bu arada, aklıma gelmişken",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "çok teşekkürler, sağ olasın",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "rica ederim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "bless you",
+      "local": "çok yaşa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "şerefe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what a shame",
+      "local": "yazık oldu, çok üzüldüm",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "tüh, ne yazık",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "oha, yok artık!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "harika, efsane!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "tabii ki, elbette",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "elbette, tamamdır",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "anladım, tamamdır",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "bu sefer benden",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "hesap benden",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "nasıl istersen, sana kalmış",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "acele etme, vaktin var",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "hiç acele etme",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "eve varınca yaz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "eve sağ salim git",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "iyi yolculuklar, yolun açık olsun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "geçmiş olsun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "happy birthday",
+      "local": "doğum günün kutlu olsun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "afiyet olsun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good morning",
+      "local": "günaydın",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "iyi geceler",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "yakında görüşürüz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "yarın görüşürüz",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "seni özledim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "seni seviyorum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "seninle gurur duyuyorum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "helal olsun, aferin!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "şov yaptın, harikasın!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "eline sağlık, çok iyi iş çıkardın",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "iyi noktaya değindin, haklısın",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "kesinlikle, aynen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "yaparsın sen!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "sakin ol",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "rahat ol, kafaya takma",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "kendini kasma, rahatla",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "ağzım sıkıdır, kimseye söylemem",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "dökül bakalım, neler oldu?",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "kes şunu artık",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "yeter artık, bırak şunu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "hadi ya, bi rahat bırak",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "şaka yapıyorsun!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "şaka mı yapıyorsun?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "bu işte bir bit yeniği mi var?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "uzun lafın kısası",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "geç olsun güç olmasın",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "söylemesi kolay, yapması zor",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "iyi insan lafının üstüne gelir!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "bugün biraz kırgınlığım var",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "kırk yılda bir",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "ateş pahası",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "kafayı vurup yatacağım",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "bugünlük bu kadar yeter",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "dişini sıkıp katlanmak",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "işi savsaklamak",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "seninle takılıyorum, şaka yapıyorum",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "aynı frekanstayız",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "durup dururken",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "şimdiye kadar her şey yolunda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "zaman su gibi akıyor",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "oh be, içim rahatladı",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "inşallah olur, şansımız yaver gitsin!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "dört kulakla dinliyorum",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "beynim yandı!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "anlaştık, süper plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "kısacası, özetle",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

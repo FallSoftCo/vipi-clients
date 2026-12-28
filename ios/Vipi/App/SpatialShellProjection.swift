@@ -54,6 +54,10 @@ enum SpatialShellProjection {
         let rhythm = coordinator.meStore.horizonRhythm
         let nowMs = Int64(nowDate.timeIntervalSince1970 * 1_000)
         let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+        let ritualWindow = DailyRitualMomentPolicy.activeRitualWindow(
+            nowMs: nowMs,
+            localZoneId: TimeZone.current.identifier
+        )
         let selfRoutine = MeRoutinePlacementResolver.resolve(
             config: rhythm,
             dayOfWeekIso1To7: isoDay,
@@ -76,7 +80,7 @@ enum SpatialShellProjection {
             fullFillHeightPt: fullFillHeightPt,
             localMinuteOfDay: minuteOfDay,
             aloneTimeActive: coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
-            activeRitualWindow: deck.activeRitualWindow.isActive,
+            activeRitualWindow: ritualWindow.isActive,
             compactedRiver: compactedRiver,
             peers: peers,
             broadcastItems: bubbles,
@@ -94,7 +98,8 @@ enum SpatialShellProjection {
         coordinator: SpatialShellCoordinator,
         chat: ChatSession?,
         reduceMotion: Bool,
-        callbacks: SpatialShellHostCallbacks
+        callbacks: SpatialShellHostCallbacks,
+        onLampTapped: (() -> Void)? = nil
     ) -> LivingHorizonActions {
         LivingHorizonActions(
             onPeerOrbTapped: { rawPeer in
@@ -111,7 +116,7 @@ enum SpatialShellProjection {
                 VipiHaptics.selectionChanged()
                 _ = coordinator.openBroadcasts(focusedSenderId: senderId)
             },
-            onWayfinderShimmerTapped: { coordinator.openOmnibarWayfinder("") },
+            onWayfinderShimmerTapped: { coordinator.jumpToMe(sideRoom: .centerMe) },
             onToggleHorizonStage: {
                 VipiHaptics.selectionChanged()
                 if coordinator.currentFloor == .plus05Horizon {
@@ -120,6 +125,7 @@ enum SpatialShellProjection {
                     coordinator.unfoldToHorizon()
                 }
             },
+            onLampTapped: onLampTapped,
             onPanOffsetChanged: { coordinator.updateHorizonPanOffset($0) },
             parcelActions: HorizonParcelActions(
                 onUnwrap: { coordinator.unwrapParcel(reduceMotion: reduceMotion) },

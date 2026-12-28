@@ -46,14 +46,9 @@ import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -64,7 +59,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
-import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
@@ -114,6 +108,7 @@ data class LivingHorizonActions(
     val onWayfinderShimmerTapped: () -> Unit = {},
     val onToggleHorizonStage: () -> Unit = {},
     val onCanvasTapped: (() -> Unit)? = null,
+    val onLampTapped: (() -> Unit)? = null,
     val onPanOffsetChanged: ((Float) -> Unit)? = null,
     val parcelActions: HorizonParcelActions = HorizonParcelActions(),
 )
@@ -681,7 +676,11 @@ private fun HorizonBackdropCanvas(
                     if (model.activeStudioScene && (!isMultiPlace || usePanorama)) {
                         drawForegroundBuildingsWithGlaze(state, layout, model)
                     }
-                    drawPainterlySolarArcAndLamp(layout = layout, ripplePhase = ripplePhase)
+                    drawPainterlySolarArcAndLamp(
+                        layout = layout,
+                        ripplePhase = ripplePhase,
+                        activeRitualWindow = state.activeRitualWindow,
+                    )
                     layout.wayfinderShimmer?.let {
                         drawWayfinderShimmer(
                             it,
@@ -925,7 +924,12 @@ private fun HorizonInteractiveOverlayLayer(
     avatarContent: (@Composable (HorizonPeerOrbLayout) -> Unit)?,
 ) {
     val density = LocalDensity.current
-    HorizonInteractiveLampNode(layout = layout, onRoutineAdjusted = actions.onRoutineAdjusted)
+    HorizonInteractiveLampNode(
+        layout = layout,
+        activeRitualWindow = state.activeRitualWindow,
+        onRoutineAdjusted = actions.onRoutineAdjusted,
+        onLampTapped = actions.onLampTapped,
+    )
 
     alignedPeerOrbs.forEach { orb ->
         HorizonPromenadeFriendHitNode(
@@ -1108,93 +1112,3 @@ fun rememberHorizonPaperGrain(
     remember(densityScale, ink, darkTheme) {
         HorizonPaperGrainCache.getOrCreate(densityScale, ink, darkTheme)
     }
-
-@Composable
-private fun HorizonInteractiveLampNode(
-    layout: HorizonSceneLayout,
-    onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Unit,
-) {
-    val density = LocalDensity.current
-    val view = LocalView.current
-    val lamp = layout.lamp
-    var lastHapticMinute by remember { mutableIntStateOf(lamp.quantizedMinuteOfDay) }
-
-    val lampA11y =
-        if (lamp.isMoonLamp) stringResource(R.string.horizon_moon_lamp_a11y, lamp.formattedClock)
-        else stringResource(R.string.horizon_sun_lamp_a11y, lamp.formattedClock)
-    val earlierLabel = stringResource(R.string.horizon_lamp_action_earlier)
-    val laterLabel = stringResource(R.string.horizon_lamp_action_later)
-
-    val hitDiameterDp = (lamp.haloRadiusPt * 2f).coerceAtLeast(48f)
-    Box(
-        modifier =
-            Modifier.absoluteOffset {
-                    IntOffset(
-                        with(density) { (lamp.centerXPt - hitDiameterDp * 0.5f).dp.roundToPx() },
-                        with(density) { (lamp.centerYPt - hitDiameterDp * 0.5f).dp.roundToPx() },
-                    )
-                }
-                .size(hitDiameterDp.dp)
-                .semantics {
-                    contentDescription = lampA11y
-                    role = Role.Button
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(earlierLabel) {
-                                onRoutineAdjusted(
-                                    HorizonSceneGeometry.stepRoutineMinute(
-                                        lamp.quantizedMinuteOfDay,
-                                        -30,
-                                    )
-                                )
-                                true
-                            },
-                            CustomAccessibilityAction(laterLabel) {
-                                onRoutineAdjusted(
-                                    HorizonSceneGeometry.stepRoutineMinute(
-                                        lamp.quantizedMinuteOfDay,
-                                        30,
-                                    )
-                                )
-                                true
-                            },
-                        )
-                }
-                .pointerInput(layout.canvasWidthPt, layout.isRtl, lamp.centerXPt) {
-                    detectTapGestures { localOffset ->
-                        val touchXPt =
-                            lamp.centerXPt - hitDiameterDp * 0.5f + localOffset.x.toDp().value
-                        val adj =
-                            HorizonSceneGeometry.mapDragXToRoutineAdjustment(
-                                touchXPt = touchXPt,
-                                canvasWidthPt = layout.canvasWidthPt,
-                                isRtl = layout.isRtl,
-                            )
-                        VipiHaptics.selectionTick(view)
-                        onRoutineAdjusted(adj)
-                    }
-                }
-                .pointerInput(layout.canvasWidthPt, layout.isRtl, lamp.centerXPt) {
-                    var cumulativeDxPx = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { cumulativeDxPx = 0f },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            cumulativeDxPx += dragAmount
-                            val targetXPt = lamp.centerXPt + cumulativeDxPx.toDp().value
-                            val adj =
-                                HorizonSceneGeometry.mapDragXToRoutineAdjustment(
-                                    touchXPt = targetXPt,
-                                    canvasWidthPt = layout.canvasWidthPt,
-                                    isRtl = layout.isRtl,
-                                )
-                            if (adj.quantizedMinuteOfDay != lastHapticMinute) {
-                                lastHapticMinute = adj.quantizedMinuteOfDay
-                                VipiHaptics.selectionTick(view)
-                            }
-                            onRoutineAdjusted(adj)
-                        },
-                    )
-                }
-    )
-}

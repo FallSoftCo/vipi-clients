@@ -1328,9 +1328,9 @@
     <string name="chat_tap_to_retry" formatted="false">탭하여 다시 시도</string>
     <string name="mambo_hero_headline" formatted="false">친구와 대화하며 자연스럽게 언어를 익혀요.</string>
     <string name="mambo_hero_subtitle" formatted="false">비공개 종단 간 암호화 메시지와 통화. 일상의 대화가 기기에서 바로 언어 몰입 학습이 됩니다.</string>
-    <string name="mambo_hero_maya_message" formatted="false">내일 coffee 어때?</string>
-    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
-    <string name="mambo_hero_you_reply" formatted="false">좋아! 6시에 보자</string>
+    <string name="mambo_hero_maya_message" formatted="false">잠깐 — 정말 last train 탔어? 집에 오면 다 말해줘, 따뜻한 저녁 남겨 뒀어.</string>
+    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_you_reply" formatted="false">간신히 탔어! 아직 숨이 차 — 10분 뒤에 봐.</string>
     <string name="mambo_hero_encryption_caption" formatted="false">종단 간 암호화 채팅, 음성 메시지 및 통화</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">메시지를 두 번 탭하면 발음 가이드를 볼 수 있어요.</string>
     <string name="inbox_find_by_username" formatted="false">사용자 이름으로 찾기</string>
@@ -1442,7 +1442,7 @@
     <string name="battery_guidance_body" formatted="false">이 기기의 Android 배터리 제한으로 인해 백그라운드 메시지 확인이 지연되었습니다. 답장을 제때 받을 수 있도록 Vipi의 배터리 사용 제한을 해제하세요.</string>
     <string name="battery_guidance_action" formatted="false">배터리 설정</string>
     <string name="battery_guidance_dismiss" formatted="false">닫기</string>
-    <string name="guest_try_it_now" formatted="false">지금 체험하기</string>
+    <string name="guest_try_it_now" formatted="false">채팅 시작하기</string>
     <string name="guest_start_chatting" formatted="false">채팅 시작하기</string>
     <string name="guest_save_account" formatted="false">계정 저장하기</string>
     <string name="guest_save_account_short" formatted="false">계정 저장</string>
@@ -1857,7 +1857,7 @@
     <string name="atlas_sheet_subtitle">한 번의 탭으로 Vipi 어디든 이동하세요 — 모든 기능이 모두에게 무료입니다.</string>
     <string name="atlas_dest_grammar">문법</string>
     <string name="atlas_dest_etiquette">에티켓</string>
-    <string name="atlas_dest_share_target">빠른 공유</string>
+    <string name="atlas_dest_share_target">장소 및 리추얼</string>
     <string name="atlas_parcels_title">보관된 소포</string>
     <string name="atlas_parcels_subtitle">매월 첫째 금요일에 도착한 새 기능 꾸러미를 언제든 다시 열어볼 수 있습니다.</string>
 
@@ -2191,4 +2191,52 @@
     <string name="reaction_label_clap">박수</string>
     <string name="reaction_label_sparkles">반짝임</string>
     <string name="reaction_label_hundred">백점</string>
+    <string name="guest_join_to_chat" formatted="false">참여해서 채팅하기</string>
+    <string name="guest_join_to_chat_with_friend">%1$s님과 채팅 시작</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">깊은 몰입이 켜져 있어요</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">메시지가 먼저 상대 언어로 표시돼요. 길게 눌러 내 언어로 확인하거나, 가볍게 모드로 나란히 볼 수 있어요.</string>
+    <string name="deep_immersion_tooltip_switch_shallow" formatted="false">가볍게 모드</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">깊게 유지</string>
+    <string name="horizon_sun_ritual_a11y">아침 리추얼이 빛나요, %1$s. 탭하여 열거나 드래그해 시간을 조절하세요.</string>
+    <string name="horizon_moon_ritual_a11y">저녁 등불이 빛나요, %1$s. 탭하여 열거나 드래그해 시간을 조절하세요.</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">리추얼 열기</string>
+    <string name="home_place_pill_a11y">%1$s. 장소 및 리추얼 열기. %2$s</string>
+    <string name="place_studio_title" formatted="false">장소 및 리추얼</string>
+    <string name="place_studio_vibe_section" formatted="false">지금 분위기</string>
+    <string name="place_vibe_home" formatted="false">집</string>
+    <string name="place_vibe_cafe" formatted="false">카페</string>
+    <string name="place_vibe_walking" formatted="false">산책</string>
+    <string name="place_vibe_studio" formatted="false">작업실</string>
+    <string name="place_vibe_traveling" formatted="false">이동 중</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">해와 달 리추얼 아크</string>
+    <string name="place_studio_dawn_label" formatted="false">새벽 해</string>
+    <string name="place_studio_moon_label" formatted="false">저녁 달</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">아침 리추얼 열기</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">잘 자요 리추얼 열기</string>
+    <string name="gesture_tooltip_tap_headline" formatted="false">탭하여 음성 듣기</string>
+    <string name="gesture_tooltip_tap_body" formatted="false">말풍선을 탭하면 자연스러운 발음을 들을 수 있어요.</string>
+    <string name="gesture_tooltip_hold_headline">아무 곳이나 길게 눌러 %1$s로 미리보기</string>
+    <string name="gesture_tooltip_hold_body" formatted="false">정확히 누르지 않아도 화면 어디서나 길게 누르면 돼요.</string>
+    <string name="gesture_tooltip_pinch_headline" formatted="false">두 손가락으로 벌려 문법 보기</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">단어별 문법 노트를 확대하세요 (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_your_language" formatted="false">내 언어</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">모든 제스처</string>
+    <string name="gesture_disambiguation_headline">%1$s 미리보기 중 — 떼면 돌아갑니다</string>
+    <string name="gesture_legend_tap_hear" formatted="false">탭 → 듣기</string>
+    <string name="gesture_legend_tap_react" formatted="false">탭 + → 반응</string>
+    <string name="gesture_legend_pinch_grammar" formatted="false">핀치 → 문법</string>
+    <string name="gesture_guide_title" formatted="false">메시지 제스처</string>
+    <string name="gesture_guide_tile_tap_gesture" formatted="false">탭</string>
+    <string name="gesture_guide_tile_tap_outcome" formatted="false">듣기</string>
+    <string name="gesture_guide_tile_tap_detail" formatted="false">메시지를 탭해 음성으로 듣기.</string>
+    <string name="gesture_guide_tile_hold_gesture" formatted="false">어디든 길게</string>
+    <string name="gesture_guide_tile_hold_outcome" formatted="false">미리보기</string>
+    <string name="gesture_guide_tile_hold_detail" formatted="false">길게 눌러 번역을 확인하세요.</string>
+    <string name="gesture_guide_tile_pinch_gesture" formatted="false">두 손가락 핀치</string>
+    <string name="gesture_guide_tile_pinch_outcome" formatted="false">문법</string>
+    <string name="gesture_guide_tile_pinch_detail" formatted="false">인라인 단어 노트를 확대합니다.</string>
+    <string name="gesture_guide_tile_react_gesture" formatted="false">탭 +</string>
+    <string name="gesture_guide_tile_react_outcome" formatted="false">반응</string>
+    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+를 탭해 반응 · 오른쪽으로 밀어 답장.</string>
+    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+를 탭해 반응 · 왼쪽으로 밀어 답장.</string>
 </resources>

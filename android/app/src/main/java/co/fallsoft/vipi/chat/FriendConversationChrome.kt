@@ -314,7 +314,15 @@ internal fun FriendConversationTopBar(
     val (selfMeta, selfScene, participants) =
         rememberDirectHorizonProps(chat, peer, isMessageRequest, blocked)
     Column(Modifier.fillMaxWidth().onSizeChanged { onTopBarHeightChanged(it.height) }) {
-        val bStore = co.fallsoft.vipi.broadcasts.BroadcastsLocalStore.activeInstanceOrNull()
+        val voiceScope = androidx.compose.runtime.rememberCoroutineScope()
+        val broadcastHooks =
+            rememberParticipantBroadcastHooks(
+                context = context,
+                chat = chat,
+                selfId = selfMeta.first,
+                selfName = selfMeta.second,
+                scope = voiceScope,
+            )
         co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
             selfUserId = selfMeta.first,
             selfDisplayName = selfMeta.second,
@@ -322,26 +330,7 @@ internal fun FriendConversationTopBar(
             selfActiveBuildingId = selfScene.first,
             selfMirrorIdentity = selfScene.second,
             participants = participants,
-            broadcastHooks =
-                co.fallsoft.vipi.broadcasts.ParticipantBroadcastHooks(
-                    store = bStore,
-                    onSyncIncoming = {
-                        bStore?.let {
-                            CircleBroadcastPublisher.syncIncoming(chat, it, force = true)
-                        }
-                    },
-                    onPublish = { content ->
-                        bStore?.let {
-                            CircleBroadcastPublisher.publish(
-                                chat = chat,
-                                store = it,
-                                selfId = selfMeta.first,
-                                selfName = selfMeta.second,
-                                content = content,
-                            )
-                        }
-                    },
-                ),
+            broadcastHooks = broadcastHooks,
             backControl = { HorizonBackPillButton(onBack) },
             identityControl = {
                 HorizonIdentityPillContent(
@@ -433,6 +422,25 @@ internal fun FriendConversationTopBar(
             },
         )
         CallMeBanner(chat, peer, blocked, isMessageRequest, scope, onError)
+        val (deepTooltipDismissed, dismissDeepTooltip) = rememberDeepImmersionTooltipDismissed()
+        val showDeepTooltip =
+            shouldShowDirectDeepImmersionTooltip(
+                deepModeActive = mode == ImmersionMode.FULL_MESSAGES,
+                dismissed = deepTooltipDismissed,
+                blocked = blocked,
+                isMessageRequest = isMessageRequest,
+                compact = compact,
+                hasImmersionModeAction = onImmersionMode != null,
+            )
+        DeepImmersionTooltipCard(
+            visible = showDeepTooltip,
+            onSwitchToShallow = {
+                dismissDeepTooltip()
+                audio?.stopPlayback()
+                onImmersionMode?.invoke(ImmersionMode.NEW_WORD)
+            },
+            onKeepDeep = dismissDeepTooltip,
+        )
         UpcomingDecisionStrip(
             vault = chat.streakVault,
             ref = remember(peer) { ConversationRef.Direct(peer) },

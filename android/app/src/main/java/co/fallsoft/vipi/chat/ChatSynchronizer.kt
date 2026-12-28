@@ -653,7 +653,14 @@ private fun ChatSession.dispatchBatchedCallSignals(signals: List<Pair<UUID, Call
     val bridge by lazy(LazyThreadSafetyMode.NONE) { createCallSignalingBridge() }
     for ((peer, signal) in filtered) {
         val accepted = controller.onIncomingSignal(this, peer, signal, nowMs)
-        if (accepted && signal.type == CallSignalType.OFFER && signal.isAcceptableAt(nowMs)) {
+        val silencedBySanctuary =
+            VoiceCallSanctuaryGate.isIncomingCallSilenced(appContext, peer, nowMs)
+        if (
+            accepted &&
+                !silencedBySanctuary &&
+                signal.type == CallSignalType.OFFER &&
+                signal.isAcceptableAt(nowMs)
+        ) {
             PushDelivery.notifyIncomingCall(
                 context = appContext,
                 account = userID,

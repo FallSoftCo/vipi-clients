@@ -43,11 +43,10 @@ internal enum class SpatialAuxiliaryDestination(val wireId: String) {
     GRAMMAR("grammar"),
     CUSTOM_SOUNDS("custom_sounds"),
     ETIQUETTE("etiquette"),
-    SHARE_TARGET("share_target"),
+    PLACE_RITUALS("place_rituals"),
     SETTINGS("settings"),
     BACKUP("backup"),
     GUEST_CLAIM_ACCOUNT("guest_claim_account"),
-    WAYFINDER("wayfinder"),
 }
 
 /**

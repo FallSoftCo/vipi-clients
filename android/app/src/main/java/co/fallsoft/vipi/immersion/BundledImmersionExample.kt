@@ -33,6 +33,178 @@ import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.vipiPalette
 import org.json.JSONObject
 
+internal data class OnboardingExchangeLine(
+    val text: String,
+    val highlight: String,
+    val reply: String,
+)
+
+/**
+ * Vivid, natural friend-texting exchange used in Onboarding Step 3 so Deep Immersion +
+ * Hold-to-Peek + Shallow mode feel immediately warm and realistic instead of textbook cafe drills.
+ */
+internal object OnboardingFriendExchange {
+    private val entries: Map<String, OnboardingExchangeLine> =
+        mapOf(
+            "en" to
+                OnboardingExchangeLine(
+                    text =
+                        "Wait — did you actually make it onto the last train? Tell me everything when you get home, I saved you some warm dinner.",
+                    highlight = "last train",
+                    reply = "Barely made it! Still catching my breath — see you in ten minutes.",
+                ),
+            "es" to
+                OnboardingExchangeLine(
+                    text =
+                        "Espera, ¿de verdad alcanzaste el último tren? Cuéntamelo todo cuando llegues a casa, te guardé cena caliente.",
+                    highlight = "último tren",
+                    reply = "¡Por los pelos! Todavía recupero el aliento, te veo en diez minutos.",
+                ),
+            "fr" to
+                OnboardingExchangeLine(
+                    text =
+                        "Attends — t'as vraiment réussi à attraper le dernier train ? Raconte-moi tout quand tu rentres, je t'ai gardé un dîner bien chaud.",
+                    highlight = "dernier train",
+                    reply =
+                        "De justesse ! Je reprends encore mon souffle, j'arrive dans dix minutes.",
+                ),
+            "de" to
+                OnboardingExchangeLine(
+                    text =
+                        "Warte — hast du den letzten Zug wirklich noch erwischt? Erzähl mir alles, wenn du zu Hause bist, ich habe dir warmes Essen aufgehoben.",
+                    highlight = "letzten Zug",
+                    reply = "Gerade noch! Ich schnappe noch nach Luft — bis in zehn Minuten.",
+                ),
+            "it" to
+                OnboardingExchangeLine(
+                    text =
+                        "Aspetta — sei davvero riuscito a prendere l'ultimo treno? Raccontami tutto quando torni a casa, ti ho tenuto la cena calda.",
+                    highlight = "ultimo treno",
+                    reply = "Per un soffio! Sto ancora riprendendo fiato, arrivo tra dieci minuti.",
+                ),
+            "pt" to
+                OnboardingExchangeLine(
+                    text =
+                        "Espera — você conseguiu mesmo pegar o último trem? Me conta tudo quando chegar em casa, guardei um jantar quentinho para você.",
+                    highlight = "último trem",
+                    reply = "Por um triz! Ainda recuperando o fôlego — te vejo em dez minutos.",
+                ),
+            "ja" to
+                OnboardingExchangeLine(
+                    text = "ねえ、本当に終電に間に合ったの？家に帰ったら全部聞かせてね。温かいご飯取っておいたよ。",
+                    highlight = "終電",
+                    reply = "ギリギリセーフ！まだ息が上がってるけど、あと10分で着くよ。",
+                ),
+            "ko" to
+                OnboardingExchangeLine(
+                    text = "잠깐 — 정말 막차 탔어? 집에 오면 다 말해줘, 따뜻한 저녁 남겨 뒀어.",
+                    highlight = "막차",
+                    reply = "간신히 탔어! 아직 숨이 차 — 10분 뒤에 봐.",
+                ),
+            "zh" to
+                OnboardingExchangeLine(
+                    text = "等等——你真的赶上末班车了吗？回家后跟我说说，我给你留了热饭。",
+                    highlight = "末班车",
+                    reply = "险些没赶上！还在喘气呢——十分钟后见。",
+                ),
+            "ar" to
+                OnboardingExchangeLine(
+                    text =
+                        "انتظر — هل لحقت حقًا بآخر قطار؟ احكِ لي كل شيء عندما تصل إلى البيت، لقد أبقيت لك عشاءً دافئًا.",
+                    highlight = "آخر قطار",
+                    reply = "بصعوبة! ما زلت ألتقط أنفاسي — أراك بعد عشر دقائق.",
+                ),
+            "sw" to
+                OnboardingExchangeLine(
+                    text =
+                        "Subiri — je, uliiwahi kweli treni ya mwisho? Niambie yote ukifika nyumbani, nimekuwekea chakula cha jioni cha moto.",
+                    highlight = "treni ya mwisho",
+                    reply =
+                        "Niliiwahi kwa chupuchupu! Bado napumua kwa kasi — tuonane baada ya dakika kumi.",
+                ),
+            "ru" to
+                OnboardingExchangeLine(
+                    text =
+                        "Подожди — ты правда успел на последний поезд? Расскажи всё, когда придёшь домой, я оставил тебе тёплый ужин.",
+                    highlight = "последний поезд",
+                    reply = "Едва успел! Ещё отдышаться не могу — буду через десять минут.",
+                ),
+            "hi" to
+                OnboardingExchangeLine(
+                    text =
+                        "रुको — क्या तुम सच में आखिरी ट्रेन पकड़ पाए? घर पहुँचकर सब बताना, मैंने तुम्हारे लिए गरम खाना रखा है।",
+                    highlight = "आखिरी ट्रेन",
+                    reply = "बड़ी मुश्किल से पकड़ी! अभी साँस फूल रही है — दस मिनट में मिलता हूँ।",
+                ),
+            "nl" to
+                OnboardingExchangeLine(
+                    text =
+                        "Wacht — heb je de laatste trein echt gehaald? Vertel me alles als je thuis bent, ik heb warm eten voor je bewaard.",
+                    highlight = "laatste trein",
+                    reply = "Op het nippertje! Ik kom nog even op adem — tot over tien minuten.",
+                ),
+            "tr" to
+                OnboardingExchangeLine(
+                    text =
+                        "Bekle — son trene gerçekten yetiştin mi? Eve gelince her şeyi anlat, sana sıcak yemek ayırdım.",
+                    highlight = "son trene",
+                    reply = "Ucu ucuna yetiştim! Hâlâ nefes nefeseyim — on dakikaya görüşürüz.",
+                ),
+            "pl" to
+                OnboardingExchangeLine(
+                    text =
+                        "Czekaj — naprawdę zdążyłeś na ostatni pociąg? Opowiedz mi wszystko, jak wrócisz do domu, zostawiłem ci ciepłą kolację.",
+                    highlight = "ostatni pociąg",
+                    reply = "Ledwo zdążyłem! Wciąż łapię oddech — widzę cię za dziesięć minut.",
+                ),
+            "vi" to
+                OnboardingExchangeLine(
+                    text =
+                        "Khoan đã — cậu thực sự kịp chuyến tàu cuối à? Về nhà kể hết cho tớ nghe nhé, tớ có để phần cơm nóng cho cậu.",
+                    highlight = "chuyến tàu cuối",
+                    reply = "Suýt nữa thì lỡ! Tớ vẫn đang thở dốc — mười phút nữa gặp nhé.",
+                ),
+            "id" to
+                OnboardingExchangeLine(
+                    text =
+                        "Tunggu — kamu benar-benar keburu naik kereta terakhir? Ceritakan semuanya pas sampai rumah ya, aku sisain makan malam hangat buat kamu.",
+                    highlight = "kereta terakhir",
+                    reply =
+                        "Nyaris nggak keburu! Masih ngos-ngosan nih — sampai ketemu sepuluh menit lagi.",
+                ),
+            "sv" to
+                OnboardingExchangeLine(
+                    text =
+                        "Vänta — hann du verkligen med sista tåget? Berätta allt när du kommer hem, jag sparade varm middag åt dig.",
+                    highlight = "sista tåget",
+                    reply = "Med nöd och näppe! Hämtar fortfarande andan — ses om tio minuter.",
+                ),
+            "no" to
+                OnboardingExchangeLine(
+                    text =
+                        "Vent — rakk du faktisk det siste toget? Fortell meg alt når du kommer hjem, jeg satte av varm middag til deg.",
+                    highlight = "siste toget",
+                    reply = "Så vidt! Puster fortsatt tungt — sees om ti minutter.",
+                ),
+            "th" to
+                OnboardingExchangeLine(
+                    text =
+                        "เดี๋ยวก่อน — นายทันรถไฟขบวนสุดท้ายจริงเหรอ? ถึงบ้านแล้วเล่าให้ฟังให้หมดเลยนะ ฉันเก็บกับข้าวอุ่นๆ ไว้ให้แล้ว",
+                    highlight = "รถไฟขบวนสุดท้าย",
+                    reply = "ทันแบบหวุดหวิดเลย! ยังหอบอยู่เลย — อีกสิบนาทีเจอกันนะ",
+                ),
+        )
+
+    private fun canonical(code: String): String {
+        val base = code.lowercase().substringBefore('-').substringBefore('_')
+        return if (base == "nb" || base == "nn") "no" else base
+    }
+
+    fun lineFor(code: String): OnboardingExchangeLine? = entries[canonical(code)]
+
+    fun replyFor(code: String): String = lineFor(code)?.reply ?: entries.getValue("en").reply
+}
+
 /** Exact authored slots belong only to this lesson. Personal messages use ML Kit. */
 internal class CoffeeLesson(context: Context) {
     private val languages =
@@ -41,6 +213,43 @@ internal class CoffeeLesson(context: Context) {
         }
 
     fun face(source: String, target: String, mode: ImmersionMode): FullMessageTranslation {
+        val richFrom = OnboardingFriendExchange.lineFor(source)
+        val richTo = OnboardingFriendExchange.lineFor(target)
+        if (richFrom != null && richTo != null) {
+            if (mode == ImmersionMode.FULL_MESSAGES) {
+                return FullMessageTranslation(
+                    richFrom.text,
+                    richTo.text,
+                    richFrom.text,
+                    source,
+                    target,
+                    source,
+                    mode = mode,
+                )
+            }
+            val start = richFrom.text.indexOf(richFrom.highlight)
+            if (start >= 0) {
+                val words =
+                    listOf(
+                        WordReplacement(
+                            start,
+                            richFrom.highlight.length,
+                            richFrom.highlight,
+                            richTo.highlight,
+                        )
+                    )
+                return FullMessageTranslation(
+                    richFrom.text,
+                    WordReplacement.compose(richFrom.text, words, false),
+                    richFrom.text,
+                    source,
+                    target,
+                    source,
+                    words = words,
+                    mode = mode,
+                )
+            }
+        }
         val from = languages.getJSONObject(source)
         val to = languages.getJSONObject(target)
         val original = from.getString("text")
@@ -117,7 +326,7 @@ internal fun BundledImmersionExample(
     LaunchedEffect(speech) { speech.prepare(warmup) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { speech.stop() }
     DisposableEffect(speech) { onDispose { speech.close() } }
-    val sampleId = "bundled-coffee-$source-$target-${mode.name}"
+    val sampleId = "bundled-friend-exchange-$source-$target-${mode.name}"
     val canPlay =
         speech.state in setOf(SpeechState.READY, SpeechState.PLAYING, SpeechState.RENDERING)
     fun play() {
@@ -136,8 +345,17 @@ internal fun BundledImmersionExample(
             style = MaterialTheme.typography.labelLarge,
         )
         val listen = stringResource(R.string.mambo_listen_heading)
+        val richReply =
+            remember(source, target) {
+                if (
+                    OnboardingFriendExchange.lineFor(source) != null &&
+                        OnboardingFriendExchange.lineFor(target) != null
+                ) {
+                    OnboardingFriendExchange.replyFor(source)
+                } else null
+            }
         ConversationMessageRow(
-            outgoing = true,
+            outgoing = false,
             modifier = Modifier.fullMessageGestures(gestures),
             bubbleModifier =
                 Modifier.onGloballyPositioned {
@@ -185,6 +403,15 @@ internal fun BundledImmersionExample(
                 }
             }
             Text(displayed, Modifier.padding(16.dp), style = bodyStyle)
+        }
+        if (richReply != null) {
+            ConversationMessageRow(outgoing = true) {
+                Text(
+                    text = richReply,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),

@@ -157,14 +157,18 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
     let selfMirrorIdentity: MirrorIdentityDescriptor?
     let participants: [ParticipantHorizonMember]
     var broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull()
-    var onPublishBroadcast: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Void)? = nil
+    var onPublishBroadcast: (@MainActor @Sendable (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)? = nil
     var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
+    var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
+    var onPublishRealVoicePostcard: (@MainActor @Sendable (URL, Int64, [Int], BroadcastsLocalStore) async -> Void)? =
+        nil
     @ViewBuilder let backControl: () -> BackContent
     @ViewBuilder let identityControl: () -> IdentityContent
     @ViewBuilder let trailingControls: () -> TrailingContent
 
     @State private var expandedBroadcastsOpen = false
     @State private var focusedPeerId: String?
+    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     private static var currentTopSafeAreaInset: CGFloat {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -181,6 +185,10 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
         let comps = Calendar.current.dateComponents([.hour, .minute], from: nowDate)
         let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
         let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+        let ritualWindow = DailyRitualMomentPolicy.activeRitualWindow(
+            nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
+            localZoneId: TimeZone.current.identifier
+        )
 
         let peerPlaceMap: [String: String] = Dictionary(
             uniqueKeysWithValues: participants.map { p in
@@ -213,6 +221,7 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                     expandFraction: 0.30,
                     fullFillHeightPt: totalHeight,
                     localMinuteOfDay: minuteOfDay,
+                    activeRitualWindow: ritualWindow.isActive,
                     peers: horizonPeers,
                     showInSpaceBroadcastStrip: false,
                     placeId: selfPlaceId,
@@ -251,6 +260,9 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                             focusedPeerId = horizonPeers.first?.peerId
                             expandedBroadcastsOpen = true
                         }
+                    },
+                    onLampTapped: {
+                        activeRitualSheet = .current(for: minuteOfDay)
                     }
                 )
             )
@@ -290,6 +302,18 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 .fill(Color.black.opacity(0.12))
                 .frame(height: 0.75)
         }
+        .sheet(item: $activeRitualSheet) { presentation in
+            DailyRitualMomentSheet(
+                initialKind: presentation.kind,
+                initialSceneId: presentation.sceneId,
+                broadcastsStore: broadcastsStore,
+                onPublishRitual: onPublishBroadcast.map { publish in
+                    { @MainActor @Sendable content, store in
+                        await publish(content, store)
+                    }
+                }
+            )
+        }
         .fullScreenCover(isPresented: $expandedBroadcastsOpen) {
             ParticipantScopedBroadcastsCoverView(
                 selfUserId: selfUserId,
@@ -301,6 +325,8 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 broadcastsStore: broadcastsStore,
                 onPublishBroadcast: onPublishBroadcast,
                 onSyncBroadcasts: onSyncBroadcasts,
+                onDownloadVoiceCiphertext: onDownloadVoiceCiphertext,
+                onPublishRealVoicePostcard: onPublishRealVoicePostcard,
                 onClose: { expandedBroadcastsOpen = false }
             )
         }
@@ -392,11 +418,15 @@ struct ParticipantChatHorizonBannerView: View {
     let selfMirrorIdentity: MirrorIdentityDescriptor?
     let participants: [ParticipantHorizonMember]
     var broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull()
-    var onPublishBroadcast: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Void)? = nil
+    var onPublishBroadcast: (@MainActor @Sendable (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)? = nil
     var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
+    var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
+    var onPublishRealVoicePostcard: (@MainActor @Sendable (URL, Int64, [Int], BroadcastsLocalStore) async -> Void)? =
+        nil
 
     @State private var expandedBroadcastsOpen = false
     @State private var focusedPeerId: String?
+    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     var body: some View {
         if !participants.isEmpty {
@@ -404,6 +434,10 @@ struct ParticipantChatHorizonBannerView: View {
             let comps = Calendar.current.dateComponents([.hour, .minute], from: nowDate)
             let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
             let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+            let ritualWindow = DailyRitualMomentPolicy.activeRitualWindow(
+                nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
+                localZoneId: TimeZone.current.identifier
+            )
 
             let peerPlaceMap: [String: String] = Dictionary(
                 uniqueKeysWithValues: participants.map { p in
@@ -435,6 +469,7 @@ struct ParticipantChatHorizonBannerView: View {
                     expandFraction: 0.24,
                     fullFillHeightPt: ParticipantChatHorizonPolicy.fixedHeightPt,
                     localMinuteOfDay: minuteOfDay,
+                    activeRitualWindow: ritualWindow.isActive,
                     peers: horizonPeers,
                     showInSpaceBroadcastStrip: false,
                     placeId: selfPlaceId,
@@ -461,6 +496,9 @@ struct ParticipantChatHorizonBannerView: View {
                         VipiHaptics.selectionChanged()
                         focusedPeerId = horizonPeers.first?.peerId
                         expandedBroadcastsOpen = true
+                    },
+                    onLampTapped: {
+                        activeRitualSheet = .current(for: minuteOfDay)
                     }
                 )
             )
@@ -473,6 +511,18 @@ struct ParticipantChatHorizonBannerView: View {
                     .frame(height: 0.75)
             }
             .accessibilityIdentifier("chat-participant-horizon-banner")
+            .sheet(item: $activeRitualSheet) { presentation in
+                DailyRitualMomentSheet(
+                    initialKind: presentation.kind,
+                    initialSceneId: presentation.sceneId,
+                    broadcastsStore: broadcastsStore,
+                    onPublishRitual: onPublishBroadcast.map { publish in
+                        { @MainActor @Sendable content, store in
+                            await publish(content, store)
+                        }
+                    }
+                )
+            }
             .fullScreenCover(isPresented: $expandedBroadcastsOpen) {
                 ParticipantScopedBroadcastsCoverView(
                     selfUserId: selfUserId,
@@ -484,6 +534,8 @@ struct ParticipantChatHorizonBannerView: View {
                     broadcastsStore: broadcastsStore,
                     onPublishBroadcast: onPublishBroadcast,
                     onSyncBroadcasts: onSyncBroadcasts,
+                    onDownloadVoiceCiphertext: onDownloadVoiceCiphertext,
+                    onPublishRealVoicePostcard: onPublishRealVoicePostcard,
                     onClose: { expandedBroadcastsOpen = false }
                 )
             }
@@ -499,9 +551,13 @@ private struct ParticipantScopedBroadcastsCoverView: View {
     let peerPlaceIds: [String]
     let initialFocusedSenderId: String?
     let broadcastsStore: BroadcastsLocalStore?
-    var onPublishBroadcast: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Void)? = nil
+    var onPublishBroadcast: (@MainActor @Sendable (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)? = nil
     var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
+    var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
+    var onPublishRealVoicePostcard: (@MainActor @Sendable (URL, Int64, [Int], BroadcastsLocalStore) async -> Void)? =
+        nil
     let onClose: () -> Void
+    @State private var voicePlayer = BroadcastVoicePostcardPlayer()
 
     var body: some View {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
@@ -526,15 +582,36 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 keepsakeLedger: broadcastsStore?.localState.ritualKeepsakes ?? RitualKeepsakeLedger(),
                 selfUserId: selfUserId,
                 nowMs: nowMs,
+                playingVoiceBroadcastId: voicePlayer.playingBroadcastId,
                 initialFocusedSenderId: initialFocusedSenderId,
                 horizonPeers: horizonPeers,
                 placeId: selfPlaceId,
                 peerPlaceIds: peerPlaceIds,
-                syncError: broadcastsStore?.lastSyncError
+                syncError: voicePlayer.lastError ?? broadcastsStore?.lastSyncError
             ),
             actions: Floor1BroadcastsActions(
-                onReturnToHorizon: onClose,
+                onReturnToHorizon: {
+                    voicePlayer.stop()
+                    onClose()
+                },
                 onCardSeen: { broadcastsStore?.markBroadcastSeen($0) },
+                onSendPrivateDmReply: { broadcastId, replyText in
+                    guard let store = broadcastsStore else { return }
+                    _ = store.routePrivateDmReply(broadcastId: broadcastId, replyText: replyText)
+                },
+                onToggleVoicePlayback: { broadcastId in
+                    guard let store = broadcastsStore,
+                        let record = store.localState.activePayloads.values.first(where: {
+                            $0.envelope.broadcastId == broadcastId
+                        }),
+                        case .voicePostcard(let postcard) = record.envelope.content
+                    else { return }
+                    voicePlayer.toggleOrDownloadAndPlay(
+                        broadcastId: broadcastId,
+                        postcard: postcard,
+                        downloadCiphertext: onDownloadVoiceCiphertext?()
+                    )
+                },
                 onPublishStatusNote: { rawText, emoji in
                     guard let store = broadcastsStore else { return }
                     let clean = store.sanitizeStatusDraft(rawText).text
@@ -542,23 +619,74 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                         StatusNotePayload(text: clean, moodEmoji: emoji))
                     publish(content: content, to: store)
                 },
-                onPublishVoicePostcard: { durationMs, waveform in
-                    guard let store = broadcastsStore else { return }
-                    let clamped = min(60_000, max(1_000, durationMs))
-                    let content = BroadcastInnerContent.voicePostcard(
-                        VoicePostcardPayload(
-                            mediaBlobId: UUID().uuidString.lowercased(),
-                            mediaSha256: String(repeating: "0", count: 64),
-                            mimeType: "audio/ogg",
-                            durationMs: clamped,
-                            waveformSamples: waveform.isEmpty ? [28, 52, 64, 41] : waveform,
-                            transcriptHint: nil
+                onPublishVoicePostcard: { _, _ in
+                    broadcastsStore?.setLastSyncError("voice_recording_required")
+                },
+                onPublishVoicePostcardMedia: { sourceURL, durationMs, waveform in
+                    guard let store = broadcastsStore else {
+                        try? FileManager.default.removeItem(at: sourceURL)
+                        return
+                    }
+                    let clamped = min(max(durationMs, 1_000), BroadcastsPolicy.maxVoicePostcardDurationMs)
+                    let samples = Array(
+                        (waveform.isEmpty ? [24, 48, 36] : waveform)
+                            .prefix(BroadcastsPolicy.maxVoiceWaveformSamples))
+                    Task { @MainActor in
+                        defer { try? FileManager.default.removeItem(at: sourceURL) }
+                        if let onPublishRealVoicePostcard {
+                            await onPublishRealVoicePostcard(sourceURL, clamped, samples, store)
+                            return
+                        }
+                        if !horizonPeers.isEmpty {
+                            store.setLastSyncError("broadcast_transport_unavailable")
+                            return
+                        }
+                        let blobId = UUID().uuidString.lowercased()
+                        guard
+                            let shaHex = try? BroadcastVoicePostcardPlayer.persistPlayableCopy(
+                                from: sourceURL, mediaBlobId: blobId)
+                        else {
+                            store.setLastSyncError("voice_postcard_save_failed")
+                            return
+                        }
+                        let content = BroadcastInnerContent.voicePostcard(
+                            VoicePostcardPayload(
+                                mediaBlobId: blobId,
+                                mediaSha256: shaHex,
+                                mimeType: "audio/mp4",
+                                durationMs: clamped,
+                                waveformSamples: samples,
+                                transcriptHint: nil
+                            )
                         )
-                    )
+                        if let onPublishBroadcast {
+                            _ = await onPublishBroadcast(content, store)
+                        } else {
+                            publish(content: content, to: store)
+                        }
+                    }
+                },
+                onPublishRitual: { kind, sceneId, note in
+                    guard let store = broadcastsStore else { return }
+                    let scene = sceneId.isEmpty ? kind.defaultSceneId : sceneId
+                    let content = BroadcastInnerContent.greetingRitual(
+                        GreetingRitualPayload(ritualKind: kind, sceneId: scene, note: note))
+                    publish(content: content, to: store)
+                },
+                onPublishRitualAsync: onPublishBroadcast,
+                onReciprocateRitual: { kind, replyToId in
+                    guard let store = broadcastsStore else { return }
+                    let content = BroadcastInnerContent.greetingRitual(
+                        GreetingRitualPayload(
+                            ritualKind: kind, sceneId: kind.defaultSceneId,
+                            inReplyToBroadcastId: replyToId))
                     publish(content: content, to: store)
                 }
             )
         )
+        .onDisappear {
+            voicePlayer.stop()
+        }
         .task {
             if let store = broadcastsStore, let onSyncBroadcasts {
                 await onSyncBroadcasts(store)
@@ -572,6 +700,7 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                     if value.translation.height < -56
                         && abs(value.translation.height) > abs(value.translation.width)
                     {
+                        voicePlayer.stop()
                         onClose()
                     }
                 }
@@ -581,7 +710,7 @@ private struct ParticipantScopedBroadcastsCoverView: View {
     private func publish(content: BroadcastInnerContent, to store: BroadcastsLocalStore) {
         if let onPublishBroadcast {
             Task { @MainActor in
-                await onPublishBroadcast(content, store)
+                _ = await onPublishBroadcast(content, store)
             }
             return
         }

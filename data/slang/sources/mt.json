@@ -1,0 +1,2384 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "mt",
+  "language_name": "Maltese",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Maltese_idioms",
+    "https://en.wiktionary.org/wiki/Category:Maltese_slang",
+    "https://en.wiktionary.org/wiki/Category:Maltese_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Maltese_greetings",
+    "https://preply.com/",
+    "https://talkpal.ai/",
+    "https://maltahandbook.com/",
+    "https://pristineworks.com/",
+    "https://guidememalta.com/",
+    "https://souvenirsthatdontsuck.mt/",
+    "https://maltatripplanner.com/",
+    "https://bubblegum.la/",
+    "local:maltese-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "mela",
+      "en": "of course / so / well then / alright",
+      "canonical": "naturalment / allura",
+      "gloss": "signature Maltese Swiss-army particle",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mela le",
+      "en": "of course not / as if!",
+      "canonical": "assolutament le",
+      "gloss": "lit. so no",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "x'hemm?",
+      "en": "what's up? / what's new?",
+      "canonical": "kif int?",
+      "gloss": "lit. what is there?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "x'hemm",
+      "en": "what's up",
+      "canonical": "kif int",
+      "gloss": "lit. what is there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħeqq",
+      "en": "well... / what can you do?",
+      "canonical": "hekku hu",
+      "gloss": "shrug of resignation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "u ejja",
+      "en": "oh come on! / you're kidding!",
+      "canonical": "ejja",
+      "gloss": "disbelief or urging",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bis-serjetà?",
+      "en": "for real? / seriously?",
+      "canonical": "serjament?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bis-serjetà",
+      "en": "seriously / for real",
+      "canonical": "serjament",
+      "gloss": "emphatic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mhux hekk?",
+      "en": "right? / isn't it?",
+      "canonical": "hux?",
+      "gloss": "tag question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hux?",
+      "en": "right? / isn't it so?",
+      "canonical": "mhux hekk?",
+      "gloss": "clipped confirmation tag",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "marelli",
+      "en": "oh my goodness / good grief",
+      "canonical": "jaħasra",
+      "gloss": "classic surprise exclamation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "illallu",
+      "en": "wow / mind blown!",
+      "canonical": "fantastiku!",
+      "gloss": "punchy amazement exclamation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bomba",
+      "en": "awesome / fantastic",
+      "canonical": "tajjeb ħafna",
+      "gloss": "lit. bomb (slang approval)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "orrajt?",
+      "en": "alright? / how's it going?",
+      "canonical": "kif int?",
+      "gloss": "adapted English greeting",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "orrajt",
+      "en": "all good / alright",
+      "canonical": "tajjeb",
+      "gloss": "casual reply",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħi",
+      "en": "mate / bro (friendly address)",
+      "canonical": "ħabib",
+      "gloss": "warm casual vocative",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taqtax qalbek",
+      "en": "don't give up / hang in there",
+      "canonical": "żomm kuraġġ",
+      "gloss": "lit. don't cut your heart",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħoll xagħrek u ġib iż-żejt",
+      "en": "brace yourself for drama",
+      "canonical": "ipprepara għall-inkwiet",
+      "gloss": "lit. untie your hair and bring oil",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħawwadni ħa nifhmek",
+      "en": "you're confusing me (sarcastic)",
+      "canonical": "qed tħawwadni",
+      "gloss": "lit. mix me so I understand you",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qiegħed bejn ħabel u ħajt",
+      "en": "between a rock and a hard place",
+      "canonical": "f'dilemma kbira",
+      "gloss": "lit. between a rope and a wall",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħass ħażin",
+      "en": "faint / pass out",
+      "canonical": "stordixxa",
+      "gloss": "lit. felt badly (pun: bad lettuce)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "blajt kanna",
+      "en": "had terrible luck / huge inconvenience",
+      "canonical": "ġrali inkwiet",
+      "gloss": "lit. swallowed a reed/pipe",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ġibni għan-nofs",
+      "en": "put someone on the spot",
+      "canonical": "poġġieni f'sitwazzjoni diffiċli",
+      "gloss": "lit. bring me to the middle",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "il-ħuta minn rasha tinten",
+      "en": "corruption starts at the top",
+      "canonical": "il-ħsara tibda minn fuq",
+      "gloss": "lit. fish stinks from its head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qalbu ta' ġebel",
+      "en": "heart of stone",
+      "canonical": "bla qalb",
+      "gloss": "lit. his heart of stone",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mur orqod",
+      "en": "yeah right! / get out of here!",
+      "canonical": "ma nemminx",
+      "gloss": "lit. go to sleep (sarcastic)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grazzi ħafna",
+      "en": "thanks a ton / thank you very much",
+      "canonical": "grazzi",
+      "gloss": "lit. thanks a lot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grazzi",
+      "en": "thanks",
+      "canonical": "grazzi ħafna",
+      "gloss": "everyday thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m'hemmx imniex",
+      "en": "you're welcome / don't mention it",
+      "canonical": "xejn",
+      "gloss": "lit. there is nothing from which",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xejn",
+      "en": "nothing / don't mention it",
+      "canonical": "m'hemmx problema",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m'hemmx problema",
+      "en": "no problem / no worries",
+      "canonical": "xejn problema",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "saħħa",
+      "en": "bye / cheers / bless you",
+      "canonical": "ċaw",
+      "gloss": "multi-use Maltese word (lit. health)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ċaw",
+      "en": "hi / bye",
+      "canonical": "saħħa",
+      "gloss": "casual greeting/farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bonġu",
+      "en": "good morning / hello",
+      "canonical": "għodwa t-tajba",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bonswa",
+      "en": "good evening",
+      "canonical": "lejla t-tajba",
+      "gloss": "evening greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "il-lejl it-tajjeb",
+      "en": "good night",
+      "canonical": "orqod tajjeb",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kif int?",
+      "en": "how are you? / how's it going?",
+      "canonical": "kif inti?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tajjeb ħafna",
+      "en": "very well / awesome",
+      "canonical": "eċċellenti",
+      "gloss": "lit. very good",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kollox sew",
+      "en": "all good / everything fine",
+      "canonical": "kollox tajjeb",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allura",
+      "en": "so / well then / what now?",
+      "canonical": "mela",
+      "gloss": "discourse connector",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "allaħares",
+      "en": "God forbid",
+      "canonical": "la jkunx",
+      "gloss": "exclamation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "imn'alla",
+      "en": "thank goodness",
+      "canonical": "grazzi lil Alla",
+      "gloss": "relief exclamation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "baħħ",
+      "en": "poof / all gone!",
+      "canonical": "sparixxa",
+      "gloss": "lit. there it went",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "basta",
+      "en": "enough / as long as",
+      "canonical": "biżżejjed",
+      "gloss": "exclamation or connector",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "impossibbli",
+      "en": "no way / impossible",
+      "canonical": "le le",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "le ta",
+      "en": "no way / really no",
+      "canonical": "assolutament le",
+      "gloss": "casual particle ta",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "torta tiegħi",
+      "en": "my bad / my fault",
+      "canonical": "it-tort tiegħi",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "it-tort tiegħi",
+      "en": "my bad / my fault",
+      "canonical": "jiddispjaċini",
+      "gloss": "lit. the fault is mine",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skużani",
+      "en": "sorry / excuse me",
+      "canonical": "jiddispjaċini",
+      "gloss": "everyday apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jiddispjaċini",
+      "en": "I'm sorry",
+      "canonical": "skużani",
+      "gloss": "apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jinstema tajjeb",
+      "en": "sounds good",
+      "canonical": "idea tajba",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jinstema bħal pjan",
+      "en": "sounds like a plan",
+      "canonical": "pjan tajjeb",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m'huwiex problema",
+      "en": "no worries / no problem",
+      "canonical": "tinkwetax",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tinkwetax",
+      "en": "no worries / don't worry",
+      "canonical": "serraħ moħħok",
+      "gloss": "lit. don't worry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mhux xi ħaġa kbira",
+      "en": "no big deal",
+      "canonical": "xejn speċjali",
+      "gloss": "lit. not a big thing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jien fit-triq",
+      "en": "I'm on my way",
+      "canonical": "ġej",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niġi lura issa",
+      "en": "be right back",
+      "canonical": "ftit ieħor niġi",
+      "gloss": "short status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bla gideb",
+      "en": "no cap / no lie",
+      "canonical": "onestament",
+      "gloss": "lit. without lies",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "insieh",
+      "en": "never mind / forget it",
+      "canonical": "ħallih",
+      "gloss": "imperative dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ma jimpurtax",
+      "en": "never mind / doesn't matter",
+      "canonical": "xejn",
+      "gloss": "lit. doesn't matter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħafif ħafif",
+      "en": "piece of cake / super easy",
+      "canonical": "faċli ħafna",
+      "gloss": "lit. very light",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "awguri",
+      "en": "good luck / congrats / best wishes",
+      "canonical": "xorti tajba",
+      "gloss": "warm wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xorti tajba",
+      "en": "good luck / break a leg",
+      "canonical": "awguri",
+      "gloss": "lit. good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kemm ilna ma niltaqgħu",
+      "en": "long time no see",
+      "canonical": "ilu ħafna",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħu ħsieb tiegħek",
+      "en": "take care",
+      "canonical": "oqqgħod attent",
+      "gloss": "lit. take care of yourself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ġust biżżejjed",
+      "en": "fair enough",
+      "canonical": "raġonevoli",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jagħmel sens",
+      "en": "makes sense",
+      "canonical": "loġiku",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bi pjaċir",
+      "en": "my pleasure",
+      "canonical": "grazzi lilek",
+      "gloss": "lit. with pleasure",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nittamaw għall-aħjar",
+      "en": "fingers crossed",
+      "canonical": "jekk Alla jrid",
+      "gloss": "lit. hope for the best",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idea tajba",
+      "en": "good call / good idea",
+      "canonical": "deċiżjoni tajba",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jien ġewwa",
+      "en": "count me in / I'm down",
+      "canonical": "jien niġi",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qiegħed niċċajta",
+      "en": "just kidding",
+      "canonical": "ċajta biss",
+      "gloss": "playful softener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kif trid int",
+      "en": "suit yourself / up to you",
+      "canonical": "skont int",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "f'idejk",
+      "en": "up to you",
+      "canonical": "l-għażla tiegħek",
+      "gloss": "lit. in your hands",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "għidli",
+      "en": "let me know",
+      "canonical": "kellemni",
+      "gloss": "tell me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "żommni aġġornat",
+      "en": "keep me posted",
+      "canonical": "ibqa' għidli",
+      "gloss": "update me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "narawk aktar tard",
+      "en": "catch you later",
+      "canonical": "niltaqgħu wara",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nitkellmu dalwaqt",
+      "en": "talk soon",
+      "canonical": "dalwaqt nitkellmu",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "narawk dalwaqt",
+      "en": "see you soon",
+      "canonical": "sa dalwaqt",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "narawk għada",
+      "en": "see you tomorrow",
+      "canonical": "sa għada",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "orqod tajjeb",
+      "en": "sleep tight",
+      "canonical": "il-lejl it-tajjeb",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħolm sabiħ",
+      "en": "sweet dreams",
+      "canonical": "orqod fil-paċi",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "l-istess hawn",
+      "en": "same here",
+      "canonical": "jien ukoll",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jien ukoll",
+      "en": "same here / me too",
+      "canonical": "l-istess",
+      "gloss": "short agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hekku hu",
+      "en": "it is what it is",
+      "canonical": "m'hemmx x'tagħmel",
+      "gloss": "lit. thus it is",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stenna ftit",
+      "en": "hold on / wait a second",
+      "canonical": "stenna sekonda",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stenna sekonda",
+      "en": "wait a second",
+      "canonical": "stenna mument",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ejja",
+      "en": "come on",
+      "canonical": "u ejja",
+      "gloss": "urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "żgur",
+      "en": "you bet / for sure / sure thing",
+      "canonical": "ovvjament",
+      "gloss": "definite yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m'għandix idea",
+      "en": "no idea / beats me",
+      "canonical": "ma nafx",
+      "gloss": "lit. I have no idea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ma nafx",
+      "en": "I don't know / beats me",
+      "canonical": "m'għandix idea",
+      "gloss": "everyday phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qed immut bil-ġuħ",
+      "en": "I'm starving",
+      "canonical": "għandi ġuħ kbir",
+      "gloss": "lit. dying of hunger",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "għajjien mejjet",
+      "en": "I'm exhausted",
+      "canonical": "għajjien ħafna",
+      "gloss": "lit. dead tired",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "biex inkun onest",
+      "en": "to be honest / not gonna lie",
+      "canonical": "onestament",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mill-mod",
+      "en": "by the way",
+      "canonical": "propju",
+      "gloss": "side note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "viva",
+      "en": "cheers / hooray",
+      "canonical": "saħħa",
+      "gloss": "toast/cheer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jaħasra",
+      "en": "what a shame / too bad",
+      "canonical": "x'dispjaċir",
+      "gloss": "classic Maltese pity",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "x'ħasra",
+      "en": "too bad / what a shame",
+      "canonical": "jaħasra",
+      "gloss": "pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dak tal-ġenn",
+      "en": "that's wild / crazy",
+      "canonical": "dak inkredibbli",
+      "gloss": "amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fhimt",
+      "en": "got it",
+      "canonical": "kollox ċar",
+      "gloss": "understood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fuq il-kont tiegħi",
+      "en": "my treat / it's on me",
+      "canonical": "jien inħallas",
+      "gloss": "paying for someone",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jien inħallas",
+      "en": "it's on me",
+      "canonical": "il-kont tiegħi",
+      "gloss": "paying",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħu l-ħin tiegħek",
+      "en": "take your time",
+      "canonical": "bla għaġla",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bla għaġla",
+      "en": "no rush",
+      "canonical": "ħu l-ħin tiegħek",
+      "gloss": "lit. without haste",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vjaġġ tajjeb",
+      "en": "safe travels",
+      "canonical": "vjaġġ sigur",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wasal id-dar qawwi u sħiħ",
+      "en": "get home safe",
+      "canonical": "saħħa id-dar",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fejqan ta' malajr",
+      "en": "get well soon",
+      "canonical": "għaġġel u fieq",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "għeluq sninek it-tajjeb",
+      "en": "happy birthday",
+      "canonical": "awguri f'għeluq sninek",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "l-ikla t-tajba",
+      "en": "enjoy your meal",
+      "canonical": "bon appétit",
+      "gloss": "meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "immisjajtek",
+      "en": "miss you",
+      "canonical": "inħoss in-nuqqas tiegħek",
+      "gloss": "colloquial English-root miss",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "inħobbok",
+      "en": "love you",
+      "canonical": "inħobbok ħafna",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kburi ħafna bik",
+      "en": "so proud of you",
+      "canonical": "kburi bik",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prosit",
+      "en": "good job / way to go / well done",
+      "canonical": "bravu",
+      "gloss": "universal Maltese praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bravu",
+      "en": "good job / bravo",
+      "canonical": "prosit",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laqatt il-musmar",
+      "en": "nailed it",
+      "canonical": "perfettament",
+      "gloss": "lit. hit the nail",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "punt tajjeb",
+      "en": "good point",
+      "canonical": "għandek raġun",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tista' tagħmilha",
+      "en": "you got this",
+      "canonical": "għandek il-kapaċità",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ikkalma",
+      "en": "calm down",
+      "canonical": "ħuha bil-mod",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħuha bil-mod",
+      "en": "take it easy / chill out",
+      "canonical": "irrilassa",
+      "gloss": "lit. take it slowly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "irrilassa",
+      "en": "chill out",
+      "canonical": "strieħ ftit",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fommi magħluq",
+      "en": "my lips are sealed",
+      "canonical": "ma ngħid lil ħadd",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qiegħed tiċċajta?",
+      "en": "are you kidding me?",
+      "canonical": "bis-serjetà?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "x'inhi n-nassa?",
+      "en": "what's the catch?",
+      "canonical": "x'hemm moħbi?",
+      "gloss": "hidden downside",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fil-qosor",
+      "en": "long story short / in a nutshell",
+      "canonical": "fi ftit kliem",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aħjar tard milli qatt",
+      "en": "better late than never",
+      "canonical": "aħjar tard",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eħfef tgħid milli tagħmel",
+      "en": "easier said than done",
+      "canonical": "aktar diffiċli fil-prattika",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mhux niflaħ",
+      "en": "under the weather",
+      "canonical": "ftit marid",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "darba fil-mitt sena",
+      "en": "once in a blue moon",
+      "canonical": "rarament ħafna",
+      "gloss": "lit. once in a hundred years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiswa għajnejk",
+      "en": "cost an arm and a leg",
+      "canonical": "għalja ħafna",
+      "gloss": "lit. costs your eyes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "immur norqod",
+      "en": "hit the sack",
+      "canonical": "sejjer norqod",
+      "gloss": "go to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "biżżejjed għal-lum",
+      "en": "call it a day",
+      "canonical": "nispiċċaw għal-lum",
+      "gloss": "stop for today",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fuq l-istess paġna",
+      "en": "on the same page",
+      "canonical": "naqblu",
+      "gloss": "shared understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bla mistenni",
+      "en": "out of the blue",
+      "canonical": "f'daqqa waħda",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'issa kollox sew",
+      "en": "so far so good",
+      "canonical": "sa issa tajjeb",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iż-żmien itir",
+      "en": "time flies",
+      "canonical": "iż-żmien jgħaddi malajr",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "x'serħan",
+      "en": "what a relief",
+      "canonical": "serħan kbir",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qed nisma' b'attenzjoni",
+      "en": "I'm all ears",
+      "canonical": "widnejja miftuħa",
+      "gloss": "listening intently",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tieqaf",
+      "en": "cut it out / knock it off",
+      "canonical": "ieqaf",
+      "gloss": "ask to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ħallini fil-paċi",
+      "en": "give me a break / leave me alone",
+      "canonical": "agħtini waqfa",
+      "gloss": "frustration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dejjaqtni",
+      "en": "you annoyed me / getting on my nerves",
+      "canonical": "qed idejjaqni",
+      "gloss": "colloquial annoyance",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gawdi",
+      "en": "enjoy",
+      "canonical": "gawdi ħafna",
+      "gloss": "short warm wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "eż.",
+      "canonical": "eżempju",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eċċ.",
+      "canonical": "eċċetra",
+      "gloss": "etc. / and so on",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "i.e.",
+      "canonical": "jiġifieri",
+      "gloss": "that is (i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tel.",
+      "canonical": "telefown",
+      "gloss": "phone",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nru.",
+      "canonical": "numru",
+      "gloss": "number",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'issa",
+      "canonical": "sa issa",
+      "gloss": "so far / until now",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bħ",
+      "canonical": "bħal",
+      "gloss": "like / as (chat shorthand)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "ma nafx",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "mill-mod",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "biex inkun onest",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "niġi lura issa",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omw",
+      "canonical": "jien fit-triq",
+      "gloss": "borrowed chat acronym OMW",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "impossibbli",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "it-tort tiegħi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "jinstema tajjeb",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "kollox sew",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "tinkwetax",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "m'hemmx problema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "mhux xi ħaġa kbira",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "jien fit-triq",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "niġi lura issa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "bis-serjetà",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "bis-serjetà?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "bla gideb",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "insieh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "taqtax qalbek",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "faċli ħafna",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "xorti tajba",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "kemm ilna ma niltaqgħu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ħu ħsieb tiegħek",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "x'hemm",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "x'hemm?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "kif int?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "ġust biżżejjed",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "jagħmel sens",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "bi pjaċir",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "m'hemmx imniex",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "nittamaw għall-aħjar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "idea tajba",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "jien ġewwa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "jien ġewwa",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "qiegħed niċċajta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "kif trid int",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "għidli",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "żommni aġġornat",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "narawk aktar tard",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "nitkellmu dalwaqt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "orqod tajjeb",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "ħolm sabiħ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "l-istess hawn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "awguri",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "hekku hu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "stenna ftit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "stenna sekonda",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "stenna mument",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "u ejja",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "mela",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ma nafx",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "m'għandix idea",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "qed immut bil-ġuħ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "għajjien mejjet",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "biex inkun onest",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "biex inkun onest",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "mill-mod",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "grazzi ħafna",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "m'hemmx imniex",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "saħħa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "cheers",
+      "local": "viva",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "jaħasra",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "x'ħasra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "dak tal-ġenn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "dak bomba",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "mela",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "sure thing",
+      "local": "żgur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "fhimt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "fuq il-kont tiegħi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "jien inħallas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "f'idejk",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ħu l-ħin tiegħek",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "bla għaġla",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "ibgħatli messaġġ x'ħin tasal id-dar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "wasal id-dar qawwi u sħiħ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "vjaġġ tajjeb",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "fejqan ta' malajr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "għeluq sninek it-tajjeb",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "l-ikla t-tajba",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "bonġu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "il-lejl it-tajjeb",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "narawk dalwaqt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "narawk għada",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "immisjajtek",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "inħobbok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "kburi ħafna bik",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "prosit",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "laqatt il-musmar",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "bravu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "punt tajjeb",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "żgur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "tista' tagħmilha",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "ikkalma",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ħuha bil-mod",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "irrilassa",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "fommi magħluq",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "għidli l-aħbarijiet",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "tieqaf",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "ieqaf",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "ħallini fil-paċi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "qiegħed tiċċajta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "qiegħed tiċċajta?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "x'inhi n-nassa?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "fil-qosor",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "aħjar tard milli qatt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "eħfef tgħid milli tagħmel",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "dak justu konna qed insemmuh",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "mhux niflaħ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "darba fil-mitt sena",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "tiswa għajnejk",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "immur norqod",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "biżżejjed għal-lum",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "iffaċċja l-problema",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "qassar it-triq",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "qiegħed niċċajta miegħek",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "fuq l-istess paġna",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "bla mistenni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "s'issa kollox sew",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "iż-żmien itir",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "x'serħan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "nittamaw għall-aħjar!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "qed nisma' b'attenzjoni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "illallu",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "jinstema bħal pjan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "fi ftit kliem",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

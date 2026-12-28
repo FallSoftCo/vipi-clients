@@ -102,8 +102,13 @@ struct OutgoingInvitation: Codable {
         }
     }
 
-    func receive(_ token: String, owner: String?, kind: InvitationContinuation.Kind = .friend) throws {
-        try save(.init(id: UUID(), token: token, owner: owner, kind: kind))
+    func receive(
+        _ token: String,
+        owner: String?,
+        kind: InvitationContinuation.Kind = .friend,
+        inviterName: String? = nil
+    ) throws {
+        try save(.init(id: UUID(), token: token, owner: owner, kind: kind, inviterName: inviterName))
     }
 
     func importClip(owner: String?) throws {

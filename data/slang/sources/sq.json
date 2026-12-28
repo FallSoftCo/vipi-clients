@@ -1,0 +1,2340 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "sq",
+  "language_name": "Albanian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Albanian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Albanian_slang",
+    "https://en.wiktionary.org/wiki/Category:Albanian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Albanian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Albanian_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Category:Albanian_interjections",
+    "https://en.wiktionary.org/wiki/Category:Albanian_proverbs",
+    "https://ling-app.com/sq/albanian-idioms/",
+    "https://albconnection.com/",
+    "https://lingocard.com/en/albanian/",
+    "vipi-grammar-lab:dist/albanian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "s'ka gjë",
+      "en": "no problem",
+      "canonical": "nuk ka problem",
+      "gloss": "lit. doesn't have thing (no worries!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ska gjë",
+      "en": "no problem",
+      "canonical": "nuk ka problem",
+      "gloss": "no-apostrophe chat form of s'ka gjë",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "s'ka përse",
+      "en": "don't mention it",
+      "canonical": "nuk ka përse",
+      "gloss": "lit. doesn't have why (you're welcome)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuk ka problem",
+      "en": "no problem",
+      "canonical": "s'ka problem",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "s'ka problem",
+      "en": "no worries",
+      "canonical": "nuk ka problem",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shqipe",
+      "en": "bro / friend",
+      "canonical": "mik",
+      "gloss": "lit. Albanian/eagle (bro/homie slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "o vëlla",
+      "en": "hey bro",
+      "canonical": "vëlla",
+      "gloss": "lit. oh brother",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hajde",
+      "en": "come on / let's go",
+      "canonical": "eja",
+      "gloss": "versatile Balkan urging particle",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "aman",
+      "en": "please / come on",
+      "canonical": "të lutem",
+      "gloss": "colloquial pleading particle",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "bre",
+      "en": "hey / man",
+      "canonical": "ej",
+      "gloss": "colloquial emphatic particle",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "tung",
+      "en": "hi / bye",
+      "canonical": "përshëndetje",
+      "gloss": "Gheg/Kosovo casual hi & bye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "tungjatjeta",
+      "en": "hello / bye",
+      "canonical": "përshëndetje",
+      "gloss": "lit. may your life be long",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ç'kemi",
+      "en": "what's up",
+      "canonical": "si je",
+      "gloss": "lit. what do we have?",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "çkemi",
+      "en": "what's up",
+      "canonical": "si je",
+      "gloss": "no-apostrophe chat form of ç'kemi",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "çkemi?",
+      "en": "what's up?",
+      "canonical": "si je?",
+      "gloss": "casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "qysh je",
+      "en": "how are you",
+      "canonical": "si je",
+      "gloss": "Gheg/Kosovo casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qysh je?",
+      "en": "how are you?",
+      "canonical": "si je?",
+      "gloss": "Gheg/Kosovo greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "si je?",
+      "en": "how are you?",
+      "canonical": "si po kalon?",
+      "gloss": "standard informal check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "si jeni?",
+      "en": "how are you?",
+      "canonical": "si jeni?",
+      "gloss": "polite/plural check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "si po shkon?",
+      "en": "how's it going?",
+      "canonical": "si po kalon?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "çfarë bën?",
+      "en": "what are you up to?",
+      "canonical": "si po kalon?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "shumë mirë",
+      "en": "doing great",
+      "canonical": "shumë mirë",
+      "gloss": "standard reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "super",
+      "en": "awesome",
+      "canonical": "shkëlqyeshëm",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "marshalla",
+      "en": "praise / awesome",
+      "canonical": "shkëlqyeshëm",
+      "gloss": "cultural praise/warding off evil eye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mashallah",
+      "en": "awesome / praise",
+      "canonical": "bravo",
+      "gloss": "variant spelling of marshalla",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'ka shans",
+      "en": "no way",
+      "canonical": "nuk ka mundësi",
+      "gloss": "no chance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuk mundet",
+      "en": "no way",
+      "canonical": "e pamundur",
+      "gloss": "impossible",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "po tallesh",
+      "en": "you're kidding",
+      "canonical": "po bën shaka",
+      "gloss": "teasing disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "po tallesh?",
+      "en": "are you kidding me?",
+      "canonical": "vërtet?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "po bëj shaka",
+      "en": "just kidding",
+      "canonical": "vetëm shaka",
+      "gloss": "only joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vërtet?",
+      "en": "for real?",
+      "canonical": "seriozisht?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seriozisht",
+      "en": "seriously",
+      "canonical": "vërtet",
+      "gloss": "for real",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa shaka",
+      "en": "no joke",
+      "canonical": "seriozisht",
+      "gloss": "without joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "të them të drejtën",
+      "en": "to be honest",
+      "canonical": "sinqerisht",
+      "gloss": "lit. to tell you the truth",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "faji im",
+      "en": "my bad",
+      "canonical": "më fal",
+      "gloss": "my fault",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më fal",
+      "en": "sorry",
+      "canonical": "më vjen keq",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "më falni",
+      "en": "excuse me / sorry",
+      "canonical": "ju lutem më falni",
+      "gloss": "polite apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mos u shqetëso",
+      "en": "don't worry",
+      "canonical": "s'ka problem",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'prish punë",
+      "en": "no big deal",
+      "canonical": "nuk ka problem",
+      "gloss": "lit. doesn't spoil work",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "harroje",
+      "en": "never mind",
+      "canonical": "s'ka gjë",
+      "gloss": "forget it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dëgjohet mirë",
+      "en": "sounds good",
+      "canonical": "ide e mirë",
+      "gloss": "plan agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dakord",
+      "en": "deal / agreed",
+      "canonical": "mirë",
+      "gloss": "agreed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "u bë",
+      "en": "deal / done",
+      "canonical": "dakord",
+      "gloss": "lit. it's done",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më llogarit",
+      "en": "count me in",
+      "canonical": "vij edhe unë",
+      "gloss": "count me in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jam brenda",
+      "en": "i'm down",
+      "canonical": "pranoj",
+      "gloss": "I'm in",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ka kuptim",
+      "en": "makes sense",
+      "canonical": "është logjike",
+      "gloss": "logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ke të drejtë",
+      "en": "fair enough",
+      "canonical": "e drejtë",
+      "gloss": "you're right",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vendim i mirë",
+      "en": "good call",
+      "canonical": "zgjedhje e zgjuar",
+      "gloss": "smart choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pikë e mirë",
+      "en": "good point",
+      "canonical": "vërejtje e mirë",
+      "gloss": "valid point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "si të duash",
+      "en": "suit yourself",
+      "canonical": "zgjedhja jote",
+      "gloss": "as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ti vendos",
+      "en": "up to you",
+      "canonical": "varet nga ti",
+      "gloss": "you decide",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa nxitim",
+      "en": "no rush",
+      "canonical": "merr kohën tënde",
+      "gloss": "no hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avash avash",
+      "en": "take it easy",
+      "canonical": "ngadalë",
+      "gloss": "lit. slowly slowly (chill)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qetësohu",
+      "en": "calm down",
+      "canonical": "mos u nervozo",
+      "gloss": "calming phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "relaksohu",
+      "en": "chill out",
+      "canonical": "qetësohu",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qeras unë",
+      "en": "my treat",
+      "canonical": "paguaj unë",
+      "gloss": "I'm treating",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "është nga unë",
+      "en": "it's on me",
+      "canonical": "paguaj unë",
+      "gloss": "on me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "faleminderit shumë",
+      "en": "thanks a ton",
+      "canonical": "shumë faleminderit",
+      "gloss": "emphatic thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "të lumtë",
+      "en": "well done",
+      "canonical": "bravo",
+      "gloss": "lit. may you be blessed (great job!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bravo",
+      "en": "way to go",
+      "canonical": "shumë mirë",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kalofsh mirë",
+      "en": "take care / have a good one",
+      "canonical": "kujdes",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kujdes veten",
+      "en": "take care",
+      "canonical": "bëj kujdes",
+      "gloss": "warm goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shihemi së shpejti",
+      "en": "see you soon",
+      "canonical": "mirupafshim së shpejti",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shihemi nesër",
+      "en": "see you tomorrow",
+      "canonical": "nesër shihemi",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "flasim së shpejti",
+      "en": "talk soon",
+      "canonical": "do flasim",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më njofto",
+      "en": "let me know",
+      "canonical": "më shkruaj",
+      "gloss": "reach out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më mbaj të informuar",
+      "en": "keep me posted",
+      "canonical": "më trego të rejat",
+      "gloss": "keep updated",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jam rrugës",
+      "en": "on my way",
+      "canonical": "po vij",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kthehem menjëherë",
+      "en": "be right back",
+      "canonical": "vij shpejt",
+      "gloss": "returning shortly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mbahu",
+      "en": "hang in there",
+      "canonical": "mos u dorëzo",
+      "gloss": "stay strong",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prit pak",
+      "en": "hold on",
+      "canonical": "një sekondë",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "një sekondë",
+      "en": "wait a second",
+      "canonical": "prit pak",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mjaft",
+      "en": "cut it out",
+      "canonical": "ndalo",
+      "gloss": "enough / stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ndalo",
+      "en": "knock it off",
+      "canonical": "mjaft më",
+      "gloss": "stop doing that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "më lër rehat",
+      "en": "give me a break",
+      "canonical": "më lër të qetë",
+      "gloss": "leave me alone",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'kam ide",
+      "en": "no idea",
+      "canonical": "nuk e di",
+      "gloss": "clueless",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuk e di",
+      "en": "i don't know",
+      "canonical": "s'e di",
+      "gloss": "standard IDK",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ku ta di unë",
+      "en": "beats me",
+      "canonical": "s'kam ide",
+      "gloss": "lit. how would I know",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vdiqa urie",
+      "en": "i'm starving",
+      "canonical": "jam shumë i uritur",
+      "gloss": "lit. died of hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jam i rraskapitur",
+      "en": "i'm exhausted",
+      "canonical": "jam shumë i lodhur",
+      "gloss": "exhausted",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "meqë ra fjala",
+      "en": "by the way",
+      "canonical": "rastësisht",
+      "gloss": "lit. since the word fell",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa keq",
+      "en": "what a shame",
+      "canonical": "gjynah",
+      "gloss": "pity/regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gjynah",
+      "en": "too bad",
+      "canonical": "sa keq",
+      "gloss": "lit. sin (what a pity!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "çfarë lehtësimi",
+      "en": "what a relief",
+      "canonical": "shyqr",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sigurisht",
+      "en": "of course",
+      "canonical": "patjetër",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "patjetër",
+      "en": "for sure",
+      "canonical": "sigurisht",
+      "gloss": "lit. without fail (definitely)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "edhe unë",
+      "en": "same here",
+      "canonical": "njësoj",
+      "gloss": "me too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "paç fat",
+      "en": "good luck",
+      "canonical": "suksese",
+      "gloss": "lit. may you have luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "suksese",
+      "en": "good luck",
+      "canonical": "paç fat",
+      "gloss": "good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shëndet",
+      "en": "bless you",
+      "canonical": "të bëftë mirë",
+      "gloss": "after sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "gëzuar",
+      "en": "cheers",
+      "canonical": "shëndet",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ju bëftë mirë",
+      "en": "enjoy your meal",
+      "canonical": "të bëftë mirë",
+      "gloss": "bon appétit (polite)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "të bëftë mirë",
+      "en": "enjoy your meal",
+      "canonical": "ushqim të mbarë",
+      "gloss": "bon appétit (casual)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mirëmëngjes",
+      "en": "good morning",
+      "canonical": "mëngjes i mbarë",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "natën e mirë",
+      "en": "good night",
+      "canonical": "gjumë të ëmbël",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "gjumë të ëmbël",
+      "en": "sweet dreams",
+      "canonical": "ëndrra të bukura",
+      "gloss": "lit. sweet sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gëzuar ditëlindjen",
+      "en": "happy birthday",
+      "canonical": "edhe njëqind vite",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rrugë të mbarë",
+      "en": "safe travels",
+      "canonical": "udhëtim të sigurt",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më shkruaj kur të arrish",
+      "en": "text me when you get home",
+      "canonical": "më njofto kur të mbërrish",
+      "gloss": "safety check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "të shkuara",
+      "en": "get well soon",
+      "canonical": "shërim të shpejtë",
+      "gloss": "lit. may it pass",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "të dua",
+      "en": "love you",
+      "canonical": "të dua shumë",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jam krenar për ty",
+      "en": "so proud of you",
+      "canonical": "të lumtë",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mund t'ia dalësh",
+      "en": "you got this",
+      "canonical": "do ia dalësh",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ka kohë pa u parë",
+      "en": "long time no see",
+      "canonical": "sa kohë pa u parë",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mirë se vjen",
+      "en": "welcome",
+      "canonical": "mirë se erdhe",
+      "gloss": "warm welcome",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mirë u pafshim",
+      "en": "goodbye",
+      "canonical": "mirupafshim",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "të lutem",
+      "en": "please",
+      "canonical": "aman",
+      "gloss": "informal please",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "më mori malli",
+      "en": "miss you deeply",
+      "canonical": "më mungon",
+      "gloss": "lit. longing took me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ke një dërrasë mangut?",
+      "en": "are you crazy?",
+      "canonical": "a je mirë?",
+      "gloss": "lit. do you have a plank missing?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mos mi ça drrasat",
+      "en": "stop annoying me",
+      "canonical": "mos më bezdis",
+      "gloss": "lit. don't split my planks",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i doli boja",
+      "en": "exposed",
+      "canonical": "u zbulua e vërteta",
+      "gloss": "lit. its dye came off",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rrush e kumbulla",
+      "en": "wasting money",
+      "canonical": "shpenzime pa kuptim",
+      "gloss": "lit. grapes and plums",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ha bukë e kripë",
+      "en": "loyal friendship",
+      "canonical": "miqësi e sinqertë",
+      "gloss": "lit. eat bread and salt (besa bond)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bukë e djathë",
+      "en": "piece of cake",
+      "canonical": "shumë e lehtë",
+      "gloss": "lit. bread and cheese (super easy)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'bëj zë",
+      "en": "my lips are sealed",
+      "canonical": "nuk i tregoj askujt",
+      "gloss": "lit. I won't make a sound",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mbaj gishtat e kryqëzuar",
+      "en": "fingers crossed",
+      "canonical": "shpresoj për fat",
+      "gloss": "lit. keep fingers crossed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nga qielli i kthjellët",
+      "en": "out of the blue",
+      "canonical": "krejt papritur",
+      "gloss": "lit. from clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "një herë në njëqind vjet",
+      "en": "once in a blue moon",
+      "canonical": "shumë rrallë",
+      "gloss": "lit. once in 100 years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kushton sa qimet e kokës",
+      "en": "cost an arm and a leg",
+      "canonical": "kushton shumë shtrenjtë",
+      "gloss": "lit. costs as much as hairs on head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shkel e shko",
+      "en": "cut corners",
+      "canonical": "punë e pakujdesshme",
+      "gloss": "lit. step and go (sloppy/shortcut)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jemi në një mendje",
+      "en": "on the same page",
+      "canonical": "pajtohemi",
+      "gloss": "lit. we are in one mind",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "po të ngacmoj",
+      "en": "pulling your leg",
+      "canonical": "po bëj shaka me ty",
+      "gloss": "teasing you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më trego të gjitha",
+      "en": "spill the tea",
+      "canonical": "thuaj të rejat",
+      "gloss": "prompt for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jam gjithë veshë",
+      "en": "i'm all ears",
+      "canonical": "po të dëgjoj me vëmendje",
+      "gloss": "attentive listening",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shkoj të fle",
+      "en": "hit the sack",
+      "canonical": "po shtrihem",
+      "gloss": "bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mjaft për sot",
+      "en": "call it a day",
+      "canonical": "e mbyllim për sot",
+      "gloss": "wrap up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shkurt e qartë",
+      "en": "in a nutshell",
+      "canonical": "me pak fjalë",
+      "gloss": "lit. short and clear",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me pak fjalë",
+      "en": "long story short",
+      "canonical": "shkurt",
+      "gloss": "in brief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "më mirë vonë se kurrë",
+      "en": "better late than never",
+      "canonical": "fjalë e urtë",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "koha fluturon",
+      "en": "time flies",
+      "canonical": "koha kalon shpejt",
+      "gloss": "lit. time flies",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "deri tani mirë",
+      "en": "so far so good",
+      "canonical": "mirë deri tani",
+      "gloss": "so far fine",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ku është kleçka?",
+      "en": "what's the catch?",
+      "canonical": "cila është e fshehta?",
+      "gloss": "lit. where's the trick?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mbeta pa fjalë",
+      "en": "mind blown",
+      "canonical": "nuk kam fjalë",
+      "gloss": "lit. left without words",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuk ndihem mirë",
+      "en": "under the weather",
+      "canonical": "jam pak sëmurë",
+      "gloss": "feeling unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kështu është jeta",
+      "en": "it is what it is",
+      "canonical": "nuk ndryshohet",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "flm",
+      "canonical": "faleminderit",
+      "gloss": "chat shorthand for faleminderit (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "klm",
+      "canonical": "kalofsh mirë",
+      "gloss": "chat acronym for kalofsh mirë (take care / bye)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sps",
+      "canonical": "s'ka përse",
+      "gloss": "chat acronym for s'ka përse (you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dmth",
+      "canonical": "domethënë",
+      "gloss": "chat shorthand for domethënë (meaning / i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cpb",
+      "canonical": "çfarë po bën",
+      "gloss": "chat acronym for çfarë po bën (what are you doing?)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skgj",
+      "canonical": "s'ka gjë",
+      "gloss": "chat shorthand for s'ka gjë (no problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vlla",
+      "canonical": "vëlla",
+      "gloss": "chat spelling of vëlla (bro)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "np",
+      "canonical": "nuk ka problem",
+      "gloss": "chat acronym for no problem",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skp",
+      "canonical": "s'ka problem",
+      "gloss": "chat acronym for s'ka problem (no problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mirmgjes",
+      "canonical": "mirëmëngjes",
+      "gloss": "chat contraction of good morning",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mirdita",
+      "canonical": "mirëdita",
+      "gloss": "chat spelling of good afternoon",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pls",
+      "canonical": "të lutem",
+      "gloss": "internet borrowing for please",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thx",
+      "canonical": "faleminderit",
+      "gloss": "internet borrowing for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qr",
+      "canonical": "turp / çudi",
+      "gloss": "very common Albanian texting slang (softened canonical)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "s'ka shans",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "faji im",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "dëgjohet mirë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "gjithçka në rregull",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "mos u shqetëso",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "s'ka problem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "s'prish punë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "jam rrugës",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "kthehem menjëherë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "seriozisht",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "vërtet?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "pa shaka",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "harroje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "mbahu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "bukë e djathë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "paç fat",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ka kohë pa u parë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "kalofsh mirë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "ç'kemi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "ç'kemi?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "si po shkon?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "ke të drejtë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "ka kuptim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "me kënaqësi",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "s'ka përse",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "mbaj gishtat e kryqëzuar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "vendim i mirë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "më llogarit",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "jam brenda",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "po bëj shaka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "si të duash",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "më njofto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "më mbaj të informuar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "shihemi më vonë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "flasim së shpejti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "fle mirë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "gjumë të ëmbël",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "edhe unë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "suksese",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "kështu është jeta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "prit pak",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "një sekondë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "prit një çast",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "hajde de",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "patjetër",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ku ta di unë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "s'kam ide",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "vdiqa urie",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "jam i rraskapitur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "të them të drejtën",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "sinqerisht",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "meqë ra fjala",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "faleminderit shumë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "s'ka përse",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "shëndet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "gëzuar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "sa keq",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "gjynah",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "kjo është çmenduri",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "shumë super",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "sigurisht",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "patjetër",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "e kuptova",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "qeras unë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "është nga unë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ti vendos",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "merr kohën tënde",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "pa nxitim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "më shkruaj kur të arrish në shtëpi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "shko shëndoshë në shtëpi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "rrugë të mbarë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "të shkuara",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "gëzuar ditëlindjen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "të bëftë mirë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "mirëmëngjes",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "natën e mirë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "shihemi së shpejti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "shihemi nesër",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "më mori malli",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "të dua",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "jam krenar për ty",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "të lumtë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "e qave fare",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "punë e shkëlqyer",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "pikë e mirë",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "patjetër",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "mund t'ia dalësh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "qetësohu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "avash avash",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "relaksohu",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "s'bëj zë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "më trego të gjitha",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "mjaft",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "ndalo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "më lër rehat",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "po tallesh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "po tallesh?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "ku është kleçka?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "shkurt e qartë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "më mirë vonë se kurrë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "më lehtë të thuhet se të bëhet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "për ujkun fjalë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "nuk ndihem mirë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "një herë në njëqind vjet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "kushton sa qimet e kokës",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "shkoj të fle",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "mjaft për sot",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "shtrëngo dhëmbët",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "bëj punë shkel e shko",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "po të ngacmoj",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "jemi në një mendje",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "krejt papritur",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "deri tani mirë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "koha fluturon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "çfarë lehtësimi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "mbaj gishtat e kryqëzuar!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "jam gjithë veshë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "mbeta pa fjalë",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "dëgjohet si plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "me pak fjalë",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

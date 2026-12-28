@@ -1,0 +1,2698 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "el",
+  "language_name": "Greek",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Greek_idioms",
+    "https://en.wiktionary.org/wiki/Category:Greek_slang",
+    "https://en.wiktionary.org/wiki/Category:Greek_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Greek_phrasebook",
+    "https://www.greekpod101.com/blog/greek-text-slang/",
+    "https://preply.com/en/blog/greek-slang/",
+    "https://www.ciee.org/go-abroad/college-study-abroad/blog/greek-slang",
+    "local://vipi-grammar-lab/greek-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "έλα ρε",
+      "en": "come on! / no way! / hey man!",
+      "canonical": "έλα τώρα, σοβαρά;",
+      "gloss": "iconic Greek friendly disbelief or attention-getter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έλα μωρέ",
+      "en": "oh come on! / don't sweat it!",
+      "canonical": "δεν πειράζει, άστο",
+      "gloss": "warm exasperation or brushing off worry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έλα τώρα",
+      "en": "oh come on!",
+      "canonical": "μην υπερβάλλεις",
+      "gloss": "playful disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σιγά",
+      "en": "big deal! / take it easy / yeah right",
+      "canonical": "ήρεμα, δεν είναι και τίποτα σπουδαίο",
+      "gloss": "lit. slowly (ironic 'yeah right' or calming 'easy!')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σιγά τα αυγά",
+      "en": "big deal! / who cares?",
+      "canonical": "δεν είναι και τίποτα σπουδαίο",
+      "gloss": "lit. easy on the eggs (playful dismissal of bragging)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σιγά το πολυτεχνείο",
+      "en": "it's not rocket science!",
+      "canonical": "δεν είναι και τόσο δύσκολο",
+      "gloss": "lit. easy on the Polytechnic (not that hard!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "εντάξει",
+      "en": "okay / alright / sounds good",
+      "canonical": "σύμφωνοι, καλά",
+      "gloss": "universal everyday Greek 'okay'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "όλα καλά",
+      "en": "all good / everything's fine",
+      "canonical": "όλα πηγαίνουν καλά",
+      "gloss": "reassuring reply or quick check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "όλα καλά;",
+      "en": "everything good?",
+      "canonical": "είναι όλα εντάξει;",
+      "gloss": "quick friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "μια χαρά",
+      "en": "great! / just fine / awesome!",
+      "canonical": "πολύ καλά, εξαιρετικά",
+      "gloss": "lit. one joy (#1 answer to τι κάνεις;)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "τι κάνεις;",
+      "en": "how are you?",
+      "canonical": "πώς είσαι;",
+      "gloss": "universal friendly Greek check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "τι κάνετε;",
+      "en": "how are you? (polite/plural)",
+      "canonical": "πώς είστε;",
+      "gloss": "polite check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τι νέα;",
+      "en": "what's new?",
+      "canonical": "τι καινούριο υπάρχει;",
+      "gloss": "friendly opener",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "τι παίζει;",
+      "en": "what's up? / what's going on?",
+      "canonical": "τι συμβαίνει;",
+      "gloss": "lit. what's playing? (casual youth greeting)",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τι λέει;",
+      "en": "what's up? / how's it going?",
+      "canonical": "τι γίνεται;",
+      "gloss": "lit. what does it say?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τι φάση;",
+      "en": "what's the deal? / what's going on?",
+      "canonical": "τι ακριβώς συμβαίνει;",
+      "gloss": "lit. what phase/vibe?",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πλάκα κάνεις",
+      "en": "you're kidding!",
+      "canonical": "σίγουρα αστειεύεσαι",
+      "gloss": "lit. you're making a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πλάκα κάνεις;",
+      "en": "are you kidding me?",
+      "canonical": "αστειεύεσαι τώρα;",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πλάκα κάνω",
+      "en": "just kidding!",
+      "canonical": "αστειεύομαι",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δεν πειράζει",
+      "en": "no worries / never mind / it's okay",
+      "canonical": "δεν υπάρχει πρόβλημα",
+      "gloss": "lit. it doesn't bother",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "κανένα πρόβλημα",
+      "en": "no problem at all!",
+      "canonical": "δεν υπάρχει κανένα πρόβλημα",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "σιγά το πράγμα",
+      "en": "no big deal!",
+      "canonical": "δεν είναι σημαντικό",
+      "gloss": "minimizing a favor or minor mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "να 'σαι καλά",
+      "en": "bless you / thank you kindly / take care",
+      "canonical": "σε ευχαριστώ πολύ, να είσαι καλά",
+      "gloss": "lit. may you be well (warmest everyday Greek thanks & farewell)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "να είσαι καλά",
+      "en": "thank you / wishing you well",
+      "canonical": "σε ευχαριστώ πολύ",
+      "gloss": "full spelling of να 'σαι καλά",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "καλή όρεξη",
+      "en": "enjoy your meal! / bon appétit!",
+      "canonical": "καλή απόλαυση στο φαγητό",
+      "gloss": "standard meal wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "περαστικά",
+      "en": "get well soon!",
+      "canonical": "εύχομαι γρήγορη ανάρρωση",
+      "gloss": "lit. may it pass",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "γεια σου",
+      "en": "hi / bye! (informal)",
+      "canonical": "χαίρετε, αντίο",
+      "gloss": "short for υγεία σου (health to you)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "γεια σας",
+      "en": "hello / goodbye (polite/plural)",
+      "canonical": "χαίρετε",
+      "gloss": "polite universal greeting/farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "άντε γεια",
+      "en": "goodbye! / forget it! / unreal!",
+      "canonical": "αντίο, τελείωσε",
+      "gloss": "colloquial punchy sign-off or amazed exclamation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μάλιστα",
+      "en": "indeed / I see / yes indeed",
+      "canonical": "βεβαίως, κατάλαβα",
+      "gloss": "formal or dryly ironic 'indeed / got it'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "αλήθεια;",
+      "en": "really? / for real?",
+      "canonical": "στα αλήθεια;",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σοβαρά;",
+      "en": "seriously? / for real?",
+      "canonical": "μιλάς σοβαρά;",
+      "gloss": "disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σοβαρά τώρα",
+      "en": "for real / seriously",
+      "canonical": "στα αλήθεια, χωρίς αστεία",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "στα αλήθεια",
+      "en": "for real / honestly",
+      "canonical": "πραγματικά",
+      "gloss": "genuine emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "εννοείται",
+      "en": "of course! / obviously!",
+      "canonical": "φυσικά και ναι",
+      "gloss": "lit. it is understood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "φυσικά",
+      "en": "of course",
+      "canonical": "βεβαίως",
+      "gloss": "natural agreement",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "βεβαίως",
+      "en": "certainly / sure thing",
+      "canonical": "ασφαλώς",
+      "gloss": "polite strong confirmation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "αμέ",
+      "en": "you bet! / sure thing!",
+      "canonical": "φυσικά, ευχαρίστως",
+      "gloss": "breezy colloquial Greek 'sure!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σίγουρα",
+      "en": "for sure / definitely",
+      "canonical": "με βεβαιότητα",
+      "gloss": "solid confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ακριβώς",
+      "en": "exactly / spot on",
+      "canonical": "έτσι ακριβώς",
+      "gloss": "crisp agreement",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έχεις δίκιο",
+      "en": "good point / you're right",
+      "canonical": "συμφωνώ, δίκιο έχεις",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "βγάζει νόημα",
+      "en": "makes sense",
+      "canonical": "είναι λογικό και κατανοητό",
+      "gloss": "lit. brings out sense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "λογικό",
+      "en": "fair enough / makes sense",
+      "canonical": "είναι απολύτως λογικό",
+      "gloss": "concise agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "αποκλείεται",
+      "en": "no way! / impossible!",
+      "canonical": "είναι αδύνατον",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δεν υπάρχει",
+      "en": "unbelievable! / that's wild!",
+      "canonical": "είναι απίστευτο",
+      "gloss": "lit. it doesn't exist (Greek slang for 'insane / amazing!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δεν παίζεται",
+      "en": "unbeatable! / awesome!",
+      "canonical": "είναι καταπληκτικό",
+      "gloss": "lit. it can't be played (top-tier praise)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τέλεια",
+      "en": "awesome! / perfect!",
+      "canonical": "εξαιρετικά",
+      "gloss": "enthusiastic approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "φοβερό",
+      "en": "that's awesome! / incredible!",
+      "canonical": "καταπληκτικό",
+      "gloss": "lit. awesome/terrific",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "φανταστικά",
+      "en": "fantastic!",
+      "canonical": "υπέροχα",
+      "gloss": "upbeat reaction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "χαλαρά",
+      "en": "chill / take it easy / easily!",
+      "canonical": "ήρεμα, χωρίς άγχος",
+      "gloss": "lit. loosely (Thessaloniki & pan-Greek 'chill / no stress / easily')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "κουλ",
+      "en": "cool / chill",
+      "canonical": "ωραία, χαλαρά",
+      "gloss": "modern youth slang borrowing",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "άστα να πάνε",
+      "en": "tell me about it! / what a mess!",
+      "canonical": "άφησέ το, τα πράγματα είναι δύσκολα",
+      "gloss": "lit. leave them to go (venting exasperation)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "άστο",
+      "en": "never mind / drop it",
+      "canonical": "άφησέ το, δεν πειράζει",
+      "gloss": "clipped άφησέ το",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δεν βαριέσαι",
+      "en": "whatever / never mind / it is what it is",
+      "canonical": "άστο, μην ασχολείσαι",
+      "gloss": "lit. aren't you bored? (shrugging acceptance)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τι να κάνουμε",
+      "en": "it is what it is / what can you do",
+      "canonical": "δεν μπορούμε να κάνουμε κάτι άλλο",
+      "gloss": "resigned acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τα λέμε",
+      "en": "catch you later! / see ya!",
+      "canonical": "θα τα ξαναπούμε σύντομα",
+      "gloss": "lit. we'll say them (#1 Greek casual goodbye)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "θα τα πούμε",
+      "en": "talk soon! / we'll catch up",
+      "canonical": "θα μιλήσουμε σύντομα",
+      "gloss": "warm chat closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "τα λέμε αύριο",
+      "en": "see you tomorrow!",
+      "canonical": "θα ιδωθούμε αύριο",
+      "gloss": "casual parting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "καλή συνέχεια",
+      "en": "have a great rest of your day!",
+      "canonical": "εύχομαι καλή συνέχεια στη μέρα σου",
+      "gloss": "lit. good continuation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "με το καλό",
+      "en": "wishing all goes smoothly!",
+      "canonical": "εύχομαι να πάνε όλα καλά",
+      "gloss": "lit. with the good (blessing for trips/milestones)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "καλό ταξίδι",
+      "en": "safe travels!",
+      "canonical": "εύχομαι ένα ασφαλές και ευχάριστο ταξίδι",
+      "gloss": "travel send-off",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "καλή επιστροφή",
+      "en": "get home safe!",
+      "canonical": "να γυρίσεις με ασφάλεια",
+      "gloss": "warm return wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "στείλε όταν φτάσεις",
+      "en": "text me when you get home",
+      "canonical": "στείλε μου μήνυμα μόλις φτάσεις σπίτι",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "να προσέχεις",
+      "en": "take care!",
+      "canonical": "να προσέχεις τον εαυτό σου",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "καλημέρα",
+      "en": "good morning",
+      "canonical": "καλή μέρα",
+      "gloss": "universal morning greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "καλησπέρα",
+      "en": "good evening",
+      "canonical": "καλό απόγευμα / βράδυ",
+      "gloss": "universal evening greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "καληνύχτα",
+      "en": "good night",
+      "canonical": "καλή νύχτα",
+      "gloss": "universal night farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "όνειρα γλυκά",
+      "en": "sweet dreams",
+      "canonical": "καλό ύπνο και όμορφα όνειρα",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "καλό ύπνο",
+      "en": "sleep tight!",
+      "canonical": "να κοιμηθείς καλά",
+      "gloss": "warm goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "χρόνια πολλά",
+      "en": "happy birthday! / happy holidays!",
+      "canonical": "εύχομαι πολλά και ευτυχισμένα χρόνια",
+      "gloss": "lit. many years (birthday, name day, & holiday greeting)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "στην υγειά μας",
+      "en": "cheers!",
+      "canonical": "εις υγείαν",
+      "gloss": "lit. to our health",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "γεια μας",
+      "en": "cheers!",
+      "canonical": "στην υγειά μας",
+      "gloss": "casual short toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "γείτσες",
+      "en": "bless you! (after sneezing)",
+      "canonical": "στην υγειά σου",
+      "gloss": "affectionate diminutive 'little healths!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ευχαριστώ πολύ",
+      "en": "thanks a ton!",
+      "canonical": "σε ευχαριστώ θερμά",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "χίλια ευχαριστώ",
+      "en": "thanks a million!",
+      "canonical": "σε ευχαριστώ πάρα πολύ",
+      "gloss": "lit. a thousand thanks",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "παρακαλώ",
+      "en": "you're welcome / please",
+      "canonical": "δεν κάνει τίποτα",
+      "gloss": "standard polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "τίποτα",
+      "en": "don't mention it / you're welcome",
+      "canonical": "δεν κάνει τίποτα",
+      "gloss": "casual reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "δεν κάνει τίποτα",
+      "en": "don't mention it / no problem",
+      "canonical": "παρακαλώ, κανένα πρόβλημα",
+      "gloss": "lit. it does nothing",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "χαρά μου",
+      "en": "my pleasure!",
+      "canonical": "με μεγάλη μου χαρά",
+      "gloss": "warm reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "λάθος μου",
+      "en": "my bad",
+      "canonical": "δικό μου το λάθος, συγγνώμη",
+      "gloss": "informal admission of mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "συγγνώμη",
+      "en": "sorry / excuse me",
+      "canonical": "με συγχωρείς",
+      "gloss": "everyday apology",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "καλή τύχη",
+      "en": "good luck!",
+      "canonical": "εύχομαι επιτυχία",
+      "gloss": "universal good-luck wish",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "καλή επιτυχία",
+      "en": "good luck / wishing you success!",
+      "canonical": "εύχομαι κάθε επιτυχία",
+      "gloss": "warm wish before exams/interviews",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μπράβο",
+      "en": "good job! / way to go!",
+      "canonical": "συγχαρητήρια, πολύ καλά",
+      "gloss": "universal praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "μπράβο σου",
+      "en": "way to go! / well done!",
+      "canonical": "συγχαρητήρια για αυτό που έκανες",
+      "gloss": "personal praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τα έσπασες",
+      "en": "nailed it! / you crushed it!",
+      "canonical": "τα πήγες εξαιρετικά",
+      "gloss": "lit. you broke them (modern Greek slang for 'crushed it!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "το 'χεις",
+      "en": "you got this!",
+      "canonical": "μπορείς να τα καταφέρεις σίγουρα",
+      "gloss": "lit. you've got it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κράτα γερά",
+      "en": "hang in there! / stay strong!",
+      "canonical": "μην τα παρατάς, συνέχισε δυνατά",
+      "gloss": "lit. hold strong",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κουράγιο",
+      "en": "hang in there!",
+      "canonical": "δύναμη και υπομονή",
+      "gloss": "warm encouragement during tough times",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "είμαι περήφανος για σένα",
+      "en": "so proud of you!",
+      "canonical": "νιώθω μεγάλη περηφάνια για σένα",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μου λείπεις",
+      "en": "miss you",
+      "canonical": "σε πεθύμησα πολύ",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σ' αγαπώ",
+      "en": "love you",
+      "canonical": "σε αγαπώ πολύ",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πού χάθηκες;",
+      "en": "long time no see! / where have you been?",
+      "canonical": "έχουμε πολύ καιρό να ιδωθούμε",
+      "gloss": "lit. where did you get lost?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "καιρό έχουμε να τα πούμε",
+      "en": "long time no see!",
+      "canonical": "πέρασε πολύς καιρός από την τελευταία φορά",
+      "gloss": "warm reunion phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "περίμενε λίγο",
+      "en": "hold on / wait a moment",
+      "canonical": "περίμενε μια στιγμή",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μισό λεπτό",
+      "en": "wait a second",
+      "canonical": "περίμενε μισό λεπτό",
+      "gloss": "lit. half a minute",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ένα δευτερόλεπτο",
+      "en": "wait a second",
+      "canonical": "περίμενε μια στιγμή",
+      "gloss": "quick hold-on",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "είμαι καθ' οδόν",
+      "en": "on my way",
+      "canonical": "έρχομαι τώρα, είμαι στον δρόμο",
+      "gloss": "ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έρχομαι τώρα",
+      "en": "on my way / coming right now",
+      "canonical": "φτάνω σε λίγο",
+      "gloss": "everyday chat ETA",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "επιστρέφω αμέσως",
+      "en": "be right back",
+      "canonical": "γυρίζω σε ένα λεπτό",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πάω κι έρχομαι",
+      "en": "be right back",
+      "canonical": "φεύγω για λίγο και επιστρέφω αμέσως",
+      "gloss": "lit. I go and come",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "με την ησυχία σου",
+      "en": "take your time / no rush",
+      "canonical": "μην βιάζεσαι καθόλου",
+      "gloss": "lit. with your quiet/peace",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μην βιάζεσαι",
+      "en": "no rush",
+      "canonical": "έχεις όλο τον χρόνο σου",
+      "gloss": "reassuring 'don't hurry'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "όπως θες",
+      "en": "up to you / suit yourself",
+      "canonical": "όπως προτιμάς εσύ",
+      "gloss": "lit. however you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ό,τι θες εσύ",
+      "en": "up to you",
+      "canonical": "δική σου η επιλογή",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μέσα είμαι",
+      "en": "count me in! / I'm down!",
+      "canonical": "συμμετέχω κι εγώ σίγουρα",
+      "gloss": "lit. I'm inside (classic Greek 'I'm in!')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "υπολόγιζέ με",
+      "en": "count me in!",
+      "canonical": "βάλε με κι εμένα στο πρόγραμμα",
+      "gloss": "clear agreement to join",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κερνάω εγώ",
+      "en": "it's on me / my treat!",
+      "canonical": "πληρώνω εγώ αυτή τη φορά",
+      "gloss": "universal Greek hospitality 'my treat!'",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δικό μου το κέρασμα",
+      "en": "my treat!",
+      "canonical": "κερνάω εγώ με χαρά",
+      "gloss": "warm insistence to pay",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "και εγώ το ίδιο",
+      "en": "same here!",
+      "canonical": "κι εγώ ακριβώς το ίδιο",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ενημέρωσέ με",
+      "en": "let me know / keep me posted",
+      "canonical": "πες μου τι θα γίνει",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πες μου όταν ξέρεις",
+      "en": "let me know",
+      "canonical": "ενημέρωσέ με μόλις αποφασίσεις",
+      "gloss": "friendly follow-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ιδέα δεν έχω",
+      "en": "no idea / beats me!",
+      "canonical": "δεν γνωρίζω καθόλου",
+      "gloss": "emphatic 'no clue!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πού να ξέρω;",
+      "en": "beats me!",
+      "canonical": "δεν έχω ιδέα",
+      "gloss": "lit. where would I know?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πεθαίνω της πείνας",
+      "en": "I'm starving",
+      "canonical": "πεινάω πάρα πολύ",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έχω λιώσει από την κούραση",
+      "en": "I'm exhausted",
+      "canonical": "είμαι εξαντλημένος",
+      "gloss": "lit. I've melted from fatigue",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "είμαι πτώμα",
+      "en": "I'm dead tired / exhausted",
+      "canonical": "είμαι εντελώς εξαντλημένος",
+      "gloss": "lit. I'm a corpse (everyday Greek 'exhausted')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "για να είμαι ειλικρινής",
+      "en": "to be honest",
+      "canonical": "ειλικρινά μιλώντας",
+      "gloss": "candid framing",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μεταξύ μας",
+      "en": "between you and me / not gonna lie",
+      "canonical": "να σου πω την αλήθεια, μεταξύ μας",
+      "gloss": "confidential candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "παρεμπιπτόντως",
+      "en": "by the way",
+      "canonical": "με την ευκαιρία",
+      "gloss": "standard 'btw'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "επί τη ευκαιρία",
+      "en": "by the way",
+      "canonical": "παρεμπιπτόντως",
+      "gloss": "conversational side note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κρίμα",
+      "en": "what a shame / too bad",
+      "canonical": "λυπάμαι, ατυχία",
+      "gloss": "universal everyday Greek 'too bad!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τι κρίμα",
+      "en": "what a shame!",
+      "canonical": "πόσο λυπηρό",
+      "gloss": "emphatic sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κατάλαβα",
+      "en": "got it / understood",
+      "canonical": "το έπιασα",
+      "gloss": "standard confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "το 'πιασα",
+      "en": "got it! / I catch your drift",
+      "canonical": "κατάλαβα ακριβώς τι εννοείς",
+      "gloss": "lit. I caught it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ηρέμησε",
+      "en": "calm down",
+      "canonical": "μην εκνευρίζεσαι",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πάρε μια ανάσα",
+      "en": "take it easy / take a breather",
+      "canonical": "ηρέμησε λίγο",
+      "gloss": "friendly calming",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σταμάτα το",
+      "en": "cut it out / knock it off",
+      "canonical": "πάψε να το κάνεις αυτό",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "άσε μας ρε φίλε",
+      "en": "give me a break!",
+      "canonical": "σταμάτα να μας ενοχλείς",
+      "gloss": "colloquial exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τάφος",
+      "en": "my lips are sealed!",
+      "canonical": "δεν θα πω κουβέντα σε κανέναν",
+      "gloss": "lit. tomb (classic Greek promise of total secrecy!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πες τα όλα",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "πες μου όλες τις λεπτομέρειες",
+      "gloss": "eagerly asking for gossip/news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ποια είναι η παγίδα;",
+      "en": "what's the catch?",
+      "canonical": "τι κρύβεται πίσω από αυτό;",
+      "gloss": "lit. what is the trap?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "με λίγα λόγια",
+      "en": "long story short / in a nutshell",
+      "canonical": "εν συντομία",
+      "gloss": "brief summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τέλος πάντων",
+      "en": "anyway / long story short",
+      "canonical": "όπως και να έχει",
+      "gloss": "classic storytelling wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κάλλιο αργά παρά ποτέ",
+      "en": "better late than never",
+      "canonical": "καλύτερα αργά παρά καθόλου",
+      "gloss": "classic Greek proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "στα λόγια εύκολο είναι",
+      "en": "easier said than done",
+      "canonical": "είναι πιο εύκολο να το λες παρά να το κάνεις",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "για τον λύκο λέγαμε",
+      "en": "speak of the devil!",
+      "canonical": "μόλις μιλούσαμε για σένα",
+      "gloss": "lit. we were talking about the wolf (classic Greek idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δεν είμαι στα καλύτερά μου",
+      "en": "under the weather",
+      "canonical": "δεν νιώθω πολύ καλά σήμερα",
+      "gloss": "feeling slightly unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μια φορά στα χίλια χρόνια",
+      "en": "once in a blue moon",
+      "canonical": "πάρα πολύ σπάνια",
+      "gloss": "lit. once in a thousand years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κοστίζει ο κούκος αηδόνι",
+      "en": "cost an arm and a leg",
+      "canonical": "είναι πανάκριβο",
+      "gloss": "lit. the cuckoo costs a nightingale (iconic Greek idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πάω για ύπνο",
+      "en": "hit the sack",
+      "canonical": "πηγαίνω να κοιμηθώ",
+      "gloss": "casual bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "αρκετά για σήμερα",
+      "en": "call it a day",
+      "canonical": "τελειώσαμε για σήμερα",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σφίγγω τα δόντια",
+      "en": "bite the bullet",
+      "canonical": "κάνω υπομονή και το αντιμετωπίζω",
+      "gloss": "lit. clench one's teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κάνω προχειροδουλειά",
+      "en": "cut corners",
+      "canonical": "κάνω κάτι πρόχειρα για να γλιτώσω κόπο",
+      "gloss": "sloppy shortcutting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σε πειράζω",
+      "en": "pulling your leg / just teasing",
+      "canonical": "αστειεύομαι μαζί σου",
+      "gloss": "playful teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "είμαστε στο ίδιο μήκος κύματος",
+      "en": "on the same page",
+      "canonical": "συμφωνούμε και σκεφτόμαστε το ίδιο",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "από το πουθενά",
+      "en": "out of the blue",
+      "canonical": "εντελώς ξαφνικά και απροειδοποίητα",
+      "gloss": "lit. from nowhere",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μέχρι στιγμής όλα καλά",
+      "en": "so far so good",
+      "canonical": "ως τώρα όλα πηγαίνουν καλά",
+      "gloss": "upbeat progress check",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πώς περνάει ο καιρός",
+      "en": "time flies",
+      "canonical": "ο χρόνος φεύγει πολύ γρήγορα",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τι ανακούφιση",
+      "en": "what a relief!",
+      "canonical": "επιτέλους ησύχασα",
+      "gloss": "glad a worry passed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σταυρώνω τα δάχτυλα",
+      "en": "fingers crossed!",
+      "canonical": "εύχομαι να πάνε όλα καλά",
+      "gloss": "hopeful gesture idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "είμαι όλος αυτιά",
+      "en": "I'm all ears",
+      "canonical": "σε ακούω με μεγάλη προσοχή",
+      "gloss": "lit. I am all ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έπαθα πλάκα",
+      "en": "mind blown! / I'm amazed!",
+      "canonical": "εντυπωσιάστηκα πάρα πολύ",
+      "gloss": "lit. I suffered a slab (iconic Greek slang for 'blown away!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έχω τα μάτια μου δεκατέσσερα",
+      "en": "keep one's eyes peeled",
+      "canonical": "προσέχω πάρα πολύ",
+      "gloss": "Wiktionary-verified idiom: eyes fourteen",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "αυτά μου φαίνονται κινέζικα",
+      "en": "it's all Greek to me",
+      "canonical": "δεν καταλαβαίνω τίποτα από αυτά",
+      "gloss": "Wiktionary-verified idiom: sounds Chinese to me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "από λεπτό σε λεπτό",
+      "en": "any minute now",
+      "canonical": "από στιγμή σε στιγμή",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "έλα να δεις",
+      "en": "total mayhem / you have to see this",
+      "canonical": "γίνεται χαμός",
+      "gloss": "Wiktionary-verified colloquial idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "έχω ακουστά",
+      "en": "I've heard of it",
+      "canonical": "το γνωρίζω από φήμες",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "έγινε Λούης",
+      "en": "vanished into thin air",
+      "canonical": "εξαφανίστηκε ξαφνικά",
+      "gloss": "classic Greek idiom: became Louis",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "παιχνιδάκι",
+      "en": "piece of cake",
+      "canonical": "πάρα πολύ εύκολο",
+      "gloss": "lit. little toy/game (super easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "έξυπνη κίνηση",
+      "en": "good call",
+      "canonical": "πολύ σωστή απόφαση",
+      "gloss": "approving a smart decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ωραίο πλάνο",
+      "en": "sounds like a plan",
+      "canonical": "εξαιρετική ιδέα, συμφωνώ",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "καλή ιδέα",
+      "en": "sounds good / good call",
+      "canonical": "πολύ καλή σκέψη",
+      "gloss": "everyday approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "τπτ",
+      "canonical": "τίποτα",
+      "gloss": "standard Greek texting shorthand for τίποτα (nothing / you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "δλδ",
+      "canonical": "δηλαδή",
+      "gloss": "standard Greek shorthand for δηλαδή (that is / I mean)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "μνμ",
+      "canonical": "μήνυμα",
+      "gloss": "standard Greek texting shorthand for μήνυμα (message)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "γτ",
+      "canonical": "γιατί",
+      "gloss": "common Greek chat shorthand for γιατί (why / because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τσπ",
+      "canonical": "τέλος πάντων",
+      "gloss": "Greek chat shorthand for τέλος πάντων (anyway)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τέσπα",
+      "canonical": "τέλος πάντων",
+      "gloss": "colloquial clipped chat form of τέλος πάντων",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "τεσπα",
+      "canonical": "τέλος πάντων",
+      "gloss": "accentless chat spelling of τέσπα",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "βρμ",
+      "canonical": "βαριέμαι",
+      "gloss": "Greek chat shorthand for βαριέμαι (I'm bored)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "φλκ",
+      "canonical": "φιλάκια",
+      "gloss": "Greek chat sign-off shorthand for φιλάκια (kisses)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "νταξ",
+      "canonical": "εντάξει",
+      "gloss": "colloquial clipped chat spelling of εντάξει (okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ντάξει",
+      "canonical": "εντάξει",
+      "gloss": "colloquial clipped spelling of εντάξει",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ενταξ",
+      "canonical": "εντάξει",
+      "gloss": "clipped chat spelling of εντάξει",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "νμζ",
+      "canonical": "νομίζω",
+      "gloss": "Greek chat shorthand for νομίζω (I think)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σμρ",
+      "canonical": "σήμερα",
+      "gloss": "Greek chat shorthand for σήμερα (today)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "αυρ",
+      "canonical": "αύριο",
+      "gloss": "Greek chat shorthand for αύριο (tomorrow)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "μλμ",
+      "canonical": "μιλάμε",
+      "gloss": "Greek chat shorthand for μιλάμε (we'll talk)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σγνμ",
+      "canonical": "συγγνώμη",
+      "gloss": "Greek chat shorthand for συγγνώμη (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πρκλ",
+      "canonical": "παρακαλώ",
+      "gloss": "Greek chat shorthand for παρακαλώ (please / you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "κτλ",
+      "canonical": "και τα λοιπά",
+      "gloss": "standard Greek abbreviation for etc.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "κλπ",
+      "canonical": "και λοιπά",
+      "gloss": "standard Greek abbreviation for etc.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "πχ",
+      "canonical": "παραδείγματος χάριν",
+      "gloss": "standard Greek abbreviation for e.g.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "δν",
+      "canonical": "δεν",
+      "gloss": "Greek chat shorthand for δεν (not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "σκ",
+      "canonical": "Σαββατοκύριακο",
+      "gloss": "standard Greek abbreviation for weekend",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "αποκλείεται!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "λάθος μου, συγγνώμη",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "εντάξει, μια χαρά",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "όλα καλά",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no worries",
+      "local": "δεν πειράζει, χαλαρά",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "κανένα πρόβλημα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no big deal",
+      "local": "σιγά το πράγμα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "είμαι καθ' οδόν",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "πάω κι έρχομαι, ένα λεπτό",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "σοβαρά τώρα",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "σοβαρά; αλήθεια;",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "στα αλήθεια, χωρίς πλάκα",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "άστο, δεν πειράζει",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "κράτα γερά",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "παιχνιδάκι!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "καλή επιτυχία, να τα σπάσεις!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "πού χάθηκες; καιρό έχουμε να τα πούμε!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "να προσέχεις",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "τι παίζει",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "τι παίζει;",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "τι κάνεις; πώς πάει;",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "λογικό, έχεις δίκιο",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "βγάζει νόημα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "χαρά μου",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "δεν κάνει τίποτα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "σταυρώνω τα δάχτυλα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "έξυπνη κίνηση",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "μέσα είμαι, υπολόγιζέ με",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "μέσα είμαι!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "πλάκα κάνω",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "όπως θες εσύ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "ενημέρωσέ με",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "κράτα με ενήμερο",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "τα λέμε αργότερα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "θα τα πούμε σύντομα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "καλό ύπνο",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "όνειρα γλυκά",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "και εγώ το ίδιο",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "καλή τύχη",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "it is what it is",
+      "local": "τι να κάνουμε, έτσι είναι",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "περίμενε λίγο",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "μισό λεπτό",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "περίμενε ένα δευτερόλεπτο",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "έλα τώρα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "αμέ, εννοείται!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "πού να ξέρω;",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ιδέα δεν έχω",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "πεθαίνω της πείνας",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "είμαι πτώμα από την κούραση",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "να σου πω την αλήθεια",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "για να είμαι ειλικρινής",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "παρεμπιπτόντως",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "χίλια ευχαριστώ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "παρακαλώ, τίποτα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "γείτσες!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "cheers",
+      "local": "στην υγειά μας!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "τι κρίμα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "κρίμα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "δεν υπάρχει αυτό!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "φοβερό, τέλεια!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "εννοείται, φυσικά",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "αμέ, βεβαίως",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "το 'πιασα, κατάλαβα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "δικό μου το κέρασμα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "κερνάω εγώ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ό,τι θες εσύ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "με την ησυχία σου",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "μην βιάζεσαι",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "στείλε μου όταν φτάσεις σπίτι",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "καλή επιστροφή στο σπίτι",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "καλό ταξίδι",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "get well soon",
+      "local": "περαστικά!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "happy birthday",
+      "local": "χρόνια πολλά!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "καλή όρεξη!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good morning",
+      "local": "καλημέρα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "καληνύχτα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you soon",
+      "local": "τα λέμε σύντομα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "τα λέμε αύριο",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "μου λείπεις",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "σ' αγαπώ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "είμαι τόσο περήφανος για σένα",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "μπράβο σου!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "τα έσπασες!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "πολύ καλή δουλειά, μπράβο",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "σωστή παρατήρηση, έχεις δίκιο",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "σίγουρα, εννοείται",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "το 'χεις!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "ηρέμησε",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "χαλαρά, πάρε μια ανάσα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "χαλάρωσε λίγο",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "τάφος, δεν λέω τίποτα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "πες τα όλα, τι έγινε;",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "σταμάτα το",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "πάψε πια",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "έλα μωρέ, άσε μας ήσυχους",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "πλάκα κάνεις!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "πλάκα μου κάνεις;",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "ποια είναι η παγίδα;",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "τέλος πάντων, με λίγα λόγια",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "κάλλιο αργά παρά ποτέ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "στα λόγια εύκολο είναι",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "για τον λύκο λέγαμε!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "δεν είμαι στα καλύτερά μου σήμερα",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "μια φορά στα χίλια χρόνια",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "κοστίζει ο κούκος αηδόνι",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "πάω για ύπνο",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "αρκετά για σήμερα, τέλος",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "σφίγγω τα δόντια και το κάνω",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "κάνω προχειροδουλειά",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "σε πειράζω, πλάκα σου κάνω",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "είμαστε στο ίδιο μήκος κύματος",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "από το πουθενά",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "μέχρι στιγμής όλα καλά",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "πώς περνάει ο καιρός",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "τι ανακούφιση!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "σταυρώνω τα δάχτυλα!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "είμαι όλος αυτιά",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "έπαθα πλάκα!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "ωραίο πλάνο, μέσα είμαι",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "με λίγα λόγια",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

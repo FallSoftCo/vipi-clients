@@ -1,0 +1,2977 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "id",
+  "language_name": "Indonesian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Indonesian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Indonesian_slang",
+    "https://en.wiktionary.org/wiki/Category:Indonesian_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Indonesian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Indonesian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Indonesian_informal_terms",
+    "https://indolingua.fr/",
+    "https://talkinindonesian.com/",
+    "https://www.sweetescape.com/",
+    "local:vipi-grammar-lab/dist/indonesian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "santuy",
+      "en": "chill / take it easy",
+      "canonical": "santai saja",
+      "gloss": "playful slang variant of santai",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "santai aja",
+      "en": "take it easy / chill out",
+      "canonical": "santai saja",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "santai",
+      "en": "chill / relax / no rush",
+      "canonical": "santai saja",
+      "gloss": "everyday reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mantap",
+      "en": "awesome / solid / nailed it",
+      "canonical": "sangat bagus",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mantul",
+      "en": "awesome / truly solid",
+      "canonical": "mantap betul",
+      "gloss": "portmanteau: mantap betul",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "gokil",
+      "en": "wild / epic / hilarious",
+      "canonical": "luar biasa / gila",
+      "gloss": "derived from gila",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kocak",
+      "en": "hilarious / cracks me up",
+      "canonical": "sangat lucu",
+      "gloss": "slang praise for humor",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "receh",
+      "en": "corny / silly funny",
+      "canonical": "humor sederhana",
+      "gloss": "lit. loose change (slang for simple humor)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "gabut",
+      "en": "bored with nothing to do",
+      "canonical": "bosan tidak ada kegiatan",
+      "gloss": "acronym: gaji buta / gabut",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "baper",
+      "en": "taking it personally / overly emotional",
+      "canonical": "terbawa perasaan",
+      "gloss": "acronym: bawa perasaan",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mager",
+      "en": "too lazy to move",
+      "canonical": "malas bergerak",
+      "gloss": "acronym: malas gerak",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kepo",
+      "en": "nosy / overly curious",
+      "canonical": "ingin tahu urusan orang lain",
+      "gloss": "Hokkien kay poh / slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "curhat",
+      "en": "venting / heart-to-heart chat",
+      "canonical": "curahan hati",
+      "gloss": "acronym: curahan hati",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gercep",
+      "en": "act fast / quick move",
+      "canonical": "gerak cepat",
+      "gloss": "acronym: gerak cepat",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sabi",
+      "en": "I'm down / can do / works",
+      "canonical": "bisa",
+      "gloss": "bahasa walik (reversed bisa)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sabilah",
+      "en": "sure, I'm down",
+      "canonical": "bisa saja",
+      "gloss": "emphatic sabi",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gaskeun",
+      "en": "let's go / let's do it",
+      "canonical": "ayo lakukan",
+      "gloss": "gas + Sundanese -keun",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gas",
+      "en": "let's go / I'm down",
+      "canonical": "ayo lanjutkan",
+      "gloss": "step on the gas slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "siap",
+      "en": "got it / roger / ready",
+      "canonical": "siap, mengerti",
+      "gloss": "crisp Indonesian ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "siap laksanakan",
+      "en": "got it, on it",
+      "canonical": "siap, akan dikerjakan",
+      "gloss": "jocular military-style ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aman",
+      "en": "all good / no worries / safe",
+      "canonical": "tidak masalah",
+      "gloss": "lit. safe",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "aman aja",
+      "en": "all good / no worries",
+      "canonical": "tidak masalah sama sekali",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gak apa-apa",
+      "en": "no problem / it's okay",
+      "canonical": "tidak apa-apa",
+      "gloss": "colloquial negation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nggak apa-apa",
+      "en": "no worries / it's fine",
+      "canonical": "tidak apa-apa",
+      "gloss": "colloquial Jakarta/pan-ID",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tidak apa-apa",
+      "en": "it's okay / no worries",
+      "canonical": "tidak apa-apa",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nggak masalah",
+      "en": "no problem",
+      "canonical": "tidak masalah",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gak masalah",
+      "en": "no problem",
+      "canonical": "tidak masalah",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "makasih banyak",
+      "en": "thanks a ton",
+      "canonical": "terima kasih banyak",
+      "gloss": "warm casual thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "makasih",
+      "en": "thanks",
+      "canonical": "terima kasih",
+      "gloss": "casual thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "terima kasih",
+      "en": "thank you",
+      "canonical": "terima kasih",
+      "gloss": "standard thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sama-sama",
+      "en": "you're welcome",
+      "canonical": "sama-sama",
+      "gloss": "standard reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hati-hati di jalan",
+      "en": "safe travels / get home safe",
+      "canonical": "hati-hati di jalan",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hati-hati",
+      "en": "take care / be careful",
+      "canonical": "hati-hati",
+      "gloss": "farewell / caution",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "semangat",
+      "en": "you got this / hang in there",
+      "canonical": "tetap semangat",
+      "gloss": "universal Indonesian encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "semangat ya",
+      "en": "you got this",
+      "canonical": "tetap semangat ya",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lebay",
+      "en": "over the top / dramatic",
+      "canonical": "berlebihan",
+      "gloss": "from lebih/berlebihan",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bucin",
+      "en": "hopelessly in love",
+      "canonical": "budak cinta",
+      "gloss": "acronym: budak cinta",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pansos",
+      "en": "clout chasing",
+      "canonical": "panjat sosial",
+      "gloss": "acronym: panjat sosial",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "halu",
+      "en": "delusional / daydreaming",
+      "canonical": "berhalusinasi",
+      "gloss": "short for halusinasi",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "julid",
+      "en": "snarky / throwing shade",
+      "canonical": "iri dan suka menyindir",
+      "gloss": "social media slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ghosting",
+      "en": "disappearing without replying",
+      "canonical": "menghilang tanpa kabar",
+      "gloss": "loanword chat slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "julidin",
+      "en": "snarking at someone",
+      "canonical": "menyindir seseorang",
+      "gloss": "casual verb form",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kece",
+      "en": "cool / stylish",
+      "canonical": "keren",
+      "gloss": "slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "keren banget",
+      "en": "that's awesome / so cool",
+      "canonical": "sangat keren",
+      "gloss": "strong praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "keren",
+      "en": "cool / awesome",
+      "canonical": "keren",
+      "gloss": "everyday praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "parah",
+      "en": "wild / insane / intense",
+      "canonical": "sangat parah",
+      "gloss": "slang intensifier",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "parah sih",
+      "en": "that's wild",
+      "canonical": "memang keterlaluan",
+      "gloss": "modern chat reaction",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gila sih",
+      "en": "that's insane / wild",
+      "canonical": "luar biasa sekali",
+      "gloss": "astonishment",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gak nyangka",
+      "en": "no way / didn't see that coming",
+      "canonical": "tidak menyangka",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "masa sih",
+      "en": "no way / really?",
+      "canonical": "benarkah demikian?",
+      "gloss": "everyday disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "masa sih?",
+      "en": "for real? / really?",
+      "canonical": "benarkah?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yang bener",
+      "en": "for real / seriously?",
+      "canonical": "apakah benar?",
+      "gloss": "colloquial disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yang bener?",
+      "en": "for real?",
+      "canonical": "apakah benar?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "serius?",
+      "en": "for real? / seriously?",
+      "canonical": "seriuskah?",
+      "gloss": "surprise question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "serius nih",
+      "en": "no cap / dead serious",
+      "canonical": "benar-benar serius",
+      "gloss": "emphasis",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beneran",
+      "en": "for real / really",
+      "canonical": "sungguh-sungguh",
+      "gloss": "colloquial of benar",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beneran?",
+      "en": "for real?",
+      "canonical": "sungguh?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "canda",
+      "en": "just kidding",
+      "canonical": "bercanda saja",
+      "gloss": "clipped from bercanda",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "becanda",
+      "en": "just kidding",
+      "canonical": "bercanda",
+      "gloss": "colloquial spelling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bercanda kok",
+      "en": "just kidding",
+      "canonical": "hanya bercanda",
+      "gloss": "softening a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jangan baper",
+      "en": "don't take it personally",
+      "canonical": "jangan terbawa perasaan",
+      "gloss": "friendly tease",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gampang banget",
+      "en": "piece of cake",
+      "canonical": "sangat mudah",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kecil banget",
+      "en": "no big deal / tiny matter",
+      "canonical": "perkara kecil",
+      "gloss": "minimizing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "enteng",
+      "en": "easy-peasy / piece of cake",
+      "canonical": "mudah sekali",
+      "gloss": "lit. light (weight)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "apa kabar",
+      "en": "how are you? / what's up?",
+      "canonical": "apa kabar",
+      "gloss": "standard greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "apa kabar?",
+      "en": "how's it going?",
+      "canonical": "apa kabar?",
+      "gloss": "greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lagi apa?",
+      "en": "what's up? / what are you doing?",
+      "canonical": "sedang apa?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gimana kabarnya?",
+      "en": "how's it going?",
+      "canonical": "bagaimana kabarnya?",
+      "gloss": "warm check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lama gak ketemu",
+      "en": "long time no see",
+      "canonical": "sudah lama tidak bertemu",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lama tak jumpa",
+      "en": "long time no see",
+      "canonical": "sudah lama tidak berjumpa",
+      "gloss": "idiomatic reunion",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sudah makan?",
+      "en": "have you eaten yet?",
+      "canonical": "sudah makan belum?",
+      "gloss": "classic warm ID check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "terserah kamu",
+      "en": "up to you / suit yourself",
+      "canonical": "terserah kamu saja",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "terserah",
+      "en": "whatever / up to you",
+      "canonical": "terserah saja",
+      "gloss": "casual choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ikut aja",
+      "en": "count me in / I'm down",
+      "canonical": "saya ikut saja",
+      "gloss": "easygoing agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aku ikut",
+      "en": "count me in",
+      "canonical": "saya ikut",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "boleh juga",
+      "en": "sounds good / fair enough",
+      "canonical": "boleh juga idenya",
+      "gloss": "casual approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "setuju",
+      "en": "sounds good / agreed",
+      "canonical": "saya setuju",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "masuk akal",
+      "en": "makes sense",
+      "canonical": "masuk akal",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bener juga",
+      "en": "good point / fair enough",
+      "canonical": "benar juga",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pastinya",
+      "en": "for sure / definitely",
+      "canonical": "tentu saja",
+      "gloss": "strong affirmative",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tentu saja",
+      "en": "of course",
+      "canonical": "tentu saja",
+      "gloss": "clear affirmative",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sama dong",
+      "en": "same here",
+      "canonical": "saya juga sama",
+      "gloss": "friendly agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aku juga",
+      "en": "same here / me too",
+      "canonical": "saya juga",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tunggu sebentar",
+      "en": "wait a second / hold on",
+      "canonical": "tunggu sebentar",
+      "gloss": "pause request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bentar ya",
+      "en": "hold on a sec",
+      "canonical": "tunggu sebentar ya",
+      "gloss": "casual pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bentar",
+      "en": "wait a sec",
+      "canonical": "sebentar",
+      "gloss": "clipped from sebentar",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sebentar lagi",
+      "en": "be right there / soon",
+      "canonical": "sebentar lagi",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "otw nih",
+      "en": "on my way",
+      "canonical": "sedang di jalan",
+      "gloss": "chat update",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lagi di jalan",
+      "en": "on my way",
+      "canonical": "sedang dalam perjalanan",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gue balik bentar",
+      "en": "be right back",
+      "canonical": "saya kembali sebentar lagi",
+      "gloss": "casual away msg",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nanti balik",
+      "en": "be right back",
+      "canonical": "akan segera kembali",
+      "gloss": "away msg",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lapar banget",
+      "en": "I'm starving",
+      "canonical": "sangat lapar",
+      "gloss": "casual hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laper banget",
+      "en": "I'm starving",
+      "canonical": "sangat lapar",
+      "gloss": "colloquial spelling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "capek banget",
+      "en": "I'm exhausted",
+      "canonical": "sangat lelah",
+      "gloss": "casual fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tepar",
+      "en": "wiped out / exhausted",
+      "canonical": "sangat kelelahan",
+      "gloss": "slang exhaustion",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ngantuk",
+      "en": "I'm sleepy",
+      "canonical": "mengantuk",
+      "gloss": "colloquial",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jujur aja",
+      "en": "to be honest / ngl",
+      "canonical": "jujur saja",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jujurly",
+      "en": "not gonna lie / honestly",
+      "canonical": "sejujurnya",
+      "gloss": "Jaksel bilingual slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ngomong-ngomong",
+      "en": "by the way",
+      "canonical": "ngomong-ngomong",
+      "gloss": "topic shift",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "singkat cerita",
+      "en": "long story short",
+      "canonical": "singkatnya",
+      "gloss": "summary opener",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "intinya",
+      "en": "in a nutshell / basically",
+      "canonical": "pada intinya",
+      "gloss": "summary marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ya sudahlah",
+      "en": "it is what it is / oh well",
+      "canonical": "ya sudahlah",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mau gimana lagi",
+      "en": "it is what it is",
+      "canonical": "tidak ada pilihan lain",
+      "gloss": "resigned shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gak usah dipikirin",
+      "en": "never mind / don't overthink it",
+      "canonical": "tidak perlu dipikirkan",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "santuy aja",
+      "en": "chill out / take it easy",
+      "canonical": "santai saja",
+      "gloss": "friendly reassurance",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tenang aja",
+      "en": "calm down / no worries",
+      "canonical": "tenang saja",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jangan panik",
+      "en": "calm down / don't panic",
+      "canonical": "jangan panik",
+      "gloss": "soothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gak usah buru-buru",
+      "en": "no rush",
+      "canonical": "tidak perlu terburu-buru",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pelan-pelan aja",
+      "en": "take your time",
+      "canonical": "pelan-pelan saja",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kabarin ya",
+      "en": "let me know / keep me posted",
+      "canonical": "beri kabar ya",
+      "gloss": "casual request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jangan lupa kabarin",
+      "en": "keep me posted",
+      "canonical": "jangan lupa memberi kabar",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "udah sampai kabarin",
+      "en": "text me when you get home",
+      "canonical": "kabari kalau sudah sampai",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "selamat jalan",
+      "en": "safe travels",
+      "canonical": "selamat jalan",
+      "gloss": "standard farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "selamat tidur",
+      "en": "good night / sleep tight",
+      "canonical": "selamat tidur",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mimpi indah",
+      "en": "sweet dreams",
+      "canonical": "semoga mimpi indah",
+      "gloss": "warm night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "selamat pagi",
+      "en": "good morning",
+      "canonical": "selamat pagi",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "selamat makan",
+      "en": "enjoy your meal",
+      "canonical": "selamat makan",
+      "gloss": "meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "selamat ulang tahun",
+      "en": "happy birthday",
+      "canonical": "selamat ulang tahun",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cepat sembuh",
+      "en": "get well soon",
+      "canonical": "semoga cepat sembuh",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sampai jumpa",
+      "en": "see you soon / catch you later",
+      "canonical": "sampai jumpa",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sampai besok",
+      "en": "see you tomorrow",
+      "canonical": "sampai jumpa besok",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngobrol lagi nanti",
+      "en": "talk soon",
+      "canonical": "nanti kita mengobrol lagi",
+      "gloss": "warm closing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kangen",
+      "en": "miss you",
+      "canonical": "rindu",
+      "gloss": "everyday colloquial",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sayang kamu",
+      "en": "love you",
+      "canonical": "menyayangimu",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bangga banget sama kamu",
+      "en": "so proud of you",
+      "canonical": "sangat bangga padamu",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bagus banget",
+      "en": "good job / that's awesome",
+      "canonical": "sangat bagus",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "keren parah",
+      "en": "nailed it / epic",
+      "canonical": "luar biasa keren",
+      "gloss": "slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "semoga berhasil",
+      "en": "good luck / break a leg",
+      "canonical": "semoga sukses",
+      "gloss": "luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "semoga beruntung",
+      "en": "good luck",
+      "canonical": "semoga beruntung",
+      "gloss": "luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aku traktir",
+      "en": "my treat / it's on me",
+      "canonical": "saya yang membayar",
+      "gloss": "paying offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gue yang bayar",
+      "en": "it's on me",
+      "canonical": "saya yang membayar",
+      "gloss": "casual paying offer",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "patungan",
+      "en": "splitting the bill",
+      "canonical": "membayar bersama-sama",
+      "gloss": "classic ID term",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sayang banget",
+      "en": "what a shame / too bad",
+      "canonical": "sangat disayangkan",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yah sayang",
+      "en": "too bad / what a shame",
+      "canonical": "sangat disayangkan",
+      "gloss": "casual sigh",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gak tahu nih",
+      "en": "no idea / beats me",
+      "canonical": "tidak tahu",
+      "gloss": "ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "entahlah",
+      "en": "beats me / who knows",
+      "canonical": "entah saya tidak tahu",
+      "gloss": "shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "spil dong",
+      "en": "spill the tea",
+      "canonical": "ceritakan rahasianya",
+      "gloss": "adapted English slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ceritain dong",
+      "en": "spill the tea / tell me",
+      "canonical": "tolong ceritakan",
+      "gloss": "curious request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rahasia aman",
+      "en": "my lips are sealed",
+      "canonical": "rahasia terjamin aman",
+      "gloss": "promise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siap dengerin",
+      "en": "I'm all ears",
+      "canonical": "siap mendengarkan",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "udah dong",
+      "en": "cut it out / knock it off",
+      "canonical": "hentikan sudah",
+      "gloss": "mild annoyance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jangan gitu",
+      "en": "come on / knock it off",
+      "canonical": "jangan begitu",
+      "gloss": "mild protest",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ada udang di balik batu",
+      "en": "what's the catch / hidden motive",
+      "canonical": "ada maksud tersembunyi",
+      "gloss": "lit. shrimp behind the rock",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lebih mudah diucapkan daripada dilakukan",
+      "en": "easier said than done",
+      "canonical": "mudah bicara sulit bekerja",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "panjang umur",
+      "en": "speak of the devil",
+      "canonical": "baru dibicarakan sudah muncul",
+      "gloss": "ID idiom when mentioned person appears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "masuk angin",
+      "en": "under the weather / mild chill",
+      "canonical": "merasa kurang enak badan",
+      "gloss": "iconic Indonesian concept",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kurang enak badan",
+      "en": "under the weather",
+      "canonical": "sedang tidak sehat",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jarang banget",
+      "en": "once in a blue moon",
+      "canonical": "sangat jarang terjadi",
+      "gloss": "rarity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mahal banget",
+      "en": "costs an arm and a leg",
+      "canonical": "sangat mahal",
+      "gloss": "expense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tidur dulu ya",
+      "en": "hit the sack",
+      "canonical": "saya tidur dulu ya",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cukup buat hari ini",
+      "en": "call it a day",
+      "canonical": "cukup sampai di sini hari ini",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nekat aja",
+      "en": "bite the bullet / go for it",
+      "canonical": "memberanikan diri",
+      "gloss": "slang courage",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "asal-asalan",
+      "en": "cut corners / sloppy",
+      "canonical": "dikerjakan tidak teliti",
+      "gloss": "casual criticism",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sehati nih",
+      "en": "on the same page",
+      "canonical": "memiliki pemikiran sama",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiba-tiba banget",
+      "en": "out of the blue",
+      "canonical": "secara tiba-tiba",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sejauh ini aman",
+      "en": "so far so good",
+      "canonical": "sejauh ini lancar",
+      "gloss": "status update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "waktu cepat berlalu",
+      "en": "time flies",
+      "canonical": "waktu berlalu dengan cepat",
+      "gloss": "reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lega banget",
+      "en": "what a relief",
+      "canonical": "merasa sangat lega",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "syukurlah",
+      "en": "thank goodness / what a relief",
+      "canonical": "syukur alhamdulillah",
+      "gloss": "warm relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "melongo",
+      "en": "mind blown / jaw-dropped",
+      "canonical": "terbengong-bengong kagum",
+      "gloss": "colloquial awe",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maaf ya",
+      "en": "my bad / sorry",
+      "canonical": "maaf ya",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sorry banget",
+      "en": "my bad / really sorry",
+      "canonical": "sangat menyesal",
+      "gloss": "casual loan apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iya dong",
+      "en": "you bet / of course",
+      "canonical": "tentu saja",
+      "gloss": "cheerful yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nah kan",
+      "en": "see / told you so",
+      "canonical": "sudah saya duga",
+      "gloss": "discourse marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ya ampun",
+      "en": "oh my goodness / come on",
+      "canonical": "astaga / ya Tuhan",
+      "gloss": "universal ID exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "astaga",
+      "en": "OMG / no way",
+      "canonical": "ya ampun",
+      "gloss": "exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "waduh",
+      "en": "uh-oh / yikes",
+      "canonical": "aduh gawat",
+      "gloss": "classic Javanese/ID exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alhamdulillah",
+      "en": "thank goodness / blessed",
+      "canonical": "puji syukur",
+      "gloss": "ubiquitous pan-ID expression",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "insyaallah",
+      "en": "hopefully / God willing",
+      "canonical": "semoga terjadi",
+      "gloss": "ubiquitous pan-ID expression",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "terima kasih kembali",
+      "en": "you're welcome / my pleasure",
+      "canonical": "sama-sama kembali",
+      "gloss": "polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "otw",
+      "canonical": "sedang dalam perjalanan",
+      "gloss": "acronym: on the way",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "ngomong-ngomong",
+      "gloss": "acronym: by the way",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yg",
+      "canonical": "yang",
+      "gloss": "standard Indonesian chat shorthand for yang (that/which)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ga",
+      "canonical": "tidak",
+      "gloss": "colloquial negation shorthand for tidak",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "gak",
+      "canonical": "tidak",
+      "gloss": "colloquial negation shorthand for tidak",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "gk",
+      "canonical": "tidak",
+      "gloss": "chat shorthand for tidak (no / not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gpp",
+      "canonical": "tidak apa-apa",
+      "gloss": "chat acronym: gak apa-apa (no worries)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tdk",
+      "canonical": "tidak",
+      "gloss": "chat abbreviation for tidak",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dgn",
+      "canonical": "dengan",
+      "gloss": "chat abbreviation for dengan (with)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "utk",
+      "canonical": "untuk",
+      "gloss": "chat abbreviation for untuk (for)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jg",
+      "canonical": "juga",
+      "gloss": "chat abbreviation for juga (also)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bgt",
+      "canonical": "banget",
+      "gloss": "chat abbreviation for banget (very / super)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bnyk",
+      "canonical": "banyak",
+      "gloss": "chat abbreviation for banyak (many / a lot)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "blm",
+      "canonical": "belum",
+      "gloss": "chat abbreviation for belum (not yet)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "udh",
+      "canonical": "sudah",
+      "gloss": "chat abbreviation for sudah (already)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sdh",
+      "canonical": "sudah",
+      "gloss": "chat abbreviation for sudah (already)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lg",
+      "canonical": "lagi",
+      "gloss": "chat abbreviation for lagi (currently / again)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dlm",
+      "canonical": "dalam",
+      "gloss": "chat abbreviation for dalam (inside / in)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sm",
+      "canonical": "sama",
+      "gloss": "chat abbreviation for sama (with / same)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dkt",
+      "canonical": "dekat",
+      "gloss": "chat abbreviation for dekat (near)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bkn",
+      "canonical": "bukan",
+      "gloss": "chat abbreviation for bukan (not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trs",
+      "canonical": "terus",
+      "gloss": "chat abbreviation for terus (then / keep going)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jgn",
+      "canonical": "jangan",
+      "gloss": "chat abbreviation for jangan (don't)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kl",
+      "canonical": "kalau",
+      "gloss": "chat abbreviation for kalau (if)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "klo",
+      "canonical": "kalau",
+      "gloss": "chat abbreviation for kalau (if)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tp",
+      "canonical": "tapi",
+      "gloss": "chat abbreviation for tapi (but)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skrg",
+      "canonical": "sekarang",
+      "gloss": "chat abbreviation for sekarang (now)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bsk",
+      "canonical": "besok",
+      "gloss": "chat abbreviation for besok (tomorrow)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kmrn",
+      "canonical": "kemarin",
+      "gloss": "chat abbreviation for kemarin (yesterday)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "makasi",
+      "canonical": "terima kasih",
+      "gloss": "clipped chat thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tks",
+      "canonical": "terima kasih",
+      "gloss": "chat shorthand for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cm",
+      "canonical": "cuma",
+      "gloss": "chat shorthand for cuma (only)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pdhl",
+      "canonical": "padahal",
+      "gloss": "chat abbreviation for padahal (even though)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gmn",
+      "canonical": "bagaimana",
+      "gloss": "chat abbreviation for bagaimana (how?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "knp",
+      "canonical": "kenapa",
+      "gloss": "chat abbreviation for kenapa (why?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dpt",
+      "canonical": "dapat",
+      "gloss": "chat abbreviation for dapat (get / can)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "org",
+      "canonical": "orang",
+      "gloss": "chat abbreviation for orang (person)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rmh",
+      "canonical": "rumah",
+      "gloss": "chat abbreviation for rumah (house)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jkt",
+      "canonical": "Jakarta",
+      "gloss": "standard shorthand for Jakarta",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wkwk",
+      "canonical": "tertawa",
+      "gloss": "iconic Indonesian chat laughter (LOL)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "wkwkwk",
+      "canonical": "tertawa terbahak-bahak",
+      "gloss": "extended Indonesian chat laughter",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ytta",
+      "canonical": "yang tahu tahu aja",
+      "gloss": "Gen-Z acronym: IYKYK (those who know, know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pap",
+      "canonical": "kirim foto sekarang",
+      "gloss": "acronym: post a picture",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "fyi",
+      "canonical": "sebagai informasi",
+      "gloss": "internet acronym: for your information",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "jujur saja",
+      "gloss": "internet acronym: to be honest",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "sebentar lagi kembali",
+      "gloss": "internet acronym: be right back",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "masa sih, gak mungkin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "maaf ya, salahku",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "boleh juga, mantap",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "aman kok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "gak apa-apa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "nggak masalah",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "bukan masalah besar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "lagi di jalan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "nanti balik bentar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "beneran nih",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "yang bener?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "serius nih, gak bohong",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "gak usah dipikirin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "semangat ya, bertahan terus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "gampang banget",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "semoga sukses besar ya",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "lama gak ketemu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "hati-hati ya, jaga diri",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "apa kabar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "lagi ada apa?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "gimana kabarnya?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "masuk akal juga",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "masuk akal",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "dengan senang hati",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "sama-sama, santai aja",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "semoga lancar ya",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "keputusan bagus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "aku ikut",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "gaskeun, aku ikut",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "canda doang kok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "terserah kamu deh",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "kabarin ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "jangan lupa kabarin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "sampai ketemu nanti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "ngobrol lagi nanti ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "selamat tidur nyenyak",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "mimpi indah ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "aku juga sama",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "semoga beruntung",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ya sudahlah, mau gimana lagi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "bentar ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "tunggu sebentar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "tunggu bentar ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ayolah",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "pastinya dong",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "entahlah, gak tahu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "gak tahu sama sekali",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "lapar banget nih",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "capek banget nih",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "jujur aja ya",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "sejujurnya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "ngomong-ngomong",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "makasih banyak ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "sama-sama",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "semoga sehat selalu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "bersulang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "sayang banget",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "yah sayang sekali",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "gokil parah",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "mantap banget",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "tentu saja",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "siap, boleh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "siap, paham",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "aku yang traktir",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "hari ini gue yang bayar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "terserah kamu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "pelan-pelan aja",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "gak usah buru-buru",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "kabarin ya kalau sudah sampai rumah",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "hati-hati di jalan pulang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "selamat jalan, hati-hati ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "cepat sembuh ya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "selamat ulang tahun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "selamat makan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "selamat pagi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "selamat malam, tidur nyenyak",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "sampai jumpa lagi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "sampai besok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "kangen kamu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "sayang kamu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "bangga banget sama kamu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "keren banget",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "mantul, pas banget",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "kerja bagus",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "bener juga tuh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "pastinya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "semangat, pasti bisa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "tenang aja",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "santuy aja",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "santai dong",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "rahasia aman di aku",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "spil dong ceritanya",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "udah dong, berhenti",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "jangan gitu deh",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "kasih aku napas dong",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "kamu bercanda kan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "seriusan bercanda?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "ada syarat tersembunyinya gak?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "singkat cerita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "lebih baik terlambat daripada tidak sama sekali",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "lebih mudah diucapkan daripada dilakukan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "panjang umur nih orangnya",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "lagi kurang enak badan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "jarang banget terjadi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "mahal banget sampai bikin kantong jebol",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "tidur dulu ya",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "cukup buat hari ini",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "nekat aja jalani",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "asal-asalan aja",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "cuma bercanda kok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "sehati nih, sepaham",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "tiba-tiba banget",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "sejauh ini aman",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "waktu cepat banget berlalu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "lega banget rasanya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "semoga berhasil ya!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "siap dengerin nih",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "melongo kagum banget",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "oke gas, sepakat",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "intinya sih",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

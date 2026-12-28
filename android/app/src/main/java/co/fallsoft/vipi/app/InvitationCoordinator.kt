@@ -49,9 +49,12 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     notificationPeer = null
     notificationRequested = false
     pendingGroupJoin = null
-    val nextInvitation = buildPendingInvitation(groupToken, token, authentication.userID)
-    val samePendingToken = nextInvitation != null && nextInvitation == pendingInvitation
-    persistPendingInvitation(nextInvitation)
+    val inviterName = FriendInvitationLink.inviterName(url)
+    val nextInvitation =
+        buildPendingInvitation(groupToken, token, authentication.userID, inviterName)
+    val (mergedInvitation, samePendingToken) =
+        mergePendingInvitation(pendingInvitation, nextInvitation)
+    persistPendingInvitation(mergedInvitation)
     invitationError = null
     invitationDeferred = false
     if (samePendingToken) retryInvitation()
@@ -85,14 +88,31 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     return true
 }
 
+private fun mergePendingInvitation(
+    existing: PendingInvitation?,
+    next: PendingInvitation?,
+): Pair<PendingInvitation?, Boolean> {
+    if (next == null || existing == null) return next to false
+    val sameToken = next.token == existing.token && next.isGroup == existing.isGroup
+    if (!sameToken) return next to false
+    val merged =
+        next.copy(
+            inviter = existing.inviter,
+            inviterName = next.inviterName ?: existing.inviterName,
+        )
+    return merged to true
+}
+
 private fun buildPendingInvitation(
     groupToken: String?,
     token: String?,
     owner: String?,
+    inviterName: String? = null,
 ): PendingInvitation? =
     when {
-        groupToken != null -> PendingInvitation(groupToken, owner, isGroup = true)
-        token != null -> PendingInvitation(token, owner, isGroup = false)
+        groupToken != null ->
+            PendingInvitation(groupToken, owner, isGroup = true, inviterName = inviterName)
+        token != null -> PendingInvitation(token, owner, isGroup = false, inviterName = inviterName)
         else -> null
     }
 
@@ -218,7 +238,14 @@ internal suspend fun VipiModel.drivePendingInvitation() {
     try {
         val inviter = pending.inviter ?: pollForInviter(active, pending.token, ::current) ?: return
         if (!current()) return
-        persistPendingInvitation(PendingInvitation(pending.token, account, inviter))
+        persistPendingInvitation(
+            PendingInvitation(
+                token = pending.token,
+                owner = account,
+                inviter = inviter,
+                inviterName = pending.inviterName,
+            )
+        )
         active.saveInvitedFriend(inviter)
         openDirectConversation(inviter.id)
         persistPendingInvitation(null)
@@ -384,5 +411,10 @@ internal suspend fun VipiModel.mintPersonalInvitationText(context: Context): Str
     check(
         active === chat && active.userID == authentication.userID && active.profile?.id == owner.id
     )
-    return friendInviteText(context, owner.username, url)
+    val shareUrl =
+        FriendInvitationLink.appendInviterFragment(
+            url,
+            owner.displayName.ifBlank { owner.username },
+        )
+    return friendInviteText(context, owner.username, shareUrl)
 }

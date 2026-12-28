@@ -306,6 +306,10 @@ val stageClientResources =
             include("grammar-catalog-v1.json")
             into("grammar")
         }
+        from("../../data/slang") {
+            include("slang-catalog-v1.json")
+            into("slang")
+        }
         from("../../data/browser") {
             include("vipi-immersion-dom.js")
             into("browser")

@@ -292,6 +292,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: Int64? = nil,
         soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
+        allowTranscriptPreview: Bool = true,
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> (card: PreviewCard?, dropReason: String?) {
@@ -349,7 +350,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
             return try buildCardInTransaction(
                 checked: checked, grant: grant, vault: vault, committedNew: committedNew,
                 targetDropReason: targetDropReason, serverSenderNameByID: serverSenderNameByID,
-                nowMs: effectiveNowMs, soundDirectories: soundDirectories)
+                nowMs: effectiveNowMs, soundDirectories: soundDirectories,
+                allowTranscriptPreview: allowTranscriptPreview)
         }
         if Self.isMutedDropReason(resolution.dropReason) {
             throw ChatNotificationSuppression.muted(
@@ -394,7 +396,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         targetDropReason: String?,
         serverSenderNameByID: [UUID: String],
         nowMs: Int64,
-        soundDirectories: [URL]
+        soundDirectories: [URL],
+        allowTranscriptPreview: Bool
     ) throws -> (card: PreviewCard?, dropReason: String?) {
         let groupKey = group_id.uuidString.lowercased()
         let broadcastKey = broadcast_id.uuidString.lowercased()
@@ -419,7 +422,9 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         if already_delivered == true, checked.preferences.isRead(id: saved.id, createdAt: saved.createdAt) {
             return (nil, "group_already_read")
         }
-        guard let previewBody = Self.previewBody(for: saved) else { return (nil, "group_empty_preview_body") }
+        guard let previewBody = Self.previewBody(for: saved, allowTranscriptPreview: allowTranscriptPreview) else {
+            return (nil, "group_empty_preview_body")
+        }
         let groupTitle = Self.resolveGroupTitleInTransaction(roster: checked.roster, vault: vault)
         let senderName = try Self.resolveGroupSenderNameInTransaction(
             vault: vault, groupKey: groupKey, senderKey: senderKey,
@@ -847,14 +852,22 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
 
     // MARK: - Formatting, Title & Badge Helpers
 
-    private static func previewBody(for message: StoredGroupMessage) -> String? {
+    private static func previewBody(
+        for message: StoredGroupMessage,
+        allowTranscriptPreview: Bool = true
+    ) -> String? {
         let attachments = message.attachments ?? []
         let isVoicePlaceholder =
-            attachments.count == 1 && attachments[0].kind == .voice && voiceTitles.contains(message.text)
+            attachments.count == 1
+            && attachments[0].kind == .voice
+            && (voiceTitles.contains(message.text) || NotificationEnvelope.isVoicePlaceholderText(message.text))
         let rawLine = isVoicePlaceholder ? "" : NotificationAccess.line(message.text)
         if !rawLine.isEmpty { return rawLine }
         if !attachments.isEmpty {
-            let label = NotificationAccess.line(NotificationEnvelope.attachmentPreviewLabel(for: attachments))
+            let label = NotificationEnvelope.attachmentPreviewLabel(
+                for: attachments,
+                allowTranscriptPreview: allowTranscriptPreview
+            )
             return label.isEmpty ? nil : label
         }
         return nil

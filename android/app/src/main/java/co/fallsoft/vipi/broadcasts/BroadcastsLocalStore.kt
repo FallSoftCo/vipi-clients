@@ -467,6 +467,14 @@ internal class BroadcastsLocalStore(
         return stubRes
     }
 
+    /** Clears a pending DM reply stub once handed off to `ChatSession.send`. */
+    fun markDmReplyStubDispatched(broadcastId: String, nowMs: Long = clockMs()) {
+        if (broadcastId !in localState.pendingDmReplyStubs) return
+        localState =
+            localState.copy(pendingDmReplyStubs = localState.pendingDmReplyStubs - broadcastId)
+        persistAll(nowMs)
+    }
+
     /** Atomically removes all state for [peerId] and bumps Circle `keyEpoch` on affected slots. */
     fun wipePeer(peerId: String, nowMs: Long = clockMs()) {
         localState = localState.wipePeer(peerId = peerId, nowMs = nowMs)

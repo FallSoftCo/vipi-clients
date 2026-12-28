@@ -58,11 +58,33 @@ extension ConversationImmersion {
         _ = await translatedMessage(for: identity(messageID: id, text: text))
     }
     func enqueue(
-        _ text: String, pair: TranslationPair, epoch active: UUID, timeout: Duration, priority: Bool = false
+        _ text: String, pair: TranslationPair, epoch active: UUID, timeout: Duration, priority: Bool = false,
+        allowSlangAugmentation: Bool = true
     ) async throws -> String {
+        let effectiveText: String
+        if allowSlangAugmentation {
+            let augmented = SlangTranslationAugmenter.augment(
+                sourceLang: pair.source,
+                targetLang: pair.target,
+                text: text,
+                packProvider: { SlangPackStore.shared.reader(for: $0) }
+            )
+            switch augmented {
+            case .directBypass(let translated, _):
+                try Task.checkCancellation()
+                guard !closed, active == epoch, pair.valid else { throw ProviderError.preparation }
+                return translated
+            case .canonicalizedForNMT(let rewritten):
+                effectiveText = rewritten
+            case .passthrough:
+                effectiveText = text
+            }
+        } else {
+            effectiveText = text
+        }
         if let nativeTranslation {
             try Task.checkCancellation()
-            let value = try await nativeTranslation(text, pair)
+            let value = try await nativeTranslation(effectiveText, pair)
             try Task.checkCancellation()
             return value
         }
@@ -70,7 +92,7 @@ extension ConversationImmersion {
         for attempt in 1...maxAttempts {
             do {
                 return try await enqueueAttempt(
-                    text, pair: pair, epoch: active, timeout: timeout, priority: priority || attempt > 1)
+                    effectiveText, pair: pair, epoch: active, timeout: timeout, priority: priority || attempt > 1)
             } catch ProviderError.timedOut where attempt < maxAttempts {
                 guard !Task.isCancelled, !closed, active == epoch else { throw CancellationError() }
                 let delayMs = attempt == 1 ? 250 : 1000

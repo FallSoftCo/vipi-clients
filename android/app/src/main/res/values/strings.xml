@@ -1420,9 +1420,9 @@
     <string name="chat_tap_to_retry" formatted="false">Tap to retry</string>
     <string name="mambo_hero_headline" formatted="false">Chat with friends. Pick up a language.</string>
     <string name="mambo_hero_subtitle" formatted="false">Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.</string>
-    <string name="mambo_hero_maya_message" formatted="false">Café tomorrow?</string>
-    <string name="mambo_hero_maya_word" formatted="false">Café</string>
-    <string name="mambo_hero_you_reply" formatted="false">Sounds good! See you at 6</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the último tren? Tell me everything when you get home, I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_word" formatted="false">último tren</string>
+    <string name="mambo_hero_you_reply" formatted="false">Barely made it! Still catching my breath — see you in ten minutes.</string>
     <string name="mambo_hero_encryption_caption" formatted="false">End-to-end encrypted chats, voice notes &amp; calls</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">Double-tap a message to show its reading guide.</string>
     <string name="inbox_find_by_username" formatted="false">Find by username</string>
@@ -1534,7 +1534,7 @@
     <string name="battery_guidance_body" formatted="false">Android battery limits delayed background message checks on this device. Allow unrestricted battery use for Vipi so replies arrive promptly.</string>
     <string name="battery_guidance_action" formatted="false">Battery settings</string>
     <string name="battery_guidance_dismiss" formatted="false">Dismiss</string>
-    <string name="guest_try_it_now" formatted="false">Try it now</string>
+    <string name="guest_try_it_now" formatted="false">Start chatting</string>
     <string name="guest_start_chatting" formatted="false">Start chatting</string>
     <string name="guest_save_account" formatted="false">Save your account</string>
     <string name="guest_save_account_short" formatted="false">Save account</string>
@@ -1955,7 +1955,7 @@
     <string name="atlas_sheet_subtitle">Jump anywhere in Vipi in one tap—every feature free for everyone.</string>
     <string name="atlas_dest_grammar">Grammar</string>
     <string name="atlas_dest_etiquette">Etiquette</string>
-    <string name="atlas_dest_share_target">Share Target</string>
+    <string name="atlas_dest_share_target">Place &amp; Rituals</string>
     <string name="atlas_parcels_title">Archived Parcels</string>
     <string name="atlas_parcels_subtitle">First-Friday monthly feature releases you can revisit anytime.</string>
 
@@ -2289,4 +2289,52 @@
     <string name="reaction_label_clap">Applause</string>
     <string name="reaction_label_sparkles">Sparkles</string>
     <string name="reaction_label_hundred">One hundred</string>
+    <string name="guest_join_to_chat" formatted="false">Join to chat</string>
+    <string name="guest_join_to_chat_with_friend">Join to chat with %1$s</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">Deep Immersion is on</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">Messages appear in your friend\'s language first. Hold anywhere to peek in your language — or switch to Shallow for side-by-side translation.</string>
+    <string name="deep_immersion_tooltip_switch_shallow" formatted="false">Switch to Shallow</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Keep Deep</string>
+    <string name="horizon_sun_ritual_a11y">Sunrise ritual glowing, %1$s. Tap to open morning ritual or drag to adjust time.</string>
+    <string name="horizon_moon_ritual_a11y">Goodnight lantern glowing, %1$s. Tap to open evening ritual or drag to adjust time.</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">Open ritual</string>
+    <string name="home_place_pill_a11y">%1$s. Open Place and Rituals Studio. %2$s</string>
+    <string name="place_studio_title" formatted="false">Place &amp; Rituals</string>
+    <string name="place_studio_vibe_section" formatted="false">Current vibe</string>
+    <string name="place_vibe_home" formatted="false">Home</string>
+    <string name="place_vibe_cafe" formatted="false">Cafe</string>
+    <string name="place_vibe_walking" formatted="false">Walking</string>
+    <string name="place_vibe_studio" formatted="false">Studio</string>
+    <string name="place_vibe_traveling" formatted="false">Traveling</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">Sun &amp; Moon Ritual Arc</string>
+    <string name="place_studio_dawn_label" formatted="false">Dawn Sun</string>
+    <string name="place_studio_moon_label" formatted="false">Evening Moon</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">Open Sunrise Ritual</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">Open Goodnight Ritual</string>
+    <string name="gesture_tooltip_tap_headline" formatted="false">Tap to hear aloud</string>
+    <string name="gesture_tooltip_tap_body" formatted="false">Tap a bubble to listen to natural pronunciation.</string>
+    <string name="gesture_tooltip_hold_headline">Hold anywhere to peek in %1$s</string>
+    <string name="gesture_tooltip_hold_body" formatted="false">Press and hold anywhere on screen — no need to aim.</string>
+    <string name="gesture_tooltip_pinch_headline" formatted="false">Pinch with 2 fingers for grammar</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">Zoom into word-by-word grammar notes (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_your_language" formatted="false">your language</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">All gestures</string>
+    <string name="gesture_disambiguation_headline">Peeking in %1$s — release when done</string>
+    <string name="gesture_legend_tap_hear" formatted="false">Tap → Hear</string>
+    <string name="gesture_legend_tap_react" formatted="false">Tap + → React</string>
+    <string name="gesture_legend_pinch_grammar" formatted="false">Pinch → Grammar</string>
+    <string name="gesture_guide_title" formatted="false">Message gestures</string>
+    <string name="gesture_guide_tile_tap_gesture" formatted="false">Tap</string>
+    <string name="gesture_guide_tile_tap_outcome" formatted="false">Hear</string>
+    <string name="gesture_guide_tile_tap_detail" formatted="false">Tap any message to hear it spoken.</string>
+    <string name="gesture_guide_tile_hold_gesture" formatted="false">Hold anywhere</string>
+    <string name="gesture_guide_tile_hold_outcome" formatted="false">Peek</string>
+    <string name="gesture_guide_tile_hold_detail" formatted="false">Hold anywhere to reveal translation.</string>
+    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pinch 2 fingers</string>
+    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammar</string>
+    <string name="gesture_guide_tile_pinch_detail" formatted="false">Zoom into inline word notes.</string>
+    <string name="gesture_guide_tile_react_gesture" formatted="false">Tap +</string>
+    <string name="gesture_guide_tile_react_outcome" formatted="false">React</string>
+    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tap + to react · Swipe right to reply.</string>
+    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tap + to react · Swipe left to reply.</string>
 </resources>

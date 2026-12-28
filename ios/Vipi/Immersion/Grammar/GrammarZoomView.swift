@@ -452,101 +452,8 @@ enum GrammarLanguageDetector {
     }
 }
 
-/// Pure SwiftUI wrapping flow layout (zero inner scroll) honoring explicit RTL/LTR physical coordinates.
-struct GrammarFlowLayout: Layout {
-    var spacing: CGFloat = 6
-    var lineSpacing: CGFloat = 8
-    var isRTL: Bool = false
-
-    static func computePlacements(
-        sizes: [CGSize],
-        in bounds: CGRect,
-        spacing: CGFloat = 6,
-        lineSpacing: CGFloat = 8,
-        isRTL: Bool = false
-    ) -> (totalSize: CGSize, origins: [CGPoint]) {
-        guard !sizes.isEmpty else {
-            return (.zero, [])
-        }
-        let maxWidth = bounds.width.isFinite && bounds.width > 0 ? bounds.width : .greatestFiniteMagnitude
-        var rows: [[(index: Int, size: CGSize)]] = [[]]
-        var currentWidth: CGFloat = 0
-        var maxRowWidth: CGFloat = 0
-
-        for (index, size) in sizes.enumerated() {
-            if currentWidth > 0 && currentWidth + size.width > maxWidth {
-                maxRowWidth = max(maxRowWidth, max(0, currentWidth - spacing))
-                rows.append([])
-                currentWidth = 0
-            }
-            rows[rows.count - 1].append((index, size))
-            currentWidth += size.width + spacing
-        }
-        maxRowWidth = max(maxRowWidth, max(0, currentWidth - spacing))
-
-        var origins = Array(repeating: CGPoint.zero, count: sizes.count)
-        var y = bounds.minY
-        var totalHeight: CGFloat = 0
-
-        for (rowIdx, row) in rows.enumerated() {
-            let rowHeight = row.map(\.size.height).max() ?? 0
-            if isRTL {
-                var x = bounds.maxX
-                for item in row {
-                    x -= item.size.width
-                    origins[item.index] = CGPoint(x: x, y: y + (rowHeight - item.size.height) * 0.5)
-                    x -= spacing
-                }
-            } else {
-                var x = bounds.minX
-                for item in row {
-                    origins[item.index] = CGPoint(x: x, y: y + (rowHeight - item.size.height) * 0.5)
-                    x += item.size.width + spacing
-                }
-            }
-            y += rowHeight + lineSpacing
-            totalHeight += rowHeight + (rowIdx > 0 ? lineSpacing : 0)
-        }
-
-        let fittedWidth = maxWidth.isFinite ? min(maxWidth, maxRowWidth) : maxRowWidth
-        return (CGSize(width: fittedWidth, height: totalHeight), origins)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let width = proposal.width ?? .greatestFiniteMagnitude
-        let probeBounds = CGRect(x: 0, y: 0, width: width, height: 0)
-        return Self.computePlacements(
-            sizes: sizes,
-            in: probeBounds,
-            spacing: spacing,
-            lineSpacing: lineSpacing,
-            isRTL: isRTL
-        ).totalSize
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let origins = Self.computePlacements(
-            sizes: sizes,
-            in: bounds,
-            spacing: spacing,
-            lineSpacing: lineSpacing,
-            isRTL: isRTL
-        ).origins
-        let physicalTopLeft = UnitPoint(x: 0, y: 0)
-        for (idx, subview) in subviews.enumerated() where idx < origins.count {
-            subview.place(
-                at: origins[idx],
-                anchor: physicalTopLeft,
-                proposal: ProposedViewSize(sizes[idx])
-            )
-        }
-    }
-}
-
-/// `1×` inline blown-up gloss rendered inside a chat bubble without nested vertical scrolling.
-/// Caps inline words at 14 and offers one-tap expansion to the `2×` full-screen sheet.
+/// `1×` inline interlinear anatomy lens rendered inside a chat bubble (zero Z-layers, zero nested scroll).
+/// Shows POS color-coded word pills with `shortGloss` underneath and a tappable Word Spotlight Strip.
 struct GrammarZoomInlineView: View {
     static let maxInlineWords = 14
 
@@ -560,7 +467,9 @@ struct GrammarZoomInlineView: View {
 
     @State private var analysis: UniversalMessage?
     @State private var analysisError: String?
+    @State private var selectedTokenIndex: Int?
     @State private var packStore = GrammarPackStore.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
     private var canonicalLang: String { resolvedLanguage?.rawValue ?? language }
@@ -568,7 +477,7 @@ struct GrammarZoomInlineView: View {
     private var downloadState: GrammarPackStore.DownloadState { packStore.state(for: canonicalLang) }
 
     var body: some View {
-        VStack(alignment: isRTL ? .trailing : .leading, spacing: 8) {
+        VStack(alignment: isRTL ? .trailing : .leading, spacing: 10) {
             headerBar
             if resolvedLanguage == nil {
                 Text("Couldn’t analyze this message offline.")
@@ -603,9 +512,9 @@ struct GrammarZoomInlineView: View {
     }
 
     private var headerBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Label("Grammar", systemImage: "text.magnifyingglass")
-                .font(.caption.weight(.semibold))
+                .font(.caption.weight(.bold))
                 .foregroundStyle(VipiPalette.color(.action))
             Spacer(minLength: 4)
             if resolvedLanguage != nil {
@@ -614,9 +523,11 @@ struct GrammarZoomInlineView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(VipiPalette.color(.ink))
                         .frame(minWidth: 44, minHeight: 44)
+                        .background(VipiPalette.color(.canvas), in: Circle())
+                        .overlay(Circle().strokeBorder(VipiPalette.color(.separator), lineWidth: 0.75))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(VipiPressStyle(scale: 0.94))
                 .accessibilityLabel("Open full grammar breakdown")
             }
             Button(action: onCollapse) {
@@ -686,66 +597,66 @@ struct GrammarZoomInlineView: View {
     }
 
     @ViewBuilder private func inlineTokensBody(_ message: UniversalMessage) -> some View {
-        let wordTokens = message.tokens.filter { $0.kind == "word" }
-        let shown = Array(wordTokens.prefix(Self.maxInlineWords))
+        let wordEntries = Array(message.tokens.enumerated().filter { $0.element.kind == "word" })
+        let shown = Array(wordEntries.prefix(Self.maxInlineWords))
+        let families = GrammarAnatomyPalette.presentFamilies(in: message)
+
+        if !families.isEmpty {
+            GrammarPOSLegendBar(families: families, isRTL: isRTL)
+        }
+
         GrammarFlowLayout(spacing: 6, lineSpacing: 8, isRTL: isRTL) {
-            ForEach(Array(shown.enumerated()), id: \.offset) { _, token in
-                inlineChip(token)
+            ForEach(shown, id: \.offset) { idx, token in
+                let family = GrammarAnatomyPalette.family(for: token.primary?.pos ?? "")
+                GrammarAnatomyWordPill(
+                    word: token.raw,
+                    gloss: token.primary?.shortGloss,
+                    family: family,
+                    isSelected: selectedTokenIndex == idx,
+                    compact: true
+                ) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                        selectedTokenIndex = selectedTokenIndex == idx ? nil : idx
+                    }
+                    if let speech {
+                        speech.cycleTap(message: messageID, spans: [(token.raw, canonicalLang)])
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
-        if wordTokens.count > Self.maxInlineWords {
-            Button(action: onExpandFull) {
-                Text(String(format: String(localized: "Full breakdown (%lld words)"), wordTokens.count))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.action))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        } else {
-            Button(action: onExpandFull) {
-                Text("Explore grammar & concepts")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.action))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-    }
 
-    private func inlineChip(_ token: UniversalToken) -> some View {
-        let gloss = token.primary?.shortGloss ?? ""
-        return Button {
-            if let speech {
-                speech.cycleTap(message: messageID, spans: [(token.raw, canonicalLang)])
+        if let idx = selectedTokenIndex, message.tokens.indices.contains(idx) {
+            let token = message.tokens[idx]
+            GrammarWordSpotlightStrip(token: token, isRTL: isRTL, canSpeak: speech != nil) {
+                speech?.cycleTap(message: "\(messageID)-\(token.raw)", spans: [(token.raw, canonicalLang)])
             }
-        } label: {
-            VStack(alignment: .center, spacing: 2) {
-                Text(token.raw)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(VipiPalette.color(.ink))
-                if !gloss.isEmpty {
-                    Text(gloss)
-                        .font(.caption2)
-                        .foregroundStyle(VipiPalette.color(.secondary))
-                        .lineLimit(1)
-                }
+            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+        }
+
+        Button(action: onExpandFull) {
+            HStack(spacing: 5) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.caption2.weight(.bold))
+                Text(
+                    wordEntries.count > Self.maxInlineWords
+                        ? String(format: String(localized: "Full breakdown (%lld words)"), wordEntries.count)
+                        : String(localized: "Explore grammar & concepts")
+                )
+                .font(.caption.weight(.semibold))
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .frame(minWidth: 44, minHeight: 44)
-            .background(VipiPalette.color(.subdued), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .foregroundStyle(VipiPalette.color(.action))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(gloss.isEmpty ? token.raw : "\(token.raw), \(gloss)")
     }
 
     private func loadAnalysisIfReady() async {
         guard resolvedLanguage != nil, let dbURL = packStore.databaseURL(for: canonicalLang) else {
             analysis = nil
             analysisError = nil
+            selectedTokenIndex = nil
             return
         }
         analysisError = nil
@@ -757,6 +668,7 @@ struct GrammarZoomInlineView: View {
             )
             guard !Task.isCancelled else { return }
             analysis = result
+            selectedTokenIndex = nil
         } catch {
             guard !Task.isCancelled else { return }
             analysisError = String(localized: "Couldn’t analyze this message offline.")

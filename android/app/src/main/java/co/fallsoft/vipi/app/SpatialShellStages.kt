@@ -1,7 +1,6 @@
 package co.fallsoft.vipi.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +16,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,14 +36,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.alonetime.AloneTimeSanctuarySheet
 import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
-import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
-import co.fallsoft.vipi.broadcasts.Floor0ContextualRitualStrip
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
@@ -60,6 +53,7 @@ import co.fallsoft.vipi.chat.VipiLivingProfileData
 import co.fallsoft.vipi.chat.VipiProfileSelfActions
 import co.fallsoft.vipi.chat.VipiProfileShell
 import co.fallsoft.vipi.chat.VipiProfileShellMode
+import co.fallsoft.vipi.chat.rememberBroadcastVoicePostcardController
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
 import co.fallsoft.vipi.immersion.GrammarCatalog
@@ -81,7 +75,6 @@ import co.fallsoft.vipi.mirror.MirrorStudioSheet
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
-import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -107,90 +100,6 @@ private fun rememberCoarseMinuteTickMs(): Long {
 }
 
 @Composable
-internal fun SpatialFloorZeroContextualRitualSlot(
-    coordinator: SpatialShellCoordinator,
-    chat: ChatSession?,
-    horizonUiState: LivingHorizonUiState,
-) {
-    if (
-        coordinator.authTier != SpatialAuthTier.FULL_ACCOUNT ||
-            coordinator.horizonExpandFraction >= 0.15f ||
-            coordinator.inboxSearchQuery.isNotBlank()
-    ) {
-        return
-    }
-    val store = coordinator.broadcastsStore
-    val publishScope = rememberCoroutineScope()
-    val nowMs = rememberCoarseMinuteTickMs()
-    val deck = remember(store.localState, nowMs) { store.currentDeck(nowMs = nowMs) }
-    val moment =
-        remember(
-            nowMs,
-            deck,
-            horizonUiState.aloneTimeActive,
-            horizonUiState.commuteDelayMinutes,
-            coordinator.horizonSnapshot.riverScrollOffsetPt,
-            coordinator.dismissedRitualMomentKeys,
-            coordinator.completedRitualMomentKeys,
-        ) {
-            DailyRitualMomentPolicy.evaluate(
-                nowMs = nowMs,
-                localZoneId = ZoneId.systemDefault().id,
-                deck = deck,
-                hasActiveTransitSignal = horizonUiState.commuteDelayMinutes >= 6,
-                aloneTimeActive = horizonUiState.aloneTimeActive,
-                riverScrollOffsetPt = coordinator.horizonSnapshot.riverScrollOffsetPt,
-                dismissedMomentKeys = coordinator.dismissedRitualMomentKeys,
-                completedMomentKeys = coordinator.completedRitualMomentKeys,
-            )
-        }
-    if (!store.lastSyncError.isNullOrBlank()) {
-        Text(
-            text =
-                androidx.compose.ui.res.stringResource(
-                    co.fallsoft.vipi.R.string.broadcasts_sync_error_banner
-                ),
-            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-            modifier =
-                Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clickable { store.recordSyncError(null) }
-                    .testTag("floor0-broadcast-sync-error"),
-        )
-    }
-    if (moment == null) return
-    val selfId = chat?.profile?.id?.toString() ?: "self"
-    val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
-    Floor0ContextualRitualStrip(
-        moment = moment,
-        onSendMoment = { chosen ->
-            val chosenKind = chosen.ritualKind
-            val payload =
-                if (chosenKind != null) {
-                    BroadcastInnerContent.GreetingRitual(
-                        ritualKind = chosenKind,
-                        sceneId = chosen.sceneId,
-                        inReplyToBroadcastId = chosen.leadReplyToBroadcastId,
-                    )
-                } else {
-                    BroadcastInnerContent.StatusNote(
-                        text = chosen.defaultStatusNote ?: "On my way",
-                        moodEmoji = "🚶",
-                    )
-                }
-            publishScope.launch {
-                val receipt =
-                    CircleBroadcastPublisher.publish(chat, store, selfId, selfName, payload)
-                if (receipt != null || store.lastSyncError == null) {
-                    coordinator.completeContextualRitualMoment(chosen.momentKey)
-                }
-            }
-        },
-        onDismissMoment = { coordinator.dismissContextualRitualMoment(it) },
-    )
-}
-
-@Composable
 internal fun SpatialFloor1BroadcastsStage(
     coordinator: SpatialShellCoordinator,
     chat: ChatSession?,
@@ -200,11 +109,21 @@ internal fun SpatialFloor1BroadcastsStage(
 ) {
     val store = coordinator.broadcastsStore
     val publishScope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val view = LocalView.current
     val nowMs = rememberCoarseMinuteTickMs()
     val deck = remember(store.localState, nowMs) { store.currentDeck(nowMs = nowMs) }
     val selfId = chat?.profile?.id?.toString() ?: "self"
     val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
+    val voiceMedia =
+        rememberBroadcastVoicePostcardController(
+            context = context,
+            chat = chat,
+            store = store,
+            selfId = selfId,
+            selfName = selfName,
+            scope = publishScope,
+        )
 
     Box(
         modifier =
@@ -248,15 +167,28 @@ internal fun SpatialFloor1BroadcastsStage(
                     placeId = horizonUiState.placeId,
                     peerPlaceIds = horizonUiState.peerPlaceIds,
                     syncErrorCode = store.lastSyncError,
+                    playingVoiceBroadcastId = voiceMedia.playingBroadcastId,
+                    voiceRecorderHooks = voiceMedia.hooks,
                 ),
             actions =
                 Floor1BroadcastsActions(
                     onReturnToHorizon = { coordinator.stepDownFromBroadcasts() },
                     onCardSeen = { store.markBroadcastSeen(it) },
                     onDismissSyncError = { store.recordSyncError(null) },
+                    onToggleVoicePlayback = { cardId ->
+                        voiceMedia.togglePlayback(cardId, deck)
+                    },
                     onSendPrivateDmReply = { broadcastId, replyText ->
-                        store.routePrivateDmReply(broadcastId, replyText) { peerId, _ ->
-                            resolveSpatialPeerUuid(peerId, chat)?.let(onOpenDirectReply)
+                        store.routePrivateDmReply(broadcastId, replyText) { peerId, stub ->
+                            val peerUuid =
+                                resolveSpatialPeerUuid(peerId, chat) ?: return@routePrivateDmReply
+                            val outgoingText = formatBroadcastReplyMessage(stub)
+                            if (outgoingText.isNotBlank() && chat != null) {
+                                chat.send(outgoingText, peerUuid)
+                                chat.requestSynchronize()
+                                store.markDmReplyStubDispatched(stub.broadcastId)
+                            }
+                            onOpenDirectReply(peerUuid)
                         }
                     },
                     onPublishStatusNote = { rawText, emoji ->
@@ -274,19 +206,8 @@ internal fun SpatialFloor1BroadcastsStage(
                             )
                         }
                     },
-                    onPublishVoicePostcard = { durationMs, waveform ->
-                        val content =
-                            BroadcastInnerContent.VoicePostcard(
-                                mediaBlobId = UUID.randomUUID().toString(),
-                                mediaSha256 = "0".repeat(64),
-                                mimeType = "audio/ogg",
-                                durationMs = durationMs.coerceIn(1_000L, 60_000L),
-                                waveformSamples = waveform.ifEmpty { listOf(28, 52, 64, 41) },
-                                transcriptHint = null,
-                            )
-                        publishScope.launch {
-                            CircleBroadcastPublisher.publish(chat, store, selfId, selfName, content)
-                        }
+                    onPublishVoicePostcard = { _, _ ->
+                        voiceMedia.hooks.onPublishRecording()
                     },
                     onPublishRitual = { kind, sceneId, note ->
                         val content =
@@ -827,7 +748,7 @@ internal fun SpatialAuxiliarySheetHost(
     destination: SpatialAuxiliaryDestination?,
     chat: ChatSession?,
     targetLanguage: String,
-    wayfinderQuery: String?,
+    meStore: co.fallsoft.vipi.mebot.MeSpaceStore? = null,
     onDismiss: () -> Unit,
 ) {
     val active = destination ?: return
@@ -857,32 +778,23 @@ internal fun SpatialAuxiliarySheetHost(
                 SpatialAuxiliaryDestination.CUSTOM_SOUNDS ->
                     chat?.streakVault?.let { CustomSoundSettingsSection(chat = chat, vault = it) }
                 SpatialAuxiliaryDestination.ETIQUETTE ->
-                    chat?.streakVault?.let { EtiquetteSettingsSection(chat = chat, vault = it) }
-                SpatialAuxiliaryDestination.WAYFINDER ->
-                    Surface(
-                        color = palette.subdued,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.omnibar_route_wayfinder_honesty),
-                                color = palette.ink,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            if (!wayfinderQuery.isNullOrBlank()) {
-                                Text(text = wayfinderQuery, color = palette.secondary)
-                            }
-                        }
+                    chat?.streakVault?.let {
+                        EtiquetteSettingsSection(chat = chat, vault = it, meStore = meStore)
                     }
                 else -> Unit
             }
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+private fun formatBroadcastReplyMessage(
+    stub: co.fallsoft.vipi.broadcasts.BroadcastDmReplyStub
+): String {
+    val cleanReply = stub.replyText.trim()
+    if (cleanReply.isEmpty()) return ""
+    val quote = stub.previewSnippet.trim().replace('\n', ' ').take(80)
+    return if (quote.isNotEmpty()) "> $quote\n\n$cleanReply" else cleanReply
 }
 
 internal fun resolveSpatialPeerUuid(rawPeer: String, chat: ChatSession?): UUID? {

@@ -16,6 +16,7 @@ struct GroupConversationView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var uiStorage: GroupConversationUIState
+    @State private var showGroupWalkie = false
     var ui: GroupConversationUIState { uiStorage }
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
@@ -73,6 +74,14 @@ struct GroupConversationView: View {
             },
             onSyncBroadcasts: { store in
                 await CircleBroadcastPublisher.sync(chat: chat, store: store, force: true)
+            },
+            onDownloadVoiceCiphertext: {
+                CircleBroadcastPublisher.makeVoiceCiphertextDownloader(for: chat)
+            },
+            onPublishRealVoicePostcard: { sourceURL, durationMs, waveform, store in
+                await CircleBroadcastPublisher.publishVoicePostcardMedia(
+                    sourceURL: sourceURL, durationMs: durationMs, waveform: waveform,
+                    chat: chat, store: store, selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
             }
         ) {
             HorizonFloatingBackButton { dismiss() }
@@ -270,6 +279,18 @@ struct GroupConversationView: View {
                     submitGroupSend(etiquette: payload)
                 }
             }
+            .sheet(isPresented: $showGroupWalkie) {
+                if let group {
+                    GroupWalkieStageSheet(
+                        group: group,
+                        groups: groups,
+                        chat: chat,
+                        onDismiss: { showGroupWalkie = false }
+                    )
+                    .presentationDetents([.fraction(0.48), .medium])
+                    .presentationDragIndicator(.hidden)
+                }
+            }
             .alert(
                 "Language download needed",
                 isPresented: Binding(get: { ui.translationHelp != nil }, set: { if !$0 { ui.translationHelp = nil } })
@@ -299,6 +320,7 @@ struct GroupConversationView: View {
                 ui.bindDownloadCompletion()
                 ui.gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
                 ui.reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
+                state.gestureCoach.reloadFromDefaults()
                 bindGroupPlayback()
                 refreshGroupMessages()
                 captureGroupUnreadDigestIfNeeded()
@@ -562,6 +584,12 @@ struct GroupConversationView: View {
                             let hasReactions = messageReactions(candidate).contains { $0.emoji != nil }
                             return allow && !hasReactions
                         }?.id
+                    let coachTargetMessageID: UUID? =
+                        isActiveMember && !isGroupUnbootstrapped
+                        ? messages.last(where: {
+                            $0.sender != groups.account && !$0.hasMediaOnlyPlaceholder && $0.delivery != .withheld
+                        })?.id
+                        : nil
                     ForEach(Array(messages.enumerated()), id: \.element.id) { idx, message in
                         let isActionTarget = ui.selectedActions == message.id && message.delivery != .withheld
                         let startsDay = dayStarts.contains(message.id)
@@ -589,6 +617,17 @@ struct GroupConversationView: View {
                                 message, proxy: proxy,
                                 showRestingCornerHint: message.id == restingCornerHintID,
                                 burst: groupBurst(at: idx, dayStarts: dayStarts))
+                            if message.id == coachTargetMessageID {
+                                AnchoredGestureTooltip(
+                                    coach: state.gestureCoach,
+                                    reading: state.chatReading,
+                                    mode: state.immersionMode,
+                                    nativeLanguageCode: state.knownLanguage,
+                                    composing: ui.composing,
+                                    voiceActive: ui.voice.active,
+                                    onOpenGuide: { ui.showGesturesGuide = true }
+                                )
+                            }
                         }
                         .zIndex(isActionTarget ? 10 : 0)
                         .vipiMessageInsertionTransition(
@@ -781,6 +820,10 @@ struct GroupConversationView: View {
                 }
                 groupFooterModeBar
                 groupComposer
+                GroupWalkiePullUpHandleBar {
+                    ui.composing = false
+                    showGroupWalkie = true
+                }
             } else if showGroupFooterModeBar {
                 Divider().overlay(VipiDesign.separator)
                 groupFooterModeBar

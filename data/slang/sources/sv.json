@@ -1,0 +1,2592 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "sv",
+  "language_name": "Swedish",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Swedish_idioms",
+    "https://en.wiktionary.org/wiki/Category:Swedish_slang",
+    "https://en.wiktionary.org/wiki/Category:Swedish_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Swedish_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Swedish_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Swedish_text_messaging_slang",
+    "https://svenska.se/",
+    "https://sv.wiktionary.org/",
+    "https://en.wiktionary.org/wiki/Appendix:Swedish_internet_slang",
+    "https://tatoeba.org/en/sentences/search?from=swe"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ingen fara",
+      "en": "no worries / no problem",
+      "canonical": "det är lugnt",
+      "gloss": "lit. no danger (ubiquitous Swedish reassurance!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det är lugnt",
+      "en": "all good / no worries / chill",
+      "canonical": "ingen fara alls",
+      "gloss": "lit. it is calm (quintessential Swedish reassurance!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "lugnt",
+      "en": "all good / no worries / chill",
+      "canonical": "det är lugnt",
+      "gloss": "crisp chat reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "inga problem",
+      "en": "no problem",
+      "canonical": "det är inga problem",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ingen orsak",
+      "en": "don't mention it / you're welcome",
+      "canonical": "varsågod",
+      "gloss": "lit. no cause",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "varsågod",
+      "en": "you're welcome / here you go",
+      "canonical": "varsågod",
+      "gloss": "standard polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det var så lite",
+      "en": "don't mention it / no big deal",
+      "canonical": "ingen orsak",
+      "gloss": "lit. that was so little",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det gör inget",
+      "en": "no big deal / never mind",
+      "canonical": "det spelar ingen roll",
+      "gloss": "lit. it does nothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det låter bra",
+      "en": "sounds good",
+      "canonical": "det låter som en bra idé",
+      "gloss": "agreement to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "låter som en plan",
+      "en": "sounds like a plan",
+      "canonical": "det är en utmärkt plan",
+      "gloss": "agreed on plan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tagen",
+      "en": "deal / agreed",
+      "canonical": "det är bestämt",
+      "gloss": "crisp agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jag är på",
+      "en": "I'm down / count me in",
+      "canonical": "jag vill gärna vara med",
+      "gloss": "lit. I am on (ubiquitous Swedish 'I'm in!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "räkna med mig",
+      "en": "count me in / count on me",
+      "canonical": "du kan räkna med mig",
+      "gloss": "joining / support",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "självklart",
+      "en": "of course",
+      "canonical": "naturligtvis",
+      "gloss": "lit. self-clear",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "absolut",
+      "en": "for sure / sure thing / definitely",
+      "canonical": "självklart",
+      "gloss": "warm Swedish confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "visst",
+      "en": "sure thing / of course",
+      "canonical": "javisst",
+      "gloss": "casual affirmative",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det kan du lita på",
+      "en": "you bet",
+      "canonical": "absolut, helt säkert",
+      "gloss": "lit. you can trust that",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helt klart",
+      "en": "for sure / definitely",
+      "canonical": "utan tvekan",
+      "gloss": "strong confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det verkar rimligt",
+      "en": "makes sense / fair enough",
+      "canonical": "det är logiskt",
+      "gloss": "understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "låter rimligt",
+      "en": "fair enough / makes sense",
+      "canonical": "det är rimligt",
+      "gloss": "reasonable point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bra poäng",
+      "en": "good point",
+      "canonical": "du har en bra poäng",
+      "gloss": "valid observation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bra val",
+      "en": "good call",
+      "canonical": "ett klokt beslut",
+      "gloss": "praising a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fattar",
+      "en": "got it / understood",
+      "canonical": "jag förstår",
+      "gloss": "colloquial acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "uppfattat",
+      "en": "got it / copy that",
+      "canonical": "jag har förstått",
+      "gloss": "crisp acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jag med",
+      "en": "same here / me too",
+      "canonical": "samma här",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "samma här",
+      "en": "same here",
+      "canonical": "det gäller mig också",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mitt fel",
+      "en": "my bad",
+      "canonical": "förlåt, det var mitt fel",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "förlåt, mitt fel",
+      "en": "sorry, my bad",
+      "canonical": "ursäkta, det var mitt misstag",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tack så mycket",
+      "en": "thank you very much",
+      "canonical": "tack så jättemycket",
+      "gloss": "warm polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tusen tack",
+      "en": "thanks a ton",
+      "canonical": "stort tack",
+      "gloss": "lit. a thousand thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "med nöje",
+      "en": "my pleasure",
+      "canonical": "det var bara roligt",
+      "gloss": "warm polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag bjuder",
+      "en": "my treat / it's on me",
+      "canonical": "jag betalar för det här",
+      "gloss": "lit. I invite (ubiquitous Swedish 'my treat!')",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det står jag för",
+      "en": "it's on me",
+      "canonical": "jag tar notan",
+      "gloss": "covering the bill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "upp till dig",
+      "en": "up to you",
+      "canonical": "du bestämmer",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "som du vill",
+      "en": "suit yourself / up to you",
+      "canonical": "gör som du föredrar",
+      "gloss": "choice deferral",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "på riktigt?",
+      "en": "for real? / seriously?",
+      "canonical": "menar du allvar?",
+      "gloss": "ubiquitous Swedish disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "på riktigt",
+      "en": "for real / seriously",
+      "canonical": "helt allvarligt",
+      "gloss": "genuinely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "seriöst?",
+      "en": "seriously? / for real?",
+      "canonical": "på riktigt?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "utan att ljuga",
+      "en": "no cap / honestly",
+      "canonical": "helt ärligt",
+      "gloss": "honestly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "inte en chans",
+      "en": "no way / not a chance",
+      "canonical": "aldrig i livet",
+      "gloss": "emphatic refusal",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det kan inte stämma",
+      "en": "no way / impossible",
+      "canonical": "det tror jag inte på",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skojar du?",
+      "en": "are you kidding me?",
+      "canonical": "driver du med mig?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "driver du med mig?",
+      "en": "are you kidding me? / pulling my leg?",
+      "canonical": "skojar du med mig?",
+      "gloss": "colloquial Swedish disbelief/teasing!",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du skojar",
+      "en": "you're kidding",
+      "canonical": "du skämtar bara",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skojar bara",
+      "en": "just kidding",
+      "canonical": "jag skämtade bara",
+      "gloss": "joke retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sjukt bra",
+      "en": "insanely good / awesome",
+      "canonical": "otroligt bra",
+      "gloss": "modern Swedish intensifier 'sjukt'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sjukt kul",
+      "en": "super fun / awesome",
+      "canonical": "jätteroligt",
+      "gloss": "casual enthusiastic praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sjukt lugnt",
+      "en": "super chill / totally under control",
+      "canonical": "väldigt lugnt och avspänt",
+      "gloss": "modern Swedish slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vad kul",
+      "en": "that's awesome / how fun!",
+      "canonical": "vad roligt",
+      "gloss": "classic upbeat Swedish reaction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "grymt",
+      "en": "awesome / sick / nailed it",
+      "canonical": "fantastiskt bra",
+      "gloss": "lit. fierce/cruel (modern Swedish praise!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "helt galet",
+      "en": "that's wild / crazy",
+      "canonical": "helt otroligt",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vilken grej",
+      "en": "that's wild / what a thing",
+      "canonical": "vilken fantastisk sak",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vad synd",
+      "en": "what a shame / too bad",
+      "canonical": "det var tråkigt",
+      "gloss": "pity / regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tråkigt att höra",
+      "en": "too bad / sorry to hear that",
+      "canonical": "vad synd",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vilken lättnad",
+      "en": "what a relief",
+      "canonical": "skönt att höra",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tack och lov",
+      "en": "thank goodness",
+      "canonical": "som tur är",
+      "gloss": "relief",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kom igen",
+      "en": "come on",
+      "canonical": "kom igen nu",
+      "gloss": "urging or mild disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lugna ner dig",
+      "en": "calm down",
+      "canonical": "ta det lugnt",
+      "gloss": "de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ta det lugnt",
+      "en": "take it easy / calm down",
+      "canonical": "stressa inte",
+      "gloss": "relax / goodbye",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chilla",
+      "en": "chill out / relax",
+      "canonical": "ta det lugnt",
+      "gloss": "modern Swedish youth slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sluta nu",
+      "en": "cut it out / knock it off",
+      "canonical": "lägg av med det där",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lägg av",
+      "en": "knock it off / cut it out / no way!",
+      "canonical": "sluta med det",
+      "gloss": "very common Swedish: stop it! or no way!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ge mig en paus",
+      "en": "give me a break",
+      "canonical": "låt mig vara ifred lite",
+      "gloss": "exasperation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hur är läget?",
+      "en": "how's it going? / what's up?",
+      "canonical": "hur mår du?",
+      "gloss": "lit. how is the position? (classic casual greeting!)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "läget?",
+      "en": "what's up?",
+      "canonical": "hur är läget?",
+      "gloss": "clipped casual greeting",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hur mår du?",
+      "en": "how are you?",
+      "canonical": "hur har du det?",
+      "gloss": "standard warm check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tja",
+      "en": "hey / hi",
+      "canonical": "hej",
+      "gloss": "casual friendly greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "tjena",
+      "en": "hey there",
+      "canonical": "hej",
+      "gloss": "upbeat informal greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "länge sedan!",
+      "en": "long time no see!",
+      "canonical": "det var länge sedan vi sågs!",
+      "gloss": "warm reunion greeting",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "god morgon",
+      "en": "good morning",
+      "canonical": "godmorgon",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "god natt",
+      "en": "good night",
+      "canonical": "godnatt",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vi ses",
+      "en": "see you later",
+      "canonical": "vi ses senare",
+      "gloss": "universal Swedish farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "vi ses snart",
+      "en": "see you soon",
+      "canonical": "vi syns snart",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi ses imorgon",
+      "en": "see you tomorrow",
+      "canonical": "vi ses i morgon",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi hörs",
+      "en": "talk soon / keep in touch",
+      "canonical": "vi hörs snart",
+      "gloss": "lit. we hear each other (iconic Swedish sign-off!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ha det bra",
+      "en": "take care / have a good one",
+      "canonical": "ta hand om dig",
+      "gloss": "universal warm Swedish goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ta hand om dig",
+      "en": "take care",
+      "canonical": "sköt om dig",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trevlig resa",
+      "en": "safe travels",
+      "canonical": "ha en fin och säker resa",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kom hem säkert",
+      "en": "get home safe",
+      "canonical": "ta dig hem säkert",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skriv när du är hemma",
+      "en": "text me when you get home",
+      "canonical": "hör av dig när du kommer hem",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sov gott",
+      "en": "sleep tight",
+      "canonical": "sov riktigt gott",
+      "gloss": "warm goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dröm sött",
+      "en": "sweet dreams",
+      "canonical": "sov gott och dröm fint",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "smaklig måltid",
+      "en": "enjoy your meal",
+      "canonical": "njut av maten",
+      "gloss": "mealtime wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "krya på dig",
+      "en": "get well soon",
+      "canonical": "hoppas du blir frisk snart",
+      "gloss": "warm Swedish recovery wish",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grattis på födelsedagen",
+      "en": "happy birthday",
+      "canonical": "hjärtliga gratulationer på födelsedagen",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "prosit",
+      "en": "bless you",
+      "canonical": "prosit",
+      "gloss": "after a sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skål",
+      "en": "cheers",
+      "canonical": "skål",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "saknar dig",
+      "en": "miss you",
+      "canonical": "jag saknar dig",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag älskar dig",
+      "en": "love you",
+      "canonical": "jag älskar dig så mycket",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "så stolt över dig",
+      "en": "so proud of you",
+      "canonical": "jag är jättestolt över dig",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "på väg",
+      "en": "on my way",
+      "canonical": "jag är på väg nu",
+      "gloss": "transit status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "är strax tillbaka",
+      "en": "be right back",
+      "canonical": "kommer tillbaka om ett ögonblick",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vänta lite",
+      "en": "hold on / hang on",
+      "canonical": "vänta ett ögonblick",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en sekund",
+      "en": "wait a second",
+      "canonical": "vänta en sekund",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ta din tid",
+      "en": "take your time",
+      "canonical": "du behöver inte skynda dig",
+      "gloss": "reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ingen brådska",
+      "en": "no rush",
+      "canonical": "det är inte bråttom",
+      "gloss": "relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hör av dig",
+      "en": "let me know / get in touch",
+      "canonical": "meddela mig",
+      "gloss": "lit. hear off yourself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "håll mig uppdaterad",
+      "en": "keep me posted",
+      "canonical": "berätta hur det går",
+      "gloss": "ongoing updates",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "strunt samma",
+      "en": "never mind / doesn't matter",
+      "canonical": "det spelar ingen roll",
+      "gloss": "lit. nonsense same (forget it!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "glöm det",
+      "en": "never mind / forget it",
+      "canonical": "låt det vara",
+      "gloss": "dropping a topic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ingen aning",
+      "en": "no idea / beats me",
+      "canonical": "jag har ingen aning",
+      "gloss": "complete uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vem vet",
+      "en": "beats me / who knows",
+      "canonical": "ingen vet",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "förresten",
+      "en": "by the way",
+      "canonical": "apropå det",
+      "gloss": "topic pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ärligt talat",
+      "en": "to be honest",
+      "canonical": "om jag ska vara ärlig",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag tänker inte ljuga",
+      "en": "not gonna lie",
+      "canonical": "ärligt talat",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det är som det är",
+      "en": "it is what it is",
+      "canonical": "man kan inte göra något åt det",
+      "gloss": "pragmatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kort sagt",
+      "en": "in a nutshell / long story short",
+      "canonical": "sammanfattningsvis",
+      "gloss": "concise summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lång historia kort",
+      "en": "long story short",
+      "canonical": "för att göra det kort",
+      "gloss": "brief summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i ett nötskal",
+      "en": "in a nutshell",
+      "canonical": "kort sammanfattat",
+      "gloss": "concise summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ingen ko på isen",
+      "en": "no rush / no danger / all under control",
+      "canonical": "det är ingen fara på färde",
+      "gloss": "lit. no cow on the ice (iconic Swedish idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hålla tummarna",
+      "en": "keep fingers crossed",
+      "canonical": "hoppas att det går bra",
+      "gloss": "lit. hold the thumbs!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag håller tummarna",
+      "en": "fingers crossed",
+      "canonical": "jag hoppas verkligen att det lyckas",
+      "gloss": "hoping for luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "håller tummarna!",
+      "en": "fingers crossed!",
+      "canonical": "hoppas verkligen att det går vägen!",
+      "gloss": "emphatic hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ta i trä",
+      "en": "knock on wood",
+      "canonical": "låt oss hoppas turen håller i sig",
+      "gloss": "lit. touch wood",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lycka till",
+      "en": "good luck / break a leg",
+      "canonical": "jag önskar dig lycka till",
+      "gloss": "standard Swedish good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "en barnlek",
+      "en": "piece of cake",
+      "canonical": "väldigt lätt",
+      "gloss": "lit. a child's play (super easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "plättlätt",
+      "en": "piece of cake / easy peasy",
+      "canonical": "superenkelt",
+      "gloss": "lit. pancake-easy!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "håll ut",
+      "en": "hang in there",
+      "canonical": "ge inte upp, fortsätt kämpa",
+      "gloss": "encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du fixar det",
+      "en": "you got this",
+      "canonical": "du kommer att klara det",
+      "gloss": "warm casual encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bra jobbat",
+      "en": "good job / way to go",
+      "canonical": "du har gjort ett jättebra jobb",
+      "gloss": "ubiquitous Swedish praise!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mitt i prick",
+      "en": "nailed it / spot on",
+      "canonical": "helt perfekt träffat",
+      "gloss": "lit. right in the dot (bullseye!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag svälter ihjäl",
+      "en": "I'm starving",
+      "canonical": "jag är extremt hungrig",
+      "gloss": "very hungry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag är helt slut",
+      "en": "I'm exhausted",
+      "canonical": "jag är totalt utmattad",
+      "gloss": "lit. completely finished/out",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mina läppar är förseglade",
+      "en": "my lips are sealed",
+      "canonical": "jag lovar att inte säga något",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "berätta skvallret",
+      "en": "spill the tea",
+      "canonical": "berätta alla nyheter",
+      "gloss": "tell me the gossip",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vad är haken?",
+      "en": "what's the catch?",
+      "canonical": "vad är den dolda nackdelen?",
+      "gloss": "lit. what's the hook?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bättre sent än aldrig",
+      "en": "better late than never",
+      "canonical": "hellre sent än inte alls",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lättare sagt än gjort",
+      "en": "easier said than done",
+      "canonical": "enklare i ord än i handling",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "när man talar om trollen",
+      "en": "speak of the devil",
+      "canonical": "vi pratade precis om dig",
+      "gloss": "lit. when you speak of the trolls!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lite krasslig",
+      "en": "under the weather",
+      "canonical": "känner mig lite småsjuk",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en gång i skottåret",
+      "en": "once in a blue moon",
+      "canonical": "extremt sällan",
+      "gloss": "lit. once in a leap year!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kosta skjortan",
+      "en": "cost an arm and a leg",
+      "canonical": "vara väldigt dyrt",
+      "gloss": "lit. cost the shirt!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gå och lägga sig",
+      "en": "hit the sack",
+      "canonical": "gå till sängs och sova",
+      "gloss": "going to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "runda av för idag",
+      "en": "call it a day",
+      "canonical": "avsluta arbetet för idag",
+      "gloss": "wrapping up work",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bita i det sura äpplet",
+      "en": "bite the bullet",
+      "canonical": "stå ut med något svårt",
+      "gloss": "lit. bite into the sour apple",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ta genvägar",
+      "en": "cut corners",
+      "canonical": "slarva för att spara tid",
+      "gloss": "taking shortcuts",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "på samma våglängd",
+      "en": "on the same page",
+      "canonical": "helt överens",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "från ingenstans",
+      "en": "out of the blue",
+      "canonical": "plötsligt och oväntat",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "än så länge är allt bra",
+      "en": "so far so good",
+      "canonical": "hittills går allt fint",
+      "gloss": "positive progress",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiden flyger",
+      "en": "time flies",
+      "canonical": "tiden går otroligt fort",
+      "gloss": "rapid time",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jag är idel öra",
+      "en": "I'm all ears",
+      "canonical": "jag lyssnar mycket uppmärksamt",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helt mållös",
+      "en": "mind blown / speechless",
+      "canonical": "helt förbluffad",
+      "gloss": "amazed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ska vi fika?",
+      "en": "want to grab coffee and pastries?",
+      "canonical": "ska vi ta en kaffe tillsammans?",
+      "gloss": "beloved Swedish social coffee break!",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "precis lagom",
+      "en": "just the right amount",
+      "canonical": "varken för mycket eller för lite",
+      "gloss": "iconic Swedish cultural balance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kasta in handduken",
+      "en": "throw in the towel / give up",
+      "canonical": "ge upp",
+      "gloss": "give up",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "mvh",
+      "canonical": "med vänliga hälsningar",
+      "gloss": "med vänliga hälsningar (kind regards)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "osv",
+      "canonical": "och så vidare",
+      "gloss": "och så vidare (etc.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pga",
+      "canonical": "på grund av",
+      "gloss": "på grund av (because of)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "iaf",
+      "canonical": "i alla fall",
+      "gloss": "i alla fall (anyway)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "iofs",
+      "canonical": "i och för sig",
+      "gloss": "i och för sig (come to think of it)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "isf",
+      "canonical": "i så fall",
+      "gloss": "i så fall (in that case)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dvs",
+      "canonical": "det vill säga",
+      "gloss": "det vill säga (that is / i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "t.ex.",
+      "canonical": "till exempel",
+      "gloss": "till exempel (for example)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "elr",
+      "canonical": "eller",
+      "gloss": "eller (or)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lr",
+      "canonical": "eller",
+      "gloss": "eller (or)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kmr",
+      "canonical": "kommer",
+      "gloss": "kommer (coming)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "oxå",
+      "canonical": "också",
+      "gloss": "också (also / too)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vsg",
+      "canonical": "varsågod",
+      "gloss": "varsågod (you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mkt",
+      "canonical": "mycket",
+      "gloss": "mycket (very / much)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tbx",
+      "canonical": "tillbaka",
+      "gloss": "tillbaks (back)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tkr",
+      "canonical": "tycker",
+      "gloss": "tycker (think / feel)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tsm",
+      "canonical": "tillsammans",
+      "gloss": "tillsammans (together)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dsm",
+      "canonical": "detsamma",
+      "gloss": "detsamma (same to you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "asg",
+      "canonical": "asgarv",
+      "gloss": "asgarv (LOL / dying of laughter)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hlr",
+      "canonical": "heller",
+      "gloss": "heller (either)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vf",
+      "canonical": "varför",
+      "gloss": "varför (why)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dd",
+      "canonical": "du då",
+      "gloss": "du då? (how about you?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "fv",
+      "canonical": "flickvän",
+      "gloss": "flickvän (girlfriend)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pv",
+      "canonical": "pojkvän",
+      "gloss": "pojkvän (boyfriend)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nt",
+      "canonical": "inte",
+      "gloss": "inte (not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "asså",
+      "canonical": "alltså",
+      "gloss": "alltså (honestly / I mean)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "nån",
+      "canonical": "någon",
+      "gloss": "någon (someone / any)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "nåt",
+      "canonical": "något",
+      "gloss": "något (something / anything)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "förresten",
+      "canonical": "förresten",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ärligt talat",
+      "canonical": "ärligt talat",
+      "gloss": "clause opener: to be honest",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kort sagt",
+      "canonical": "kort sagt",
+      "gloss": "clause opener: long story short",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "inte en chans",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "förlåt, mitt fel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "det låter bra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "det är lugnt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no worries",
+      "local": "ingen fara",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "inga problem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "no big deal",
+      "local": "det gör inget",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "på väg",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "är strax tillbaka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "på riktigt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "for real?",
+      "local": "på riktigt?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no cap",
+      "local": "helt ärligt, utan att ljuga",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "strunt samma, glöm det",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "håll ut",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "en barnlek",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "lycka till!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "long time no see",
+      "local": "länge sedan!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ha det bra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what's up",
+      "local": "hur är läget",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what's up?",
+      "local": "hur är läget?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "how's it going?",
+      "local": "hur går det?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "låter rimligt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "det verkar rimligt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "med nöje",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ingen orsak",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "jag håller tummarna",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "bra val",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "räkna med mig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "jag är på",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "skojar bara",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "som du vill",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "hör av dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "keep me posted",
+      "local": "håll mig uppdaterad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "vi ses senare",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "vi hörs snart",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "sov gott",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "dröm sött",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "samma här",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "lycka till",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "it is what it is",
+      "local": "det är som det är",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "vänta lite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "en sekund",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "vänta en sekund",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "kom igen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "det kan du lita på",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ingen aning",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ingen aning",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "jag svälter ihjäl",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "jag är helt slut",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "jag tänker inte ljuga",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "ärligt talat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "förresten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "tusen tack",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you're welcome",
+      "local": "varsågod",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "bless you",
+      "local": "prosit!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "skål!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "what a shame",
+      "local": "vad synd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "tråkigt att höra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "helt galet",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "vad kul, grymt!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "självklart",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sure thing",
+      "local": "absolut",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "got it",
+      "local": "uppfattat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "my treat",
+      "local": "jag bjuder",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "det står jag för",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "upp till dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ta din tid",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ingen brådska",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "hör av dig när du kommer hem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "kom hem säkert",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "trevlig resa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "get well soon",
+      "local": "krya på dig",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "grattis på födelsedagen!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "smaklig måltid!",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "god morgon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "god natt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "see you soon",
+      "local": "vi ses snart",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "vi ses imorgon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "saknar dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "jag älskar dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so proud of you",
+      "local": "jag är så stolt över dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "bra jobbat!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "mitt i prick!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "bra jobbat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "bra poäng",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "helt klart",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "du fixar det",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "lugna ner dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ta det lugnt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "ta det lugnt, chilla",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "mina läppar är förseglade",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "berätta allt nytt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "sluta nu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "lägg av",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "ge mig en paus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "du skojar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "skojar du med mig?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "vad är haken?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "lång historia kort",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "bättre sent än aldrig",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "lättare sagt än gjort",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "när man talar om trollen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "lite krasslig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "en gång i skottåret",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "kosta skjortan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "gå och lägga sig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "runda av för idag",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "bita i det sura äpplet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ta genvägar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "skojar bara med dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "på samma våglängd",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "från ingenstans",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "än så länge är allt bra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "tiden flyger",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "vilken lättnad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "håller tummarna!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "jag är idel öra",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "helt mållös",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "låter som en plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "i ett nötskal",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -17,66 +17,13 @@ import android.media.PlaybackParams
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
-import android.text.format.DateUtils
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.transport.CallAudioArbitration
 import co.fallsoft.vipi.transport.MediaAudioHandoff
@@ -86,8 +33,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -308,6 +253,7 @@ internal class VoiceNotePlaybackController(
         }
 
         fun stopAndClearCurrent() {
+            VoiceWaveformCache.clearAll()
             val target = activeController ?: return
             activeController = null
             val mainLooper = runCatching { android.os.Looper.getMainLooper() }.getOrNull()
@@ -804,169 +750,6 @@ internal class VoiceNotePlaybackController(
                     }
                 }
                 if (token == serial) fail()
-            }
-        }
-    }
-}
-
-internal val LocalVoiceNotePlaybackController =
-    staticCompositionLocalOf<VoiceNotePlaybackController?> { null }
-
-@Composable
-internal fun rememberVoiceNotePlaybackController(
-    conversationKey: Any?,
-    context: Context,
-    motionEnabled: Boolean,
-): VoiceNotePlaybackController {
-    val scope = rememberCoroutineScope()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val controller =
-        remember(conversationKey, context) {
-            VoiceNotePlaybackController(context.applicationContext, scope)
-        }
-    DisposableEffect(lifecycle, controller) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) controller.pauseAndRelease()
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            controller.dispose()
-        }
-    }
-    LaunchedEffect(controller, controller.state, motionEnabled) {
-        if (controller.state != VoiceNotePlayState.PLAYING) return@LaunchedEffect
-        val pollDelayMs =
-            if (motionEnabled) VOICE_PLAYBACK_POLL_MS else VOICE_PLAYBACK_REDUCED_POLL_MS
-        var lastCheckpointMs = 0L
-        while (isActive && controller.state == VoiceNotePlayState.PLAYING) {
-            controller.samplePosition()
-            val nowMs = System.currentTimeMillis()
-            if (nowMs - lastCheckpointMs >= 3_000L) {
-                lastCheckpointMs = nowMs
-                controller.persistCheckpoint()
-            }
-            delay(pollDelayMs)
-        }
-    }
-    return controller
-}
-
-@Composable
-internal fun VoiceNoteMiniPlayerBar(
-    controller: VoiceNotePlaybackController,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = controller.shouldShowMiniPlayer,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
-        modifier = modifier,
-    ) {
-        val total = controller.effectiveDurationMs
-        val progress =
-            if (total > 0L) (controller.positionMs.toFloat() / total).coerceIn(0f, 1f) else 0f
-        val isPlaying = controller.state == VoiceNotePlayState.PLAYING
-        val speedLabel = VoiceNoteSpeedPolicy.label(controller.speed)
-        val speedDesc = stringResource(R.string.voice_playback_speed_desc, speedLabel)
-        val cycleSpeedAction = stringResource(R.string.voice_playback_speed_action)
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth().testTag("voice-mini-player"),
-        ) {
-            Column(
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.systemBars
-                            .union(WindowInsets.displayCutout)
-                            .only(WindowInsetsSides.Horizontal)
-                    )
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    IconButton(
-                        onClick = controller::toggleActive,
-                        enabled = controller.state != VoiceNotePlayState.LOADING,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        if (controller.state == VoiceNotePlayState.LOADING) {
-                            val label = stringResource(R.string.media_voice)
-                            CircularProgressIndicator(
-                                Modifier.size(18.dp).semantics { contentDescription = label },
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                contentDescription =
-                                    stringResource(
-                                        if (isPlaying) R.string.media_pause
-                                        else R.string.media_open_voice
-                                    ),
-                            )
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text =
-                                controller.activeSenderName?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(R.string.media_voice),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text =
-                                DateUtils.formatElapsedTime(controller.positionMs / 1000) +
-                                    " / " +
-                                    DateUtils.formatElapsedTime(total / 1000),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier =
-                            Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = cycleSpeedAction,
-                                    onClick = controller::cycleSpeed,
-                                )
-                                .semantics(mergeDescendants = true) {
-                                    contentDescription = speedDesc
-                                },
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                        ) {
-                            Text(
-                                text = speedLabel,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = controller::stopAndClear,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.photo_close),
-                        )
-                    }
-                }
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth(),
-                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
-                )
             }
         }
     }

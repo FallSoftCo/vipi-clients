@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.immersion
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,15 +16,16 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Reply
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.AddReaction
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +37,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
@@ -272,79 +275,134 @@ internal fun ChatGesturesFloatingBanner(
     }
 }
 
+private data class GestureGuideTile(
+    val icon: ImageVector,
+    val gesture: String,
+    val outcome: String,
+    val detail: String,
+    val tag: String,
+)
+
 @Composable
 internal fun ChatGesturesGuideDialog(onDismiss: () -> Unit) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val items =
+    val colors = MaterialTheme.colorScheme
+    val tiles =
         listOf(
-            Triple(
-                Icons.Outlined.GraphicEq,
-                stringResource(R.string.chat_gestures_tap_title),
-                stringResource(R.string.chat_gestures_tap_detail),
+            GestureGuideTile(
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                gesture = stringResource(R.string.gesture_guide_tile_tap_gesture),
+                outcome = stringResource(R.string.gesture_guide_tile_tap_outcome),
+                detail = stringResource(R.string.gesture_guide_tile_tap_detail),
+                tag = "chat-gestures-card-tap",
             ),
-            Triple(
-                Icons.Outlined.TouchApp,
-                stringResource(R.string.chat_gestures_hold_title),
-                stringResource(R.string.chat_gestures_hold_detail),
+            GestureGuideTile(
+                icon = Icons.Rounded.TouchApp,
+                gesture = stringResource(R.string.gesture_guide_tile_hold_gesture),
+                outcome = stringResource(R.string.gesture_guide_tile_hold_outcome),
+                detail = stringResource(R.string.gesture_guide_tile_hold_detail),
+                tag = "chat-gestures-card-hold",
             ),
-            Triple(
-                Icons.Outlined.Translate,
-                stringResource(R.string.chat_gestures_double_tap_title),
-                stringResource(R.string.chat_gestures_double_tap_detail),
+            GestureGuideTile(
+                icon = Icons.Rounded.OpenInFull,
+                gesture = stringResource(R.string.gesture_guide_tile_pinch_gesture),
+                outcome = stringResource(R.string.gesture_guide_tile_pinch_outcome),
+                detail = stringResource(R.string.gesture_guide_tile_pinch_detail),
+                tag = "chat-gestures-card-pinch",
             ),
-            Triple(
-                Icons.AutoMirrored.Outlined.Reply,
-                stringResource(
-                    if (isRtl) R.string.chat_gestures_swipe_title_rtl
-                    else R.string.chat_gestures_swipe_title_ltr
-                ),
-                stringResource(
-                    if (isRtl) R.string.chat_gestures_swipe_detail_rtl
-                    else R.string.chat_gestures_swipe_detail_ltr
-                ),
-            ),
-            Triple(
-                Icons.Outlined.SentimentSatisfied,
-                stringResource(R.string.chat_gestures_react_title),
-                stringResource(
-                    if (isRtl) R.string.chat_gestures_react_detail_rtl
-                    else R.string.chat_gestures_react_detail_ltr
-                ),
+            GestureGuideTile(
+                icon = Icons.Rounded.AddReaction,
+                gesture = stringResource(R.string.gesture_guide_tile_react_gesture),
+                outcome = stringResource(R.string.gesture_guide_tile_react_outcome),
+                detail =
+                    stringResource(
+                        if (isRtl) R.string.gesture_guide_tile_react_detail_rtl
+                        else R.string.gesture_guide_tile_react_detail_ltr
+                    ),
+                tag = "chat-gestures-card-react",
             ),
         )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_gestures_banner_short)) },
+        modifier = Modifier.testTag("chat-gestures-sheet"),
+        title = {
+            Text(
+                stringResource(R.string.gesture_guide_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            )
+        },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items.forEach { (icon, title, detail) ->
+                tiles.chunked(2).forEach { rowTiles ->
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
-                            icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 2.dp).size(22.dp),
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                detail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        rowTiles.forEach { tile ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = colors.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, colors.outlineVariant),
+                                modifier = Modifier.weight(1f).testTag(tile.tag),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier =
+                                            Modifier.size(34.dp)
+                                                .background(
+                                                    colors.primary.copy(alpha = 0.14f),
+                                                    CircleShape,
+                                                ),
+                                    ) {
+                                        Icon(
+                                            tile.icon,
+                                            contentDescription = null,
+                                            tint = colors.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = tile.gesture,
+                                        style =
+                                            MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                        color = colors.onSurface,
+                                    )
+                                    Text(
+                                        text = "→ ${tile.outcome}",
+                                        style =
+                                            MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                        color = colors.primary,
+                                    )
+                                    Text(
+                                        text = tile.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("chat-gestures-got-it"),
+            ) {
+                Text(stringResource(R.string.got_it))
+            }
         },
     )
 }

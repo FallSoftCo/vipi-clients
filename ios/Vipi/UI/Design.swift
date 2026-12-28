@@ -72,13 +72,36 @@ struct VipiMark: View {
 
 struct PrimaryButton: View {
     let title: LocalizedStringKey
+    var verbatimTitle: String? = nil
     var busy = false
     let action: () -> Void
+
+    init(title: LocalizedStringKey, busy: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.verbatimTitle = nil
+        self.busy = busy
+        self.action = action
+    }
+
+    init(verbatimTitle: String, busy: Bool = false, action: @escaping () -> Void) {
+        self.title = ""
+        self.verbatimTitle = verbatimTitle
+        self.busy = busy
+        self.action = action
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 if busy { ProgressView().tint(VipiDesign.onHighlight) }
-                Text(title).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Group {
+                    if let verbatimTitle {
+                        Text(verbatim: verbatimTitle)
+                    } else {
+                        Text(title)
+                    }
+                }
+                .font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 if !busy {
                     Image(systemName: "arrow.right").flipsForRightToLeftLayoutDirection(true).font(
                         .body.weight(.medium))

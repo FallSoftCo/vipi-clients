@@ -117,6 +117,7 @@ internal fun VoiceComposer(
     motionEnabled: Boolean = defaultMediaMotionEnabled(),
     motionSpecs: MediaMotionSpecs = MediaMotionSpecs(),
     haptics: VoiceRecorderHaptics = remember { VoiceRecorderHaptics() },
+    transcriptLanguages: List<String> = emptyList(),
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -223,6 +224,7 @@ internal fun VoiceComposer(
     fun stop(sendImmediately: Boolean) {
         if (phase != RecordingPhase.HELD && phase != RecordingPhase.LOCKED) return
         duration = SystemClock.elapsedRealtime() - mic.startedAt
+        val capturedWaveform = mic.consumeRecordedWaveform()
         val path = mic.finish(duration >= 350)
         if (path == null) {
             show(if (duration < 350 && sendImmediately) RecordingPhase.TIP else RecordingPhase.IDLE)
@@ -233,7 +235,12 @@ internal fun VoiceComposer(
         show(RecordingPhase.SAVING)
         val save =
             try {
-                drafts.save(peer, path)
+                drafts.save(
+                    peer = peer,
+                    recording = path,
+                    context = context.applicationContext,
+                    candidateLanguageCodes = transcriptLanguages,
+                )
             } catch (error: Exception) {
                 path.delete()
                 show(RecordingPhase.IDLE)
@@ -242,7 +249,11 @@ internal fun VoiceComposer(
             }
         scope.launch {
             try {
-                review(save.await())
+                val saved = save.await()
+                if (capturedWaveform.isNotEmpty()) {
+                    VoiceWaveformCache.put(saved.id.toString(), capturedWaveform)
+                }
+                review(saved)
                 if (
                     sendImmediately &&
                         gestureGeneration == generation &&
@@ -470,7 +481,11 @@ internal fun VoiceComposer(
                     RecordingPhase.PREVIEW ->
                         clip?.let { item ->
                             key(item.id) {
-                                InlineVoicePlayer(duration, motionEnabled = motionEnabled) {
+                                InlineVoicePlayer(
+                                    duration = duration,
+                                    motionEnabled = motionEnabled,
+                                    attachmentId = item.id.toString(),
+                                ) {
                                     drafts.open(item)
                                 }
                             }

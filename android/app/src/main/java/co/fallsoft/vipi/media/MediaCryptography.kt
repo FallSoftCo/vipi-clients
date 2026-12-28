@@ -76,6 +76,8 @@ internal data class AttachmentManifest(
     val width: Int? = null,
     val height: Int? = null,
     val durationMillis: Long? = null,
+    val transcriptPreview: String? = null,
+    val transcriptLang: String? = null,
 ) {
     fun validate() {
         require(
@@ -94,6 +96,13 @@ internal data class AttachmentManifest(
         require(width == null || width in 1..16384)
         require(height == null || height in 1..16384)
         require(durationMillis == null || durationMillis in 1..180000)
+        require(
+            transcriptPreview == null ||
+                (transcriptPreview.isNotBlank() &&
+                    transcriptPreview.codePointCount(0, transcriptPreview.length) <=
+                        MAX_TRANSCRIPT_PREVIEW_CHARS)
+        )
+        require(transcriptLang == null || sanitizeTranscriptLang(transcriptLang) != null)
     }
 
     override fun equals(other: Any?): Boolean =
@@ -107,9 +116,16 @@ internal data class AttachmentManifest(
             contentType == other.contentType &&
             width == other.width &&
             height == other.height &&
-            durationMillis == other.durationMillis
+            durationMillis == other.durationMillis &&
+            transcriptPreview == other.transcriptPreview &&
+            transcriptLang == other.transcriptLang
 
-    override fun hashCode(): Int = 31 * id.hashCode() + key.contentHashCode()
+    override fun hashCode(): Int {
+        var result = 31 * id.hashCode() + key.contentHashCode()
+        result = 31 * result + (transcriptPreview?.hashCode() ?: 0)
+        result = 31 * result + (transcriptLang?.hashCode() ?: 0)
+        return result
+    }
 
     fun json() =
         JSONObject()
@@ -124,6 +140,10 @@ internal data class AttachmentManifest(
             .put("width", width)
             .put("height", height)
             .put("duration_ms", durationMillis)
+            .apply {
+                sanitizeTranscriptPreview(transcriptPreview)?.let { put("transcript_preview", it) }
+                sanitizeTranscriptLang(transcriptLang)?.let { put("transcript_lang", it) }
+            }
 
     val blobIds
         get() = listOfNotNull(original.blobId, thumbnail?.blobId)
@@ -131,6 +151,8 @@ internal data class AttachmentManifest(
     companion object {
         fun parse(v: JSONObject): AttachmentManifest {
             require(v.getInt("version") == 1)
+            val preview = sanitizeTranscriptPreview(v.opt("transcript_preview") as? String)
+            val lang = sanitizeTranscriptLang(v.opt("transcript_lang") as? String)
             return AttachmentManifest(
                     UUID.fromString(v.getString("id")),
                     AttachmentKind.valueOf(v.getString("kind").uppercase(Locale.ROOT)),
@@ -143,6 +165,8 @@ internal data class AttachmentManifest(
                     if (v.has("height") && !v.isNull("height")) v.getInt("height") else null,
                     if (v.has("duration_ms") && !v.isNull("duration_ms")) v.getLong("duration_ms")
                     else null,
+                    preview,
+                    lang,
                 )
                 .also { it.validate() }
         }

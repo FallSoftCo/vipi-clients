@@ -201,6 +201,14 @@ struct FriendConversationView: View {
             },
             onSyncBroadcasts: { store in
                 await CircleBroadcastPublisher.sync(chat: chat, store: store, force: true)
+            },
+            onDownloadVoiceCiphertext: {
+                CircleBroadcastPublisher.makeVoiceCiphertextDownloader(for: chat)
+            },
+            onPublishRealVoicePostcard: { sourceURL, durationMs, waveform, store in
+                await CircleBroadcastPublisher.publishVoicePostcardMedia(
+                    sourceURL: sourceURL, durationMs: durationMs, waveform: waveform,
+                    chat: chat, store: store, selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
             }
         ) {
             HorizonFloatingBackButton { dismiss() }
@@ -517,6 +525,7 @@ struct FriendConversationView: View {
                 ui.bindDownloadCompletion()
                 ui.gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
                 ui.reactionCornerRetired = ReactionCornerHintStore.isRetired(chat.feedbackVault)
+                state.gestureCoach.reloadFromDefaults()
                 ui.conversationActive = true
                 chat.visibleMessages(peer, incoming: [], outgoing: [])
                 reportVisibleMessages()

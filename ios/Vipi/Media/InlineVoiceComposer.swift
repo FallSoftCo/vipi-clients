@@ -225,8 +225,31 @@ import VipiCore
         sendWhenReady = send
         Task { @MainActor in
             do {
+                let measuredSeconds = recorder.currentTime
+                var durationMs = Int64((max(0, measuredSeconds) * 1_000).rounded())
+                if durationMs <= 0 {
+                    let assetSeconds = (try? await AVURLAsset(url: audio.url).load(.duration).seconds) ?? 0
+                    if assetSeconds.isFinite, assetSeconds > 0 {
+                        durationMs = Int64((assetSeconds * 1_000).rounded())
+                    }
+                }
+                let convRef: ConversationRef? = groupTarget.map { .group($0.groupID) } ?? peer.map { .direct($0) }
+                let candidates = ShortVoiceTranscriptHelper.candidateLanguageCodes(
+                    primary: chat.translationSource,
+                    secondary: chat.targetLanguage(convRef)
+                )
+                let snippet = await ShortVoiceTranscriptHelper.transcribeShortClipBestEffort(
+                    audioURL: audio.url,
+                    durationMs: durationMs,
+                    candidateLanguageCodes: candidates
+                )
                 let repo = try AttachmentRepository(account: account)
-                let media = try await repo.prepare(source: audio.url, kind: .voice)
+                let media = try await repo.prepare(
+                    source: audio.url,
+                    kind: .voice,
+                    transcriptPreview: snippet?.preview,
+                    transcriptLang: snippet?.lang
+                )
                 do {
                     guard chat.profile?.id == account else { throw CancellationError() }
                     try chat.saveVoiceDraft(media, storageKey: storageKey)

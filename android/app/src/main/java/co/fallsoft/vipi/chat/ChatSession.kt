@@ -713,6 +713,15 @@ internal class ChatSession(
                 }
             } == true
         if (held) return
+        if (
+            !co.fallsoft.vipi.alonetime.AloneTimeSanctuaryGate.shouldAllowIncoming(
+                appContext,
+                message.sender.toString(),
+                effectiveServerNowMs,
+            )
+        ) {
+            return
+        }
         val banner = buildIncomingGroupBanner(this, message) ?: return
         incomingBannerObservers.values.toList().forEach { observer ->
             runCatching { observer(banner) }
@@ -732,7 +741,15 @@ internal class ChatSession(
                     )
                 }
         }
-        if (incoming && incomingBannerObservers.isNotEmpty()) {
+        if (
+            incoming &&
+                incomingBannerObservers.isNotEmpty() &&
+                co.fallsoft.vipi.alonetime.AloneTimeSanctuaryGate.shouldAllowIncoming(
+                    appContext,
+                    peer.toString(),
+                    effectiveServerNowMs,
+                )
+        ) {
             buildIncomingDirectBanner(this, peer, id, text)?.let { banner ->
                 incomingBannerObservers.values.toList().forEach { observer ->
                     runCatching { observer(banner) }

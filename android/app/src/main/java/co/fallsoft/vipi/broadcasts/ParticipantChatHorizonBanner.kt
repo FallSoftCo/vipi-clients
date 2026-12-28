@@ -51,7 +51,6 @@ import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.ui.VipiHaptics
 import java.time.LocalDate
 import java.time.LocalTime
-import java.util.UUID
 import kotlinx.coroutines.launch
 
 /** Single non-self participant projected onto a 1:1 or Group Chat fixed `92dp` Horizon header. */
@@ -66,6 +65,10 @@ internal data class ParticipantBroadcastHooks(
     val store: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
     val onSyncIncoming: (suspend () -> Unit)? = null,
     val onPublish: (suspend (BroadcastInnerContent) -> Unit)? = null,
+    val voiceRecorderHooks: VoicePostcardRecorderHooks? = null,
+    val playingVoiceBroadcastId: String? = null,
+    val onToggleVoicePlayback: (String, BroadcastDeckResult) -> Unit = { _, _ -> },
+    val onSendPrivateDmReply: (String, String) -> Unit = { _, _ -> },
 )
 
 /**
@@ -222,6 +225,13 @@ internal fun ParticipantChatHorizonHeader(
     val expandedBroadcastsOpenState = remember { mutableStateOf(false) }
     var expandedBroadcastsOpen by expandedBroadcastsOpenState
     var focusedPeerId by remember { mutableStateOf<String?>(null) }
+    var ritualSheetKind by remember { mutableStateOf<GreetingRitualKind?>(null) }
+    val ritualScope = rememberCoroutineScope()
+    val hasActiveRitualWindow =
+        remember(broadcastHooks.store?.localState, minuteOfDay) {
+            isRitualWindowActiveForBanner(broadcastHooks.store, minuteOfDay)
+        }
+    val currentRitualKind = ritualKindForMinute(minuteOfDay)
 
     // Ensure crisp light status-bar icons over the full-bleed sky & top atmospheric scrim without
     // racing against another mounted Horizon header during pop/push transitions.
@@ -271,6 +281,7 @@ internal fun ParticipantChatHorizonHeader(
                     fullFillHeightDp = totalHeightPt,
                     fixedHeightPt = totalHeightPt,
                     localMinuteOfDay = minuteOfDay,
+                    activeRitualWindow = hasActiveRitualWindow,
                     peers = horizonPeers,
                     showInSpaceBroadcastStrip = false,
                     placeId = selfPlaceId,
@@ -285,6 +296,7 @@ internal fun ParticipantChatHorizonHeader(
                 LivingHorizonActions(
                     onPeerOrbTapped = { peerId -> openScopedBroadcasts(peerId, false) },
                     onCanvasTapped = { openScopedBroadcasts(null, false) },
+                    onLampTapped = { ritualSheetKind = currentRitualKind },
                     onToggleHorizonStage = { openScopedBroadcasts(null, false) },
                 ),
         )
@@ -348,6 +360,43 @@ internal fun ParticipantChatHorizonHeader(
             onDismiss = { expandedBroadcastsOpen = false },
         )
     }
+
+    ritualSheetKind?.let { kind ->
+        DailyRitualModalSheet(
+            ritualKind = kind,
+            onSendRitual = { chosenKind, sceneId, note ->
+                val publisher = broadcastHooks.onPublish ?: return@DailyRitualModalSheet
+                ritualScope.launch {
+                    publisher(
+                        BroadcastInnerContent.GreetingRitual(
+                            ritualKind = chosenKind,
+                            sceneId = sceneId,
+                            note = note,
+                        )
+                    )
+                }
+            },
+            onDismiss = { ritualSheetKind = null },
+        )
+    }
+}
+
+private fun isRitualWindowActiveForBanner(
+    store: BroadcastsLocalStore?,
+    minuteOfDay: Int,
+): Boolean {
+    if (store?.currentDeck()?.activeRitualWindow?.isActive == true) return true
+    return minuteOfDay in
+        BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
+        minuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+        minuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
+}
+
+private fun ritualKindForMinute(minuteOfDay: Int): GreetingRitualKind {
+    val isNight =
+        minuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+            minuteOfDay < BroadcastsPolicy.MORNING_START_MIN
+    return if (isNight) GreetingRitualKind.GOODNIGHT else GreetingRitualKind.MORNING
 }
 
 @Composable
@@ -477,6 +526,13 @@ internal fun ParticipantChatHorizonBanner(
     val expandedBroadcastsOpenState = remember { mutableStateOf(false) }
     var expandedBroadcastsOpen by expandedBroadcastsOpenState
     var focusedPeerId by remember { mutableStateOf<String?>(null) }
+    var ritualSheetKind by remember { mutableStateOf<GreetingRitualKind?>(null) }
+    val ritualScope = rememberCoroutineScope()
+    val hasActiveRitualWindow =
+        remember(broadcastHooks.store?.localState, minuteOfDay) {
+            isRitualWindowActiveForBanner(broadcastHooks.store, minuteOfDay)
+        }
+    val currentRitualKind = ritualKindForMinute(minuteOfDay)
 
     val peerPlaceMap =
         remember(participants) {
@@ -523,6 +579,7 @@ internal fun ParticipantChatHorizonBanner(
                     fullFillHeightDp = ParticipantChatHorizonPolicy.FIXED_HEIGHT_PT,
                     fixedHeightPt = ParticipantChatHorizonPolicy.FIXED_HEIGHT_PT,
                     localMinuteOfDay = minuteOfDay,
+                    activeRitualWindow = hasActiveRitualWindow,
                     peers = horizonPeers,
                     showInSpaceBroadcastStrip = false,
                     placeId = selfPlaceId,
@@ -537,6 +594,7 @@ internal fun ParticipantChatHorizonBanner(
                 LivingHorizonActions(
                     onPeerOrbTapped = { peerId -> openScopedBroadcasts(peerId) },
                     onCanvasTapped = { openScopedBroadcasts(null) },
+                    onLampTapped = { ritualSheetKind = currentRitualKind },
                     onToggleHorizonStage = { openScopedBroadcasts(null) },
                 ),
         )
@@ -560,6 +618,25 @@ internal fun ParticipantChatHorizonBanner(
             focusedPeerId = focusedPeerId,
             broadcastHooks = broadcastHooks,
             onDismiss = { expandedBroadcastsOpen = false },
+        )
+    }
+
+    ritualSheetKind?.let { kind ->
+        DailyRitualModalSheet(
+            ritualKind = kind,
+            onSendRitual = { chosenKind, sceneId, note ->
+                val publisher = broadcastHooks.onPublish ?: return@DailyRitualModalSheet
+                ritualScope.launch {
+                    publisher(
+                        BroadcastInnerContent.GreetingRitual(
+                            ritualKind = chosenKind,
+                            sceneId = sceneId,
+                            note = note,
+                        )
+                    )
+                }
+            },
+            onDismiss = { ritualSheetKind = null },
         )
     }
 }
@@ -635,12 +712,18 @@ private fun ParticipantScopedBroadcastsDialog(
                         placeId = selfPlaceId,
                         peerPlaceIds = peerPlaceIds,
                         syncErrorCode = broadcastsStore?.lastSyncError,
+                        playingVoiceBroadcastId = broadcastHooks.playingVoiceBroadcastId,
+                        voiceRecorderHooks = broadcastHooks.voiceRecorderHooks,
                     ),
                 actions =
                     Floor1BroadcastsActions(
                         onReturnToHorizon = onDismiss,
                         onCardSeen = { broadcastsStore?.markBroadcastSeen(it) },
                         onDismissSyncError = { broadcastsStore?.recordSyncError(null) },
+                        onToggleVoicePlayback = { cardId ->
+                            broadcastHooks.onToggleVoicePlayback(cardId, scopedDeck)
+                        },
+                        onSendPrivateDmReply = broadcastHooks.onSendPrivateDmReply,
                         onPublishStatusNote = { rawText, emoji ->
                             val store = broadcastsStore ?: return@Floor1BroadcastsActions
                             val clean = store.sanitizeStatusDraft(rawText).first
@@ -649,19 +732,29 @@ private fun ParticipantScopedBroadcastsDialog(
                                 broadcastHooks.onPublish ?: return@Floor1BroadcastsActions
                             publishScope.launch { publisher(content) }
                         },
-                        onPublishVoicePostcard = { durationMs, waveform ->
-                            if (broadcastsStore == null) return@Floor1BroadcastsActions
-                            val content =
-                                BroadcastInnerContent.VoicePostcard(
-                                    mediaBlobId = UUID.randomUUID().toString(),
-                                    mediaSha256 = "0".repeat(64),
-                                    mimeType = "audio/ogg",
-                                    durationMs = durationMs.coerceIn(1_000L, 60_000L),
-                                    waveformSamples = waveform.ifEmpty { listOf(28, 52, 64, 41) },
-                                    transcriptHint = null,
-                                )
+                        onPublishVoicePostcard = { _, _ ->
+                            broadcastHooks.voiceRecorderHooks?.onPublishRecording()
+                        },
+                        onPublishRitual = { kind, sceneId, note ->
                             val publisher =
                                 broadcastHooks.onPublish ?: return@Floor1BroadcastsActions
+                            val content =
+                                BroadcastInnerContent.GreetingRitual(
+                                    ritualKind = kind,
+                                    sceneId = sceneId.ifBlank { kind.defaultSceneId },
+                                    note = note,
+                                )
+                            publishScope.launch { publisher(content) }
+                        },
+                        onReciprocateRitual = { kind, replyToId ->
+                            val publisher =
+                                broadcastHooks.onPublish ?: return@Floor1BroadcastsActions
+                            val content =
+                                BroadcastInnerContent.GreetingRitual(
+                                    ritualKind = kind,
+                                    sceneId = kind.defaultSceneId,
+                                    inReplyToBroadcastId = replyToId,
+                                )
                             publishScope.launch { publisher(content) }
                         },
                     ),

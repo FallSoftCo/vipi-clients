@@ -262,70 +262,220 @@ struct ChatGesturesFloatingBanner: View {
 struct ChatGesturesGuideSheet: View {
     let onDismiss: () -> Void
     @Environment(\.layoutDirection) private var layoutDirection
-    private struct Item: Identifiable {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var activeCardID: String = "tap"
+
+    private struct CardItem: Identifiable {
         let id: String
         let symbol: String
-        let title: String
-        let detail: String
+        let gesture: String
+        let outcome: String
+        let hint: String
+        let previewKind: PreviewKind
     }
-    private var items: [Item] {
+
+    private enum PreviewKind {
+        case hear
+        case peek
+        case grammar
+        case reactReply
+    }
+
+    private var cards: [CardItem] {
         let isRTL = layoutDirection == .rightToLeft
         return [
             .init(
-                id: "tap", symbol: "speaker.wave.2.fill",
-                title: String(localized: "Tap a message"),
-                detail: String(
-                    localized: "Hear it spoken aloud. Single taps anywhere except the quoted box trigger playback.")),
+                id: "tap",
+                symbol: "speaker.wave.2.fill",
+                gesture: String(localized: "Tap"),
+                outcome: String(localized: "Hear"),
+                hint: String(localized: "Single-tap any message to play audio."),
+                previewKind: .hear
+            ),
             .init(
-                id: "hold", symbol: "hand.point.up.left.fill",
-                title: String(localized: "Press & hold"),
-                detail: String(localized: "Hold anywhere on a message to reveal its original meaning while you hold.")),
+                id: "hold",
+                symbol: "hand.point.up.left.fill",
+                gesture: String(localized: "Hold anywhere"),
+                outcome: String(localized: "Peek translation"),
+                hint: String(localized: "See original meaning while holding."),
+                previewKind: .peek
+            ),
             .init(
-                id: "double", symbol: "character.bubble.fill",
-                title: String(localized: "Double-tap"),
-                detail: String(localized: "Switch between native writing and its phonetic reading guide.")),
+                id: "pinch",
+                symbol: "arrow.up.left.and.arrow.down.right",
+                gesture: String(localized: "Pinch 2 fingers"),
+                outcome: String(localized: "Grammar"),
+                hint: String(localized: "Zoom into inline 1× grammar notes."),
+                previewKind: .grammar
+            ),
             .init(
-                id: "swipe", symbol: "arrowshape.turn.up.left.fill",
-                title: String(localized: "Swipe inward"),
-                detail: isRTL
-                    ? String(localized: "Swipe left on any message to reply. Swipe right in chat for Plans and Media.")
-                    : String(localized: "Swipe right on any message to reply. Swipe left in chat for Plans and Media.")),
-            .init(
-                id: "react", symbol: "face.smiling.fill",
-                title: String(localized: "Hold top-outer corner"),
-                detail: isRTL
-                    ? String(localized: "Press the top-left corner of their message or top-right of yours to react.")
-                    : String(localized: "Press the top-right corner of their message or top-left of yours to react."))
+                id: "react",
+                symbol: "face.smiling.fill",
+                gesture: String(localized: "Tap + / Swipe"),
+                outcome: String(localized: "React & Reply"),
+                hint: isRTL
+                    ? String(localized: "Tap + to react · Swipe left to reply.")
+                    : String(localized: "Tap + to react · Swipe right to reply."),
+                previewKind: .reactReply
+            )
         ]
+    }
+
+    @ViewBuilder
+    private func interactivePreview(for kind: PreviewKind) -> some View {
+        switch kind {
+        case .hear:
+            HStack(spacing: 6) {
+                Image(systemName: "waveform")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                Text("“Hola, ¿cómo estás?”")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiDesign.ink)
+                Spacer(minLength: 0)
+                Image(systemName: "play.circle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.highlight)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .peek:
+            HStack(spacing: 8) {
+                Text("Original")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(VipiDesign.highlight.opacity(0.14), in: Capsule())
+                Text("Hello, how are you?")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiDesign.ink)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .grammar:
+            HStack(spacing: 6) {
+                Text("1×")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(VipiDesign.onHighlight)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(VipiDesign.highlight, in: Capsule())
+                Text("estás")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                Text("· estar (tú)")
+                    .font(.caption)
+                    .foregroundStyle(VipiDesign.secondary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .reactReply:
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Text("+")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(VipiDesign.highlight)
+                        .frame(width: 20, height: 20)
+                        .background(VipiDesign.highlight.opacity(0.14), in: Circle())
+                    Text("👍 ❤️ 😄")
+                        .font(.caption)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 4) {
+                    Image(systemName: "arrowshape.turn.up.left.fill")
+                        .font(.caption2)
+                        .foregroundStyle(VipiDesign.highlight)
+                    Text("Reply")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(VipiDesign.secondary)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(items) { item in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: item.symbol)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(VipiDesign.highlight)
-                                .frame(width: 24, height: 24)
-                                .padding(.top, 2)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title).font(.subheadline.weight(.semibold))
-                                Text(item.detail).font(.footnote).foregroundStyle(VipiDesign.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 10) {
+                    ForEach(cards) { card in
+                        let selected = activeCardID == card.id
+                        Button {
+                            VipiHaptics.selectionChanged()
+                            withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                                activeCardID = card.id
                             }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: card.symbol)
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(selected ? VipiDesign.onHighlight : VipiDesign.highlight)
+                                        .frame(width: 34, height: 34)
+                                        .background(
+                                            selected ? VipiDesign.highlight : VipiDesign.highlight.opacity(0.14),
+                                            in: Circle()
+                                        )
+                                        .accessibilityHidden(true)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 5) {
+                                            Text(card.gesture)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(VipiDesign.ink)
+                                            Text("→")
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(VipiDesign.highlight)
+                                            Text(card.outcome)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(VipiDesign.highlight)
+                                        }
+                                        Text(card.hint)
+                                            .font(.caption)
+                                            .foregroundStyle(VipiDesign.secondary)
+                                            .lineLimit(1)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                if selected {
+                                    interactivePreview(for: card.previewKind)
+                                        .transition(
+                                            reduceMotion
+                                                ? .opacity
+                                                : .opacity.combined(with: .scale(scale: 0.97, anchor: .top))
+                                        )
+                                }
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(
+                                        selected
+                                            ? VipiDesign.highlight.opacity(0.45)
+                                            : VipiDesign.bubbleBorder,
+                                        lineWidth: selected ? 1.25 : 0.75
+                                    )
+                            )
+                            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("chat-gestures-card-\(card.id)")
                     }
-                    Text("You can reopen this guide anytime from Conversation options.")
-                        .font(.caption)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .padding(.top, 4)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 18)
                 .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(VipiDesign.canvas)
             .navigationTitle("Message gestures")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

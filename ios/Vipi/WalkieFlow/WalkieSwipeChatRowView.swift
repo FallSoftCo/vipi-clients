@@ -166,6 +166,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var lastPanEndUptime: TimeInterval = 0
+    @State private var notifiedCaptureId: String? = nil
 
     public init(
         state: WalkieSwipeRowUiState,
@@ -267,7 +268,9 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             }
             .clipped()
             .overlay(alignment: .leading) {
-                if morphVisual.showMorphingVideoCircle, let countdown {
+                // Only mount Video Circle overlay when a real camera preview surface is supplied
+                // (never display a fake viewfinder-only stub).
+                if cameraPreviewContent != nil, morphVisual.showMorphingVideoCircle, let countdown {
                     WalkieMorphingVideoCircleOverlayView(
                         visualState: morphVisual,
                         countdown: countdown,
@@ -276,7 +279,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                     )
                 }
             }
-            .zIndex(morphVisual.showMorphingVideoCircle ? 20 : 0)
+            .zIndex((cameraPreviewContent != nil && morphVisual.showMorphingVideoCircle) ? 20 : 0)
             .gesture(
                 WalkieRowSwipePanGesture(
                     enabled: !state.selectionMode,
@@ -351,6 +354,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     }
 
     private func handlePanBegan(startXDp: Int, widthDp: Int) {
+        notifiedCaptureId = nil
         _ = controller.onDragBegan(
             config: swipeConfig,
             startXInRowDp: startXDp,
@@ -368,6 +372,10 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             nowMs: Self.currentWallMs()
         )
         emitHaptic(cue)
+        if let active = controller.activeCaptureFor(state.threadId), notifiedCaptureId != active.captureId {
+            notifiedCaptureId = active.captureId
+            actions.onExpressStarted(active.mode)
+        }
         let lock = controller.gestureState.directionLock
         if lock == .express || lock == .triage {
             openRowId = state.threadId
@@ -376,6 +384,8 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
 
     private func handlePanEnded() {
         lastPanEndUptime = ProcessInfo.processInfo.systemUptime
+        let hadStartedCapture = (notifiedCaptureId != nil)
+        notifiedCaptureId = nil
         let outcome = controller.onDragEnded(config: swipeConfig, nowMs: Self.currentWallMs())
         switch outcome.kind {
         case .committedWalkiePtt, .committedVideoCircle:
@@ -391,12 +401,17 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             openRowId = state.threadId
         case .discardedTooShort, .dismissedNoop:
             openRowId = nil
+            if hadStartedCapture {
+                actions.onExpressCancelled()
+            }
         }
     }
 
     private func handlePanCancelled() {
         lastPanEndUptime = ProcessInfo.processInfo.systemUptime
+        notifiedCaptureId = nil
         controller.onDragCancelled(threadId: state.threadId)
+        actions.onExpressCancelled()
     }
 
     private func emitHaptic(_ cue: WalkieRowHapticCue?) {
@@ -450,7 +465,7 @@ private struct WalkieExpressLeadingBackdropView: View {
     let reduceMotion: Bool
 
     private var isCancel: Bool { phase == .expressCancelZone }
-    private var isVideo: Bool { phase == .expressVideoCircle }
+    private var isVideo: Bool { false }
 
     private var containerColor: Color {
         if isCancel { return VipiDesign.destructive.opacity(0.16) }

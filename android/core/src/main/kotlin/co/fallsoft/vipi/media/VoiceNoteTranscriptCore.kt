@@ -4,6 +4,93 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * Cross-platform constants for bounded sender-side short voice/walkie notification transcripts.
+ * Matches iOS byte-for-byte.
+ */
+const val SHORT_NOTIFICATION_TRANSCRIPT_MAX_DURATION_MS: Long = 30_000L
+const val SENDER_TRANSCRIPT_BUDGET_MS: Long = 1_800L
+const val MAX_TRANSCRIPT_PREVIEW_CHARS: Int = 220
+
+/**
+ * Sanitizes an untrusted or locally generated short voice transcript snippet for E2EE envelopes,
+ * notifications, and instant caption previews.
+ *
+ * Strips control, format, and BiDi override/isolate characters (`U+202A..U+202E`, `U+2066..U+2069`,
+ * `U+200E..U+200F`, `U+061C`), collapses all whitespace/newlines into single spaces, trims, caps
+ * cleanly at [MAX_TRANSCRIPT_PREVIEW_CHARS] Unicode code points (appending `"…"` when truncated),
+ * and returns `null` when blank.
+ */
+fun sanitizeTranscriptPreview(raw: String?): String? {
+    if (raw.isNullOrEmpty()) return null
+    val sb = StringBuilder(min(raw.length, MAX_TRANSCRIPT_PREVIEW_CHARS + 16))
+    var pendingSpace = false
+    var index = 0
+    while (index < raw.length) {
+        val cp = raw.codePointAt(index)
+        index += Character.charCount(cp)
+        val isLineOrSpace =
+            Character.isWhitespace(cp) ||
+                Character.isSpaceChar(cp) ||
+                cp == 0x0A ||
+                cp == 0x0D ||
+                cp == 0x09 ||
+                cp == 0x0B ||
+                cp == 0x0C ||
+                cp == 0x85 ||
+                cp == 0x2028 ||
+                cp == 0x2029
+        if (isLineOrSpace) {
+            if (sb.isNotEmpty()) pendingSpace = true
+            continue
+        }
+        if (isDisallowedPreviewControlOrBidi(cp)) {
+            continue
+        }
+        if (pendingSpace) {
+            sb.append(' ')
+            pendingSpace = false
+        }
+        sb.appendCodePoint(cp)
+    }
+    val collapsed = sb.toString().trim()
+    if (collapsed.isEmpty()) return null
+    val codePoints = collapsed.codePointCount(0, collapsed.length)
+    if (codePoints <= MAX_TRANSCRIPT_PREVIEW_CHARS) return collapsed
+    val endOffset = collapsed.offsetByCodePoints(0, MAX_TRANSCRIPT_PREVIEW_CHARS - 1)
+    return collapsed.substring(0, endOffset).trimEnd() + "…"
+}
+
+private fun isDisallowedPreviewControlOrBidi(cp: Int): Boolean {
+    if (cp in 0x202A..0x202E || cp in 0x2066..0x2069 || cp in 0x200E..0x200F || cp == 0x061C) {
+        return true
+    }
+    val type = Character.getType(cp)
+    return type == Character.CONTROL.toInt() || type == Character.FORMAT.toInt()
+}
+
+/**
+ * Normalizes an optional BCP-47 transcript language hint (ASCII `[a-z0-9-]{2,16}`) carried in
+ * `AttachmentManifest.transcript_lang`. Matches iOS byte-for-byte.
+ */
+fun sanitizeTranscriptLang(raw: String?): String? {
+    val trimmed = raw?.trim()?.replace('_', '-')?.lowercase().orEmpty()
+    if (trimmed.length !in 2..16) return null
+    if (!trimmed.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }) {
+        return null
+    }
+    return trimmed
+}
+
+/**
+ * Formats a voice message notification body from an optional sanitized transcript preview,
+ * returning `"🎤 \"$clean\""` when present or [fallback] otherwise.
+ */
+fun formatVoiceNotificationBody(transcriptPreview: String?, fallback: String): String {
+    val clean = sanitizeTranscriptPreview(transcriptPreview) ?: return fallback
+    return "🎤 \"$clean\""
+}
+
+/**
  * Fail-closed reason explaining why strictly on-device voice note transcription cannot run.
  *
  * Notice there is NO network-fallback path: if on-device recognition is missing, unsupported,

@@ -653,96 +653,178 @@ private struct MeSpaceDirectorySheet: View {
     let onReturnToChats: (() -> Void)?
     let onSelect: (MeDirectoryDestination) -> Void
 
+    private let gridColumns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
+
     var body: some View {
+        let studioItems = MeDirectoryDestination.allCases.filter { $0 != .deleteAccount }
         ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Me Directory")
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Me Studio")
                     .font(.title3.weight(.bold))
                     .foregroundStyle(colors.ink)
-                    .padding(.bottom, 8)
 
-                if undoDepth > 0 {
-                    Button(action: onUndo) {
-                        HStack {
-                            Text(String(format: String(localized: "Undo (%1$lld)"), Int64(undoDepth)))
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(colors.accentSwatch)
-                            Spacer()
-                            Image(systemName: "arrow.uturn.backward")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(colors.accentSwatch)
-                        }
-                        .frame(minHeight: 48)
-                    }
-                    .buttonStyle(.plain)
-                    Divider().background(colors.separator.opacity(0.55))
-                }
-
-                if let onReturnToChats {
-                    Button(action: onReturnToChats) {
-                        HStack {
-                            Text("Return to Chats")
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(colors.ink)
-                            Spacer()
-                            Image(systemName: "arrow.forward")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(colors.secondaryInk)
-                        }
-                        .frame(minHeight: 48)
-                    }
-                    .buttonStyle(.plain)
-                    Divider().background(colors.separator.opacity(0.55))
-                }
-
-                let allItems = Array(MeDirectoryDestination.allCases.enumerated())
-                ForEach(allItems, id: \.element.id) { idx, item in
-                    Button {
-                        onSelect(item)
-                    } label: {
-                        HStack {
-                            Text(verbatim: label(for: item))
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(
-                                    item == .deleteAccount ? colors.accentSwatch : colors.ink
+                if undoDepth > 0 || onReturnToChats != nil {
+                    HStack(spacing: 10) {
+                        if undoDepth > 0 {
+                            Button(action: onUndo) {
+                                Label(
+                                    String(format: String(localized: "Undo (%1$lld)"), Int64(undoDepth)),
+                                    systemImage: "arrow.uturn.backward"
                                 )
-                            Spacer()
-                            Image(systemName: "arrow.forward")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(colors.secondaryInk)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(colors.accentSwatch)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 40)
+                                .background(colors.canvas, in: Capsule())
+                                .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
+                            }
+                            .buttonStyle(VipiPressStyle())
                         }
-                        .frame(minHeight: 48)
-                    }
-                    .buttonStyle(.plain)
-
-                    if idx < allItems.count - 1 {
-                        Divider().background(colors.separator.opacity(0.45))
+                        if let onReturnToChats {
+                            Button(action: onReturnToChats) {
+                                Label("Return to Chats", systemImage: "arrow.forward")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(colors.ink)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 40)
+                                    .background(colors.canvas, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
+                            }
+                            .buttonStyle(VipiPressStyle())
+                        }
                     }
                 }
+
+                LazyVGrid(columns: gridColumns, spacing: 12) {
+                    ForEach(studioItems) { item in
+                        Button {
+                            onSelect(item)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .fill(colors.accentSwatch.opacity(0.14))
+                                        .frame(width: 40, height: 40)
+                                    Image(systemName: iconName(for: item))
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(colors.accentSwatch)
+                                }
+                                .accessibilityHidden(true)
+
+                                Spacer(minLength: 0)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: label(for: item))
+                                        .font(.subheadline.weight(.bold))
+                                        .foregroundStyle(colors.ink)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                    Text(verbatim: subtitle(for: item))
+                                        .font(.caption2)
+                                        .foregroundStyle(colors.secondaryInk)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                }
+                            }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+                            .background(colors.canvas, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(colors.separator, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .accessibilityIdentifier("me-directory-tile-\(item.rawValue)")
+                    }
+                }
+
+                Button {
+                    onSelect(.deleteAccount)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "person.crop.circle.badge.xmark")
+                            .foregroundStyle(VipiDesign.destructiveText)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: label(for: .deleteAccount))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.destructiveText)
+                            Text("Account Vault")
+                                .font(.caption2)
+                                .foregroundStyle(colors.secondaryInk)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.caption.bold())
+                            .foregroundStyle(VipiDesign.destructiveText.opacity(0.7))
+                            .accessibilityHidden(true)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(colors.canvas, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(VipiDesign.destructiveText.opacity(0.26), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(VipiPressStyle())
+                .accessibilityIdentifier("me-directory-tile-delete_account")
             }
             .padding(20)
         }
         .background(colors.surface.ignoresSafeArea())
     }
 
+    private func iconName(for destination: MeDirectoryDestination) -> String {
+        switch destination {
+        case .setupWizard: return "sun.horizon.fill"
+        case .appThemes: return "paintpalette.fill"
+        case .mirror: return "face.smiling.inverse"
+        case .aloneTime: return "moon.fill"
+        case .routineAndEtiquette: return "moon.stars.fill"
+        case .customSounds: return "waveform"
+        case .learnedPhrases: return "text.book.closed.fill"
+        case .historyBackup: return "lock.shield.fill"
+        case .deleteAccount: return "person.crop.circle.badge.xmark"
+        }
+    }
+
+    private func subtitle(for destination: MeDirectoryDestination) -> String {
+        switch destination {
+        case .setupWizard: return String(localized: "Place & sky rhythm")
+        case .appThemes: return String(localized: "Palette & horizon")
+        case .mirror: return String(localized: "Character & style")
+        case .aloneTime: return String(localized: "Calm sanctuary")
+        case .routineAndEtiquette: return String(localized: "Illustrated story")
+        case .customSounds: return String(localized: "Chimes & knocks")
+        case .learnedPhrases: return String(localized: "Grammar & notes")
+        case .historyBackup: return String(localized: "Encrypted vault")
+        case .deleteAccount: return String(localized: "Account Vault")
+        }
+    }
+
     private func label(for destination: MeDirectoryDestination) -> String {
         switch destination {
         case .setupWizard:
-            return String(localized: "Setup & Horizon Rhythm")
+            return String(localized: "Setup Wizard")
         case .appThemes:
             return String(localized: "App Themes")
         case .mirror:
-            return String(localized: "Your Look")
+            return String(localized: "Mirror")
         case .aloneTime:
             return String(localized: "Alone Time")
         case .routineAndEtiquette:
-            return String(localized: "Routine & Quiet Hours")
+            return String(localized: "Etiquette Story")
         case .customSounds:
             return String(localized: "Custom Sounds")
         case .learnedPhrases:
-            return String(localized: "Learned Phrases")
+            return String(localized: "Grammar & Phrases")
         case .historyBackup:
-            return String(localized: "Encrypted History Backup")
+            return String(localized: "History Backup")
         case .deleteAccount:
             return String(localized: "Delete Account")
         }

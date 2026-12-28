@@ -133,7 +133,8 @@ public final class BroadcastsLocalStore {
         )
     }
 
-    /// Explicitly purges all `>= 24h` / expired broadcasts, DM reply stubs, and widget cards.
+    /// Explicitly purges all `>= 24h` / expired broadcasts, DM reply stubs, widget cards,
+    /// and expired/orphaned voice postcard `.m4a` cache files.
     @discardableResult
     public func purgeExpired(nowMs: Int64? = nil) -> BroadcastsLocalState {
         let now = nowMs ?? clockMs()
@@ -142,7 +143,31 @@ public final class BroadcastsLocalStore {
             localState = purged
             persistAll(nowMs: now)
         }
+        sweepOrphanedVoiceFiles(activePayloads: localState.activePayloads)
         return localState
+    }
+
+    private func sweepOrphanedVoiceFiles(activePayloads: [String: DecryptedBroadcastRecord]) {
+        let voiceDir = storeDirectoryURL.appendingPathComponent("voice", isDirectory: true)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: voiceDir.path),
+            let contents = try? fm.contentsOfDirectory(
+                at: voiceDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        else { return }
+        var activeBlobIds = Set<String>()
+        for rec in activePayloads.values {
+            if case .voicePostcard(let postcard) = rec.envelope.content,
+                let canonical = BroadcastsPolicy.canonicalUuid(postcard.mediaBlobId)
+            {
+                activeBlobIds.insert(canonical)
+            }
+        }
+        for fileURL in contents where fileURL.pathExtension.lowercased() == "m4a" {
+            let stem = fileURL.deletingPathExtension().lastPathComponent.lowercased()
+            if !activeBlobIds.contains(stem) {
+                try? fm.removeItem(at: fileURL)
+            }
+        }
     }
 
     private func purgeExpiredIfNeeded(nowMs: Int64) {
@@ -794,6 +819,7 @@ public final class BroadcastsLocalStore {
             ritualKeepsakes: loadedKeepsakes,
             widgetSnapshot: snapshot
         ).purgeExpired(nowMs: now)
+        sweepOrphanedVoiceFiles(activePayloads: localState.activePayloads)
     }
 
     private static func registerInstance(_ store: BroadcastsLocalStore) {

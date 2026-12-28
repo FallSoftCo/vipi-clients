@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.BluetoothAudio
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CallEnd
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.Mic
@@ -535,7 +536,12 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
 }
 
 @Composable
-internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCallController) {
+internal fun ActiveCallControls(
+    call: ActiveVoiceCallState,
+    controller: VoiceCallController,
+    chatComposeOpen: Boolean = false,
+    onToggleChatCompose: (() -> Unit)? = null,
+) {
     val palette = vipiPalette()
     val neutralBorder = BorderStroke(1.dp, palette.outline.copy(alpha = 0.45f))
     var showRoutePicker by remember { mutableStateOf(false) }
@@ -624,6 +630,18 @@ internal fun ActiveCallControls(call: ActiveVoiceCallState, controller: VoiceCal
                     )
                 }
             }
+        }
+        if (onToggleChatCompose != null) {
+            CallRoundControlButton(
+                icon = Icons.Outlined.ChatBubbleOutline,
+                label = "Chat",
+                containerColor = if (chatComposeOpen) palette.action else palette.surface,
+                contentColor = if (chatComposeOpen) palette.onAction else palette.ink,
+                border = if (chatComposeOpen) null else neutralBorder,
+                tag = "call-quick-chat-toggle",
+                modifier = Modifier.weight(1f),
+                onClick = onToggleChatCompose,
+            )
         }
         CallRoundControlButton(
             icon = Icons.Outlined.CallEnd,

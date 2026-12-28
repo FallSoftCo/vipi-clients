@@ -530,6 +530,19 @@ internal fun FriendConversationRow(
                     chat.openMedia(peer, activeVoiceAttachment, photoRepository)
                 }
             }
+            val tooltipHost = LocalDirectGestureTooltipHost.current
+            if (tooltipHost != null && tooltipHost.targetMessageId == item.id) {
+                AnchoredGestureTooltip(
+                    coach = tooltipHost.coach,
+                    gestures = tooltipHost.gestures,
+                    nativeLanguageCode = tooltipHost.nativeLanguageCode,
+                    deepTooltipVisible = tooltipHost.deepTooltipVisible,
+                    composing = tooltipHost.composing,
+                    voiceActive = tooltipHost.voiceActive,
+                    onOpenGuide = tooltipHost.onOpenGuide,
+                    outgoing = item.outgoing,
+                )
+            }
         }
     }
 }

@@ -122,6 +122,8 @@ struct HomeHorizonHeaderView: View {
     var forcePauseAmbient: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @State private var showPlaceStudio = false
+    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     @MainActor
     static func activeWindowTopSafeAreaInset() -> CGFloat? {
@@ -174,7 +176,12 @@ struct HomeHorizonHeaderView: View {
                 enableWrapAroundPan: true
             )
             let actions = SpatialShellProjection.buildHorizonActions(
-                coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
+                coordinator: coordinator,
+                chat: chat,
+                reduceMotion: reduceMotion,
+                callbacks: callbacks,
+                onLampTapped: { activeRitualSheet = .current(for: uiState.localMinuteOfDay) }
+            )
             let darkTheme = colorScheme == .dark
             let skyWash = HorizonSceneGeometry.resolveSkyWash(
                 localMinuteOfDay: uiState.localMinuteOfDay,
@@ -232,7 +239,7 @@ struct HomeHorizonHeaderView: View {
                     }
 
                     HStack(spacing: 8) {
-                        wordmarkPill
+                        placeSkyPill
                         Spacer(minLength: 8)
                         HStack(spacing: 6) {
                             composePill
@@ -252,22 +259,30 @@ struct HomeHorizonHeaderView: View {
                         .ignoresSafeArea(edges: .horizontal)
                 }
 
-                if let moment = SpatialShellProjection.evaluateFloorZeroRitualMoment(
-                    coordinator: coordinator, uiState: uiState
-                ) {
-                    Floor0ContextualRitualStripView(
-                        moment: moment,
-                        onSendMoment: { chosen in
-                            SpatialShellProjection.sendFloorZeroRitualMoment(
-                                chosen, coordinator: coordinator, chat: chat)
-                        },
-                        onDismissMoment: { coordinator.dismissContextualRitualMoment($0) }
-                    )
-                    .padding(.horizontal, 20)
-                    .padding(.top, 10)
-                }
                 HorizonParcelUnwrapView(session: coordinator.parcelSession, actions: actions.parcelActions)
                     .padding(.horizontal, 20)
+            }
+            .sheet(isPresented: $showPlaceStudio) {
+                PlaceAndRitualsStudioSheet(
+                    meStore: coordinator.meStore,
+                    mirrorVault: coordinator.mirrorVault,
+                    chat: chat,
+                    broadcastsStore: coordinator.broadcastsStore
+                )
+            }
+            .sheet(item: $activeRitualSheet) { presentation in
+                DailyRitualMomentSheet(
+                    initialKind: presentation.kind,
+                    initialSceneId: presentation.sceneId,
+                    broadcastsStore: coordinator.broadcastsStore,
+                    onPublishRitual: { content, store in
+                        let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
+                        let selfName = chat?.profile?.display_name ?? store.selfDisplayName
+                        return await CircleBroadcastPublisher.publish(
+                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
+                        )
+                    }
+                )
             }
             .contentShape(Rectangle())
             .simultaneousGesture(
@@ -314,20 +329,34 @@ struct HomeHorizonHeaderView: View {
             .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 1.5)
     }
 
-    private var wordmarkPill: some View {
-        VipiMark(size: 30, accessibleName: "Vipi")
-            .padding(.horizontal, 8)
+    private var placeSkyPill: some View {
+        let cfg = coordinator.meStore.horizonRhythm
+        let vibe = PlaceAndRitualsPolicy.activeVibe(for: cfg)
+        let label = PlaceAndRitualsPolicy.pillLabel(for: cfg)
+        return Button {
+            VipiHaptics.selectionChanged()
+            showPlaceStudio = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: vibe.systemImage)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .accessibilityHidden(true)
+                Text(verbatim: label)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            }
+            .padding(.horizontal, 12)
             .frame(height: 36)
             .background(pillBackground)
-            .contentShape(Capsule())
-            .onTapGesture {
-                _ = HomeHorizonHeaderPolicy.shouldExpandFromTap(hitFloatingChrome: true)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Vipi"))
-            .accessibilityValue(Text("Chats"))
-            .accessibilityAddTraits([.isImage, .isHeader])
-            .accessibilityIdentifier("inbox-wordmark")
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Current place: \(label). Tap to customize your home and rituals."))
+        .accessibilityIdentifier("home-place-sky-pill")
     }
 
     private var composePill: some View {

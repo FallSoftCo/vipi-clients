@@ -73,6 +73,10 @@ import SwiftUI
         _ = sampleTexts
         let resolvedAllowCellular = allowCellular ?? allowCellularProvider()
         _ = pronunciationStore.startCorePackDownload(for: target, allowCellular: resolvedAllowCellular)
+        SlangPackStore.shared.prefetchBestEffort(
+            languages: [source, target, "en"],
+            allowCellular: resolvedAllowCellular
+        )
         prepareTask?.cancel()
         let run = UUID()
         revision = run
@@ -90,8 +94,12 @@ import SwiftUI
 
     func request(pairs: [TranslationPair], allowCellular: Bool? = nil) {
         let resolvedAllowCellular = allowCellular ?? allowCellularProvider()
-        if let firstTarget = pairs.first(where: \.valid)?.target {
-            _ = pronunciationStore.startCorePackDownload(for: firstTarget, allowCellular: resolvedAllowCellular)
+        if let firstValid = pairs.first(where: \.valid) {
+            _ = pronunciationStore.startCorePackDownload(for: firstValid.target, allowCellular: resolvedAllowCellular)
+            SlangPackStore.shared.prefetchBestEffort(
+                languages: [firstValid.source, firstValid.target, "en"],
+                allowCellular: resolvedAllowCellular
+            )
         }
         prepareTask?.cancel()
         let run = UUID()

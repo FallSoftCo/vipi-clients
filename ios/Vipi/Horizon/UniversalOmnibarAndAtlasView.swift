@@ -35,7 +35,7 @@ enum HorizonAtlasDestination: String, CaseIterable, Equatable, Identifiable, Sen
         case .etiquette:
             return String(localized: "Etiquette")
         case .shareTarget:
-            return String(localized: "Share Target")
+            return String(localized: "Place & Rituals")
         }
     }
 }

@@ -1,0 +1,2237 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ka",
+  "language_name": "Georgian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Georgian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Georgian_slang",
+    "https://en.wiktionary.org/wiki/Category:Georgian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Georgian_phrasebook",
+    "https://talkingeorgian.com/georgian-slang/",
+    "https://lingoseven.com/georgian-idioms/",
+    "https://tourguide.ge/georgian-idioms/",
+    "local://vipi-grammar-lab/georgian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "გამარჯობა",
+      "en": "hello! / hi!",
+      "canonical": "გამარჯობა, სალამი",
+      "gloss": "lit. victory (iconic Georgian greeting)",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "გაგიმარჯოს",
+      "en": "hello! (warm reply to გამარჯობა)",
+      "canonical": "გამარჯობა, გაგიმარჯოს",
+      "gloss": "lit. may victory be yours",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "გაუმარჯოს",
+      "en": "cheers! / hey!",
+      "canonical": "გაუმარჯოს, სალამი",
+      "gloss": "classic Georgian supra toast AND friendly greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "როგორ ხარ?",
+      "en": "how are you?",
+      "canonical": "როგორ გრძნობ თავს?",
+      "gloss": "universal friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "როგორ ხართ?",
+      "en": "how are you? (polite/plural)",
+      "canonical": "როგორ ბრძანდებით?",
+      "gloss": "polite check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "რა ხდება?",
+      "en": "what's up? / what's going on?",
+      "canonical": "რა სიახლეა?",
+      "gloss": "everyday Tbilisi check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "რა არის ახალი?",
+      "en": "what's new?",
+      "canonical": "რა სიახლე გაქვს?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ყველაფერი კარგადაა",
+      "en": "everything is fine / all good!",
+      "canonical": "ყველაფერი კარგად არის",
+      "gloss": "reassuring status update",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "კარგად ვარ",
+      "en": "I'm doing good",
+      "canonical": "კარგად ვარ, მადლობა",
+      "gloss": "standard reply to როგორ ხარ?",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მაგარია",
+      "en": "awesome! / super cool!",
+      "canonical": "ძალიან კარგია, შესანიშნავია",
+      "gloss": "lit. strong/hard (Tbilisi's favorite 'awesome!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ძაან მაგარია",
+      "en": "that's super awesome!",
+      "canonical": "ძალიან კარგია",
+      "gloss": "spoken clipped ძალიან + მაგარია",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ბაზარი არაა",
+      "en": "no problem! / of course! / say no more!",
+      "canonical": "პრობლემა არ არის, რა თქმა უნდა",
+      "gloss": "lit. there is no market (iconic Tbilisi slang for 'no problem / for sure!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დაიკიდე",
+      "en": "never mind / let it go / don't sweat it",
+      "canonical": "ნუ მიაქცევ ყურადღებას, დაივიწყე",
+      "gloss": "lit. hang it up (everyday 'forget about it')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ტეხავს",
+      "en": "that sucks / what a bummer / cringe",
+      "canonical": "სამწუხაროა, უხერხულია",
+      "gloss": "lit. it breaks (Tbilisi slang for 'it sucks')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "უეჭველი",
+      "en": "for sure! / definitely!",
+      "canonical": "აუცილებლად, უეჭველად",
+      "gloss": "everyday Tbilisi '100% / definitely!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "აბა რა",
+      "en": "of course! / heck yeah!",
+      "canonical": "რა თქმა უნდა, უდავოდ",
+      "gloss": "lit. well what? (enthusiastic agreement)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "აბა ჰე",
+      "en": "alright, see ya! / catch you later!",
+      "canonical": "ნახვამდის, დროებით",
+      "gloss": "classic lively Tbilisi phone & chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "აბა დროებით",
+      "en": "see you soon!",
+      "canonical": "დროებით, მალე შევხვდებით",
+      "gloss": "warm casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დროებით",
+      "en": "see you soon / bye for now",
+      "canonical": "მალე შევხვდებით",
+      "gloss": "lit. temporarily (everyday farewell)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ნახვამდის",
+      "en": "goodbye",
+      "canonical": "მშვიდობით, შეხვედრამდე",
+      "gloss": "standard farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "გენაცვალე",
+      "en": "my dear! / bless you! / thank you warmly!",
+      "canonical": "ჩემო ძვირფასო",
+      "gloss": "lit. may I take your place (untranslatably warm Georgian affection)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "შენი ჭირიმე",
+      "en": "please, my dear / bless your heart",
+      "canonical": "გთხოვ, ძვირფასო",
+      "gloss": "lit. your trouble be upon me (deeply affectionate)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "არა უშავს",
+      "en": "no worries / never mind / it's alright",
+      "canonical": "არაფერია, ნუ ღელავ",
+      "gloss": "lit. nothing harms it",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "არაფრის",
+      "en": "you're welcome / don't mention it",
+      "canonical": "რის მადლობა, არაფრის",
+      "gloss": "lit. of nothing (universal reply to მადლობა)",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "დიდი მადლობა",
+      "en": "thanks a ton!",
+      "canonical": "უღრმესი მადლობა",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "მადლობა",
+      "en": "thanks!",
+      "canonical": "გმადლობ",
+      "gloss": "universal everyday thanks",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ვაიმე",
+      "en": "oh my goodness! / whoa!",
+      "canonical": "ოჰ, რა საოცარია",
+      "gloss": "iconic affectionate/dramatic Georgian exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "აუ",
+      "en": "oh man! / come on! / wow!",
+      "canonical": "ოჰ, რა ამბავია",
+      "gloss": "expressive Georgian conversational interjection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "კაი",
+      "en": "okay / cool / sounds good",
+      "canonical": "კარგი, თანახმა ვარ",
+      "gloss": "ubiquitous Tbilisi clip of კარგი",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "კარგი",
+      "en": "okay / good",
+      "canonical": "კარგი, კეთილი",
+      "gloss": "universal confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ხო",
+      "en": "yeah / right",
+      "canonical": "კი, დიახ",
+      "gloss": "everyday spoken 'yeah'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "შანსი არაა",
+      "en": "no way! / impossible!",
+      "canonical": "ეს შეუძლებელია, შანსი არ არის",
+      "gloss": "lit. there is no chance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გამორიცხულია",
+      "en": "no way / out of the question",
+      "canonical": "სრულიად შეუძლებელია",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მართლა?",
+      "en": "really? / for real?",
+      "canonical": "მართლა ასეა?",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სერიოზულად?",
+      "en": "seriously? / for real?",
+      "canonical": "მართლა სერიოზულად ამბობ?",
+      "gloss": "disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სერიოზულად",
+      "en": "for real / seriously",
+      "canonical": "მართლა, ხუმრობის გარეშე",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მეხუმრები?",
+      "en": "are you kidding me?",
+      "canonical": "ჩემთან ხუმრობ?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ვხუმრობ",
+      "en": "just kidding!",
+      "canonical": "უბრალოდ ვხუმრობდი",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "რა თქმა უნდა",
+      "en": "of course!",
+      "canonical": "უდავოდ, ბუნებრივია",
+      "gloss": "lit. what needs to be said",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "აუცილებლად",
+      "en": "definitely / sure thing",
+      "canonical": "უეჭველად",
+      "gloss": "confident confirmation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ზუსტად",
+      "en": "exactly / spot on",
+      "canonical": "სწორედ ასეა",
+      "gloss": "crisp agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მართალი ხარ",
+      "en": "good point / you're right",
+      "canonical": "სწორს ამბობ",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ლოგიკურია",
+      "en": "makes sense / fair enough",
+      "canonical": "სავსებით ლოგიკურია",
+      "gloss": "lit. it is logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გასაგებია",
+      "en": "got it / understood",
+      "canonical": "ყველაფერი გასაგებია",
+      "gloss": "standard confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გავიგე",
+      "en": "got it!",
+      "canonical": "მივხვდი, გასაგებია",
+      "gloss": "casual confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ბოდიში",
+      "en": "sorry / my bad",
+      "canonical": "უკაცრავად, მაპატიე",
+      "gloss": "everyday apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ჩემი ბრალია",
+      "en": "my bad / my fault",
+      "canonical": "ბოდიში, ჩემი შეცდომაა",
+      "gloss": "informal admission",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "უკაცრავად",
+      "en": "excuse me / pardon me",
+      "canonical": "ბოდიშს ვიხდი",
+      "gloss": "polite apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "პრობლემა არ არის",
+      "en": "no problem",
+      "canonical": "არავითარი პრობლემა",
+      "gloss": "clear reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "არაფერია",
+      "en": "no big deal / don't mention it",
+      "canonical": "არაფერი მნიშვნელოვანი არ მომხდარა",
+      "gloss": "minimizing a mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ერთი წუთი",
+      "en": "hold on / wait a minute",
+      "canonical": "ერთი წუთით დაელოდე",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ერთი წამი",
+      "en": "wait a second",
+      "canonical": "ერთი წამით მოიცადე",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გზაში ვარ",
+      "en": "on my way",
+      "canonical": "უკვე გზაში ვარ და მოვდივარ",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მალე დავბრუნდები",
+      "en": "be right back",
+      "canonical": "ცოტა ხანში დავბრუნდები",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "არ იჩქარო",
+      "en": "no rush / take your time",
+      "canonical": "საჩქარო არაფერია, მშვიდად იყავი",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "როგორც გინდა",
+      "en": "up to you / suit yourself",
+      "canonical": "როგორც შენ გირჩევნია",
+      "gloss": "lit. however you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "შენზეა დამოკიდებული",
+      "en": "it's up to you",
+      "canonical": "გადაწყვეტილება შენია",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მეც მოვდივარ",
+      "en": "count me in! / I'm down!",
+      "canonical": "მეც გიერთდებით",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ჩემზეა",
+      "en": "it's on me / my treat!",
+      "canonical": "ამჯერად მე ვიხდი",
+      "gloss": "lit. it's on me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მეც ასევე",
+      "en": "same here!",
+      "canonical": "მეც ზუსტად იგივე",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მომწერე",
+      "en": "let me know / text me",
+      "canonical": "შემატყობინე როცა გეცოდინება",
+      "gloss": "friendly follow-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "საქმის კურსში ჩამაყენე",
+      "en": "keep me posted",
+      "canonical": "მუდმივად შემატყობინე სიახლეები",
+      "gloss": "lit. put me in the course of affairs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "აზრზე არ ვარ",
+      "en": "no idea / beats me!",
+      "canonical": "წარმოდგენა არ მაქვს",
+      "gloss": "lit. I'm not on the thought",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "რა ვიცი",
+      "en": "beats me! / how should I know?",
+      "canonical": "არ ვიცი, წარმოდგენა არ მაქვს",
+      "gloss": "lit. what do I know?",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "შიმშილით ვკვდები",
+      "en": "I'm starving",
+      "canonical": "ძალიან მშია",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დაღლილობისგან ვკვდები",
+      "en": "I'm exhausted",
+      "canonical": "უკიდურესად დაღლილი ვარ",
+      "gloss": "lit. dying of fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გამოფიტული ვარ",
+      "en": "I'm totally wiped out",
+      "canonical": "ძალა აღარ მაქვს",
+      "gloss": "exhausted",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სიმართლე გითხრა",
+      "en": "to be honest / not gonna lie",
+      "canonical": "გულწრფელად რომ გითხრა",
+      "gloss": "candid framing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სხვათა შორის",
+      "en": "by the way",
+      "canonical": "ამასთანავე",
+      "gloss": "universal 'by the way'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ჯანმრთელობა",
+      "en": "bless you! (after sneezing)",
+      "canonical": "იცოცხლე, ჯანმრთელობა",
+      "gloss": "lit. health!",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სამწუხაროა",
+      "en": "what a shame / too bad",
+      "canonical": "ძალიან საწყენია",
+      "gloss": "everyday sympathy/regret",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "რა ცუდია",
+      "en": "too bad / what a shame",
+      "canonical": "სამწუხარო ამბავია",
+      "gloss": "casual regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დამშვიდდი",
+      "en": "calm down",
+      "canonical": "ნუ ნერვიულობ, მშვიდად იყავი",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მშვიდად",
+      "en": "take it easy / chill out",
+      "canonical": "ნუ ღელავ, მოდუნდი",
+      "gloss": "calming advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მორჩი",
+      "en": "cut it out / knock it off",
+      "canonical": "შეწყვიტე ეს",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "თავი დამანებე",
+      "en": "give me a break / leave me alone",
+      "canonical": "შემეშვი გთხოვ",
+      "gloss": "lit. leave my head alone",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დილა მშვიდობისა",
+      "en": "good morning",
+      "canonical": "მშვიდობიანი დილა",
+      "gloss": "lit. morning of peace",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ღამე მშვიდობისა",
+      "en": "good night",
+      "canonical": "მშვიდობიანი ღამე",
+      "gloss": "lit. night of peace",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ტკბილი ძილი",
+      "en": "sweet dreams / sleep tight",
+      "canonical": "ტკბილად დაიძინე",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მალე შევხვდებით",
+      "en": "see you soon",
+      "canonical": "დროებით, მალე გნახავ",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ხვალამდე",
+      "en": "see you tomorrow!",
+      "canonical": "ხვალ შევხვდებით",
+      "gloss": "lit. until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "თავი გაუფრთხილდი",
+      "en": "take care of yourself!",
+      "canonical": "გაუფრთხილდი საკუთარ თავს",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სახლში რომ მიხვალ, მომწერე",
+      "en": "text me when you get home",
+      "canonical": "მომწერე, როცა უსაფრთხოდ მიხვალ სახლში",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "კეთილი მგზავრობა",
+      "en": "safe travels!",
+      "canonical": "მშვიდობიან მგზავრობას გისურვებ",
+      "gloss": "lit. kind journey",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მალე გამოჯანმრთელდი",
+      "en": "get well soon!",
+      "canonical": "სწრაფ გამოჯანმრთელებას გისურვებ",
+      "gloss": "warm recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დაბადების დღეს გილოცავ",
+      "en": "happy birthday!",
+      "canonical": "გილოცავ დაბადების დღეს",
+      "gloss": "standard birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გემრიელად მიირთვი",
+      "en": "enjoy your meal!",
+      "canonical": "სასიამოვნო მადა",
+      "gloss": "lit. eat deliciously",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მენატრები",
+      "en": "miss you!",
+      "canonical": "ძალიან მენატრები",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მიყვარხარ",
+      "en": "love you",
+      "canonical": "ძალიან მიყვარხარ",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ვამაყობ შენით",
+      "en": "so proud of you!",
+      "canonical": "ძალიან ვამაყობ შენით",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ყოჩაღ",
+      "en": "good job! / way to go!",
+      "canonical": "ბრავო, შესანიშნავად გაართვი თავი",
+      "gloss": "enthusiastic Georgian praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "შენ შეძლებ",
+      "en": "you got this!",
+      "canonical": "აუცილებლად გამოგივა",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "წარმატებები",
+      "en": "good luck!",
+      "canonical": "წარმატებას გისურვებ",
+      "gloss": "universal good-luck wish",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გამაგრდი",
+      "en": "hang in there! / stay strong!",
+      "canonical": "არ დანებდე, ძლიერად იყავი",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "უადვილესია",
+      "en": "piece of cake!",
+      "canonical": "ძალიან მარტივია",
+      "gloss": "super easy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "საუკუნეა არ მინახავხარ",
+      "en": "long time no see!",
+      "canonical": "დიდი ხანია არ შევხვედრივართ",
+      "gloss": "lit. it's been a century since I saw you",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "თვალის დახამხამებაში",
+      "en": "in the blink of an eye",
+      "canonical": "წამიერად, ძალიან სწრაფად",
+      "gloss": "classic Georgian idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ხელი ჩაიქნია",
+      "en": "gave up on it",
+      "canonical": "იმედი დაკარგა და თავი დაანება",
+      "gloss": "lit. waved a hand down",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ყვავი ჩხიკვის მამიდა",
+      "en": "very distant relative / convoluted connection",
+      "canonical": "ძალიან შორეული ნათესავი",
+      "gloss": "lit. a raven is a jay's aunt (famous Georgian idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მეცამეტე გოჭი",
+      "en": "uninvited third wheel / butt-in",
+      "canonical": "დაუპატიჟებელი, ზედმეტი ადამიანი",
+      "gloss": "lit. the thirteenth piglet",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დათვური სამსახური",
+      "en": "disservice / well-meant harm",
+      "canonical": "ცუდი სამსახური კეთილი განზრახვით",
+      "gloss": "Wiktionary-verified idiom: bear's service",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ლომის წილი",
+      "en": "lion's share",
+      "canonical": "ყველაზე დიდი ნაწილი",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "თითიდან გამოწოვილი",
+      "en": "made up out of thin air",
+      "canonical": "გამოგონილი, უსაფუძვლო",
+      "gloss": "Wiktionary-verified idiom: sucked out of a finger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "კრინტს არ დავძრავ",
+      "en": "my lips are sealed",
+      "canonical": "არავის არაფერს ვეტყვი",
+      "gloss": "lit. I won't utter a squeak",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მოყევი ყველაფერი",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "დაწვრილებით მიამბე რა მოხდა",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მოკლედ",
+      "en": "long story short / in a nutshell",
+      "canonical": "მოკლედ რომ ვთქვათ",
+      "gloss": "brief summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "სჯობს გვიან, ვიდრე არასდროს",
+      "en": "better late than never",
+      "canonical": "გვიან მოსვლა სჯობს სულ არ მოსვლას",
+      "gloss": "classic Georgian proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "თქმა ადვილია",
+      "en": "easier said than done",
+      "canonical": "თქმა მარტივია, გაკეთება კი რთული",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მგელი ვახსენეთ და მგელიც მოვიდა",
+      "en": "speak of the devil!",
+      "canonical": "სწორედ შენზე ვსაუბრობდით",
+      "gloss": "lit. we mentioned the wolf and the wolf arrived",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "შეუძლოდ ვარ",
+      "en": "under the weather",
+      "canonical": "დღეს თავს ცოტა ცუდად ვგრძნობ",
+      "gloss": "feeling slightly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ას წელიწადში ერთხელ",
+      "en": "once in a blue moon",
+      "canonical": "ძალიან იშვიათად",
+      "gloss": "lit. once in a hundred years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ძალიან ძვირი ღირს",
+      "en": "cost an arm and a leg",
+      "canonical": "არაჩვეულებრივად ძვირია",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დასაძინებლად მივდივარ",
+      "en": "hit the sack",
+      "canonical": "უკვე ვწვები დასაძინებლად",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დღეისთვის საკმარისია",
+      "en": "call it a day",
+      "canonical": "დღევანდელი საქმე დავასრულოთ",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ერთ აზრზე ვართ",
+      "en": "on the same page",
+      "canonical": "სრულიად ვთანხმდებით",
+      "gloss": "shared understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მოულოდნელად",
+      "en": "out of the blue",
+      "canonical": "სრულიად მოულოდნელად, უეცრად",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ჯერჯერობით ყველაფერი კარგადაა",
+      "en": "so far so good",
+      "canonical": "აქამდე ყველაფერი კარგად მიდის",
+      "gloss": "progress check",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დრო როგორ მიფრინავს",
+      "en": "time flies",
+      "canonical": "დრო ძალიან სწრაფად გადის",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "რა შვებაა",
+      "en": "what a relief!",
+      "canonical": "დიდი შვება ვიგრძენი",
+      "gloss": "glad a worry passed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გულისყურით გისმენ",
+      "en": "I'm all ears",
+      "canonical": "მთელი ყურადღებით გისმენ",
+      "gloss": "attentive listening",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გაოგნებული ვარ",
+      "en": "mind blown!",
+      "canonical": "სრულიად გაოცებული ვარ",
+      "gloss": "amazed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "კარგი გადაწყვეტილებაა",
+      "en": "good call",
+      "canonical": "ძალიან სწორი გადაწყვეტილებაა",
+      "gloss": "approving a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "კარგი გეგმაა",
+      "en": "sounds like a plan",
+      "canonical": "მშვენიერი გეგმაა, თანახმა ვარ",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "იმედია გამოვა",
+      "en": "fingers crossed!",
+      "canonical": "დიდი იმედი მაქვს, რომ გამოვა",
+      "gloss": "hopeful chat wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "რა არის ხაფანგი?",
+      "en": "what's the catch?",
+      "canonical": "რა ფარული ნაკლი აქვს ამას?",
+      "gloss": "lit. what is the trap?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "კაი",
+      "canonical": "კარგი",
+      "gloss": "ubiquitous Tbilisi spoken/chat clip of კარგი (okay/good)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ძაან",
+      "canonical": "ძალიან",
+      "gloss": "ubiquitous spoken/chat contraction of ძალიან (very)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "არაა",
+      "canonical": "არ არის",
+      "gloss": "spoken/chat contraction of არ არის (is not)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ვერაა",
+      "canonical": "ვერ არის",
+      "gloss": "spoken/chat contraction of ვერ არის (cannot be / unwell)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "კარგადაა",
+      "canonical": "კარგად არის",
+      "gloss": "enclitic chat contraction of კარგად არის (is well)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "რაღაცა",
+      "canonical": "რაღაც",
+      "gloss": "colloquial spoken/chat spelling of რაღაც (something)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "მადლობ",
+      "canonical": "მადლობა",
+      "gloss": "clipped chat spelling of მადლობა (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "გამარჯობათ",
+      "canonical": "გამარჯობა",
+      "gloss": "colloquial pluralized chat greeting",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "როგორხარ",
+      "canonical": "როგორ ხარ",
+      "gloss": "fused chat greeting for how are you",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ბზრ არაა",
+      "canonical": "ბაზარი არ არის",
+      "gloss": "Georgian chat shorthand for ბაზარი არაა (no problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "დზ",
+      "canonical": "ძალიან",
+      "gloss": "Georgian chat abbreviation for ძალიან (very)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "არაფერს",
+      "canonical": "არაფრის",
+      "gloss": "colloquial chat spelling of არაფრის (you're welcome)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "გაიხარე",
+      "canonical": "გაიხარე, დიდი მადლობა",
+      "gloss": "warm colloquial 'may you rejoice' (thanks!)",
+      "register": "warm",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ხოო",
+      "canonical": "ხო",
+      "gloss": "emphatic chat spelling of ხო (yeah)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "შანსი არაა! გამორიცხულია!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "ბოდიში, ჩემი ბრალია",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "კარგად ჟღერს, კაი",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "ყველაფერი კარგადაა",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no worries",
+      "local": "არა უშავს, ნუ ღელავ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "ბაზარი არაა, პრობლემა არ არის",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "არაფერია, დიდი ამბავი არ არის",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "გზაში ვარ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "მალე დავბრუნდები",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "სერიოზულად, მართლა",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "მართლა? სერიოზულად?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "მართლა, ხუმრობის გარეშე",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "დაიკიდე, არა უშავს",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "გამაგრდი, არ დანებდე",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "უადვილესია, არაფერია",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "წარმატებები, აბა შენ იცი!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "საუკუნეა არ მინახავხარ!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "თავი გაუფრთხილდი",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "რა ხდება",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what's up?",
+      "local": "რა ხდება?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "how's it going?",
+      "local": "როგორ ხარ? როგორ მიდის საქმეები?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "ლოგიკურია, მართალი ხარ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "გასაგებია, ლოგიკურია",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "ჩემთვის დიდი სიამოვნებაა",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "არაფრის, რის მადლობა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "იმედია ყველაფერი გამოვა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "კარგი გადაწყვეტილებაა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "მეც მოვდივარ, ჩამწერე",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "თანახმა ვარ, მეც მოვდივარ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "უბრალოდ ვხუმრობ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "როგორც გინდა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "მომწერე, შემატყობინე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "საქმის კურსში ჩამაყენე",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "აბა ჰე, მერე გნახავ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "მალე ვისაუბროთ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "ტკბილად დაიძინე",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "ტკბილი ძილი",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "მეც ასევე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "წარმატებები!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "რას ვიზამთ, ასეა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "ერთი წუთი",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "ერთი წამი მოიცადე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "ცოტა მოიცადე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "კარგი რა, აუ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "აბა რა, უეჭველი!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "რა ვიცი, აზრზე არ ვარ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "წარმოდგენა არ მაქვს",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "შიმშილით ვკვდები",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "ძალიან დაღლილი ვარ, გამოფიტული ვარ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "სიმართლე გითხრა, არ მოგატყუებ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "გულწრფელად რომ გითხრა",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "სხვათა შორის",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "დიდი მადლობა, გაიხარე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "არაფრის",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "bless you",
+      "local": "ჯანმრთელობა!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "გაუმარჯოს!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what a shame",
+      "local": "რა სამწუხაროა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "ტეხავს, რა ცუდია",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "ვაიმე, დაუჯერებელია!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ძაან მაგარია!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "რა თქმა უნდა",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "აბა რა, აუცილებლად",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "გავიგე, გასაგებია",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "ამჯერად ჩემზეა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "ჩემზეა, მე ვიხდი",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "შენზეა დამოკიდებული",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "არ იჩქარო, დრო გაქვს",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "საჩქარო არაფერია",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "სახლში რომ მიხვალ, მომწერე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "მშვიდობით მიდი სახლში",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "კეთილი მგზავრობა!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "მალე გამოჯანმრთელდი",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "დაბადების დღეს გილოცავ!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "გემრიელად მიირთვი!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "დილა მშვიდობისა",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "ღამე მშვიდობისა",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "მალე შევხვდებით, დროებით",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "ხვალამდე",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "მენატრები",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "მიყვარხარ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "ძალიან ვამაყობ შენით",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "ყოჩაღ, მაგარი ხარ!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "შესანიშნავად გამოგივიდა, ყოჩაღ!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "ყოჩაღ, კარგი ნამუშევარია",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "კარგი შენიშვნაა, მართალი ხარ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "უეჭველი, აუცილებლად",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "შენ შეძლებ!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "დამშვიდდი",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "მშვიდად, ნუ ღელავ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "მოდუნდი, დამშვიდდი",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "კრინტს არ დავძრავ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "მოყევი ყველაფერი, რა მოხდა?",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "მორჩი ახლა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "შეწყვიტე ეგ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "თავი დამანებე რა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "მეხუმრები!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "მართლა მეხუმრები?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "რა არის აქ ხაფანგი?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "მოკლედ რომ ვთქვათ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "სჯობს გვიან, ვიდრე არასდროს",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "თქმა ადვილია, გაკეთება კი რთული",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "მგელი ვახსენეთ და მგელიც მოვიდა!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "დღეს ცოტა შეუძლოდ ვარ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "ას წელიწადში ერთხელ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "კატასტროფულად ძვირი ღირს",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "დასაძინებლად მივდივარ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "დღეისთვის საკმარისია",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "კბილები უნდა დავაჭიროთ და გადავიტანოთ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ზერელედ გაკეთება",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "უბრალოდ გეხუმრები, გეღადავები",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ერთ აზრზე ვართ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "სრულიად მოულოდნელად",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "ჯერჯერობით ყველაფერი კარგადაა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "დრო როგორ მიფრინავს",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "რა შვებაა!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "იმედია გამოვა!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "გულისყურით გისმენ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "გაოგნებული ვარ!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "კარგი გეგმაა, ბაზარი არაა",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "ორი სიტყვით რომ ვთქვათ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

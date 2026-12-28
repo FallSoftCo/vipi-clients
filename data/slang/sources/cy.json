@@ -1,0 +1,2332 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "cy",
+  "language_name": "Welsh",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Welsh_idioms",
+    "https://en.wiktionary.org/wiki/Category:Welsh_slang",
+    "https://en.wiktionary.org/wiki/Category:Welsh_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Welsh_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Welsh_proverbs",
+    "https://en.wiktionary.org/wiki/Category:Welsh_phrases",
+    "https://www.saysomethingin.com/",
+    "https://welearnwelsh.com/",
+    "https://parallel.cymru/",
+    "https://www.kimkat.org/",
+    "https://talkinwelsh.com/",
+    "https://preply.com/",
+    "local:welsh-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "shwmae",
+      "en": "hi / how are you? (South Wales)",
+      "canonical": "sut mae?",
+      "gloss": "contraction of sut mae",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shwmae?",
+      "en": "what's up? / how's it going?",
+      "canonical": "sut mae?",
+      "gloss": "South Wales greeting",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'mae",
+      "en": "hi / how's it going? (North Wales)",
+      "canonical": "sut mae?",
+      "gloss": "clipped North Wales greeting",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "s'mae?",
+      "en": "what's up? / how's it going?",
+      "canonical": "sut mae?",
+      "gloss": "North Wales greeting",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sut mae?",
+      "en": "how's it going?",
+      "canonical": "sut wyt ti?",
+      "gloss": "lit. how is?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sut wyt ti?",
+      "en": "how are you?",
+      "canonical": "sut mae?",
+      "gloss": "informal greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iawn?",
+      "en": "alright? / how's things?",
+      "canonical": "wyt ti'n iawn?",
+      "gloss": "universal Welsh greeting",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pen yn y cymylau",
+      "en": "head in the clouds / daydreaming",
+      "canonical": "breuddwydio",
+      "gloss": "lit. head in the clouds",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ar ben y byd",
+      "en": "on top of the world / overjoyed",
+      "canonical": "yn hapus iawn",
+      "gloss": "lit. on top of the world",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ar y gweill",
+      "en": "in the works / in the pipeline",
+      "canonical": "ar waith",
+      "gloss": "lit. on the knitting needles",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "o lygad y ffynnon",
+      "en": "straight from the horse's mouth",
+      "canonical": "yn uniongyrchol o'r ffynhonnell",
+      "gloss": "lit. from the eye of the well",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cadw draenog yn ei boced",
+      "en": "tight-fisted / stingy",
+      "canonical": "cybyddlyd",
+      "gloss": "lit. keeping a hedgehog in his pocket",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ych â fi",
+      "en": "yuck / gross / eww",
+      "canonical": "ffiaidd",
+      "gloss": "exclamation of disgust",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bechod",
+      "en": "what a shame / poor thing / oh dear",
+      "canonical": "pa mor druenus",
+      "gloss": "sympathy exclamation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cwtch",
+      "en": "a warm, safe hug / cuddle",
+      "canonical": "cofleid",
+      "gloss": "iconic Welsh word",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "diolch yn fawr",
+      "en": "thanks a ton / thank you very much",
+      "canonical": "diolch",
+      "gloss": "lit. thanks greatly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "diolch",
+      "en": "thanks",
+      "canonical": "diolch yn fawr",
+      "gloss": "everyday thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "croeso",
+      "en": "you're welcome",
+      "canonical": "dim problem",
+      "gloss": "lit. welcome",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim problem",
+      "en": "no problem / no worries",
+      "canonical": "dim trafferth",
+      "gloss": "lit. no problem",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim ots",
+      "en": "no worries / never mind / doesn't matter",
+      "canonical": "paid â phoeni",
+      "gloss": "lit. no odds",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "paid â phoeni",
+      "en": "don't worry / no worries",
+      "canonical": "dim problem",
+      "gloss": "lit. stop worrying",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim peth mawr",
+      "en": "no big deal",
+      "canonical": "dim ots",
+      "gloss": "lit. nothing big",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hwyl fawr",
+      "en": "goodbye",
+      "canonical": "da bo",
+      "gloss": "lit. great fun/mood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hwyl",
+      "en": "bye / cheerio",
+      "canonical": "hwyl fawr",
+      "gloss": "clipped casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "da bo",
+      "en": "bye / cheerio",
+      "canonical": "hwyl fawr",
+      "gloss": "clipped from Duw a fo gyda chwi",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nos da",
+      "en": "good night",
+      "canonical": "cysga'n dda",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bore da",
+      "en": "good morning",
+      "canonical": "bore da",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iechyd da",
+      "en": "cheers / good health",
+      "canonical": "iechyd da",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bendith",
+      "en": "bless you",
+      "canonical": "bendith Duw arnat",
+      "gloss": "after a sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a bod yn onest",
+      "en": "to be honest",
+      "canonical": "yn onest",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "a dweud y gwir",
+      "en": "to tell the truth / tbh",
+      "canonical": "yn wir",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "o mam bach",
+      "en": "oh my goodness / OMG",
+      "canonical": "o Dduw",
+      "gloss": "exclamation of surprise",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i'n iawn",
+      "en": "I'm good / all good",
+      "canonical": "mae popeth yn iawn",
+      "gloss": "colloquial dw i",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "popeth yn iawn",
+      "en": "all good / everything okay",
+      "canonical": "mae popeth yn iawn",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim ffordd",
+      "en": "no way",
+      "canonical": "amhosib",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "amhosib",
+      "en": "no way / impossible",
+      "canonical": "dim ffordd",
+      "gloss": "colloquial clipping of amhosibl",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fy mai i",
+      "en": "my bad / my fault",
+      "canonical": "fy nghamgymeriad i",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mae'n ddrwg gen i",
+      "en": "I'm sorry",
+      "canonical": "ymddiheuriadau",
+      "gloss": "lit. it is bad with me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "swnio'n dda",
+      "en": "sounds good",
+      "canonical": "mae'n swnio'n dda",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "swnio fel cynllun",
+      "en": "sounds like a plan",
+      "canonical": "cynllun da",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ar y ffordd",
+      "en": "on my way",
+      "canonical": "dw i ar y ffordd",
+      "gloss": "short status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i ar y ffordd",
+      "en": "I'm on my way",
+      "canonical": "rydw i ar y ffordd",
+      "gloss": "colloquial heading there",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yn ôl mewn eiliad",
+      "en": "be right back",
+      "canonical": "byddaf yn ôl yn fuan",
+      "gloss": "short status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "go iawn?",
+      "en": "for real? / seriously?",
+      "canonical": "o ddifri?",
+      "gloss": "lit. quite right?",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "go iawn",
+      "en": "for real / really",
+      "canonical": "o ddifri",
+      "gloss": "emphatic adverb",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "o ddifri?",
+      "en": "seriously? / for real?",
+      "canonical": "ydych chi o ddifrif?",
+      "gloss": "disbelief question",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim celwydd",
+      "en": "no cap / no lie",
+      "canonical": "yn hollol onest",
+      "gloss": "lit. no lie",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anghofia",
+      "en": "never mind / forget it",
+      "canonical": "dim ots",
+      "gloss": "imperative dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dal ati",
+      "en": "hang in there / keep going",
+      "canonical": "paid â rhoi'r gorau iddi",
+      "gloss": "lit. hold at it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haws na haws",
+      "en": "piece of cake / super easy",
+      "canonical": "hawdd iawn",
+      "gloss": "idiomatic ease",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hawdd fel cwdyn",
+      "en": "piece of cake",
+      "canonical": "hawdd iawn",
+      "gloss": "colloquial ease",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pob lwc",
+      "en": "good luck / break a leg",
+      "canonical": "pob llwyddiant",
+      "gloss": "lit. every luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "amser maith ers gweld",
+      "en": "long time no see",
+      "canonical": "ers talwm",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ers talwm",
+      "en": "long time no see / ages ago",
+      "canonical": "ers amser maith",
+      "gloss": "colloquial ages",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gofala",
+      "en": "take care",
+      "canonical": "cymer ofal",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cymer ofal",
+      "en": "take care",
+      "canonical": "gofala am dy hun",
+      "gloss": "lit. take care",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "digon teg",
+      "en": "fair enough",
+      "canonical": "mae hynny'n deg",
+      "gloss": "lit. enough fair",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mae'n gwneud synnwyr",
+      "en": "makes sense",
+      "canonical": "yn rhesymegol",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fy mhleser i",
+      "en": "my pleasure",
+      "canonical": "croeso mawr",
+      "gloss": "warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bysedd wedi'u croesi",
+      "en": "fingers crossed",
+      "canonical": "gobeithio am y gorau",
+      "gloss": "idiomatic hope",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "galwad dda",
+      "en": "good call",
+      "canonical": "penderfyniad da",
+      "gloss": "praise for choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i mewn",
+      "en": "count me in / I'm down",
+      "canonical": "rydw i'n ymuno",
+      "gloss": "lit. I am in",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jest yn jocio",
+      "en": "just kidding",
+      "canonical": "dim ond yn cellwair",
+      "gloss": "colloquial loan jocio",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fel y mynni",
+      "en": "suit yourself / up to you",
+      "canonical": "fel ti eisiau",
+      "gloss": "lit. as you wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i fyny i ti",
+      "en": "up to you",
+      "canonical": "dy ddewis di",
+      "gloss": "your choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gadewch i mi wybod",
+      "en": "let me know",
+      "canonical": "gad i mi wybod",
+      "gloss": "tell me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gad i mi wybod",
+      "en": "let me know (casual)",
+      "canonical": "dywed wrthyf",
+      "gloss": "informal singular",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cadw fi yn y llun",
+      "en": "keep me posted",
+      "canonical": "rho wybod i mi",
+      "gloss": "update me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dal di'n hwyrach",
+      "en": "catch you later",
+      "canonical": "welai di'n hwyrach",
+      "gloss": "casual farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siarad yn fuan",
+      "en": "talk soon",
+      "canonical": "byddwn yn siarad yn fuan",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "welai di'n fuan",
+      "en": "see you soon",
+      "canonical": "gwelaf di'n fuan",
+      "gloss": "casual farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "welai di yfory",
+      "en": "see you tomorrow",
+      "canonical": "gwelaf di yfory",
+      "gloss": "farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cysga'n dda",
+      "en": "sleep tight",
+      "canonical": "nos da",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "breuddwydion melys",
+      "en": "sweet dreams",
+      "canonical": "cysga'n dawel",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yr un peth yma",
+      "en": "same here",
+      "canonical": "fi hefyd",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fi hefyd",
+      "en": "same here / me too",
+      "canonical": "yr un peth",
+      "gloss": "short agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "felly mae pethau",
+      "en": "it is what it is",
+      "canonical": "ni ellir ei newid",
+      "gloss": "acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aros funud",
+      "en": "hold on / wait a second",
+      "canonical": "aros eiliad",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aros eiliad",
+      "en": "wait a second / hang on",
+      "canonical": "aros funud",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dewch ymlaen",
+      "en": "come on",
+      "canonical": "tyrd ymlaen",
+      "gloss": "urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tyrd ymlaen",
+      "en": "come on (casual)",
+      "canonical": "paid â bod yn wirion",
+      "gloss": "informal urging",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wrth gwrs",
+      "en": "of course / sure thing / you bet",
+      "canonical": "yn sicr",
+      "gloss": "universal yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim syniad",
+      "en": "no idea / beats me",
+      "canonical": "dw i ddim yn gwybod",
+      "gloss": "lit. no idea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i'n llwgu",
+      "en": "I'm starving",
+      "canonical": "dw i'n llwglyd iawn",
+      "gloss": "colloquial starving",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i wedi blino'n lân",
+      "en": "I'm exhausted",
+      "canonical": "dw i wedi blino'n llwyr",
+      "gloss": "lit. completely clean tired",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gyda llaw",
+      "en": "by the way",
+      "canonical": "ar y llaw arall",
+      "gloss": "lit. by the hand",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa mor druenus",
+      "en": "what a shame / too bad",
+      "canonical": "bechod",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mae hynny'n wyllt",
+      "en": "that's wild / crazy",
+      "canonical": "mae hynny'n anhygoel",
+      "gloss": "amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gwych",
+      "en": "awesome / great",
+      "canonical": "ardderchog",
+      "gloss": "everyday praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "deall",
+      "en": "got it / understood",
+      "canonical": "dw i'n deall",
+      "gloss": "short ack",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ar fy nhraed i",
+      "en": "my treat / it's on me",
+      "canonical": "fi sy'n talu",
+      "gloss": "paying for someone",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fi sy'n talu",
+      "en": "it's on me",
+      "canonical": "dw i'n talu",
+      "gloss": "lit. it's me paying",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cymer dy amser",
+      "en": "take your time",
+      "canonical": "paid â brysio",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim brys",
+      "en": "no rush",
+      "canonical": "cymer dy amser",
+      "gloss": "lit. no hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cyrraedd adre'n ddiogel",
+      "en": "get home safe",
+      "canonical": "bydd yn ddiogel adre",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taith ddiogel",
+      "en": "safe travels",
+      "canonical": "taith dda",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bydd well yn fuan",
+      "en": "get well soon",
+      "canonical": "gwella'n fuan",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pen-blwydd hapus",
+      "en": "happy birthday",
+      "canonical": "llongyfarchiadau",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwynha dy bryd",
+      "en": "enjoy your meal",
+      "canonical": "bwyd da",
+      "gloss": "bon appétit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gweld dy eisiau",
+      "en": "miss you",
+      "canonical": "dw i'n gweld dy eisiau",
+      "gloss": "lit. seeing your lack",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i'n dy garu di",
+      "en": "love you",
+      "canonical": "rydw i'n dy garu di",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mor falch ohonot",
+      "en": "so proud of you",
+      "canonical": "balch iawn ohonot",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "da iawn",
+      "en": "good job / way to go",
+      "canonical": "gwaith da",
+      "gloss": "lit. good very",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taro'r hoelen ar ei phen",
+      "en": "nailed it / hit the nail on the head",
+      "canonical": "yn berffaith",
+      "gloss": "lit. hit the nail on its head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pwynt da",
+      "en": "good point",
+      "canonical": "sylw da",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mae gen ti hwn",
+      "en": "you got this",
+      "canonical": "ti'n gallu ei wneud",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ymarfer",
+      "en": "calm down",
+      "canonical": "paid â chyffroi",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cymer hi'n bwyllog",
+      "en": "take it easy / chill out",
+      "canonical": "ymlacia",
+      "gloss": "lit. take it calmly",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ymlacia",
+      "en": "chill out / relax",
+      "canonical": "cymer hi'n hawdd",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i'n cadw'r gyfrinach",
+      "en": "my lips are sealed",
+      "canonical": "dywedaf wrth neb",
+      "gloss": "secrecy promise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "paid â gwneud hynny",
+      "en": "cut it out / knock it off",
+      "canonical": "stopia",
+      "gloss": "ask to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stopia",
+      "en": "knock it off / stop it",
+      "canonical": "rho'r gorau iddi",
+      "gloss": "colloquial imperative",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rho seibiant i mi",
+      "en": "give me a break",
+      "canonical": "gad i mi fod",
+      "gloss": "lit. give me a break",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wyt ti'n jocio?",
+      "en": "are you kidding me?",
+      "canonical": "o ddifri?",
+      "gloss": "disbelief question",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beth yw'r dalfa?",
+      "en": "what's the catch?",
+      "canonical": "beth sy'n cuddio?",
+      "gloss": "hidden downside",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yn fyr",
+      "en": "long story short / in a nutshell",
+      "canonical": "mewn gair",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gwell hwyr na hwyrach",
+      "en": "better late than never",
+      "canonical": "gwell yn hwyr na dim",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haws dweud na gwneud",
+      "en": "easier said than done",
+      "canonical": "anoddach yn ymarferol",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sôn am y diafol",
+      "en": "speak of the devil",
+      "canonical": "dyma fe",
+      "gloss": "arrival remark",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dim yn teimlo'n dda",
+      "en": "under the weather",
+      "canonical": "ychydig yn sâl",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anaml iawn",
+      "en": "once in a blue moon",
+      "canonical": "prin iawn",
+      "gloss": "very rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "costio ffortiwn",
+      "en": "cost an arm and a leg",
+      "canonical": "drud iawn",
+      "gloss": "very expensive",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mynd i'r gwely",
+      "en": "hit the sack",
+      "canonical": "mynd i gysgu",
+      "gloss": "go to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gorffen am y diwrnod",
+      "en": "call it a day",
+      "canonical": "rhoi'r gorau iddi heddiw",
+      "gloss": "stop for today",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cnoi'r bwled",
+      "en": "bite the bullet",
+      "canonical": "wynebu'r anodd",
+      "gloss": "endure difficulty",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ar yr un dudalen",
+      "en": "on the same page",
+      "canonical": "yn cytuno",
+      "gloss": "shared understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allan o'r glas",
+      "en": "out of the blue",
+      "canonical": "yn annisgwyl",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyd yma mae'n dda",
+      "en": "so far so good",
+      "canonical": "popeth yn dda hyd yn hyn",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mae amser yn hedfan",
+      "en": "time flies",
+      "canonical": "mae amser yn mynd yn gyflym",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "am ryddhad",
+      "en": "what a relief",
+      "canonical": "mor braf",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dw i'n gwrando'n astud",
+      "en": "I'm all ears",
+      "canonical": "gwrando'n ofalus",
+      "gloss": "listening intently",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wedi fy syfrdanu",
+      "en": "mind blown",
+      "canonical": "anhygoel",
+      "gloss": "amazed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "blwyddyn newydd dda",
+      "en": "happy new year",
+      "canonical": "blwyddyn newydd dda",
+      "gloss": "seasonal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nadolig llawen",
+      "en": "merry Christmas",
+      "canonical": "nadolig llawen",
+      "gloss": "seasonal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "dyg",
+      "canonical": "dweud y gwir",
+      "gloss": "to be honest / TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ayyb",
+      "canonical": "ac yn y blaen",
+      "gloss": "etc. / and so on",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omb",
+      "canonical": "o mam bach",
+      "gloss": "OMG / oh my goodness",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cyu",
+      "canonical": "chwerthin yn uchel",
+      "gloss": "LOL (laughing out loud)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cgaph",
+      "canonical": "cyn gynted â phosib",
+      "gloss": "ASAP (as soon as possible)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ddys",
+      "canonical": "ddo i yn syth",
+      "gloss": "I'll come straight away",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lltm",
+      "canonical": "lle ti'n mynd",
+      "gloss": "where are you going?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "e.e.",
+      "canonical": "er enghraifft",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "h.y.",
+      "canonical": "hynny yw",
+      "gloss": "that is (i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "dw i ddim yn gwybod",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "gyda llaw",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "a bod yn onest",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "yn ôl mewn eiliad",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omw",
+      "canonical": "ar y ffordd",
+      "gloss": "borrowed chat acronym OMW",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "dim ffordd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "fy mai i",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "swnio'n dda",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "popeth yn iawn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "paid â phoeni",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "dim problem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "dim peth mawr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "ar y ffordd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "yn ôl mewn eiliad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "go iawn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "go iawn?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "dim celwydd",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "dim ots",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "dal ati",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "hawdd iawn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "pob lwc",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ers talwm",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "cymer ofal",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "shwmae",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "shwmae?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "sut mae?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "digon teg",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "mae'n gwneud synnwyr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "fy mhleser i",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "dim problem o gwbl",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "bysedd wedi'u croesi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "galwad dda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "dw i mewn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "dw i mewn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "jest yn jocio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "fel y mynni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "gad i mi wybod",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "cadw fi yn y llun",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "dal di'n hwyrach",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "siarad yn fuan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "cysga'n dda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "breuddwydion melys",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "fi hefyd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "pob lwc",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "felly mae pethau",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "aros funud",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "aros eiliad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "aros dipyn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "tyrd ymlaen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "wrth gwrs",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "dim syniad",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "dim syniad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "dw i'n llwgu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "dw i wedi blino'n lân",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "a bod yn onest",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "to be honest",
+      "local": "a dweud y gwir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "by the way",
+      "local": "gyda llaw",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "diolch yn fawr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "croeso",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "bendith",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "iechyd da",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "pa mor druenus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "bechod",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "mae hynny'n wyllt",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "mae hynny'n gwych",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "wrth gwrs",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "yn sicr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "deall",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "fi sy'n talu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "ar fy nghost i",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "i fyny i ti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "cymer dy amser",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "dim brys",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "tecstia fi pan ti'n cyrraedd adre",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "cyrraedd adre'n ddiogel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "taith ddiogel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "bydd well yn fuan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "pen-blwydd hapus",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "mwynha dy bryd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "bore da",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "nos da",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "welai di'n fuan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "welai di yfory",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "gweld dy eisiau",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "dw i'n dy garu di",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "mor falch ohonot",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "da iawn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "taro'r hoelen ar ei phen",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "gwaith da",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "pwynt da",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "yn bendant",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "mae gen ti hwn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "paid â chyffroi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "cymer hi'n bwyllog",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "ymlacia",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "dw i'n cadw'r gyfrinach",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "dweud y newyddion",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "paid â gwneud hynny",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "stopia",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "rho seibiant i mi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "ti'n jocio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "wyt ti'n jocio?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "beth yw'r dalfa?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "yn fyr",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "gwell hwyr na hwyrach",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "haws dweud na gwneud",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "sôn am y diafol",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "dim yn teimlo'n dda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "anaml iawn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "costio ffortiwn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "mynd i'r gwely",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "gorffen am y diwrnod",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "cnoi'r bwled",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "torri corneli",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "tynnu dy goes",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ar yr un dudalen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "allan o'r glas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "hyd yma mae'n dda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "mae amser yn hedfan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "am ryddhad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "bysedd wedi'u croesi!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "dw i'n gwrando'n astud",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "wedi fy syfrdanu",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "swnio fel cynllun",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "mewn gair",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

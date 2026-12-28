@@ -1,0 +1,2657 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "cs",
+  "language_name": "Czech",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Czech_idioms",
+    "https://en.wiktionary.org/wiki/Category:Czech_slang",
+    "https://en.wiktionary.org/wiki/Category:Czech_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Czech_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Czech_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Czech_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Category:Czech_interjections",
+    "https://en.wiktionary.org/wiki/Category:Czech_proverbs",
+    "https://preply.com/en/blog/czech-text-abbreviations/",
+    "https://www.czechclass101.com/blog/czech-idioms/",
+    "https://www.locallingo.com/czech/idioms.html",
+    "vipi-grammar-lab:dist/czech-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "v pohodě",
+      "en": "all good",
+      "canonical": "v pořádku",
+      "gloss": "lit. in comfort (no worries / cool / okay)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "v poho",
+      "en": "all good",
+      "canonical": "v pohodě",
+      "gloss": "clipped casual 'chill / no problem'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vpoho",
+      "en": "all good",
+      "canonical": "v pohodě",
+      "gloss": "joined chat form of v pohodě",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pohoda",
+      "en": "cool",
+      "canonical": "v pořádku",
+      "gloss": "lit. ease/comfort (all good!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pohodička",
+      "en": "super chill",
+      "canonical": "úplně v pohodě",
+      "gloss": "playful diminutive of pohoda",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jasně",
+      "en": "of course",
+      "canonical": "samozřejmě",
+      "gloss": "lit. clearly (sure thing!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "jasná věc",
+      "en": "sure thing",
+      "canonical": "samozřejmě",
+      "gloss": "lit. clear thing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "čau",
+      "en": "hi / bye",
+      "canonical": "ahoj",
+      "gloss": "from Italian ciao (very common)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "čus",
+      "en": "hey / bye",
+      "canonical": "ahoj",
+      "gloss": "slang greeting/farewell",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "čauky",
+      "en": "hey / bye",
+      "canonical": "ahoj",
+      "gloss": "friendly diminutive of čau",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nazdar",
+      "en": "hi",
+      "canonical": "ahoj",
+      "gloss": "casual friendly greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tak jo",
+      "en": "alright then",
+      "canonical": "dobře",
+      "gloss": "lit. so yes (okay, deal)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "no jo",
+      "en": "oh well",
+      "canonical": "tak dobře",
+      "gloss": "lit. well yes (resigned acceptance)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jo",
+      "en": "yeah",
+      "canonical": "ano",
+      "gloss": "colloquial yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "no jasně",
+      "en": "obviously",
+      "canonical": "samozřejmě",
+      "gloss": "lit. well clearly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to si děláš srandu",
+      "en": "you're kidding",
+      "canonical": "žertuješ",
+      "gloss": "lit. you're making yourself fun",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "si děláš srandu?",
+      "en": "are you kidding me?",
+      "canonical": "vážně?",
+      "gloss": "colloquial disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "děláš si legraci?",
+      "en": "are you kidding?",
+      "canonical": "žertuješ?",
+      "gloss": "informal disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to snad ne",
+      "en": "no way",
+      "canonical": "to nemůže být pravda",
+      "gloss": "lit. that perhaps no",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kecáš",
+      "en": "no way",
+      "canonical": "neříkáš pravdu",
+      "gloss": "lit. you're blabbing (stop kidding!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nekecej",
+      "en": "no way",
+      "canonical": "fakt?",
+      "gloss": "lit. don't blab (shut up, really?!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fakt?",
+      "en": "for real?",
+      "canonical": "opravdu?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "fakt",
+      "en": "really",
+      "canonical": "opravdu",
+      "gloss": "colloquial 'for real'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "vážně",
+      "en": "seriously",
+      "canonical": "opravdu",
+      "gloss": "genuinely / for real",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bez srandy",
+      "en": "no joke",
+      "canonical": "vážně",
+      "gloss": "lit. without joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "upřímně řečeno",
+      "en": "to be honest",
+      "canonical": "popravdě řečeno",
+      "gloss": "frankly speaking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hele",
+      "en": "hey look",
+      "canonical": "podívej",
+      "gloss": "common Prague/Czech attention marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "prej",
+      "en": "allegedly",
+      "canonical": "prý",
+      "gloss": "Obecná čeština for prý (supposedly)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "prostě",
+      "en": "just / simply",
+      "canonical": "jednoduše",
+      "gloss": "discourse filler",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "seš",
+      "en": "you are",
+      "canonical": "jsi",
+      "gloss": "Obecná čeština for jsi",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "není zač",
+      "en": "you're welcome",
+      "canonical": "rádo se stalo",
+      "gloss": "lit. isn't for what",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vůbec ne",
+      "en": "not at all",
+      "canonical": "není zač",
+      "gloss": "lit. at all no",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bez problému",
+      "en": "no problem",
+      "canonical": "není problém",
+      "gloss": "lit. without problem",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "žádný problém",
+      "en": "no problem",
+      "canonical": "v pohodě",
+      "gloss": "lit. no problem",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nic se neděje",
+      "en": "no worries",
+      "canonical": "to nic",
+      "gloss": "lit. nothing is happening",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to nic",
+      "en": "no big deal",
+      "canonical": "nic se nestalo",
+      "gloss": "lit. that nothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kašli na to",
+      "en": "never mind",
+      "canonical": "nevšímej si toho",
+      "gloss": "lit. cough on it (forget it!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nech to být",
+      "en": "let it go",
+      "canonical": "neřeš to",
+      "gloss": "lit. leave it be",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neřeš to",
+      "en": "don't stress",
+      "canonical": "netrap se tím",
+      "gloss": "lit. don't solve it (forget it)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neboj",
+      "en": "don't worry",
+      "canonical": "neboj se",
+      "gloss": "clipped casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moje chyba",
+      "en": "my bad",
+      "canonical": "omlouvám se",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "promiň",
+      "en": "sorry",
+      "canonical": "omlouvám se",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zní to dobře",
+      "en": "sounds good",
+      "canonical": "dobrý nápad",
+      "gloss": "agreement to plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to zní jako plán",
+      "en": "sounds like a plan",
+      "canonical": "platí",
+      "gloss": "agreement to plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "platí",
+      "en": "deal",
+      "canonical": "domluveno",
+      "gloss": "lit. it pays/is valid",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "domluveno",
+      "en": "agreed",
+      "canonical": "platí",
+      "gloss": "deal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jdu do toho",
+      "en": "count me in",
+      "canonical": "přidám se",
+      "gloss": "lit. I go into it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jsem pro",
+      "en": "i'm down",
+      "canonical": "souhlasím",
+      "gloss": "lit. I am for",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dává smysl",
+      "en": "makes sense",
+      "canonical": "je to logické",
+      "gloss": "logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fér",
+      "en": "fair enough",
+      "canonical": "spravedlivé",
+      "gloss": "reasonable point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dobrý postřeh",
+      "en": "good point",
+      "canonical": "dobrá poznámka",
+      "gloss": "valid observation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dobrá volba",
+      "en": "good call",
+      "canonical": "chytré rozhodnutí",
+      "gloss": "smart decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jak chceš",
+      "en": "suit yourself",
+      "canonical": "dělej jak myslíš",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je to na tobě",
+      "en": "up to you",
+      "canonical": "rozhodni se sám",
+      "gloss": "your choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "klidně si dej na čas",
+      "en": "take your time",
+      "canonical": "nespěchej",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nespěchej",
+      "en": "no rush",
+      "canonical": "máš čas",
+      "gloss": "don't hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dneska platím já",
+      "en": "my treat",
+      "canonical": "já to zaplatím",
+      "gloss": "I'll pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je to na mě",
+      "en": "it's on me",
+      "canonical": "platím já",
+      "gloss": "lit. it's on me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "boží",
+      "en": "awesome",
+      "canonical": "úžasné",
+      "gloss": "lit. divine (cool/awesome!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bomba",
+      "en": "awesome",
+      "canonical": "skvělé",
+      "gloss": "lit. bomb (amazing!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pecka",
+      "en": "awesome",
+      "canonical": "paráda",
+      "gloss": "lit. fruit pit (hit / awesome!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "paráda",
+      "en": "great",
+      "canonical": "skvělé",
+      "gloss": "lit. parade (awesome!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hustý",
+      "en": "that's wild",
+      "canonical": "neuvěřitelné",
+      "gloss": "lit. dense/thick (intense / awesome!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mazec",
+      "en": "crazy",
+      "canonical": "šílené",
+      "gloss": "slang wild/awesome/intense",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to je gól",
+      "en": "that's a surprise",
+      "canonical": "to je překvapení",
+      "gloss": "lit. that's a goal (what a twist!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "do háje",
+      "en": "darn it",
+      "canonical": "zatraceně",
+      "gloss": "lit. into the grove (mild euphemism)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "do prčic",
+      "en": "dang it",
+      "canonical": "sakra",
+      "gloss": "euphemistic 'shoot/darn'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "do prkýnka",
+      "en": "darn",
+      "canonical": "sakra",
+      "gloss": "lit. into the little board (mild)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jak se máš?",
+      "en": "how are you?",
+      "canonical": "jak se daří?",
+      "gloss": "lit. how do you have yourself?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jak se daří?",
+      "en": "how's it going?",
+      "canonical": "jak se máš?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "co je nového?",
+      "en": "what's up?",
+      "canonical": "co se děje?",
+      "gloss": "lit. what is new?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dlouho jsme se neviděli",
+      "en": "long time no see",
+      "canonical": "dávno jsme se neviděli",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "měj se",
+      "en": "take care",
+      "canonical": "měj se hezky",
+      "gloss": "lit. have yourself (casual bye)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "měj se hezky",
+      "en": "take care",
+      "canonical": "opatruj se",
+      "gloss": "warm goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "opatruj se",
+      "en": "take care",
+      "canonical": "měj se dobře",
+      "gloss": "caring goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uvidíme se brzy",
+      "en": "see you soon",
+      "canonical": "brzy na viděnou",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uvidíme se zítra",
+      "en": "see you tomorrow",
+      "canonical": "zítra na viděnou",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dej vědět",
+      "en": "let me know",
+      "canonical": "ozvi se",
+      "gloss": "lit. give to know",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ozvi se",
+      "en": "let me know",
+      "canonical": "napiš mi",
+      "gloss": "reach out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dám vědět",
+      "en": "i'll let you know",
+      "canonical": "ozvu se",
+      "gloss": "reply to plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "napíšu ti",
+      "en": "i'll text you",
+      "canonical": "ozvu se",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jsem na cestě",
+      "en": "on my way",
+      "canonical": "už jedu",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "už jedu",
+      "en": "on my way",
+      "canonical": "jsem na cestě",
+      "gloss": "leaving now",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hned jsem zpátky",
+      "en": "be right back",
+      "canonical": "za chvíli jsem tu",
+      "gloss": "returning shortly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vydrž",
+      "en": "hang in there",
+      "canonical": "počkej chvíli",
+      "gloss": "lit. hold out (stay strong / wait)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moment",
+      "en": "hold on",
+      "canonical": "chvilku",
+      "gloss": "pause briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vteřinku",
+      "en": "wait a second",
+      "canonical": "chvilku",
+      "gloss": "lit. a little second",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chvilku",
+      "en": "hang on",
+      "canonical": "moment",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dej pokoj",
+      "en": "cut it out",
+      "canonical": "přestaň",
+      "gloss": "lit. give peace (leave me alone)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nech toho",
+      "en": "knock it off",
+      "canonical": "přestaň",
+      "gloss": "stop doing that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "klid",
+      "en": "calm down",
+      "canonical": "uklidni se",
+      "gloss": "lit. calm (relax!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uklidni se",
+      "en": "calm down",
+      "canonical": "klid",
+      "gloss": "calming phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hoď se do klidu",
+      "en": "chill out",
+      "canonical": "uvolni se",
+      "gloss": "lit. throw yourself into calm",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nemám páru",
+      "en": "no idea",
+      "canonical": "nemám tušení",
+      "gloss": "lit. I have no steam (clueless)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nemám šajn",
+      "en": "no idea",
+      "canonical": "vůbec nevím",
+      "gloss": "lit. I have no shine (from German Schein)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nemám tušení",
+      "en": "no idea",
+      "canonical": "nevím",
+      "gloss": "clueless",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kdo ví",
+      "en": "beats me",
+      "canonical": "těžko říct",
+      "gloss": "who knows",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "umírám hlady",
+      "en": "i'm starving",
+      "canonical": "mám strašný hlad",
+      "gloss": "very hungry",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jsem totálně vyřízený",
+      "en": "i'm exhausted",
+      "canonical": "jsem velmi unavený",
+      "gloss": "exhausted",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dobrou noc",
+      "en": "good night",
+      "canonical": "sladké sny",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sladké sny",
+      "en": "sweet dreams",
+      "canonical": "dobrou noc",
+      "gloss": "bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dobré ráno",
+      "en": "good morning",
+      "canonical": "hezké ráno",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dobrou chuť",
+      "en": "enjoy your meal",
+      "canonical": "příjemné jídlo",
+      "gloss": "bon appétit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "na zdraví",
+      "en": "bless you / cheers",
+      "canonical": "hodně zdraví",
+      "gloss": "lit. to health (drink toast or sneeze)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "všechno nejlepší",
+      "en": "happy birthday",
+      "canonical": "hodně štěstí",
+      "gloss": "birthday/congrats wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "šťastnou cestu",
+      "en": "safe travels",
+      "canonical": "dobrou cestu",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "napiš až dorazíš",
+      "en": "text me when you get home",
+      "canonical": "dej vědět až budeš doma",
+      "gloss": "safety check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brzy se uzdrav",
+      "en": "get well soon",
+      "canonical": "ať jsi brzy fit",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chybíš mi",
+      "en": "miss you",
+      "canonical": "stýská se mi po tobě",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "miluji tě",
+      "en": "love you",
+      "canonical": "mám tě rád",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jsem na tebe pyšný",
+      "en": "so proud of you",
+      "canonical": "máš můj obdiv",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zvládneš to",
+      "en": "you got this",
+      "canonical": "dokážeš to",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skvělá práce",
+      "en": "good job",
+      "canonical": "výborně",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trefa do černého",
+      "en": "nailed it",
+      "canonical": "přesně tak",
+      "gloss": "lit. hit into the black (bullseye)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "díky moc",
+      "en": "thanks a ton",
+      "canonical": "mockrát děkuji",
+      "gloss": "casual emphatic thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "rádo se stalo",
+      "en": "my pleasure",
+      "canonical": "není zač",
+      "gloss": "lit. gladly it happened",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mimochodem",
+      "en": "by the way",
+      "canonical": "kromě toho",
+      "gloss": "by the way",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to je škoda",
+      "en": "what a shame",
+      "canonical": "škoda",
+      "gloss": "pity/regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "škoda",
+      "en": "too bad",
+      "canonical": "to je líto",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to je úleva",
+      "en": "what a relief",
+      "canonical": "konečně dobře",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "určitě",
+      "en": "for sure",
+      "canonical": "rozhodně",
+      "gloss": "definitely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "já taky",
+      "en": "same here",
+      "canonical": "stejně tak",
+      "gloss": "me too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hodně štěstí",
+      "en": "good luck",
+      "canonical": "ať se daří",
+      "gloss": "good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tak to prostě je",
+      "en": "it is what it is",
+      "canonical": "nedá se nic dělat",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jen žertuji",
+      "en": "just kidding",
+      "canonical": "jen sranda",
+      "gloss": "only joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trefa",
+      "en": "spot on",
+      "canonical": "přesně",
+      "gloss": "lit. hit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "konečně",
+      "en": "finally",
+      "canonical": "nakonec",
+      "gloss": "relief/at last",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "držím palce",
+      "en": "fingers crossed",
+      "canonical": "přeji štěstí",
+      "gloss": "lit. I hold thumbs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "držet palce",
+      "en": "keep fingers crossed",
+      "canonical": "přát štěstí",
+      "gloss": "lit. hold thumbs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zlom vaz",
+      "en": "break a leg",
+      "canonical": "hodně štěstí",
+      "gloss": "lit. break your neck (good luck!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "brnkačka",
+      "en": "piece of cake",
+      "canonical": "velmi snadné",
+      "gloss": "lit. a flick/snap (super easy)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dělat z komára velblouda",
+      "en": "exaggerate",
+      "canonical": "přehánět",
+      "gloss": "lit. make a camel out of a mosquito",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lézt na nervy",
+      "en": "get on nerves",
+      "canonical": "otravovat",
+      "gloss": "lit. crawl on nerves",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mít plné ruce práce",
+      "en": "have one's hands full",
+      "canonical": "být velmi zaneprázdněn",
+      "gloss": "lit. full hands of work",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mít obě ruce levé",
+      "en": "all thumbs",
+      "canonical": "být nešikovný",
+      "gloss": "lit. both hands left",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mít toho po krk",
+      "en": "fed up",
+      "canonical": "mít dost",
+      "gloss": "lit. up to the neck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mít v tom hokej",
+      "en": "totally confused",
+      "canonical": "být zmatený",
+      "gloss": "lit. have ice hockey in it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jako by se nechumelilo",
+      "en": "act unfazed",
+      "canonical": "tvářit se nevinně",
+      "gloss": "lit. as if it weren't snowing",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "my o vlku",
+      "en": "speak of the devil",
+      "canonical": "právě přichází",
+      "gloss": "short for my o vlku a vlk za dveřmi",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "z čistého nebe",
+      "en": "out of the blue",
+      "canonical": "zcela nečekaně",
+      "gloss": "lit. from clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jednou za uherský rok",
+      "en": "once in a blue moon",
+      "canonical": "velmi zřídka",
+      "gloss": "lit. once in a Hungarian year",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stojí to majlant",
+      "en": "cost an arm and a leg",
+      "canonical": "je to velmi drahé",
+      "gloss": "colloquial 'costs a fortune'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "na stejné vlně",
+      "en": "on the same page",
+      "canonical": "rozumíme si",
+      "gloss": "lit. on the same wave",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tahám tě za nos",
+      "en": "pulling your leg",
+      "canonical": "dělám si z tebe legraci",
+      "gloss": "lit. pulling your nose",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jsem jako hrob",
+      "en": "my lips are sealed",
+      "canonical": "nikomu to neřeknu",
+      "gloss": "lit. I am like a grave (silent)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vyklop to",
+      "en": "spill the tea",
+      "canonical": "řekni mi všechno",
+      "gloss": "lit. tip it out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jsem samé ucho",
+      "en": "i'm all ears",
+      "canonical": "pozorně poslouchám",
+      "gloss": "lit. I am all ear",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jít na kutě",
+      "en": "hit the sack",
+      "canonical": "jít spát",
+      "gloss": "colloquial idiom to go to bed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pro dnešek konec",
+      "en": "call it a day",
+      "canonical": "dnes končíme",
+      "gloss": "wrap up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zatnout zuby",
+      "en": "bite the bullet",
+      "canonical": "vydržet",
+      "gloss": "lit. clench teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ošidit to",
+      "en": "cut corners",
+      "canonical": "udělat to nedbale",
+      "gloss": "do poorly/cheaply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zkrátka a dobře",
+      "en": "long story short",
+      "canonical": "stručně řečeno",
+      "gloss": "lit. short and well",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ve zkratce",
+      "en": "in a nutshell",
+      "canonical": "stručně",
+      "gloss": "in brief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lépe pozdě než nikdy",
+      "en": "better late than never",
+      "canonical": "přísloví",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "snadno se to řekne",
+      "en": "easier said than done",
+      "canonical": "hůř se to udělá",
+      "gloss": "lit. easy to say",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "čas letí",
+      "en": "time flies",
+      "canonical": "čas rychle utíká",
+      "gloss": "lit. time flies",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zatím dobrý",
+      "en": "so far so good",
+      "canonical": "zatím v pořádku",
+      "gloss": "casual Obecná čeština",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kde je háček?",
+      "en": "what's the catch?",
+      "canonical": "co je za tím?",
+      "gloss": "lit. where is the hook?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "necítím se ve své kůži",
+      "en": "under the weather",
+      "canonical": "necítím se dobře",
+      "gloss": "lit. not feeling in my own skin",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "spadla mi čelist",
+      "en": "mind blown",
+      "canonical": "nemohu tomu uvěřit",
+      "gloss": "lit. my jaw dropped",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cukr a bič",
+      "en": "carrot and stick",
+      "canonical": "pochvala a trest",
+      "gloss": "lit. sugar and whip",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lví podíl",
+      "en": "lion's share",
+      "canonical": "největší část",
+      "gloss": "lit. lion's share",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "na koleně",
+      "en": "improvised",
+      "canonical": "narychlo a jednoduše",
+      "gloss": "lit. on the knee",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "jj",
+      "canonical": "jo jo",
+      "gloss": "chat acronym for jo jo (yeah/yep)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nn",
+      "canonical": "ne ne",
+      "gloss": "chat acronym for ne ne (no/nope)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nz",
+      "canonical": "není zač",
+      "gloss": "chat acronym for není zač (you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nwm",
+      "canonical": "nevím",
+      "gloss": "chat shorthand for nevím (IDK)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nvm",
+      "canonical": "nevím",
+      "gloss": "chat shorthand for nevím / never mind",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tj",
+      "canonical": "to je",
+      "gloss": "chat acronym for to je (that is)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thx",
+      "canonical": "díky",
+      "gloss": "internet borrowing for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "plz",
+      "canonical": "prosím",
+      "gloss": "internet borrowing for please",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pls",
+      "canonical": "prosím",
+      "gloss": "internet borrowing for please",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dík",
+      "canonical": "děkuji",
+      "gloss": "casual clipping of díky (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "diky",
+      "canonical": "díky",
+      "gloss": "no-diacritic chat form of díky (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nevim",
+      "canonical": "nevím",
+      "gloss": "no-diacritic chat form of nevím (IDK)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "vpoho",
+      "canonical": "v pohodě",
+      "gloss": "joined chat shorthand for v pohodě (all good)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "njn",
+      "canonical": "no jo no",
+      "gloss": "chat acronym for no jo no (oh well)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "atd",
+      "canonical": "a tak dále",
+      "gloss": "standard abbreviation for etc.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "čusík",
+      "canonical": "ahoj",
+      "gloss": "playful chat bye/hi",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gz",
+      "canonical": "gratuluji",
+      "gloss": "gaming/chat shorthand for congrats",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "srry",
+      "canonical": "promiň",
+      "gloss": "chat shorthand for sorry",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "to snad ne",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "moje chyba",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "zní to dobře",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "v pohodě",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "nic se neděje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "žádný problém",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "to nic",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "jsem na cestě",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "hned jsem zpátky",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "vážně",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "fakt?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "bez srandy",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "kašli na to",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "vydrž",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "brnkačka",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "zlom vaz",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "dlouho jsme se neviděli",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "měj se hezky",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "co je nového",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "co je nového?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "jak se daří?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "dobře, to beru",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "dává smysl",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "rádo se stalo",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "není zač",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "držím palce",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "dobrá volba",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "jdu do toho",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "jsem pro",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "jen žertuji",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "jak chceš",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "dej vědět",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "průběžně mi dávej vědět",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "uvidíme se později",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "brzy se ozvu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "dobře se vyspi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "sladké sny",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "já taky",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "hodně štěstí",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "tak to prostě je",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "moment",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "vteřinku",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "chvilku",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "no tak",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "jasně",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "kdo ví",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "nemám páru",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "umírám hlady",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "jsem úplně vyřízený",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "upřímně řečeno",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "popravdě řečeno",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "mimochodem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "díky moc",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "není zač",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "na zdraví",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "na zdraví",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "to je škoda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "škoda",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "to je mazec",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "to je pecka",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "samozřejmě",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "jasná věc",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "chápu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "dneska platím já",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "je to na mě",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "je to na tobě",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "dej si na čas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "nespěchej",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "napiš, až dorazíš domů",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "dojeď v pořádku",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "šťastnou cestu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "brzy se uzdrav",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "všechno nejlepší k narozeninám",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "dobrou chuť",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "dobré ráno",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "dobrou noc",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "uvidíme se brzy",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "uvidíme se zítra",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "chybíš mi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "miluji tě",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "jsem na tebe pyšný",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "skvěle, jen tak dál",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "trefa do černého",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "skvělá práce",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "dobrý postřeh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "určitě",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "zvládneš to",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "uklidni se",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "v klidu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "hoď se do klidu",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "jsem jako hrob",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "vyklop to",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "dej pokoj",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "nech toho",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "dej mi pokoj",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "děláš si srandu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "si děláš srandu?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "kde je háček?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "zkrátka a dobře",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "lépe pozdě než nikdy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "snadno se to řekne, hůř udělá",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "my o vlku",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "necítím se ve své kůži",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "jednou za uherský rok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "stojí to majlant",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "jdu na kutě",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "pro dnešek konec",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "zatnout zuby",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ošidit to",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "tahám tě za nos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "na stejné vlně",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "z čistého nebe",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "zatím dobrý",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "čas letí",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "to je úleva",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "držím palce!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "jsem samé ucho",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "spadla mi čelist",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "to zní jako plán",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "ve zkratce",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

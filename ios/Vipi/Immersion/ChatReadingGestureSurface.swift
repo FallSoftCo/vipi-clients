@@ -402,7 +402,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                         bubble.allowReaction,
                         !bubble.hasAppliedReactions
                     {
-                        reading.hold(at: point)
+                        reading.hold(at: point, forReactionMenu: true)
                         VipiHaptics.reactionMenuOpen()
                         bubble.trigger()
                     } else if reading.isActionOverlayOpen && !reading.pointInOverlayControls(point) {

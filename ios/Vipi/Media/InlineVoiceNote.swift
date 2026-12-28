@@ -2,62 +2,15 @@ import SwiftUI
 import AVFAudio
 import Observation
 
-/// Lightweight playback progress bus so a collapsible caption card rendered below a compact
-/// voice bubble can highlight the active spoken segment without expanding or altering the bubble.
-@MainActor @Observable final class VoiceNotePlaybackMonitor {
-    static let shared = VoiceNotePlaybackMonitor()
-    private(set) var activeAttachmentID: String?
-    private(set) var isPlaying = false
-    @ObservationIgnored private var elapsedProvider: (@MainActor () -> Double)?
-
-    func attach(attachmentID: String, isPlaying: Bool, elapsed: @escaping @MainActor () -> Double) {
-        activeAttachmentID = attachmentID
-        self.isPlaying = isPlaying
-        elapsedProvider = elapsed
-    }
-
-    func detach(attachmentID: String) {
-        guard activeAttachmentID == attachmentID else { return }
-        activeAttachmentID = nil
-        isPlaying = false
-        elapsedProvider = nil
-    }
-
-    func elapsedSeconds(for attachmentID: String) -> Double? {
-        guard activeAttachmentID == attachmentID, let elapsedProvider else { return nil }
-        return elapsedProvider()
-    }
-}
-
-/// Voice recording and draft previews can share the same in-process audio handoff.
-@MainActor enum VoiceAudioHandoff {
-    private static weak var owner: AnyObject?
-    private static var yieldCurrent: (() -> Void)?
-
-    static func owns(_ candidate: AnyObject) -> Bool { owner === candidate }
-    static func claim(_ candidate: AnyObject, onYield: @escaping () -> Void) {
-        if !owns(candidate) { stopCurrent() }
-        owner = candidate
-        yieldCurrent = onYield
-    }
-    static func release(_ candidate: AnyObject) {
-        guard owns(candidate) else { return }
-        owner = nil
-        yieldCurrent = nil
-    }
-    static func stopCurrent() {
-        let previous = yieldCurrent
-        owner = nil
-        yieldCurrent = nil
-        previous?()
-    }
-}
-
 /// Owns one decoded note and its temporary plaintext file only while that row is in use.
 @MainActor final class VoiceNotePlayer: NSObject, ObservableObject, @preconcurrency AVAudioPlayerDelegate {
-    private final class SendableAudioPlayer: @unchecked Sendable {
+    private final class SendableLoadedAudio: @unchecked Sendable {
         let player: AVAudioPlayer
-        init(_ player: AVAudioPlayer) { self.player = player }
+        let peaks: [Float]?
+        init(_ player: AVAudioPlayer, peaks: [Float]?) {
+            self.player = player
+            self.peaks = peaks
+        }
     }
     enum State { case idle, loading, playing, paused, finished, failed }
     static let speedOptions: [Float] = [1.0, 0.75, 1.5]
@@ -76,12 +29,16 @@ import Observation
     private var player: AVAudioPlayer?
     private var file: URL?
     private var opening: Task<Void, Never>?
+    private var activePreparation: Task<SendableLoadedAudio, Error>?
+    private var deferredCleanupURLs: Set<URL> = []
+    private(set) var activeExtractionEpoch: UInt64?
     private var ownsAudioSession = false
     nonisolated(unsafe) private var routeObserver: NSObjectProtocol?
     var onPositionSnapshot: ((Double, Double) -> Void)?
     var onFinishedSuccessfully: ((Float) -> Void)?
     var onStateChanged: ((State) -> Void)?
     var onRateChanged: ((Float) -> Void)?
+    var onWaveformExtracted: (([Float]) -> Void)?
     var configureAudioSession: (() throws -> Void)?
     var elapsed: Double { player?.currentTime ?? savedPosition }
     var showsSpeedControl: Bool { state == .playing || state == .paused }
@@ -166,28 +123,53 @@ import Observation
         }
         state = .loading
         opening = Task { [weak self] in
+            var loadedURL: URL?
             do {
                 let url = try await load()
+                loadedURL = url
                 guard let self, !Task.isCancelled, VoiceAudioHandoff.owns(self) else {
                     try? FileManager.default.removeItem(at: url)
                     return
                 }
                 self.file = url
                 let desiredRate = self.playbackRate
-                let prepared = try await Task.detached(priority: .userInitiated) { () -> SendableAudioPlayer in
+                self.activeExtractionEpoch = VoiceWaveformStore.currentPurgeEpoch
+                let prep = Task.detached(priority: .userInitiated) { () -> SendableLoadedAudio in
                     try Task.checkCancellation()
                     let decoded = try AVAudioPlayer(contentsOf: url)
+                    try Task.checkCancellation()
                     guard decoded.duration.isFinite, decoded.duration > 0 else {
                         throw MediaCryptography.Failure.invalidFile
                     }
+                    // Extract real PCM peaks BEFORE `releaseFile()` ever deletes the decrypted temp file.
+                    let peaks = VoiceWaveformExtractor.extractPeaks(from: url)
+                    try Task.checkCancellation()
                     decoded.enableRate = true
                     decoded.rate = desiredRate
                     decoded.prepareToPlay()
-                    return SendableAudioPlayer(decoded)
-                }.value
+                    return SendableLoadedAudio(decoded, peaks: peaks)
+                }
+                self.activePreparation = prep
+                let prepared = try await withTaskCancellationHandler {
+                    try await prep.value
+                } onCancel: {
+                    prep.cancel()
+                }
+                if self.file == url {
+                    self.activePreparation = nil
+                }
+                if self.deferredCleanupURLs.remove(url) != nil {
+                    try? FileManager.default.removeItem(at: url)
+                }
                 guard !Task.isCancelled, VoiceAudioHandoff.owns(self), self.state == .loading, self.file == url else {
                     prepared.player.stop()
+                    if self.file != url {
+                        try? FileManager.default.removeItem(at: url)
+                    }
                     return
+                }
+                if let peaks = prepared.peaks {
+                    self.onWaveformExtracted?(peaks)
                 }
                 let decoded = prepared.player
                 self.player = decoded
@@ -198,6 +180,18 @@ import Observation
                 decoded.currentTime = min(self.savedPosition, decoded.duration)
                 self.start()
             } catch {
+                if let loadedURL {
+                    if let self {
+                        if self.file == loadedURL {
+                            self.activePreparation = nil
+                        }
+                        if self.deferredCleanupURLs.remove(loadedURL) != nil || self.file != loadedURL {
+                            try? FileManager.default.removeItem(at: loadedURL)
+                        }
+                    } else {
+                        try? FileManager.default.removeItem(at: loadedURL)
+                    }
+                }
                 guard let self, !Task.isCancelled else { return }
                 self.fail()
             }
@@ -238,13 +232,20 @@ import Observation
         }
     }
     private func releaseFile() {
+        let wasPreparing = activePreparation != nil
+        activePreparation?.cancel()
         opening?.cancel()
         opening = nil
         player?.delegate = nil
         player?.stop()
         player = nil
         if let file {
-            try? FileManager.default.removeItem(at: file)
+            if wasPreparing {
+                // Defer deletion until the cancelled extraction task exits cleanly.
+                deferredCleanupURLs.insert(file)
+            } else {
+                try? FileManager.default.removeItem(at: file)
+            }
             self.file = nil
         }
         releaseAudio()
@@ -300,6 +301,7 @@ struct InlineVoiceNote: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var appeared = false
     @State private var resumedPosition = 0.0
+    @State private var waveformPeaks: [Float] = []
 
     private var effectiveState: VoiceNotePlayer.State {
         if let controller = conversationController {
@@ -337,6 +339,19 @@ struct InlineVoiceNote: View {
         return playback.showsSpeedControl
     }
 
+    private var effectiveWaveformPeaks: [Float] {
+        if let controller = conversationController, controller.activeAttachmentID == manifest.id,
+            let live = controller.activeWaveform, !live.isEmpty
+        {
+            return live
+        }
+        if !waveformPeaks.isEmpty { return waveformPeaks }
+        return VoiceWaveformExtractor.fallbackEnvelope(
+            attachmentID: manifest.id,
+            durationMillis: manifest.durationMillis.map(Int64.init)
+        )
+    }
+
     private var isPlayingActive: Bool {
         effectiveState == .playing && appeared && scenePhase == .active
     }
@@ -355,19 +370,21 @@ struct InlineVoiceNote: View {
     var body: some View {
         let duration = effectiveDuration
         VStack(alignment: .leading, spacing: 4) {
-            TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30.0, paused: !isPlayingActive)) { _ in
+            TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30.0, paused: !isPlayingActive)) {
+                context in
                 let elapsed = min(max(0, effectiveElapsed), duration)
+                let phase = context.date.timeIntervalSinceReferenceDate
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         playButton
-                        VStack(alignment: .leading, spacing: 5) {
-                            track(elapsed: elapsed, duration: duration)
+                        VStack(alignment: .leading, spacing: 3) {
+                            track(elapsed: elapsed, duration: duration, animationPhase: phase)
                             footerRow(elapsed: elapsed, duration: duration, compact: false)
                         }
                     }
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 4) {
                         playButton
-                        track(elapsed: elapsed, duration: duration)
+                        track(elapsed: elapsed, duration: duration, animationPhase: phase)
                         footerRow(elapsed: elapsed, duration: duration, compact: true)
                     }
                 }
@@ -380,6 +397,14 @@ struct InlineVoiceNote: View {
         .padding(.top, 6)
         .frame(maxWidth: 225, alignment: .leading)
         .onAppear { handleAppear() }
+        .onChange(of: conversationController?.activeWaveform) { _, next in
+            if conversationController?.activeAttachmentID == manifest.id, let next, !next.isEmpty {
+                withVipiAnimation(VipiMotion.inkCrossfade, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade)
+                {
+                    waveformPeaks = next
+                }
+            }
+        }
         .onChange(of: autoAdvance?.pendingAttachmentID) { _, next in
             guard next == manifest.id, appeared, available, scenePhase == .active,
                 let rate = autoAdvance?.consumeIfMatching(manifest.id)
@@ -443,11 +468,13 @@ struct InlineVoiceNote: View {
         let attachmentID = manifest.id
         let vaultRef = vault
         let expected = Double(manifest.durationMillis ?? 0) / 1000
+        waveformPeaks =
+            VoiceWaveformStore.load(attachmentID: attachmentID, vault: vaultRef)
+            ?? VoiceWaveformExtractor.fallbackEnvelope(
+                attachmentID: attachmentID, durationMillis: manifest.durationMillis.map(Int64.init))
         if let resumed = VoicePlaybackResumeStore.load(attachmentID: attachmentID, vault: vaultRef) {
             resumedPosition = resumed
-            if conversationController == nil {
-                playback.seedSavedPosition(resumed, duration: expected)
-            }
+            if conversationController == nil { playback.seedSavedPosition(resumed, duration: expected) }
         } else {
             resumedPosition = 0
         }
@@ -456,15 +483,19 @@ struct InlineVoiceNote: View {
         } else {
             playback.onPositionSnapshot = { pos, total in
                 VoicePlaybackResumeStore.save(
-                    attachmentID: attachmentID,
-                    positionSeconds: pos,
-                    durationSeconds: total,
-                    vault: vaultRef
-                )
+                    attachmentID: attachmentID, positionSeconds: pos, durationSeconds: total, vault: vaultRef)
             }
             playback.onFinishedSuccessfully = { rate in
                 VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
                 onFinished?(rate)
+            }
+            playback.onWaveformExtracted = { [self] peaks in
+                let epoch = playback.activeExtractionEpoch ?? VoiceWaveformStore.currentPurgeEpoch
+                VoiceWaveformStore.save(peaks, attachmentID: attachmentID, vault: vaultRef, expectedEpoch: epoch)
+                withVipiAnimation(VipiMotion.inkCrossfade, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade)
+                {
+                    waveformPeaks = peaks
+                }
             }
         }
         if available, scenePhase == .active, let rate = autoAdvance?.consumeIfMatching(attachmentID) {
@@ -476,6 +507,7 @@ struct InlineVoiceNote: View {
         let attachmentID = manifest.id
         let vaultRef = vault
         let expected = Double(manifest.durationMillis ?? 0) / 1000
+        let startEpoch = VoiceWaveformStore.currentPurgeEpoch
         if let controller = conversationController {
             controller.toggle(
                 attachmentID: attachmentID,
@@ -490,6 +522,10 @@ struct InlineVoiceNote: View {
                 clearPosition: {
                     VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
                 },
+                onWaveform: { peaks in
+                    VoiceWaveformStore.save(
+                        peaks, attachmentID: attachmentID, vault: vaultRef, expectedEpoch: startEpoch)
+                },
                 onFinished: onFinished,
                 load: load
             )
@@ -502,6 +538,7 @@ struct InlineVoiceNote: View {
         let attachmentID = manifest.id
         let vaultRef = vault
         let expected = Double(manifest.durationMillis ?? 0) / 1000
+        let startEpoch = VoiceWaveformStore.currentPurgeEpoch
         if let controller = conversationController {
             controller.startAutoPlay(
                 attachmentID: attachmentID,
@@ -516,6 +553,10 @@ struct InlineVoiceNote: View {
                 },
                 clearPosition: {
                     VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+                },
+                onWaveform: { peaks in
+                    VoiceWaveformStore.save(
+                        peaks, attachmentID: attachmentID, vault: vaultRef, expectedEpoch: startEpoch)
                 },
                 onFinished: onFinished,
                 load: load
@@ -591,39 +632,42 @@ struct InlineVoiceNote: View {
         return isRTL ? (safeWidth - inset - half) : (inset + half)
     }
 
-    private func track(elapsed: Double, duration: Double) -> some View {
+    private func track(elapsed: Double, duration: Double, animationPhase: Double) -> some View {
         let progress = duration > 0 ? min(max(elapsed / duration, 0), 1) : 0
         let isRTL = layoutDirection == .rightToLeft
         return GeometryReader { geo in
             let width = max(1, geo.size.width)
-            let fillWidth = width * progress
-            let thumbLead = Self.thumbLeadingInset(progress: progress, width: width, thumbDiameter: 12)
+            let playheadInset = Self.thumbLeadingInset(progress: progress, width: width, thumbDiameter: 2.5)
             ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(VipiDesign.secondary.opacity(0.24))
-                    .frame(height: 4)
-                Capsule()
-                    .fill(VipiDesign.highlight)
-                    .frame(width: fillWidth, height: 4)
-                if duration > 0 {
-                    Circle()
+                VoiceWaveformBarsView(
+                    peaks: effectiveWaveformPeaks,
+                    progress: progress,
+                    isPlaying: isPlayingActive,
+                    barCount: VoiceWaveformExtractor.defaultBarCount,
+                    playedColor: VipiDesign.highlight,
+                    unplayedColor: VipiDesign.secondary.opacity(0.28),
+                    barWidth: 2.4,
+                    animationPhase: animationPhase
+                )
+                .frame(height: 28)
+                if duration > 0 && (effectiveState == .playing || effectiveState == .paused) {
+                    Capsule(style: .continuous)
                         .fill(VipiDesign.highlight)
-                        .frame(width: 12, height: 12)
-                        .padding(.leading, thumbLead)
+                        .frame(width: 2.5, height: 30)
+                        .padding(.leading, playheadInset)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .highPriorityGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        guard available, duration > 0 else { return }
-                        let fraction = Self.scrubFraction(locationX: value.location.x, width: width, isRTL: isRTL)
-                        triggerSeek(to: fraction * duration, duration: duration)
-                    }
+                DragGesture(minimumDistance: 0).onChanged { value in
+                    guard available, duration > 0 else { return }
+                    let fraction = Self.scrubFraction(locationX: value.location.x, width: width, isRTL: isRTL)
+                    triggerSeek(to: fraction * duration, duration: duration)
+                }
             )
         }
-        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 28, maxHeight: 28)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 44, maxHeight: 44)
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
         } action: { frame in
@@ -635,13 +679,10 @@ struct InlineVoiceNote: View {
         .accessibilityAdjustableAction { direction in
             guard available, duration > 0 else { return }
             let step = max(5.0, duration * 0.1)
-            switch direction {
-            case .increment:
+            if direction == .increment {
                 triggerSeek(to: min(duration, elapsed + step), duration: duration)
-            case .decrement:
+            } else if direction == .decrement {
                 triggerSeek(to: max(0, elapsed - step), duration: duration)
-            @unknown default:
-                break
             }
         }
     }

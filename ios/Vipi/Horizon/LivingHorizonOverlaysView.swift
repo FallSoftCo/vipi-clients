@@ -1,67 +1,181 @@
 import SwiftUI
 import VipiCore
 
+/// Deterministic gesture classification separating a quick Sun/Moon ritual tap
+/// from a horizontal routine-time drag on `HorizonLampInteractiveOverlay`.
+public enum HorizonLampGesturePolicy: Sendable {
+    public static let tapSlopPt: CGFloat = 10
+
+    public static func isQuickTap(translationWidth: CGFloat, translationHeight: CGFloat) -> Bool {
+        hypot(translationWidth, translationHeight) < tapSlopPt
+    }
+}
+
 struct HorizonLampInteractiveOverlay: View {
     let layout: HorizonSceneLayout
+    var activeRitualWindow: Bool = false
     var onWake: (() -> Void)? = nil
     var onDragActiveChanged: ((Bool) -> Void)? = nil
+    var onLampTapped: (() -> Void)? = nil
     let onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lastHapticMinute: Int?
+    @State private var dragMovedBeyondTap = false
     @GestureState private var isLampGestureActive = false
 
     var body: some View {
         let lamp = layout.lamp
         let hitDiameter = max(lamp.haloRadiusPt * 2, 48)
-        Color.clear
-            .frame(width: hitDiameter, height: hitDiameter)
-            .contentShape(Circle())
-            .position(x: lamp.centerXPt, y: lamp.centerYPt)
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($isLampGestureActive) { _, active, _ in
-                        active = true
-                    }
-                    .onChanged { value in
-                        onWake?()
-                        onDragActiveChanged?(true)
-                        let canvasX = lamp.centerXPt - hitDiameter * 0.5 + value.location.x
-                        let adj = HorizonSceneGeometry.mapDragXToRoutineAdjustment(
-                            touchXPt: canvasX,
-                            canvasWidthPt: layout.canvasWidthPt,
-                            isRtl: layout.isRtl
-                        )
-                        if lastHapticMinute != adj.quantizedMinuteOfDay {
-                            lastHapticMinute = adj.quantizedMinuteOfDay
-                            VipiHaptics.selectionChanged()
-                        }
-                        onRoutineAdjusted(adj)
-                    }
-                    .onEnded { _ in
-                        onDragActiveChanged?(false)
-                    }
-            )
-            .onChange(of: isLampGestureActive) { _, active in
-                onDragActiveChanged?(active)
-            }
-            .onDisappear {
-                onDragActiveChanged?(false)
-            }
-            .accessibilityElement()
-            .accessibilityLabel(
-                lamp.isMoonLamp
-                    ? Text("Moon lamp, quiet routine at \(lamp.formattedClock). Drag or adjust to shift your routine.")
-                    : Text("Sun lamp, routine at \(lamp.formattedClock). Drag or adjust to shift your routine.")
-            )
-            .accessibilityAdjustableAction { direction in
-                let delta = (direction == .increment) ? 30 : -30
-                onRoutineAdjusted(
-                    HorizonSceneGeometry.stepRoutineMinute(
-                        currentMinuteOfDay: lamp.quantizedMinuteOfDay,
-                        deltaMinutes: delta
-                    )
+        ZStack {
+            if activeRitualWindow {
+                HorizonCelestialRitualShimmer(
+                    radiusPt: max(lamp.radiusPt + 5, 16),
+                    isMoon: lamp.isMoonLamp,
+                    reduceMotion: reduceMotion
                 )
+                .allowsHitTesting(false)
             }
+            Color.clear
+        }
+        .frame(width: hitDiameter, height: hitDiameter)
+        .contentShape(Circle())
+        .position(x: lamp.centerXPt, y: lamp.centerYPt)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .updating($isLampGestureActive) { _, active, _ in
+                    active = true
+                }
+                .onChanged { value in
+                    onWake?()
+                    if !dragMovedBeyondTap
+                        && HorizonLampGesturePolicy.isQuickTap(
+                            translationWidth: value.translation.width,
+                            translationHeight: value.translation.height
+                        )
+                    {
+                        return
+                    }
+                    dragMovedBeyondTap = true
+                    onDragActiveChanged?(true)
+                    let canvasX = lamp.centerXPt - hitDiameter * 0.5 + value.location.x
+                    let adj = HorizonSceneGeometry.mapDragXToRoutineAdjustment(
+                        touchXPt: canvasX,
+                        canvasWidthPt: layout.canvasWidthPt,
+                        isRtl: layout.isRtl
+                    )
+                    if lastHapticMinute != adj.quantizedMinuteOfDay {
+                        lastHapticMinute = adj.quantizedMinuteOfDay
+                        VipiHaptics.selectionChanged()
+                    }
+                    onRoutineAdjusted(adj)
+                }
+                .onEnded { value in
+                    let wasTap =
+                        !dragMovedBeyondTap
+                        && HorizonLampGesturePolicy.isQuickTap(
+                            translationWidth: value.translation.width,
+                            translationHeight: value.translation.height
+                        )
+                    dragMovedBeyondTap = false
+                    onDragActiveChanged?(false)
+                    if wasTap, let onLampTapped {
+                        VipiHaptics.selectionChanged()
+                        onLampTapped()
+                    }
+                }
+        )
+        .onChange(of: isLampGestureActive) { _, active in
+            if !active {
+                dragMovedBeyondTap = false
+            }
+            onDragActiveChanged?(active)
+        }
+        .onDisappear {
+            dragMovedBeyondTap = false
+            onDragActiveChanged?(false)
+        }
+        .accessibilityElement()
+        .accessibilityLabel(accessibilityText(for: lamp))
+        .accessibilityAction(named: Text("Open daily ritual")) {
+            onLampTapped?()
+        }
+        .accessibilityAdjustableAction { direction in
+            let delta = (direction == .increment) ? 30 : -30
+            onRoutineAdjusted(
+                HorizonSceneGeometry.stepRoutineMinute(
+                    currentMinuteOfDay: lamp.quantizedMinuteOfDay,
+                    deltaMinutes: delta
+                )
+            )
+        }
+    }
+
+    private func accessibilityText(for lamp: HorizonLampLayout) -> Text {
+        if activeRitualWindow {
+            let minute = HorizonSceneGeometry.normalizeMinuteOfDay(lamp.quantizedMinuteOfDay)
+            let window = BroadcastsDeckEngine.activeRitualWindowForMinuteOfDay(minute)
+            let isGoodnight =
+                window == .goodnight || (window == .dissolved && HorizonSceneGeometry.isMoonMinute(minute))
+            return isGoodnight
+                ? Text("Goodnight Moon ritual ready at \(lamp.formattedClock). Tap to open, or drag to shift routine.")
+                : Text("Morning Sun ritual ready at \(lamp.formattedClock). Tap to open, or drag to shift routine.")
+        }
+        return lamp.isMoonLamp
+            ? Text("Moon lamp, quiet routine at \(lamp.formattedClock). Tap for ritual or drag to shift your routine.")
+            : Text("Sun lamp, routine at \(lamp.formattedClock). Tap for ritual or drag to shift your routine.")
+    }
+}
+
+/// Subtle luminous shimmer ring + tiny orbiting spark rendered around the Sun or Moon
+/// during an active Morning Sunrise or Goodnight Lantern ritual window.
+private struct HorizonCelestialRitualShimmer: View {
+    let radiusPt: CGFloat
+    let isMoon: Bool
+    let reduceMotion: Bool
+    @State private var pulse = false
+    @State private var orbitDegrees: Double = 0
+
+    var body: some View {
+        let shimmerColor =
+            isMoon
+            ? Color(red: 0.96, green: 0.86, blue: 0.56)
+            : Color(red: 1.00, green: 0.78, blue: 0.42)
+        ZStack {
+            Circle()
+                .strokeBorder(
+                    AngularGradient(
+                        colors: [
+                            shimmerColor.opacity(0.08),
+                            shimmerColor.opacity(0.72),
+                            shimmerColor.opacity(0.18),
+                            shimmerColor.opacity(0.56),
+                            shimmerColor.opacity(0.08)
+                        ],
+                        center: .center
+                    ),
+                    lineWidth: 1.5
+                )
+                .frame(width: radiusPt * 2, height: radiusPt * 2)
+                .scaleEffect(pulse ? 1.14 : 0.98)
+                .opacity(pulse ? 0.92 : 0.55)
+
+            Circle()
+                .fill(shimmerColor)
+                .frame(width: 4.5, height: 4.5)
+                .shadow(color: shimmerColor.opacity(0.85), radius: 3)
+                .offset(x: radiusPt + 3)
+                .rotationEffect(.degrees(reduceMotion ? -35 : orbitDegrees))
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+            withAnimation(.linear(duration: 9.0).repeatForever(autoreverses: false)) {
+                orbitDegrees = 360
+            }
+        }
     }
 }
 

@@ -1,0 +1,1992 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "kn",
+  "language_name": "Kannada",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Kannada_idioms",
+    "https://en.wiktionary.org/wiki/Category:Kannada_slang",
+    "https://en.wiktionary.org/wiki/Category:Kannada_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Kannada_informal_terms",
+    "https://ling-app.com/",
+    "https://www.whatshot.in/",
+    "local:vipi-grammar-lab/dist/kannada-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ಪರವಾಗಿಲ್ಲ",
+      "en": "no worries / it's okay / no problem",
+      "canonical": "ಪರವಾಗಿಲ್ಲ",
+      "gloss": "essential Kannada reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಸೂಪರ್",
+      "en": "super / awesome",
+      "canonical": "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ",
+      "gloss": "ubiquitous spoken praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸಕ್ಕತ್",
+      "en": "awesome / super / very",
+      "canonical": "ತುಂಬಾ ಅತ್ಯುತ್ತಮ",
+      "gloss": "iconic Bengaluru Kannada slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಚಿಂದಿ",
+      "en": "mind-blowing / epic / top-tier",
+      "canonical": "ಅದ್ಭುತವಾಗಿದೆ",
+      "gloss": "Bengaluru street praise slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಬೊಂಬಾಟ್",
+      "en": "excellent / fantastic / awesome",
+      "canonical": "ತುಂಬಾ ಉತ್ತಮ",
+      "gloss": "signature Kannada praise slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಬೆಂಕಿ",
+      "en": "fire / lit / awesome",
+      "canonical": "ಅತ್ಯದ್ಭುತ",
+      "gloss": "youth Bengaluru slang (lit. fire)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಸರಿ",
+      "en": "okay / alright / right",
+      "canonical": "ಸರಿ",
+      "gloss": "standard confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಚೆನ್ನಾಗಿದೆ",
+      "en": "it's nice / good",
+      "canonical": "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ",
+      "gloss": "warm everyday praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹುಷಾರು",
+      "en": "be careful / take care",
+      "canonical": "ಎಚ್ಚರಿಕೆಯಿಂದಿರಿ",
+      "gloss": "caring caution/farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಹುಷಾರಾಗಿ ಹೋಗು",
+      "en": "safe travels / get home safe",
+      "canonical": "ಎಚ್ಚರಿಕೆಯಿಂದ ಹೋಗಿ",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮಚ್ಚಾ",
+      "en": "dude / bro / friend",
+      "canonical": "ಗೆಳೆಯ",
+      "gloss": "iconic Bengaluru peer slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮಗಾ",
+      "en": "bro / close friend",
+      "canonical": "ಗೆಳೆಯ",
+      "gloss": "affectionate peer slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಗುರು",
+      "en": "boss / dude / buddy",
+      "canonical": "ಗೆಳೆಯ / ಗುರು",
+      "gloss": "ubiquitous Bengaluru address",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಕಿರಿಕ್",
+      "en": "trouble / hassle / nuisance",
+      "canonical": "ತೊಂದರೆ",
+      "gloss": "famous Bengaluru slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಧನ್ಯವಾದಗಳು",
+      "en": "thank you",
+      "canonical": "ಧನ್ಯವಾದಗಳು",
+      "gloss": "standard thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು",
+      "en": "thanks a ton",
+      "canonical": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು",
+      "gloss": "warm thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಹೇಗಿದ್ದೀರಿ?",
+      "en": "how are you? (polite)",
+      "canonical": "ನೀವು ಹೇಗಿದ್ದೀರಿ?",
+      "gloss": "standard greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಹೇಗಿದ್ದೀಯಾ?",
+      "en": "how's it going?",
+      "canonical": "ನೀವು ಹೇಗಿದ್ದೀರಿ?",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ",
+      "en": "I am doing well",
+      "canonical": "ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ",
+      "gloss": "standard reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಚೆನ್ನಾಗಿದ್ದೀನಿ",
+      "en": "I'm doing great",
+      "canonical": "ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಊಟ ಆಯ್ತಾ?",
+      "en": "have you eaten yet?",
+      "canonical": "ಊಟ ಆಯಿತಾ?",
+      "gloss": "signature Karnataka greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಏನು ಸಮಾಚಾರ?",
+      "en": "what's up? / what's new?",
+      "canonical": "ಏನು ಸುದ್ದಿ?",
+      "gloss": "classic check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಮತ್ತೆ",
+      "en": "what else / hey / see you",
+      "canonical": "ಮತ್ತೆ",
+      "gloss": "friendly conversational opener/tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಆಯ್ತು",
+      "en": "okay / done / alright",
+      "canonical": "ಆಯಿತು",
+      "gloss": "high-frequency spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಆಯ್ತಾ",
+      "en": "is it done?",
+      "canonical": "ಆಯಿತಾ?",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಹೋಗಿ ಬರ್ತೀನಿ",
+      "en": "goodbye / see you soon",
+      "canonical": "ಹೋಗಿ ಬರುತ್ತೇನೆ",
+      "gloss": "lit. I'll go and come",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮತ್ತೆ ಸಿಗೋಣ",
+      "en": "see you again / catch you later",
+      "canonical": "ಮತ್ತೆ ಭೇಟಿಯಾಗೋಣ",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ನಾಳೆ ಸಿಗೋಣ",
+      "en": "see you tomorrow",
+      "canonical": "ನಾಳೆ ಭೇಟಿಯಾಗೋಣ",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಾವು ಹೋಗೋಣ",
+      "en": "let's go",
+      "canonical": "ನಾವು ಹೋಗೋಣ",
+      "gloss": "invitation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಸ್ವಲ್ಪ ಇರಿ",
+      "en": "hold on a moment",
+      "canonical": "ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಕಾಯಿರಿ",
+      "gloss": "polite pause",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಒಂದು ನಿಮಿಷ",
+      "en": "wait a second",
+      "canonical": "ಒಂದು ನಿಮಿಷ",
+      "gloss": "pause request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಬರ್ತೀನಿ",
+      "en": "on my way / I'm coming",
+      "canonical": "ಬರುತ್ತೇನೆ",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಈಗಲೇ ಬರ್ತೀನಿ",
+      "en": "be right back",
+      "canonical": "ತಕ್ಷಣ ಬರುತ್ತೇನೆ",
+      "gloss": "away msg",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನನಗೆ ಗೊತ್ತು",
+      "en": "I know",
+      "canonical": "ನನಗೆ ತಿಳಿದಿದೆ",
+      "gloss": "standard",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ",
+      "en": "I don't know / no idea",
+      "canonical": "ನನಗೆ ತಿಳಿದಿಲ್ಲ",
+      "gloss": "standard",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಬಿಡು",
+      "en": "never mind / leave it",
+      "canonical": "ಬಿಟ್ಟುಬಿಡು",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಚಿಂತೆ ಮಾಡಬೇಡಿ",
+      "en": "don't worry / no worries",
+      "canonical": "ಚಿಂತೆ ಮಾಡಬೇಡಿ",
+      "gloss": "polite reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಚಿಂತೆ ಮಾಡಬೇಡ",
+      "en": "don't worry",
+      "canonical": "ಚಿಂತೆ ಮಾಡಬೇಡ",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಿಜನಾ?",
+      "en": "for real? / really?",
+      "canonical": "ನಿಜವಾಗಿಯೂ?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಿಜವಾಗಲೂ",
+      "en": "for real / seriously",
+      "canonical": "ನಿಜವಾಗಿಯೂ",
+      "gloss": "emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಂಬೋಕೆ ಆಗ್ತಿಲ್ಲ",
+      "en": "no way / can't believe it",
+      "canonical": "ನಂಬಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸುಮ್ನೆ ಹೇಳ್ದೆ",
+      "en": "just kidding",
+      "canonical": "ತಮಾಷೆಗೆ ಹೇಳಿದೆ",
+      "gloss": "casual joke tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತಮಾಷೆ ಮಾಡ್ತಿದ್ದೀನಿ",
+      "en": "just pulling your leg",
+      "canonical": "ತಮಾಷೆ ಮಾಡುತ್ತಿದ್ದೇನೆ",
+      "gloss": "teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಿನ್ನ ಇಷ್ಟ",
+      "en": "up to you / suit yourself",
+      "canonical": "ನಿಮ್ಮ ಇಷ್ಟ",
+      "gloss": "choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತುಂಬಾ ಸುಲಭ",
+      "en": "piece of cake",
+      "canonical": "ತುಂಬಾ ಸುಲಭವಾಗಿದೆ",
+      "gloss": "ease",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ದೊಡ್ಡ ವಿಷಯ ಅಲ್ಲ",
+      "en": "no big deal",
+      "canonical": "ದೊಡ್ಡ ವಿಷಯವಲ್ಲ",
+      "gloss": "minimizing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತುಂಬಾ ದಿನ ಆಯ್ತು",
+      "en": "long time no see",
+      "canonical": "ತುಂಬಾ ದಿನಗಳಾದವು",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹಸಿವು ಆಗ್ತಿದೆ",
+      "en": "I'm starving",
+      "canonical": "ತುಂಬಾ ಹಸಿವಾಗುತ್ತಿದೆ",
+      "gloss": "hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತುಂಬಾ ಸುಸ್ತಾಗಿದೆ",
+      "en": "I'm exhausted",
+      "canonical": "ತುಂಬಾ ಆಯಾಸವಾಗಿದೆ",
+      "gloss": "fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಆತುರ ಏನಿಲ್ಲ",
+      "en": "no rush",
+      "canonical": "ಆತುರವಿಲ್ಲ",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಿಧಾನವಾಗಿ ಮಾಡು",
+      "en": "take your time",
+      "canonical": "ನಿಧಾನವಾಗಿ ಮಾಡಿ",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಾನು ಕೊಡ್ತೀನಿ",
+      "en": "my treat / it's on me",
+      "canonical": "ನಾನು ಪಾವತಿಸುತ್ತೇನೆ",
+      "gloss": "paying offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನನಗೆ ತಿಳಿಸು",
+      "en": "let me know",
+      "canonical": "ನನಗೆ ತಿಳಿಸಿ",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮನೆಗೆ ತಲುಪಿದ ಮೇಲೆ ಮೆಸೇಜ್ ಮಾಡು",
+      "en": "text me when you get home",
+      "canonical": "ಮನೆ ತಲುಪಿದ ನಂತರ ತಿಳಿಸಿ",
+      "gloss": "check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಬೇಗ ಹುಷಾರಾಗು",
+      "en": "get well soon",
+      "canonical": "ಬೇಗ ಗುಣಮುಖರಾಗಿ",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು",
+      "en": "happy birthday",
+      "canonical": "ಜನ್ಮದಿನದ ಶುಭಾಶಯಗಳು",
+      "gloss": "birthday wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಶುಭೋದಯ",
+      "en": "good morning",
+      "canonical": "ಶುಭೋದಯ",
+      "gloss": "morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಶುಭ ರಾತ್ರಿ",
+      "en": "good night",
+      "canonical": "ಶುಭ ರಾತ್ರಿ",
+      "gloss": "night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಚೆನ್ನಾಗಿ ನಿದ್ದೆ ಮಾಡು",
+      "en": "sleep tight / sweet dreams",
+      "canonical": "ಚೆನ್ನಾಗಿ ನಿದ್ರೆ ಮಾಡಿ",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಆಲ್ ದಿ ಬೆಸ್ಟ್",
+      "en": "good luck",
+      "canonical": "ಶುಭವಾಗಲಿ",
+      "gloss": "ubiquitous spoken wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಶುಭವಾಗಲಿ",
+      "en": "good luck / all the best",
+      "canonical": "ಶುಭವಾಗಲಿ",
+      "gloss": "warm wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಅರ್ಥ ಆಯ್ತು",
+      "en": "got it / understood",
+      "canonical": "ಅರ್ಥವಾಯಿತು",
+      "gloss": "spoken ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಖಂಡಿತ",
+      "en": "of course / for sure",
+      "canonical": "ಖಂಡಿತವಾಗಿಯೂ",
+      "gloss": "strong yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಾನು ಕೂಡ",
+      "en": "same here",
+      "canonical": "ನಾನೂ ಹಾಗೆಯೇ",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಾನೂ ಬರ್ತೀನಿ",
+      "en": "count me in / I'm down",
+      "canonical": "ನಾನೂ ಬರುತ್ತೇನೆ",
+      "gloss": "joining",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸಾರಿ",
+      "en": "sorry / my bad",
+      "canonical": "ಕ್ಷಮಿಸಿ",
+      "gloss": "everyday loan apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಕ್ಷಮಿಸಿ",
+      "en": "excuse me / sorry",
+      "canonical": "ಕ್ಷಮಿಸಿ",
+      "gloss": "polite apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನನ್ನ ತಪ್ಪೇ",
+      "en": "my bad",
+      "canonical": "ಅದು ನನ್ನ ತಪ್ಪು",
+      "gloss": "owning mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಿಜ",
+      "en": "fair enough / true",
+      "canonical": "ನಿಜವಾಗಿದೆ",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಒಳ್ಳೆ ಪಾಯಿಂಟ್",
+      "en": "good point",
+      "canonical": "ಉತ್ತಮ ವಿಚಾರ",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಚೆನ್ನಾಗಿ ಮಾಡಿದಿ",
+      "en": "good job / nailed it",
+      "canonical": "ತುಂಬಾ ಚೆನ್ನಾಗಿ ಮಾಡಿದ್ದೀರಿ",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹೆಮ್ಮೆ ಆಗ್ತಿದೆ",
+      "en": "so proud of you",
+      "canonical": "ನನಗೆ ಹೆಮ್ಮೆಯಾಗುತ್ತಿದೆ",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮಿಸ್ ಮಾಡ್ತಿದ್ದೀನಿ",
+      "en": "miss you",
+      "canonical": "ನಿಮ್ಮನ್ನು ಮಿಸ್ ಮಾಡಿಕೊಳ್ಳುತ್ತಿದ್ದೇನೆ",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತುಂಬಾ ಇಷ್ಟ",
+      "en": "love you / really like",
+      "canonical": "ತುಂಬಾ ಇಷ್ಟ",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಶಾಂತವಾಗಿರು",
+      "en": "calm down",
+      "canonical": "ಶಾಂತವಾಗಿರಿ",
+      "gloss": "soothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಕೂಲ್ ಆಗಿರು",
+      "en": "chill out / take it easy",
+      "canonical": "ಸಹಜವಾಗಿರಿ",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನಿಜ ಹೇಳ್ಬೇಕಂದ್ರೆ",
+      "en": "to be honest / ngl",
+      "canonical": "ಸತ್ಯ ಹೇಳುವುದಾದರೆ",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಅಂದಹಾಗೆ",
+      "en": "by the way",
+      "canonical": "ಅಂದಹಾಗೆ",
+      "gloss": "topic shift",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಚಿಕ್ಕದಾಗಿ ಹೇಳ್ಬೇಕಂದ್ರೆ",
+      "en": "long story short / in a nutshell",
+      "canonical": "ಸಂಕ್ಷಿಪ್ತವಾಗಿ ಹೇಳುವುದಾದರೆ",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಏನೂ ಮಾಡಕ್ಕಾಗಲ್ಲ",
+      "en": "it is what it is",
+      "canonical": "ಏನೂ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಪಾಪ",
+      "en": "what a shame / too bad",
+      "canonical": "ಪಾಪ / ದುಃಖದ ವಿಷಯ",
+      "gloss": "warm empathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ಯಾರಿಗೂ ಹೇಳಲ್ಲ",
+      "en": "my lips are sealed",
+      "canonical": "ಯಾರಿಗೂ ಹೇಳುವುದಿಲ್ಲ",
+      "gloss": "promise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ವಿಷಯ ಹೇಳು",
+      "en": "spill the tea / tell me",
+      "canonical": "ವಿಷಯ ತಿಳಿಸಿ",
+      "gloss": "curious",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹೇಳು ಕೇಳ್ತಿದ್ದೀನಿ",
+      "en": "I'm all ears",
+      "canonical": "ಹೇಳಿ, ಕೇಳುತ್ತಿದ್ದೇನೆ",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸಾಕು ನಿಲ್ಲಿಸು",
+      "en": "cut it out / knock it off",
+      "canonical": "ಸಾಕು, ನಿಲ್ಲಿಸಿ",
+      "gloss": "stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಬಿಡಪ್ಪ",
+      "en": "give me a break",
+      "canonical": "ಬಿಟ್ಟುಬಿಡು",
+      "gloss": "exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನೂರು ವರ್ಷ ಆಯುಸ್ಸು",
+      "en": "speak of the devil",
+      "canonical": "ನೆನೆದಾಗಲೇ ಬಂದಿರಿ",
+      "gloss": "lit. 100 years lifespan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮೈ ಹುಷಾರಿಲ್ಲ",
+      "en": "under the weather",
+      "canonical": "ಆರೋಗ್ಯ ಸರಿ ಇಲ್ಲ",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಯಾವಾಗಲಾದರೂ ಒಮ್ಮೆ",
+      "en": "once in a blue moon",
+      "canonical": "ಅಪರೂಪವಾಗಿ",
+      "gloss": "rarity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತುಂಬಾ ದುಬಾರಿ",
+      "en": "costs an arm and a leg",
+      "canonical": "ಬೆಲೆ ತುಂಬಾ ಹೆಚ್ಚು",
+      "gloss": "expense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮಲಗೋಕೆ ಹೋಗ್ತಿದ್ದೀನಿ",
+      "en": "hit the sack",
+      "canonical": "ಮಲಗಲು ಹೋಗುತ್ತಿದ್ದೇನೆ",
+      "gloss": "bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಇವತ್ತಿಗೆ ಸಾಕು",
+      "en": "call it a day",
+      "canonical": "ಇಂದಿಗೆ ಇಷ್ಟು ಸಾಕು",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಧೈರ್ಯ ಮಾಡು",
+      "en": "hang in there / bite the bullet",
+      "canonical": "ಧೈರ್ಯದಿಂದಿರಿ",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ನೀನು ಮಾಡಬಲ್ಲೆ",
+      "en": "you got this",
+      "canonical": "ನೀವು ಮಾಡಬಲ್ಲಿರಿ",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಒಂದೇ ಅಭಿಪ್ರಾಯ",
+      "en": "on the same page",
+      "canonical": "ಒಂದೇ ರೀತಿಯ ಯೋಚನೆ",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಒಮ್ಮೆಲೇ",
+      "en": "out of the blue",
+      "canonical": "ಹಠಾತ್ತನೆ",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಇದುವರೆಗೂ ಚೆನ್ನಾಗಿದೆ",
+      "en": "so far so good",
+      "canonical": "ಇಲ್ಲಿಯವರೆಗೆ ಉತ್ತಮವಾಗಿದೆ",
+      "gloss": "status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸಮಯ ಬೇಗ ಓಡ್ತಿದೆ",
+      "en": "time flies",
+      "canonical": "ಸಮಯ ಬೇಗನೆ ಕಳೆಯುತ್ತಿದೆ",
+      "gloss": "reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹಮ್ಮಯ್ಯ",
+      "en": "what a relief",
+      "canonical": "ತುಂಬಾ ಸಮಾಧಾನವಾಯಿತು",
+      "gloss": "sigh of relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮತ್ತೆ ಮಾತಾಡೋಣ",
+      "en": "talk soon",
+      "canonical": "ಮತ್ತೆ ಮಾತನಾಡೋಣ",
+      "gloss": "closing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಬೇಗ ಬಾ",
+      "en": "come quickly",
+      "canonical": "ಬೇಗ ಬನ್ನಿ",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಒಳ್ಳೇದಾಗಲಿ",
+      "en": "good luck / all the best",
+      "canonical": "ಒಳ್ಳೆಯದಾಗಲಿ",
+      "gloss": "warm wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಹೇಳು ಗುರು",
+      "en": "tell me, bro",
+      "canonical": "ಹೇಳಿ ಗೆಳೆಯ",
+      "gloss": "Bengaluru friendly",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಅಷ್ಟೇ",
+      "en": "that's it / nothing else",
+      "canonical": "ಅಷ್ಟು ಮಾತ್ರ",
+      "gloss": "casual closure",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ತಗೋ",
+      "en": "here you go / take it",
+      "canonical": "ತೆಗೆದುಕೊಳ್ಳಿ",
+      "gloss": "casual spoken",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸೊಲ್ಪ",
+      "en": "a little / wait a bit",
+      "canonical": "ಸ್ವಲ್ಪ",
+      "gloss": "colloquial spelling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ಆಯ್ತು",
+      "canonical": "ಆಯಿತು",
+      "gloss": "spoken/chat contraction of ಆಯಿತು (okay / done)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಬರ್ತೀನಿ",
+      "canonical": "ಬರುತ್ತೇನೆ",
+      "gloss": "spoken contraction: I'm coming",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಚೆನ್ನಾಗಿದ್ದೀನಿ",
+      "canonical": "ಚೆನ್ನಾಗಿದ್ದೇನೆ",
+      "gloss": "spoken 1sg contraction: I'm doing great",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಅಂತ",
+      "canonical": "ಎಂದು",
+      "gloss": "conversational quotative contraction",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ಗೊತ್ತಿಲ್ಲ",
+      "canonical": "ತಿಳಿದಿಲ್ಲ",
+      "gloss": "spoken/chat shorthand: don't know",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಸೊಲ್ಪ",
+      "canonical": "ಸ್ವಲ್ಪ",
+      "gloss": "colloquial spoken spelling of ಸ್ವಲ್ಪ (a little)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ನಿಜನಾ",
+      "canonical": "ನಿಜವಾಗಿಯೂ",
+      "gloss": "chat shortening: really? / for real?",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ಮತ್ತೆ?",
+      "canonical": "ಏನು ಸುದ್ದಿ?",
+      "gloss": "chat opener: what's up / what else?",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "ನಂಬೋಕೆ ಆಗ್ತಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "ಸಾರಿ, ನನ್ನ ತಪ್ಪೇ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "ಸೂಪರ್, ಹಾಗೇ ಮಾಡೋಣ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "ಎಲ್ಲಾ ಚೆನ್ನಾಗಿದೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ಪರವಾಗಿಲ್ಲ, ಚಿಂತೆ ಬೇಡ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "ಪರವಾಗಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "ದೊಡ್ಡ ವಿಷಯ ಅಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "ಬರ್ತಿದ್ದೀನಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "ಈಗಲೇ ಬರ್ತೀನಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "ನಿಜವಾಗಲೂ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "ನಿಜನಾ?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "ನಿಜ ಹೇಳ್ತಿದ್ದೀನಿ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "ಬಿಡು, ಪರವಾಗಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "ಧೈರ್ಯ ಮಾಡು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "ತುಂಬಾ ಸುಲಭ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "ಆಲ್ ದಿ ಬೆಸ್ಟ್, ಚೆನ್ನಾಗಿ ಮಾಡು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ತುಂಬಾ ದಿನ ಆಯ್ತು ನೋಡಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ಹುಷಾರಾಗಿರು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "ಏನು ಸಮಾಚಾರ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "ಏನು ಸಮಾಚಾರ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "ಹೇಗಿದ್ದೀರಿ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "ನಿಜ, ಒಪ್ಪಬಹುದು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "ಸರಿ ಅನ್ನಿಸುತ್ತೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "ನನಗೆ ತುಂಬಾ ಖುಷಿ",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ಪರವಾಗಿಲ್ಲ ಬಿಡಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "ಎಲ್ಲಾ ಒಳ್ಳೇದಾಗಲಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "ಒಳ್ಳೆಯ ನಿರ್ಧಾರ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "ನಾನೂ ಬರ್ತೀನಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ನಾನು ರೆಡಿ, ಹೋಗೋಣ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "ಸುಮ್ನೆ ಹೇಳ್ದೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "ನಿನ್ನ ಇಷ್ಟ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "ನನಗೆ ತಿಳಿಸು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "ಅಪ್‌ಡೇಟ್ ಕೊಡ್ತಾ ಇರು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "ಮತ್ತೆ ಸಿಗೋಣ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "ಮತ್ತೆ ಮಾತಾಡೋಣ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "ಚೆನ್ನಾಗಿ ನಿದ್ದೆ ಮಾಡು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "ಒಳ್ಳೆಯ ಕನಸುಗಳು ಬೀಳಲಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "ನಾನು ಕೂಡ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "ಒಳ್ಳೇದಾಗಲಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ಏನೂ ಮಾಡಕ್ಕಾಗಲ್ಲ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "ಸ್ವಲ್ಪ ಇರು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "ಒಂದು ನಿಮಿಷ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "ಸ್ವಲ್ಪ ಕಾಯಿರಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ಬನ್ನಿ ಗುರು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "ಖಂಡಿತ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ನನಗೆ ಗೊತ್ತೇ ಇಲ್ಲ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "ತುಂಬಾ ಹಸಿವಾಗ್ತಿದೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "ತುಂಬಾ ಸುಸ್ತಾಗಿದೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "ನಿಜ ಹೇಳ್ಬೇಕಂದ್ರೆ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "ಪ್ರಾಮಾಣಿಕವಾಗಿ ಹೇಳುವುದಾದರೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "ಅಂದಹಾಗೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "ಪರವಾಗಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "ಒಳ್ಳೇದಾಗಲಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "ಶುಭಾಶಯಗಳು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "ಪಾಪ, ತುಂಬಾ ಬೇಸರ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "ಬೇಸರದ ವಿಷಯ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "ಚಿಂದಿ ಗುರು",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ಸಕ್ಕತ್ ಸೂಪರ್",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "ಖಂಡಿತ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "ಖಂಡಿತ, ಸರಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "ಅರ್ಥ ಆಯ್ತು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "ನನ್ನ ಟ್ರೀಟ್",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "ಇವತ್ತು ನಾನು ಕೊಡ್ತೀನಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ನಿನ್ನ ಇಷ್ಟ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ನಿಧಾನವಾಗಿ ಮಾಡು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ಆತುರ ಏನಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "ಮನೆಗೆ ತಲುಪಿದ ಮೇಲೆ ಮೆಸೇಜ್ ಮಾಡು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "ಹುಷಾರಾಗಿ ಮನೆಗೆ ಹೋಗು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "ಹುಷಾರಾಗಿ ಪ್ರಯಾಣ ಮಾಡಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "ಬೇಗ ಹುಷಾರಾಗು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "ಚೆನ್ನಾಗಿ ಊಟ ಮಾಡಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "ಶುಭೋದಯ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "ಶುಭ ರಾತ್ರಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "ಬೇಗ ಸಿಗೋಣ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "ನಾಳೆ ಸಿಗೋಣ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "ನಿನ್ನ ಮಿಸ್ ಮಾಡ್ತಿದ್ದೀನಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "ನಿನ್ನ ಪ್ರೀತಿಸುತ್ತೀನಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "ನಿನ್ನ ಬಗ್ಗೆ ಹೆಮ್ಮೆ ಇದೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "ಬೊಂಬಾಟ್",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "ಸಕ್ಕತ್ ಆಗಿ ಮಾಡಿದೆ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "ಚೆನ್ನಾಗಿ ಮಾಡಿದಿ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "ಒಳ್ಳೆ ಪಾಯಿಂಟ್",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "ಖಂಡಿತವಾಗಿಯೂ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "ನೀನು ಮಾಡಬಲ್ಲೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "ಶಾಂತವಾಗಿರು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ಕೂಲ್ ಆಗಿರು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "ಆರಾಮಾಗಿರು",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "ಯಾರಿಗೂ ಹೇಳಲ್ಲ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "ವಿಷಯ ಏನು ಹೇಳು",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "ಸಾಕು ನಿಲ್ಲಿಸು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "ಅದನ್ನು ನಿಲ್ಲಿಸು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "ಬಿಡಪ್ಪ ಸ್ವಲ್ಪ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "ತಮಾಷೆ ಮಾಡ್ತಿದ್ದೀಯಾ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "ತಮಾಷೆ ಮಾಡ್ತಿದ್ದೀಯಾ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "ಇದರಲ್ಲಿ ಏನು ತೊಂದರೆ ಇದೆ?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "ಚಿಕ್ಕದಾಗಿ ಹೇಳ್ಬೇಕಂದ್ರೆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "ತಡವಾದರೂ ಬಂದಿದ್ದು ಒಳ್ಳೆಯದು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "ಹೇಳೋದು ಸುಲಭ, ಮಾಡೋದು ಕಷ್ಟ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "ನೂರು ವರ್ಷ ಆಯುಸ್ಸು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "ಮೈ ಸ್ವಲ್ಪ ಹುಷಾರಿಲ್ಲ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "ಯಾವಾಗಲಾದರೂ ಒಮ್ಮೆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "ಬೆಲೆ ತುಂಬಾ ದುಬಾರಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "ಮಲಗೋಕೆ ಹೋಗ್ತಿದ್ದೀನಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "ಇವತ್ತಿಗೆ ಸಾಕು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "ಧೈರ್ಯವಾಗಿ ಎದುರಿಸು",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ಕೆಲಸದಲ್ಲಿ ಶಾರ್ಟ್‌ಕಟ್ ಮಾಡಬೇಡ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "ಸುಮ್ನೆ ತಮಾಷೆ ಮಾಡ್ತಿದ್ದೀನಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ನಮ್ಮ ಆಲೋಚನೆ ಒಂದೇ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "ಒಮ್ಮೆಲೇ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "ಇದುವರೆಗೂ ಚೆನ್ನಾಗಿದೆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "ಸಮಯ ಬೇಗ ಓಡ್ತಿದೆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "ಹಮ್ಮಯ್ಯ, ಸಮಾಧಾನ ಆಯ್ತು",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "ಒಳ್ಳೇದಾಗಲಿ!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "ಹೇಳು ಕೇಳ್ತಿದ್ದೀನಿ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "ಬೆರಗಾಗಿ ಹೋದೆ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "ಸರಿ, ಹಾಗೇ ಮಾಡೋಣ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "ಸಂಕ್ಷಿಪ್ತವಾಗಿ ಹೇಳುವುದಾದರೆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.graphics.drawable.IconCompat
 import co.fallsoft.vipi.MainActivity
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.Authentication
@@ -56,6 +57,8 @@ internal data class QuickReplyTarget(
     val title: String?,
     val originalBody: String?,
     val originalSender: String?,
+    val senderId: UUID? = null,
+    val allowShortcut: Boolean = true,
 ) {
     val isGroup: Boolean
         get() = groupId != null
@@ -70,6 +73,9 @@ internal data class QuickReplyMeta(
     val body: String,
     val senderName: String? = null,
     val allowReply: Boolean = false,
+    val senderId: UUID? = null,
+    val isMessageRequest: Boolean = false,
+    val allowShortcut: Boolean = true,
 )
 
 internal fun applyMessageStyleAndReply(
@@ -77,28 +83,58 @@ internal fun applyMessageStyleAndReply(
     builder: NotificationCompat.Builder,
     meta: QuickReplyMeta,
 ) {
+    val isGroup = meta.groupId != null
+    val conversationId =
+        NotificationAvatarIcons.resolveShortcutTargetId(
+            peer = meta.peer,
+            groupId = meta.groupId,
+            allowReply = meta.allowReply,
+            isMessageRequest = meta.isMessageRequest,
+        )
+    val effectiveSenderName =
+        meta.senderName?.takeIf { isGroup && it.isNotBlank() }
+            ?: meta.title?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.app_brand_name)
+    val senderKey =
+        if (conversationId != null) {
+            (if (isGroup) meta.senderId ?: meta.groupId else meta.peer)?.toString()
+        } else {
+            null
+        }
+    val senderIcon = senderKey?.let { key ->
+        NotificationAvatarIcons.loadPersonIcon(context, key, effectiveSenderName)
+    }
+    if (conversationId != null && meta.allowShortcut) {
+        val conversationTitle = meta.title?.takeIf { it.isNotBlank() } ?: effectiveSenderName
+        val conversationIcon =
+            if (!isGroup && senderKey == conversationId && senderIcon != null) {
+                senderIcon
+            } else {
+                NotificationAvatarIcons.loadPersonIcon(context, conversationId, conversationTitle)
+            }
+        builder.setShortcutId(NotificationAvatarIcons.shortcutIdFor(conversationId))
+        NotificationAvatarIcons.ensureConversationShortcut(
+            context = context,
+            targetId = conversationId,
+            displayName = conversationTitle,
+            isGroup = isGroup,
+            icon = conversationIcon,
+        )
+    }
     builder.setStyle(
         buildMessagingStyleIfEligible(
-            context,
-            meta.title,
-            meta.body,
-            meta.senderName,
-            meta.groupId != null,
-            meta.allowReply,
+            context = context,
+            title = meta.title,
+            body = meta.body,
+            senderName = meta.senderName,
+            isGroup = isGroup,
+            allowReply = meta.allowReply && !meta.isMessageRequest,
+            senderKey = senderKey,
+            senderIcon = senderIcon,
         )
     )
-    if (meta.allowReply) {
-        buildQuickReplyAction(
-                context,
-                meta.account,
-                meta.peer,
-                meta.groupId,
-                meta.tag,
-                meta.title,
-                meta.body,
-                meta.senderName,
-            )
-            ?.let(builder::addAction)
+    if (meta.allowReply && !meta.isMessageRequest) {
+        buildQuickReplyAction(context = context, meta = meta)?.let(builder::addAction)
     }
 }
 
@@ -109,22 +145,15 @@ internal fun applyMessageStyleAndReply(
  */
 internal fun buildQuickReplyAction(
     context: Context,
-    account: String,
-    peer: UUID?,
-    groupId: UUID?,
-    notificationTag: String,
-    title: String?,
-    body: String?,
-    senderName: String?,
-    isMessageRequest: Boolean = false,
+    meta: QuickReplyMeta,
     protectedStorageAvailable: Boolean = true,
 ): NotificationCompat.Action? {
     if (
         !QuickReplyReceiver.isQuickReplyEligible(
-            peer = peer,
-            groupId = groupId,
-            body = body,
-            isMessageRequest = isMessageRequest,
+            peer = meta.peer,
+            groupId = meta.groupId,
+            body = meta.body,
+            isMessageRequest = meta.isMessageRequest,
             protectedStorageAvailable = protectedStorageAvailable,
         )
     ) {
@@ -133,22 +162,32 @@ internal fun buildQuickReplyAction(
     val intent =
         Intent(context, QuickReplyReceiver::class.java)
             .setAction(QuickReplyReceiver.ACTION_QUICK_REPLY)
-            .setIdentifier(notificationTag)
-            .putExtra(QuickReplyReceiver.EXTRA_ACCOUNT, account)
-            .putExtra(QuickReplyReceiver.EXTRA_TAG, notificationTag)
-            .putExtra(QuickReplyReceiver.EXTRA_ORIGINAL_BODY, body)
+            .setIdentifier(meta.tag)
+            .putExtra(QuickReplyReceiver.EXTRA_ACCOUNT, meta.account)
+            .putExtra(QuickReplyReceiver.EXTRA_TAG, meta.tag)
+            .putExtra(QuickReplyReceiver.EXTRA_ORIGINAL_BODY, meta.body)
+            .putExtra(QuickReplyReceiver.EXTRA_ALLOW_SHORTCUT, meta.allowShortcut)
             .apply {
-                if (peer != null) putExtra(QuickReplyReceiver.EXTRA_PEER, peer.toString())
-                if (groupId != null) putExtra(QuickReplyReceiver.EXTRA_GROUP, groupId.toString())
-                if (!title.isNullOrBlank()) putExtra(QuickReplyReceiver.EXTRA_TITLE, title)
-                if (!senderName.isNullOrBlank()) {
-                    putExtra(QuickReplyReceiver.EXTRA_ORIGINAL_SENDER, senderName)
+                meta.peer?.let { putExtra(QuickReplyReceiver.EXTRA_PEER, it.toString()) }
+                meta.groupId?.let { putExtra(QuickReplyReceiver.EXTRA_GROUP, it.toString()) }
+                meta.title
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let {
+                        putExtra(QuickReplyReceiver.EXTRA_TITLE, it)
+                    }
+                meta.senderName
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let {
+                        putExtra(QuickReplyReceiver.EXTRA_ORIGINAL_SENDER, it)
+                    }
+                meta.senderId?.let {
+                    putExtra(QuickReplyReceiver.EXTRA_ORIGINAL_SENDER_ID, it.toString())
                 }
             }
     val pendingIntent =
         PendingIntentCompat.getBroadcast(
             context,
-            QuickReplyReceiver.quickReplyRequestCode(account, peer, groupId),
+            QuickReplyReceiver.quickReplyRequestCode(meta.account, meta.peer, meta.groupId),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT,
             true,
@@ -181,6 +220,8 @@ internal fun buildMessagingStyleIfEligible(
     isGroup: Boolean,
     allowReply: Boolean,
     timestampMs: Long = System.currentTimeMillis(),
+    senderKey: String? = null,
+    senderIcon: IconCompat? = null,
 ): NotificationCompat.Style {
     if (!allowReply) return NotificationCompat.BigTextStyle().bigText(body)
     val mePerson = Person.Builder().setName(context.getString(R.string.message_self)).build()
@@ -188,7 +229,14 @@ internal fun buildMessagingStyleIfEligible(
         senderName?.takeIf { isGroup && it.isNotBlank() }
             ?: title?.takeIf { it.isNotBlank() }
             ?: context.getString(R.string.app_brand_name)
-    val senderPerson = Person.Builder().setName(effectiveSenderName).build()
+    val senderPerson =
+        Person.Builder()
+            .setName(effectiveSenderName)
+            .apply {
+                if (!senderKey.isNullOrBlank()) setKey(senderKey)
+                if (senderIcon != null) setIcon(senderIcon)
+            }
+            .build()
     val messageText = QuickReplyReceiver.extractGroupMessageText(body, senderName, isGroup)
     val style = NotificationCompat.MessagingStyle(mePerson).setGroupConversation(isGroup)
     if (isGroup && !title.isNullOrBlank()) style.setConversationTitle(title)
@@ -488,6 +536,8 @@ class QuickReplyReceiver : BroadcastReceiver() {
             title = intent.getStringExtra(EXTRA_TITLE),
             originalBody = intent.getStringExtra(EXTRA_ORIGINAL_BODY),
             originalSender = intent.getStringExtra(EXTRA_ORIGINAL_SENDER),
+            senderId = intent.getStringExtra(EXTRA_ORIGINAL_SENDER_ID)?.let(::parseUuidOrNull),
+            allowShortcut = intent.getBooleanExtra(EXTRA_ALLOW_SHORTCUT, true),
         )
     }
 
@@ -568,6 +618,12 @@ class QuickReplyReceiver : BroadcastReceiver() {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(statusText))
         } else {
             val nowMs = System.currentTimeMillis()
+            val conversationId =
+                NotificationAvatarIcons.resolveShortcutTargetId(
+                    peer = target.peer,
+                    groupId = target.groupId,
+                    allowReply = true,
+                )
             val mePerson =
                 Person.Builder().setName(context.getString(R.string.message_self)).build()
             val style =
@@ -575,12 +631,25 @@ class QuickReplyReceiver : BroadcastReceiver() {
             if (target.isGroup && !target.title.isNullOrBlank()) {
                 style.setConversationTitle(target.title)
             }
+            if (conversationId != null && target.allowShortcut) {
+                builder.setShortcutId(NotificationAvatarIcons.shortcutIdFor(conversationId))
+            }
             val originalBody = target.originalBody
             if (!originalBody.isNullOrBlank()) {
                 val senderLabel =
                     target.originalSender?.takeIf { target.isGroup && it.isNotBlank() }
                         ?: target.title?.takeIf { it.isNotBlank() }
                         ?: brandName
+                val senderKey =
+                    if (conversationId != null) {
+                        (if (target.isGroup) target.senderId ?: target.groupId else target.peer)
+                            ?.toString()
+                    } else {
+                        null
+                    }
+                val senderIcon = senderKey?.let { key ->
+                    NotificationAvatarIcons.loadPersonIcon(context, key, senderLabel)
+                }
                 val originalText =
                     extractGroupMessageText(
                         originalBody,
@@ -590,7 +659,13 @@ class QuickReplyReceiver : BroadcastReceiver() {
                 style.addMessage(
                     originalText,
                     (nowMs - 1L).coerceAtLeast(0L),
-                    Person.Builder().setName(senderLabel).build(),
+                    Person.Builder()
+                        .setName(senderLabel)
+                        .apply {
+                            if (!senderKey.isNullOrBlank()) setKey(senderKey)
+                            if (senderIcon != null) setIcon(senderIcon)
+                        }
+                        .build(),
                 )
             }
             style.addMessage(replyText, nowMs, mePerson)
@@ -620,6 +695,8 @@ class QuickReplyReceiver : BroadcastReceiver() {
         internal const val EXTRA_TITLE = "notification_title"
         internal const val EXTRA_ORIGINAL_BODY = "notification_original_body"
         internal const val EXTRA_ORIGINAL_SENDER = "notification_original_sender"
+        internal const val EXTRA_ORIGINAL_SENDER_ID = "notification_original_sender_id"
+        internal const val EXTRA_ALLOW_SHORTCUT = "notification_allow_shortcut"
 
         private val TERMINAL_ERROR_CODES =
             setOf(

@@ -1,0 +1,2438 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "lt",
+  "language_name": "Lithuanian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Lithuanian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Lithuanian_slang",
+    "https://en.wiktionary.org/wiki/Category:Lithuanian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Lithuanian_phrasebook",
+    "https://ling-app.com/",
+    "https://lingoseven.com/",
+    "https://talkpal.ai/",
+    "https://www.study.eu/",
+    "https://pochuju.com/",
+    "https://sociolingvistika.lt/",
+    "local:lithuanian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "kabinti makaronus",
+      "en": "to bullshit / feed someone lies / pull someone's leg",
+      "canonical": "meluoti arba juokauti",
+      "gloss": "lit. hang noodles/pasta",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "šaukštai po pietų",
+      "en": "too late / that ship has sailed",
+      "canonical": "jau per vėlu",
+      "gloss": "lit. spoons after lunch",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pjauti grybą",
+      "en": "talk nonsense / mess up / goof off",
+      "canonical": "kalbėti nesąmones",
+      "gloss": "lit. cut a mushroom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pagauti kampą",
+      "en": "catch on / get the point",
+      "canonical": "suprasti esmę",
+      "gloss": "lit. catch the corner",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eiti pas nykštukus",
+      "en": "go to the restroom (playful)",
+      "canonical": "eiti į tualetą",
+      "gloss": "lit. go visit the dwarves",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuvažiuoja stogas",
+      "en": "lose one's mind / go crazy",
+      "canonical": "prarasti protą",
+      "gloss": "lit. the roof drives away",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sukti galvą",
+      "en": "rack one's brains",
+      "canonical": "sunkiai galvoti",
+      "gloss": "lit. twist the head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "palikti ant ledo",
+      "en": "leave someone high and dry",
+      "canonical": "apleisti bėdoje",
+      "gloss": "lit. leave on the ice",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuleisti rankas",
+      "en": "throw in the towel / give up",
+      "canonical": "pasiduoti",
+      "gloss": "lit. lower the hands",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rodyti ožius",
+      "en": "throw a tantrum / act stubborn",
+      "canonical": "užsispirti",
+      "gloss": "lit. show the goats",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "akis dumti",
+      "en": "pull the wool over someone's eyes / deceive",
+      "canonical": "apgaudinėti",
+      "gloss": "lit. blow dust in eyes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bomba",
+      "en": "awesome / lit / incredible",
+      "canonical": "puiku",
+      "gloss": "youth slang approval",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chebra",
+      "en": "crew / squad / group of friends",
+      "canonical": "draugų kompanija",
+      "gloss": "colloquial group of friends",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lūžti",
+      "en": "crack up laughing / pass out tired",
+      "canonical": "labai juoktis arba išsekti",
+      "gloss": "lit. to break (slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vaibas",
+      "en": "vibe / atmosphere",
+      "canonical": "nuotaika",
+      "gloss": "adapted English slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "krindžas",
+      "en": "cringe / awkward",
+      "canonical": "gėdinga",
+      "gloss": "youth slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "blemba",
+      "en": "damn / oops (mild)",
+      "canonical": "velniai rautų",
+      "gloss": "minced oath exclamation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maladiec",
+      "en": "well done / legend / good job",
+      "canonical": "šaunuolis",
+      "gloss": "widespread colloquial praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "šaunuolis",
+      "en": "way to go / well done",
+      "canonical": "puikiai padaryta",
+      "gloss": "warm praise (m.)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "šaunuolė",
+      "en": "way to go / well done",
+      "canonical": "puikiai padaryta",
+      "gloss": "warm praise (f.)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ačiū labai",
+      "en": "thanks a ton",
+      "canonical": "labai ačiū",
+      "gloss": "lit. thank you very much",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "labai ačiū",
+      "en": "thank you very much",
+      "canonical": "dėkoju",
+      "gloss": "everyday warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "dėkui",
+      "en": "thanks (casual)",
+      "canonical": "ačiū",
+      "gloss": "casual gratitude",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nėra už ką",
+      "en": "you're welcome / don't mention it",
+      "canonical": "prašom",
+      "gloss": "lit. nothing for what",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prašom",
+      "en": "you're welcome / please / here you go",
+      "canonical": "prašome",
+      "gloss": "casual clipped form",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "jokių problemų",
+      "en": "no problem",
+      "canonical": "nėra problemos",
+      "gloss": "lit. zero problems",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "be problemų",
+      "en": "no worries / no problem",
+      "canonical": "lengvai",
+      "gloss": "lit. without problems",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "viskas gerai",
+      "en": "all good / it's okay",
+      "canonical": "viskas tvarkoje",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "viskas tvarkoje",
+      "en": "all good / all in order",
+      "canonical": "viskas gerai",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kaip sekasi?",
+      "en": "how's it going?",
+      "canonical": "kaip laikaisi?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kaip laikaisi?",
+      "en": "how are you holding up?",
+      "canonical": "kaip sekasi?",
+      "gloss": "warm check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kas gero?",
+      "en": "what's up? / what's good?",
+      "canonical": "kas naujo?",
+      "gloss": "lit. what good?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kas naujo?",
+      "en": "what's up? / what's new?",
+      "canonical": "kas vyksta?",
+      "gloss": "lit. what new?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kas vyksta?",
+      "en": "what's going on?",
+      "canonical": "kas nutiko?",
+      "gloss": "lit. what is happening?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "labas",
+      "en": "hi / hello",
+      "canonical": "sveikas",
+      "gloss": "universal casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sveikas",
+      "en": "hi (to a man)",
+      "canonical": "labas",
+      "gloss": "warm casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sveika",
+      "en": "hi (to a woman)",
+      "canonical": "labas",
+      "gloss": "warm casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ate",
+      "en": "bye / see ya",
+      "canonical": "iki",
+      "gloss": "friendly casual goodbye",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iki",
+      "en": "bye / until later",
+      "canonical": "iki pasimatymo",
+      "gloss": "clipped casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iki greito",
+      "en": "see you soon",
+      "canonical": "iki greito pasimatymo",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iki rytojaus",
+      "en": "see you tomorrow",
+      "canonical": "pasimatysime rytoj",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iki vėliau",
+      "en": "catch you later",
+      "canonical": "pasimatysime vėliau",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "negali būti",
+      "en": "no way / can't be",
+      "canonical": "neįmanoma",
+      "gloss": "lit. cannot be",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jokiu būdu",
+      "en": "no way / absolutely not",
+      "canonical": "niekada",
+      "gloss": "lit. in no way",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mano klaida",
+      "en": "my bad / my fault",
+      "canonical": "aš suklydau",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "atsiprašau",
+      "en": "sorry / excuse me",
+      "canonical": "dovanokite",
+      "gloss": "everyday apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "skamba gerai",
+      "en": "sounds good",
+      "canonical": "gera mintis",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skamba kaip planas",
+      "en": "sounds like a plan",
+      "canonical": "puikus planas",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nieko baisaus",
+      "en": "no big deal / no worries",
+      "canonical": "nieko tokio",
+      "gloss": "lit. nothing scary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nieko tokio",
+      "en": "no worries / it's fine",
+      "canonical": "nesijaudink",
+      "gloss": "lit. nothing such",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aš jau pakeliui",
+      "en": "I'm on my way",
+      "canonical": "jau važiuoju",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pakeliui",
+      "en": "on my way",
+      "canonical": "jau pakeliui",
+      "gloss": "short chat status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tuoj grįšiu",
+      "en": "be right back",
+      "canonical": "greitai grįšiu",
+      "gloss": "lit. right away I'll return",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rimtai?",
+      "en": "for real? / seriously?",
+      "canonical": "tikrai?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rimtai",
+      "en": "for real / seriously",
+      "canonical": "tikrai",
+      "gloss": "emphatic adverb",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tikrai?",
+      "en": "really? / for real?",
+      "canonical": "ar tikrai?",
+      "gloss": "confirmation question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "be melo",
+      "en": "no cap / no lie",
+      "canonical": "nuoširdžiai",
+      "gloss": "lit. without lie",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nesvarbu",
+      "en": "never mind / doesn't matter",
+      "canonical": "pamiršk",
+      "gloss": "lit. unimportant",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pamiršk",
+      "en": "never mind / forget it",
+      "canonical": "nesvarbu",
+      "gloss": "dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laikykis",
+      "en": "hang in there / take care",
+      "canonical": "nepasiduok",
+      "gloss": "lit. hold on",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vieni juokai",
+      "en": "piece of cake / super easy",
+      "canonical": "labai lengva",
+      "gloss": "lit. pure jokes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lengva kaip du kart du",
+      "en": "piece of cake",
+      "canonical": "labai paprasta",
+      "gloss": "lit. easy as two times two",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sėkmės",
+      "en": "good luck / break a leg",
+      "canonical": "linkiu sėkmės",
+      "gloss": "lit. success (gen.)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "šimtą metų nesimatėm",
+      "en": "long time no see",
+      "canonical": "labai seniai nesimatėme",
+      "gloss": "lit. haven't seen in a hundred years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "saugok save",
+      "en": "take care",
+      "canonical": "rūpinkis savimi",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "teisingai",
+      "en": "fair enough / right",
+      "canonical": "logiška",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "logiška",
+      "en": "makes sense",
+      "canonical": "turi prasmę",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "su malonumu",
+      "en": "my pleasure",
+      "canonical": "man malonu",
+      "gloss": "lit. with pleasure",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laikau sukryžiuotus pirštus",
+      "en": "fingers crossed",
+      "canonical": "tikiuosi geriausio",
+      "gloss": "lit. holding crossed fingers",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geras pasirinkimas",
+      "en": "good call",
+      "canonical": "puikus sprendimas",
+      "gloss": "praise for choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aš prisijungiu",
+      "en": "count me in",
+      "canonical": "aš dalyvauju",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aš už",
+      "en": "I'm down / I'm in",
+      "canonical": "sutinku",
+      "gloss": "lit. I am for",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tik juokauju",
+      "en": "just kidding",
+      "canonical": "juokavau",
+      "gloss": "softener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kaip nori",
+      "en": "suit yourself / up to you",
+      "canonical": "kaip pageidauji",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tavo reikalas",
+      "en": "up to you / your call",
+      "canonical": "tu sprendi",
+      "gloss": "lit. your business",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pranešk man",
+      "en": "let me know",
+      "canonical": "duok žinią",
+      "gloss": "lit. inform me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laikyk mane informuotą",
+      "en": "keep me posted",
+      "canonical": "pranešk naujienas",
+      "gloss": "update me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "greitai pasikalbėsim",
+      "en": "talk soon",
+      "canonical": "susiskambinsim greitai",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "saldžių sapnų",
+      "en": "sweet dreams / sleep tight",
+      "canonical": "labos nakties",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gerai išsimiegok",
+      "en": "sleep tight",
+      "canonical": "saldžių sapnų",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tas pats ir man",
+      "en": "same here",
+      "canonical": "man lygiai taip pat",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yra kaip yra",
+      "en": "it is what it is",
+      "canonical": "nieko nepakeisi",
+      "gloss": "acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "palauk minutėlę",
+      "en": "hold on / wait a second",
+      "canonical": "palauk sekundę",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "luktelėk",
+      "en": "hang on / wait a sec",
+      "canonical": "palauk truputį",
+      "gloss": "colloquial pause",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nagi",
+      "en": "come on",
+      "canonical": "eik jau",
+      "gloss": "urging particle",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "žinoma",
+      "en": "of course / sure thing / you bet",
+      "canonical": "be abejo",
+      "gloss": "definite yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "be abejo",
+      "en": "you bet / for sure",
+      "canonical": "tikrai taip",
+      "gloss": "lit. without doubt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neturiu supratimo",
+      "en": "no idea / beats me",
+      "canonical": "neįsivaizduoju",
+      "gloss": "lit. I have no understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neįsivaizduoju",
+      "en": "beats me / no idea",
+      "canonical": "neturiu žalio supratimo",
+      "gloss": "lit. can't imagine",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mirštu iš bado",
+      "en": "I'm starving",
+      "canonical": "labai alkanas",
+      "gloss": "lit. dying of hunger",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "visiškai išsekau",
+      "en": "I'm exhausted",
+      "canonical": "labai pavargau",
+      "gloss": "tiredness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "atvirai sakant",
+      "en": "to be honest / not gonna lie",
+      "canonical": "tiesą sakant",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beje",
+      "en": "by the way",
+      "canonical": "tarp kitko",
+      "gloss": "discourse side note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "į sveikatą",
+      "en": "bless you / cheers",
+      "canonical": "į sveikatą",
+      "gloss": "sneeze or toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kaip gaila",
+      "en": "what a shame / too bad",
+      "canonical": "labai gaila",
+      "gloss": "pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gaila",
+      "en": "too bad / shame",
+      "canonical": "kaip gaila",
+      "gloss": "short pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "čia tai bent",
+      "en": "that's wild / whoa",
+      "canonical": "neįtikėtina",
+      "gloss": "colloquial amazement",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "labai šaunu",
+      "en": "that's awesome",
+      "canonical": "puiku",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "supratau",
+      "en": "got it",
+      "canonical": "aišku",
+      "gloss": "understood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aišku",
+      "en": "got it / clear",
+      "canonical": "supratau",
+      "gloss": "short acknowledgment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aš vaišinu",
+      "en": "my treat / it's on me",
+      "canonical": "aš sumokėsiu",
+      "gloss": "lit. I treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neskubėk",
+      "en": "take your time / no rush",
+      "canonical": "turi laiko",
+      "gloss": "lit. don't hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geros kelionės",
+      "en": "safe travels",
+      "canonical": "saugios kelionės",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "saugiai grįžk namo",
+      "en": "get home safe",
+      "canonical": "grįžk saugiai",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "greitai pasveik",
+      "en": "get well soon",
+      "canonical": "sveik greičiau",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "su gimtadieniu",
+      "en": "happy birthday",
+      "canonical": "sveikinu su gimtadieniu",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skanaus",
+      "en": "enjoy your meal",
+      "canonical": "gero apetito",
+      "gloss": "bon appétit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "labas rytas",
+      "en": "good morning",
+      "canonical": "labas rytas",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "labanakt",
+      "en": "good night",
+      "canonical": "labos nakties",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pasiilgau tavęs",
+      "en": "miss you",
+      "canonical": "ilgiuosi tavęs",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "myliu tave",
+      "en": "love you",
+      "canonical": "aš myliu tave",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "didžiuojuosi tavimi",
+      "en": "so proud of you",
+      "canonical": "labai didžiuojuosi tavimi",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geras darbas",
+      "en": "good job",
+      "canonical": "puikus darbas",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiesiai į dešimtuką",
+      "en": "nailed it / bullseye",
+      "canonical": "tobulai atlikta",
+      "gloss": "lit. straight into the ten",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gera pastaba",
+      "en": "good point",
+      "canonical": "teisinga mintis",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tau pavyks",
+      "en": "you got this",
+      "canonical": "tu sugebėsi",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nusiramink",
+      "en": "calm down",
+      "canonical": "atsipalaiduok",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "atsipalaiduok",
+      "en": "chill out / take it easy",
+      "canonical": "nesijaudink",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mano lūpos užrakintos",
+      "en": "my lips are sealed",
+      "canonical": "niekam nesakysiu",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pasakyk paskalas",
+      "en": "spill the tea",
+      "canonical": "papasakok naujienas",
+      "gloss": "gossip prompt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nustok",
+      "en": "cut it out / knock it off",
+      "canonical": "baik",
+      "gloss": "ask to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "duok man ramybę",
+      "en": "give me a break / leave me alone",
+      "canonical": "palik mane ramybėje",
+      "gloss": "frustration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "juokauji?",
+      "en": "are you kidding me?",
+      "canonical": "ar tu juokauji?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kur čia kabliukas?",
+      "en": "what's the catch?",
+      "canonical": "kokia čia paslaptis?",
+      "gloss": "lit. where is the little hook?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trumpai tariant",
+      "en": "long story short / in a nutshell",
+      "canonical": "trumpai sakant",
+      "gloss": "summary opener",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geriau vėliau negu niekada",
+      "en": "better late than never",
+      "canonical": "geriau vėluoti nei neateiti",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lengviau pasakyti nei padaryti",
+      "en": "easier said than done",
+      "canonical": "sunkiau įgyvendinti",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tik vilką paminėjom",
+      "en": "speak of the devil",
+      "canonical": "tik paminėjom ir atėjo",
+      "gloss": "lit. just mentioned the wolf",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kažkas negerai jaučiuosi",
+      "en": "under the weather",
+      "canonical": "prastai jaučiuosi",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "labai retai",
+      "en": "once in a blue moon",
+      "canonical": "vos kartą per amžių",
+      "gloss": "rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kainuoja kaip karvė",
+      "en": "cost an arm and a leg",
+      "canonical": "labai brangu",
+      "gloss": "colloquial very expensive",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eiti miegoti",
+      "en": "hit the sack",
+      "canonical": "gulti miegoti",
+      "gloss": "go to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "užtenka šiandienai",
+      "en": "call it a day",
+      "canonical": "baigiame šiandienai",
+      "gloss": "stop for today",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sukąsti dantis",
+      "en": "bite the bullet",
+      "canonical": "ištverti sunkumą",
+      "gloss": "lit. clench teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taupyti sąskaita kokybės",
+      "en": "cut corners",
+      "canonical": "daryti atmestinai",
+      "gloss": "cheap shortcut",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ant tos pačios bangos",
+      "en": "on the same page",
+      "canonical": "vienodai mąstome",
+      "gloss": "lit. on the same wave",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iš giedro dangaus",
+      "en": "out of the blue",
+      "canonical": "visiškai netikėtai",
+      "gloss": "lit. from a clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kol kas viskas gerai",
+      "en": "so far so good",
+      "canonical": "iki šiol gerai",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laikas bėga",
+      "en": "time flies",
+      "canonical": "laikas lekia",
+      "gloss": "lit. time runs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "koks palengvėjimas",
+      "en": "what a relief",
+      "canonical": "kaip palengvėjo",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aš visas ausyse",
+      "en": "I'm all ears",
+      "canonical": "atidžiai klausau",
+      "gloss": "lit. I am all in ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neįtikėtina",
+      "en": "mind blown / unbelievable",
+      "canonical": "nuostabu",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "apibendrinant",
+      "en": "in a nutshell",
+      "canonical": "trumpai",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "krč",
+      "canonical": "karoče",
+      "gloss": "anyway / in short / long story short",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mldc",
+      "canonical": "maladiec",
+      "gloss": "well done / champ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pvz.",
+      "canonical": "pavyzdžiui",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "t. y.",
+      "canonical": "tai yra",
+      "gloss": "that is (i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ir pan.",
+      "canonical": "ir panašiai",
+      "gloss": "and so on / etc.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ir t. t.",
+      "canonical": "ir taip toliau",
+      "gloss": "etc. / and so forth",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "apyt.",
+      "canonical": "apytiksliai",
+      "gloss": "approximately",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tel.",
+      "canonical": "telefonas",
+      "gloss": "phone",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "žr.",
+      "canonical": "žiūrėk",
+      "gloss": "see / refer to",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kt.",
+      "canonical": "kita",
+      "gloss": "other",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mb",
+      "canonical": "mano bėda",
+      "gloss": "borrowed chat acronym MB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "nežinau",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "beje",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "atvirai sakant",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "tuoj grįšiu",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omw",
+      "canonical": "jau pakeliui",
+      "gloss": "borrowed chat acronym OMW",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "negali būti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "mano klaida",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "skamba gerai",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "viskas gerai",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "nieko tokio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "jokių problemų",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "nieko baisaus",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "aš jau pakeliui",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "tuoj grįšiu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "rimtai",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "rimtai?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "be melo",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "nesvarbu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "laikykis",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "vieni juokai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "sėkmės",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "šimtą metų nesimatėm",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "saugok save",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "kas gero",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "kas gero?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "kaip sekasi?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "teisingai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "logiška",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "su malonumu",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "nėra už ką",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "laikau sukryžiuotus pirštus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "geras pasirinkimas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "aš prisijungiu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "aš už",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "tik juokauju",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "kaip nori",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "pranešk man",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "laikyk mane informuotą",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "iki vėliau",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "greitai pasikalbėsim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "gerai išsimiegok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "saldžių sapnų",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "tas pats ir man",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "sėkmės",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "yra kaip yra",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "palauk minutėlę",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "palauk sekundę",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "luktelėk",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "nagi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "be abejo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "neįsivaizduoju",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "neturiu supratimo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "mirštu iš bado",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "visiškai išsekau",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "atvirai sakant",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "tiesą sakant",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "beje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "ačiū labai",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you're welcome",
+      "local": "prašom",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "bless you",
+      "local": "į sveikatą",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "į sveikatą",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "kaip gaila",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "gaila",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "čia tai bent",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "labai šaunu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "žinoma",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "be problemų",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "supratau",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "aš vaišinu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "aš sumokėsiu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "tavo reikalas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "neskubėk",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "nėra kur skubėti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "parašyk kai grįši namo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "saugiai grįžk namo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "geros kelionės",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "greitai pasveik",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "su gimtadieniu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "skanaus",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "labas rytas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "labanakt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "iki greito",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "iki rytojaus",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "pasiilgau tavęs",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "myliu tave",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so proud of you",
+      "local": "didžiuojuosi tavimi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "šaunuolis",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "tiesiai į dešimtuką",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "geras darbas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "gera pastaba",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "tikrai taip",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "tau pavyks",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "nusiramink",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "atsipalaiduok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "atsipalaiduok",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "mano lūpos užrakintos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "pasakyk paskalas",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "nustok",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "baik",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "duok man ramybę",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "tu juokauji",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "juokauji?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "kur čia kabliukas?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "trumpai tariant",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "geriau vėliau negu niekada",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "lengviau pasakyti nei padaryti",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "tik vilką paminėjom",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "prastai jaučiuosi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "labai retai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "kainuoja labai brangiai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "eiti miegoti",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "užtenka šiandienai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "sukąsti dantis",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "daryti atmestinai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "kabinu makaronus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ant tos pačios bangos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "iš giedro dangaus",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "kol kas viskas gerai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "laikas bėga",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "koks palengvėjimas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "laikau kumščius!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "aš visas ausyse",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "stogas nuvažiavo",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "skamba kaip planas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "trumpai tariant",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

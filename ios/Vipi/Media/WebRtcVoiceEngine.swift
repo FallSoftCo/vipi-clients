@@ -39,6 +39,7 @@ private enum WebRtcSSLBootstrap {
     var onRemoteHealthPacket: ((VipiHealthPacket) -> Void)?
     var onLocalStatsSample: ((VoiceEngineStatsSnapshot) -> Void)?
     var onRemoteInstantClip: ((InstantClipWirePacket) -> Void)?
+    var onAudioLevelsSample: ((Double, Double) -> Void)?
 
     private final class ResourceBox: @unchecked Sendable {
         var peerConnection: RTCPeerConnection?
@@ -101,6 +102,7 @@ private enum WebRtcSSLBootstrap {
     private var prevLocalSamplesDuration: Double = 0
     private var hasPrevStats = false
     private var hasPrevLocalAudioSourceStats = false
+    private var lastRemoteAudioLevel: Double = 0
 
     override init() {
         super.init()
@@ -269,6 +271,9 @@ private enum WebRtcSSLBootstrap {
     func setLocalAudioEnabled(_ enabled: Bool) {
         isLocalAudioEnabled = enabled
         localAudioTrack?.isEnabled = enabled
+        if !enabled {
+            onAudioLevelsSample?(0.0, lastRemoteAudioLevel)
+        }
     }
 
     func setRemotePlayoutEnabled(_ enabled: Bool) {
@@ -353,6 +358,8 @@ private enum WebRtcSSLBootstrap {
         prevConcealedSamples = 0
         prevLocalAudioEnergy = 0
         prevLocalSamplesDuration = 0
+        lastRemoteAudioLevel = 0
+        onAudioLevelsSample?(0.0, 0.0)
         if resources.audioSessionConfigured {
             configureRTCAudioSession { rtcAudio in
                 rtcAudio.isAudioEnabled = false
@@ -591,6 +598,7 @@ private enum WebRtcSSLBootstrap {
         let concealedSamples: UInt64
         let rttMs: UInt16
         let localAudioLevel: Double?
+        let remoteAudioLevel: Double?
         let totalAudioEnergy: Double?
         let totalSamplesDuration: Double?
         let hasLocalAudioSource: Bool
@@ -605,6 +613,7 @@ private enum WebRtcSSLBootstrap {
                 var concealed: UInt64 = 0
                 var rttMs: UInt16 = 0
                 var localAudioLevel: Double?
+                var remoteAudioLevel: Double?
                 var totalAudioEnergy: Double?
                 var totalSamplesDuration: Double?
                 var hasLocalAudioSource = false
@@ -620,6 +629,9 @@ private enum WebRtcSSLBootstrap {
                         }
                         if let conc = stat.values["concealedSamples"] as? NSNumber {
                             concealed = conc.uint64Value
+                        }
+                        if let rxLevel = stat.values["audioLevel"] as? NSNumber {
+                            remoteAudioLevel = rxLevel.doubleValue
                         }
                     } else if stat.type == "media-source",
                         (stat.values["kind"] as? String) == "audio" || (stat.values["mediaType"] as? String) == "audio"
@@ -649,6 +661,7 @@ private enum WebRtcSSLBootstrap {
                         concealedSamples: concealed,
                         rttMs: rttMs,
                         localAudioLevel: localAudioLevel,
+                        remoteAudioLevel: remoteAudioLevel,
                         totalAudioEnergy: totalAudioEnergy,
                         totalSamplesDuration: totalSamplesDuration,
                         hasLocalAudioSource: hasLocalAudioSource
@@ -697,6 +710,11 @@ private enum WebRtcSSLBootstrap {
             totalPkts > 0 ? UInt16(min(1_000, (UInt64(deltaLost) * 1_000) / totalPkts)) : 0
         // Opus runs at 48 kHz: 48 samples = 1 ms.
         let concealedMs = UInt16(min(500, deltaConcealedSamples / 48))
+
+        let clampedLocal = isLocalAudioEnabled ? min(1.0, max(0.0, raw.localAudioLevel ?? 0.0)) : 0.0
+        let clampedRemote = isRemotePlayoutEnabled ? min(1.0, max(0.0, raw.remoteAudioLevel ?? 0.0)) : 0.0
+        lastRemoteAudioLevel = clampedRemote
+        onAudioLevelsSample?(clampedLocal, clampedRemote)
 
         let snapshot = VoiceEngineStatsSnapshot(
             rxAudioPkts500ms: UInt16(min(UInt64(UInt16.max), deltaRx)),

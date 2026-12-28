@@ -582,7 +582,7 @@ class SpatialShellIntegrationUnitTest {
                         SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
                     HorizonAtlasDestination.ETIQUETTE to SpatialAuxiliaryDestination.ETIQUETTE,
                     HorizonAtlasDestination.SHARE_TARGET to
-                        SpatialAuxiliaryDestination.SHARE_TARGET,
+                        SpatialAuxiliaryDestination.PLACE_RITUALS,
                 )
             for ((atlasDest, auxDest) in expectedAux) {
                 shell.routeAtlasDestination(atlasDest)
@@ -609,12 +609,14 @@ class SpatialShellIntegrationUnitTest {
             assertEquals(SpatialFloor.ZERO_CHATS, shell.currentFloor)
             assertEquals("peer-alex", shell.consumePendingOpenPeerId())
 
-            shell.openOmnibarWayfinder("wayfind shibuya station")
+            shell.openOmnibarWayfinder("")
             assertEquals(
-                SpatialAuxiliaryDestination.WAYFINDER,
+                SpatialAuxiliaryDestination.PLACE_RITUALS,
                 shell.consumePendingAuxiliaryDestination(),
             )
-            assertEquals("wayfind shibuya station", shell.pendingWayfinderQuery)
+            shell.openOmnibarWayfinder("note for evening walk")
+            assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
+            assertTrue(shell.meStore.vaultState.journalEntries.any { it.contains("evening walk") })
         }
 
     @Test

@@ -178,6 +178,7 @@ private constructor(
                         File(cache, "media-capture"),
                         File(cache, ShareInboxStorage.SAFE_VIEW_DIR_NAME),
                         File(cache, "call-instant-clips"),
+                        File(cache, "broadcast-voice"),
                     )
                     .forEach { dir ->
                         if (dir.isDirectory) {

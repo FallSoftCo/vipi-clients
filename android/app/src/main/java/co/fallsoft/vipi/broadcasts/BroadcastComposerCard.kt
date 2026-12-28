@@ -20,8 +20,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,6 +54,25 @@ private val COMPOSER_SUB = Color(0xFF5D4652L)
 private val COMPOSER_ACTION = Color(0xFFC4553FL)
 
 /**
+ * Clean media-agnostic bridge injected from `SpatialShellStages` (`app` layer) so `broadcasts`
+ * records real `MicCapture` audio, computes real SHA-256, and uploads encrypted blobs without
+ * introducing a `broadcasts -> media` DAG back-edge.
+ */
+internal data class VoicePostcardRecorderHooks(
+    val isRecording: Boolean = false,
+    val isPublishing: Boolean = false,
+    val elapsedMs: Long = 0L,
+    val waveformSamples: List<Int> = emptyList(),
+    val hasRecordedClip: Boolean = false,
+    val errorMessage: String? = null,
+    val publishSuccessCount: Int = 0,
+    val onStartRecording: () -> Unit = {},
+    val onStopRecording: () -> Unit = {},
+    val onDiscardRecording: () -> Unit = {},
+    val onPublishRecording: () -> Unit = {},
+)
+
+/**
  * Playful, warm postcard composer sheet floating over the full-screen Living Horizon when `+ Post`
  * is tapped in the bottom toolbar (60-grapheme Serif Postcard Notes & tactile Voice Postcards).
  */
@@ -63,8 +82,16 @@ internal fun BroadcastComposerCard(
     onPublishVoicePostcard: (Long, List<Int>) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    voiceRecorderHooks: VoicePostcardRecorderHooks? = null,
 ) {
     var selectedTab by remember { mutableStateOf(BroadcastComposerTab.STATUS_NOTE) }
+    val initialPublishCount = remember { voiceRecorderHooks?.publishSuccessCount ?: 0 }
+    LaunchedEffect(voiceRecorderHooks?.publishSuccessCount) {
+        val current = voiceRecorderHooks?.publishSuccessCount ?: 0
+        if (current > initialPublishCount) {
+            onDismiss()
+        }
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
@@ -117,7 +144,10 @@ internal fun BroadcastComposerCard(
                     BroadcastComposerTab.STATUS_NOTE ->
                         StatusNoteComposerPane(onPublish = onPublishStatusNote)
                     BroadcastComposerTab.VOICE_POSTCARD ->
-                        VoicePostcardRecorderPane(onPublish = onPublishVoicePostcard)
+                        VoicePostcardRecorderPane(
+                            hooks = voiceRecorderHooks,
+                            onFallbackPublish = onPublishVoicePostcard,
+                        )
                 }
             }
         }
@@ -260,54 +290,92 @@ private fun StatusNoteComposerPane(onPublish: (String, String?) -> Unit) {
 }
 
 @Composable
-private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
-    var isRecording by remember { mutableStateOf(false) }
-    var recordedDurationSec by remember { mutableIntStateOf(0) }
-    val previewWaveform = remember {
-        listOf(22, 46, 68, 54, 82, 74, 38, 62, 88, 64, 42, 76, 58, 35, 66, 48)
-    }
+private fun VoicePostcardRecorderPane(
+    hooks: VoicePostcardRecorderHooks?,
+    onFallbackPublish: (Long, List<Int>) -> Unit,
+) {
+    val active = hooks ?: VoicePostcardRecorderHooks()
+    val durationSec = ((active.elapsedMs + 500L) / 1_000L).coerceAtLeast(0L).toInt()
+    val displayBars =
+        if (active.waveformSamples.isNotEmpty()) active.waveformSamples else List(16) { 18 }
+    val statusLabel =
+        when {
+            active.isPublishing -> "Encrypting & sending…"
+            active.isRecording -> "REC 0:%02d".format(durationSec.coerceAtMost(60))
+            active.hasRecordedClip -> "Ready · 0:%02d".format(durationSec.coerceIn(1, 60))
+            else -> "Tap Record to capture a voice postcard"
+        }
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VoiceWaveformBars(
-            samples = previewWaveform,
-            activeFraction = if (isRecording || recordedDurationSec > 0) 1f else 0.25f,
+            samples = displayBars,
+            activeFraction =
+                when {
+                    active.isRecording -> 1f
+                    active.hasRecordedClip -> 1f
+                    else -> 0.12f
+                },
             modifier = Modifier.fillMaxWidth().height(40.dp),
         )
-        Spacer(Modifier.height(14.dp))
+        Text(
+            text = active.errorMessage ?: statusLabel,
+            color = if (active.errorMessage != null) Color(0xFFB3261EL) else COMPOSER_SUB,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xFFF4EDE4L))
-                        .semantics { role = Role.Button }
-                        .clickable {
-                            if (!isRecording) {
-                                isRecording = true
-                                recordedDurationSec = 12
-                            } else {
-                                isRecording = false
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                if (active.isRecording) Color(0xFFFAD7C3L) else Color(0xFFF4EDE4L)
+                            )
+                            .semantics { role = Role.Button }
+                            .clickable(enabled = !active.isPublishing) {
+                                if (active.isRecording) active.onStopRecording()
+                                else active.onStartRecording()
                             }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text =
-                        stringResource(
-                            if (isRecording) R.string.broadcasts_voice_record_stop
-                            else R.string.broadcasts_voice_record_start
-                        ),
-                    color = COMPOSER_INK,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                )
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                if (active.isRecording) R.string.broadcasts_voice_record_stop
+                                else R.string.broadcasts_voice_record_start
+                            ),
+                        color = COMPOSER_INK,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                    )
+                }
+                if (active.hasRecordedClip && !active.isRecording && !active.isPublishing) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier =
+                            Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFFF4EDE4L))
+                                .semantics { role = Role.Button }
+                                .clickable { active.onDiscardRecording() }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = "Clear",
+                            color = COMPOSER_SUB,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
             }
-            val ready = !isRecording && recordedDurationSec in 1..60
+            val ready = !active.isRecording && !active.isPublishing && active.hasRecordedClip
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
@@ -318,8 +386,14 @@ private fun VoicePostcardRecorderPane(onPublish: (Long, List<Int>) -> Unit) {
                         )
                         .semantics { role = Role.Button }
                         .clickable(enabled = ready) {
-                            onPublish(recordedDurationSec * 1_000L, previewWaveform)
-                            recordedDurationSec = 0
+                            if (hooks != null) {
+                                hooks.onPublishRecording()
+                            } else {
+                                onFallbackPublish(
+                                    active.elapsedMs.coerceAtLeast(1_000L),
+                                    displayBars,
+                                )
+                            }
                         }
                         .padding(horizontal = 18.dp, vertical = 10.dp),
             ) {

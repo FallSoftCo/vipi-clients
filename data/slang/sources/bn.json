@@ -1,0 +1,2563 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "bn",
+  "language_name": "Bengali",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Bengali_idioms",
+    "https://en.wiktionary.org/wiki/Category:Bengali_slang",
+    "https://en.wiktionary.org/wiki/Category:Bengali_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Bengali_phrasebook",
+    "https://ling-app.com/bn/bengali-idioms/",
+    "local://vipi-grammar-lab/bengali-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ঠিক আছে",
+      "en": "okay / alright / sounds good",
+      "canonical": "সম্মত, সব ঠিক আছে",
+      "gloss": "Bengali's #1 all-purpose confirmation across Kolkata & Dhaka",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "একদম ঠিক",
+      "en": "spot on! / completely right!",
+      "canonical": "সম্পূর্ণ সঠিক",
+      "gloss": "enthusiastic everyday agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "কোনো ব্যাপার না",
+      "en": "no problem / no worries / never mind",
+      "canonical": "কোনো সমস্যা নেই, চিন্তা করো না",
+      "gloss": "warm everyday reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ব্যাপার না",
+      "en": "no big deal / no worries",
+      "canonical": "কোনো সমস্যা নেই",
+      "gloss": "clipped casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কোনো সমস্যা নেই",
+      "en": "no problem at all",
+      "canonical": "কোনো অসুবিধা নেই",
+      "gloss": "clear reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "চিন্তা করো না",
+      "en": "don't worry!",
+      "canonical": "দুশ্চিন্তা করো না, সব ঠিক হয়ে যাবে",
+      "gloss": "friendly reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "চিন্তা করবেন না",
+      "en": "please don't worry (polite)",
+      "canonical": "দুশ্চিন্তা করবেন না",
+      "gloss": "polite reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কী খবর?",
+      "en": "what's up? / what's the news?",
+      "canonical": "সব কেমন চলছে?",
+      "gloss": "breezy opener across Bangladesh & West Bengal",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "কেমন আছো?",
+      "en": "how are you? (friendly)",
+      "canonical": "তুমি কেমন আছো?",
+      "gloss": "warm everyday greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "কেমন আছেন?",
+      "en": "how are you? (polite)",
+      "canonical": "আপনি কেমন আছেন?",
+      "gloss": "courteous greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ভালো আছি",
+      "en": "I'm doing well / I'm fine",
+      "canonical": "আমি বেশ ভালো আছি",
+      "gloss": "standard positive reply",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "সব ভালো",
+      "en": "all good / everything's fine",
+      "canonical": "সব কিছু ভালো চলছে",
+      "gloss": "reassuring status update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ব্যাস",
+      "en": "that's it / enough / all done",
+      "canonical": "যথেষ্ট হয়েছে, আর না",
+      "gloss": "snappy Bengali closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "দেখা হবে",
+      "en": "see you! / catch you later!",
+      "canonical": "পরে আবার দেখা হবে",
+      "gloss": "standard casual parting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "পরে দেখা হবে",
+      "en": "see you later!",
+      "canonical": "অন্য কোনো সময় আবার দেখা হবে",
+      "gloss": "everyday farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "আবার দেখা হবে",
+      "en": "see you again soon!",
+      "canonical": "শীঘ্রই আবার দেখা হবে",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কাল দেখা হবে",
+      "en": "see you tomorrow!",
+      "canonical": "আগামীকাল দেখা হবে",
+      "gloss": "everyday farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শীঘ্রই কথা হবে",
+      "en": "talk soon!",
+      "canonical": "খুব তাড়াতাড়ি আবার কথা হবে",
+      "gloss": "chat closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বলো কী!",
+      "en": "no way! / you don't say! / really?!",
+      "canonical": "সত্যি বলছো নাকি, অবিশ্বাস্য!",
+      "gloss": "lit. say what! (classic Bengali exclamation of surprise)",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সত্যি নাকি?",
+      "en": "for real? / really?",
+      "canonical": "আসলেই কি তাই?",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সত্যি বলছো?",
+      "en": "are you serious?",
+      "canonical": "তুমি কি সত্যিই এটা বলছো?",
+      "gloss": "disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সত্যিই",
+      "en": "for real / seriously",
+      "canonical": "সত্যি কথা, কোনো মজা নয়",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "মজা করছো?",
+      "en": "are you kidding me?",
+      "canonical": "তুমি কি আমার সাথে মজা করছো?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "মজা করছিলাম",
+      "en": "just kidding!",
+      "canonical": "শুধু মজা করছিলাম",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কোনোভাবেই না",
+      "en": "no way! / impossible!",
+      "canonical": "এটা কখনোই সম্ভব নয়",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "অসম্ভব",
+      "en": "no way / impossible",
+      "canonical": "এটা হতেই পারে না",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "মাথা নষ্ট",
+      "en": "mind-blowing! / crazy good!",
+      "canonical": "অবিশ্বাস্য রকমের দারুণ",
+      "gloss": "lit. mind destroyed (popular Dhaka/Kolkata youth slang!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ফাটাফাটি",
+      "en": "awesome! / fantastic! / mind-blowing!",
+      "canonical": "অসাধারণ, দুর্দান্ত",
+      "gloss": "iconic Kolkata/Dhaka slang for 'super awesome!'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "জোস",
+      "en": "cool! / lit! / awesome!",
+      "canonical": "দারুণ, চমৎকার",
+      "gloss": "popular modern Bengali youth slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দারুণ",
+      "en": "awesome! / brilliant! / fantastic!",
+      "canonical": "চমৎকার, অসাধারণ",
+      "gloss": "high-energy everyday praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "দুর্দান্ত",
+      "en": "fantastic! / phenomenal!",
+      "canonical": "অত্যন্ত চমৎকার",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "অসাধারণ",
+      "en": "extraordinary! / amazing!",
+      "canonical": "অতুলনীয়, অপূর্ব",
+      "gloss": "warm admiration",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বয়ে গেছে",
+      "en": "I couldn't care less / whatever",
+      "canonical": "আমার কিছু যায় আসে না",
+      "gloss": "iconic Bengali dismissive phrase",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বাপরে বাপ",
+      "en": "whoa! / oh my goodness!",
+      "canonical": "ওরে বাবা, কী কাণ্ড!",
+      "gloss": "expressive surprise or awe",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ওরে বাবা",
+      "en": "oh boy! / goodness me!",
+      "canonical": "বাপরে, অবাক কাণ্ড!",
+      "gloss": "playful amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আচ্ছা",
+      "en": "okay / I see / well then",
+      "canonical": "ঠিক আছে, বুঝলাম",
+      "gloss": "versatile conversational acknowledgment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "একদম",
+      "en": "totally! / 100% / for sure!",
+      "canonical": "সম্পূর্ণরূপে, নিশ্চয়ই",
+      "gloss": "punchy standalone confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "অবশ্যই",
+      "en": "of course! / sure thing!",
+      "canonical": "নিশ্চয়ই, সন্দেহ নেই",
+      "gloss": "confident confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "নিশ্চয়ই",
+      "en": "for sure / definitely / you bet!",
+      "canonical": "অবশ্যই",
+      "gloss": "warm confident confirmation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দাদা",
+      "en": "bro / elder brother / sir",
+      "canonical": "বড় ভাই, মহাশয়",
+      "gloss": "warm West Bengal respectful-friendly address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ভাইয়া",
+      "en": "bro / elder brother (Dhaka)",
+      "canonical": "বড় ভাই",
+      "gloss": "warm Bangladeshi everyday address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দিদি",
+      "en": "elder sister / ma'am",
+      "canonical": "বড় বোন",
+      "gloss": "warm respectful female address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "আপু",
+      "en": "elder sister / sis (Dhaka)",
+      "canonical": "বড় বোন",
+      "gloss": "warm Bangladeshi female address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আড্ডা",
+      "en": "long casual hangout & chat",
+      "canonical": "বন্ধুদের সাথে প্রাণবন্ত আলাপচারিতা",
+      "gloss": "cultural heart of Bengali social life",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "অনেক ধন্যবাদ",
+      "en": "thanks a ton!",
+      "canonical": "অসংখ্য ধন্যবাদ",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "অসংখ্য ধন্যবাদ",
+      "en": "thanks a million!",
+      "canonical": "অনেক অনেক ধন্যবাদ",
+      "gloss": "deep gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ধন্যবাদ",
+      "en": "thank you",
+      "canonical": "কৃতজ্ঞতা জানাই",
+      "gloss": "universal thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "স্বাগতম",
+      "en": "you're welcome / welcome!",
+      "canonical": "আন্তরিক স্বাগতম",
+      "gloss": "polite welcome",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ধন্যবাদের কিছু নেই",
+      "en": "don't mention it!",
+      "canonical": "এটা আমার কর্তব্য, ধন্যবাদের প্রয়োজন নেই",
+      "gloss": "warm reply to thanks",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমার আনন্দ",
+      "en": "my pleasure!",
+      "canonical": "এতে আমারই আনন্দ",
+      "gloss": "polite warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দুঃখিত",
+      "en": "sorry / I'm sorry",
+      "canonical": "ক্ষমা করবেন",
+      "gloss": "standard apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমার ভুল হয়েছে",
+      "en": "my bad / my fault",
+      "canonical": "দুঃখিত, ভুলটা আমারই ছিল",
+      "gloss": "honest casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ক্ষমা করো",
+      "en": "sorry / forgive me",
+      "canonical": "আমাকে ক্ষমা করো",
+      "gloss": "sincere apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বাদ দাও",
+      "en": "never mind / drop it / forget it",
+      "canonical": "ছেড়ে দাও, ওসব নিয়ে ভেবো না",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ছেড়ে দাও",
+      "en": "let it go / never mind",
+      "canonical": "ওটা ভুলে যাও",
+      "gloss": "gentle dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "জানি না",
+      "en": "I don't know / no idea",
+      "canonical": "আমার জানা নেই",
+      "gloss": "post-verbal negation 'idk'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "কোনো ধারণা নেই",
+      "en": "no idea / beats me",
+      "canonical": "আমার কোনোই ধারণা নেই",
+      "gloss": "honest 'no clue'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কে জানে",
+      "en": "beats me! / who knows!",
+      "canonical": "আমি কিছুই জানি না",
+      "gloss": "idiomatic 'who knows!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "যুক্তি আছে",
+      "en": "makes sense / fair enough",
+      "canonical": "কথাটা যুক্তিসঙ্গত",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ভালো বলেছো",
+      "en": "good point! / well said!",
+      "canonical": "খুব ভালো কথা বলেছো",
+      "gloss": "everyday agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বুঝেছি",
+      "en": "got it / understood",
+      "canonical": "সব বুঝতে পেরেছি",
+      "gloss": "clear confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বুঝতে পেরেছি",
+      "en": "got it / makes sense",
+      "canonical": "সম্পূর্ণ বুঝেছি",
+      "gloss": "polite confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "এক মিনিট",
+      "en": "hold on / wait a minute",
+      "canonical": "দয়া করে এক মিনিট অপেক্ষা করো",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "এক সেকেন্ড",
+      "en": "wait a second",
+      "canonical": "একটু দাঁড়াও",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "একটু দাঁড়াও",
+      "en": "hang on / wait a bit",
+      "canonical": "অল্প একটু অপেক্ষা করো",
+      "gloss": "friendly pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "পথে আছি",
+      "en": "on my way",
+      "canonical": "আমি এখন রাস্তায় আছি, আসছি",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "এখুনি ফিরছি",
+      "en": "be right back",
+      "canonical": "অল্প সময়ের মধ্যেই ফিরে আসছি",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তাড়াহুড়ো নেই",
+      "en": "no rush",
+      "canonical": "কোনো তাড়া নেই, ধীরেসুস্থে করো",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সময় নিয়ে করো",
+      "en": "take your time",
+      "canonical": "তাড়াহুড়ো না করে সময় নিয়ে করো",
+      "gloss": "patient reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তোমার ইচ্ছা",
+      "en": "up to you / suit yourself",
+      "canonical": "তুমি যেমন ভালো মনে করো",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তোমার ওপর নির্ভর করছে",
+      "en": "it's up to you",
+      "canonical": "সিদ্ধান্তটা তোমারই",
+      "gloss": "flexible choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমিও আছি",
+      "en": "count me in! / I'm down!",
+      "canonical": "আমিও তোমাদের সাথে যোগ দিচ্ছি",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমাকেও ধরো",
+      "en": "count me in!",
+      "canonical": "আমার নামও তালিকায় রাখো",
+      "gloss": "lit. count/hold me too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আজ আমার তরফ থেকে",
+      "en": "my treat! / it's on me!",
+      "canonical": "আজকের খরচ আমার",
+      "gloss": "warm hospitality insisting to pay",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বিল আমি দেব",
+      "en": "it's on me!",
+      "canonical": "আজকের বিল আমিই মেটাব",
+      "gloss": "insisting to pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমারও তাই",
+      "en": "same here!",
+      "canonical": "আমার ক্ষেত্রেও ঠিক একই অবস্থা",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমাকে জানিও",
+      "en": "let me know",
+      "canonical": "সিদ্ধান্ত হলে আমাকে খবর দিও",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "খবর দিতে থেকো",
+      "en": "keep me posted",
+      "canonical": "নতুন কিছু হলে আমাকে জানিও",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "খিদেয় পেট জ্বলছে",
+      "en": "I'm starving!",
+      "canonical": "আমার প্রচণ্ড খিদে পেয়েছে",
+      "gloss": "lit. stomach burning with hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "প্রচণ্ড ক্লান্ত",
+      "en": "I'm exhausted",
+      "canonical": "আমি ভীষণভাবে ক্লান্ত হয়ে পড়েছি",
+      "gloss": "everyday fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সত্যি কথা বলতে",
+      "en": "to be honest",
+      "canonical": "আসল কথা হলো",
+      "gloss": "candid framing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "মিথ্যে বলব না",
+      "en": "not gonna lie",
+      "canonical": "সত্যি বলছি",
+      "gloss": "conversational candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তাছাড়া",
+      "en": "by the way / besides",
+      "canonical": "আর একটা কথা",
+      "gloss": "conversational aside",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ওহ ভালো কথা",
+      "en": "oh by the way!",
+      "canonical": "ভালো কথা মনে পড়েছে",
+      "gloss": "classic natural Bengali 'by the way!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "চলো তো",
+      "en": "come on!",
+      "canonical": "আরে চলো না",
+      "gloss": "friendly urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "থামো তো",
+      "en": "cut it out / knock it off!",
+      "canonical": "এবার এসব বন্ধ করো",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমাকে একটু রেহাই দাও",
+      "en": "give me a break!",
+      "canonical": "আমাকে একটু শান্তিতে থাকতে দাও",
+      "gloss": "exasperated plea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শান্ত হও",
+      "en": "calm down",
+      "canonical": "রাগ কমিয়ে শান্ত হও",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বেশি চাপ নিও না",
+      "en": "take it easy / chill out",
+      "canonical": "অযথা দুশ্চিন্তা করো না, রিল্যাক্স করো",
+      "gloss": "lit. don't take too much pressure",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শুভ সকাল",
+      "en": "good morning",
+      "canonical": "সুপ্রভাত",
+      "gloss": "standard morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শুভ রাত্রি",
+      "en": "good night",
+      "canonical": "শুভ রাত্রি, ভালো ঘুম হোক",
+      "gloss": "standard night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "মিষ্টি স্বপ্ন দেখো",
+      "en": "sweet dreams!",
+      "canonical": "সুন্দর স্বপ্ন দেখো",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ভালো করে ঘুমাও",
+      "en": "sleep tight!",
+      "canonical": "নিশ্চিন্তে আরামে ঘুমাও",
+      "gloss": "warm goodnight",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ভালো থেকো",
+      "en": "take care!",
+      "canonical": "নিজের খেয়াল রেখো",
+      "gloss": "heartfelt everyday Bengali farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "নিজের খেয়াল রেখো",
+      "en": "take care of yourself!",
+      "canonical": "সাবধানে ও সুস্থ থেকো",
+      "gloss": "warm parting",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বাড়ি পৌঁছে মেসেজ করো",
+      "en": "text me when you get home",
+      "canonical": "নিরাপদে বাড়ি ফিরে আমাকে জানিও",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সাবধানে বাড়ি ফিরো",
+      "en": "get home safe!",
+      "canonical": "নিরাপদে বাড়ি পৌঁছে যেও",
+      "gloss": "warm send-off",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শুভ যাত্রা",
+      "en": "safe travels!",
+      "canonical": "তোমার যাত্রা নিরাপদ ও শুভ হোক",
+      "gloss": "universal travel wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তাড়াতাড়ি সুস্থ হয়ে ওঠো",
+      "en": "get well soon!",
+      "canonical": "দ্রুত আরোগ্য কামনা করি",
+      "gloss": "warm recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শুভ জন্মদিন",
+      "en": "happy birthday!",
+      "canonical": "জন্মদিনের আন্তরিক শুভেচ্ছা",
+      "gloss": "standard birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ভালো করে খাও",
+      "en": "enjoy your meal!",
+      "canonical": "খাওয়াটা উপভোগ করো",
+      "gloss": "warm Bengali hospitality",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "জীব",
+      "en": "bless you! (after sneezing)",
+      "canonical": "দীর্ঘজীবী হও, সুস্থ থেকো",
+      "gloss": "traditional warm sneeze response",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "চিয়ার্স",
+      "en": "cheers!",
+      "canonical": "আনন্দ ও সুস্বাস্থ্যের কামনায়",
+      "gloss": "casual toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কী আফসোস",
+      "en": "what a shame!",
+      "canonical": "খুবই দুঃখজনক ব্যাপার",
+      "gloss": "sympathy/regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "খুব খারাপ হলো",
+      "en": "too bad / what a shame",
+      "canonical": "শুনে সত্যিই খারাপ লাগলো",
+      "gloss": "casual sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তোমাকে খুব মিস করছি",
+      "en": "miss you!",
+      "canonical": "তোমার কথা খুব মনে পড়ছে",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তোমাকে ভালোবাসি",
+      "en": "love you",
+      "canonical": "আমি তোমাকে খুব ভালোবাসি",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তোমার জন্য খুব গর্ব হচ্ছে",
+      "en": "so proud of you!",
+      "canonical": "তোমার সাফল্যে আমি গর্বিত",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সাবাশ",
+      "en": "way to go! / good job!",
+      "canonical": "অসাধারণ করেছো, দারুণ!",
+      "gloss": "enthusiastic praise",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ফাটিয়ে দিয়েছো",
+      "en": "nailed it! / you crushed it!",
+      "canonical": "তুমি অসাধারণ পারফর্ম করেছো",
+      "gloss": "lit. you burst it! (classic Bengali praise slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তুমি পারবে",
+      "en": "you got this!",
+      "canonical": "আমার বিশ্বাস তুমি নিশ্চয়ই পারবে",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "হাল ছেড়ো না",
+      "en": "hang in there! / don't give up!",
+      "canonical": "ধৈর্য ধরো, চেষ্টা চালিয়ে যাও",
+      "gloss": "lit. don't let go of the helm",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শুভকামনা",
+      "en": "good luck!",
+      "canonical": "সফলতার জন্য শুভেচ্ছা রইলো",
+      "gloss": "universal good-luck wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "জলভাত",
+      "en": "piece of cake",
+      "canonical": "অত্যন্ত সহজ কাজ",
+      "gloss": "lit. watered rice (iconic Bengali idiom for 'super easy!')",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ডুমুরের ফুল",
+      "en": "long time no see! / rare sight!",
+      "canonical": "যাকে বহুদিন পর দেখা যায়",
+      "gloss": "lit. fig blossom (iconic Bengali idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "অনেক দিন পর দেখা",
+      "en": "long time no see!",
+      "canonical": "দীর্ঘদিন পর আবার দেখা হলো",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আকাশ পাতাল পার্থক্য",
+      "en": "night and day difference",
+      "canonical": "বিশাল ব্যবধান",
+      "gloss": "Wiktionary-verified Bengali idiom: sky and underworld difference",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "অক্ষরে অক্ষরে",
+      "en": "to the letter / word for word",
+      "canonical": "হুবহু, সম্পূর্ণভাবে",
+      "gloss": "Wiktionary-verified Bengali idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "অগতির গতি",
+      "en": "last resort / only way out",
+      "canonical": "একমাত্র উপায়",
+      "gloss": "Wiktionary-verified Bengali idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ঘেঁটে ঘ হয়ে যাওয়া",
+      "en": "turned into a total mess",
+      "canonical": "পুরোপুরি তালগোল পাকিয়ে যাওয়া",
+      "gloss": "classic colorful Bengali idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "হাতের পাঁচ",
+      "en": "last resort / backup plan",
+      "canonical": "শেষ ভরসা বা বিকল্প",
+      "gloss": "lit. the five fingers",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "চোরের মায়ের বড় গলা",
+      "en": "guilty conscience screams loudest",
+      "canonical": "দোষী ব্যক্তির অতিরিক্ত চিৎকার",
+      "gloss": "classic Bengali proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বারো মাসে তেরো পার্বণ",
+      "en": "non-stop celebrations / festivities",
+      "canonical": "সারা বছর উৎসবমুখর জীবন",
+      "gloss": "lit. 13 festivals in 12 months",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কাউকে বলব না",
+      "en": "my lips are sealed",
+      "canonical": "এই কথা গোপনই থাকবে",
+      "gloss": "promise of secrecy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সব খুলে বলো",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "পুরো ঘটনাটা বিস্তারিত বলো",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "এর পেছনে কী রহস্য আছে?",
+      "en": "what's the catch?",
+      "canonical": "এর মধ্যে কোনো গোপন শর্ত আছে কি?",
+      "gloss": "checking for a catch",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সংক্ষেপে বলতে গেলে",
+      "en": "long story short / in a nutshell",
+      "canonical": "কথাটা ছোট করে বললে",
+      "gloss": "brief summary",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "এক কথায়",
+      "en": "in a nutshell",
+      "canonical": "সংক্ষেপে",
+      "gloss": "concise summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দেরি হলেও ভালোই হলো",
+      "en": "better late than never",
+      "canonical": "একেবারে না হওয়ার চেয়ে দেরিতে হওয়া ভালো",
+      "gloss": "classic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বলা সহজ, করা কঠিন",
+      "en": "easier said than done",
+      "canonical": "মুখে বলা সহজ কিন্তু কাজে করা কঠিন",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শয়তানের নাম নিলেই হাজির",
+      "en": "speak of the devil!",
+      "canonical": "এইমাত্র তোমার কথাই বলছিলাম আর তুমি এলে",
+      "gloss": "classic Bengali idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "শরীরটা একটু খারাপ লাগছে",
+      "en": "under the weather",
+      "canonical": "আজ শরীরটা খুব একটা ভালো নেই",
+      "gloss": "feeling slightly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বহু বছরে একবার",
+      "en": "once in a blue moon",
+      "canonical": "খুবই বিরল ঘটনা",
+      "gloss": "very rarely",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আগুন দাম",
+      "en": "cost an arm and a leg",
+      "canonical": "অতিরিক্ত ব্যয়বহুল",
+      "gloss": "lit. fire price",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ঘুমাতে যাচ্ছি",
+      "en": "hit the sack",
+      "canonical": "এখন বিছানায় যাচ্ছি ঘুমাতে",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আজকের মতো এখানেই শেষ",
+      "en": "call it a day",
+      "canonical": "আজকের কাজ এখানেই থামাই",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দাঁত চেপে সহ্য করা",
+      "en": "bite the bullet",
+      "canonical": "কঠিন পরিস্থিতি সাহস নিয়ে মেনে নেওয়া",
+      "gloss": "lit. clench teeth and endure",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দায়সারা কাজ করা",
+      "en": "cut corners",
+      "canonical": "যত্ন না নিয়ে তাড়াহুড়ো করে কাজ সারা",
+      "gloss": "sloppy shortcutting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তোমার সাথে মজা করছি",
+      "en": "pulling your leg",
+      "canonical": "শুধু তোমাকে খ্যাপাচ্ছি",
+      "gloss": "playful teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আমরা একই মতে আছি",
+      "en": "on the same page",
+      "canonical": "আমাদের দুজনের মতামত একই",
+      "gloss": "shared understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "হঠাৎ করেই",
+      "en": "out of the blue",
+      "canonical": "একেবারে অপ্রত্যাশিতভাবে",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "এখন পর্যন্ত সব ভালোই চলছে",
+      "en": "so far so good",
+      "canonical": "এযাবৎ সব কিছু ঠিকঠাক আছে",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সময় কীভাবে উড়ে যায়",
+      "en": "time flies",
+      "canonical": "সময় খুব দ্রুত চলে যায়",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "যাক বাবা, বাঁচা গেল",
+      "en": "what a relief!",
+      "canonical": "অবশেষে স্বস্তি পেলাম",
+      "gloss": "classic Bengali sigh of relief!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "মন দিয়ে শুনছি",
+      "en": "I'm all ears",
+      "canonical": "পুরো মনোযোগ দিয়ে তোমার কথা শুনছি",
+      "gloss": "attentive listening",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ভালো সিদ্ধান্ত",
+      "en": "good call",
+      "canonical": "খুবই বুদ্ধিমানের মতো সিদ্ধান্ত",
+      "gloss": "approving a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দারুণ প্ল্যান",
+      "en": "sounds like a plan",
+      "canonical": "খুব ভালো পরিকল্পনা, চলো করি",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কী আর করা যাবে",
+      "en": "it is what it is",
+      "canonical": "যা হওয়ার তা তো হবেই, মেনে নিতে হবে",
+      "gloss": "philosophical acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "আশা করি হয়ে যাবে",
+      "en": "fingers crossed!",
+      "canonical": "ভালো কিছুই হোক এই প্রার্থনা করি",
+      "gloss": "hopeful chat wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "তাই নাকি?",
+      "en": "really? / is that so?",
+      "canonical": "সত্যিই কি এমন?",
+      "gloss": "everyday surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "চলো যাই",
+      "en": "let's go!",
+      "canonical": "এবার বেরোনো যাক",
+      "gloss": "upbeat prompt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "খুব ভালো লাগলো",
+      "en": "loved it / feels great",
+      "canonical": "আমার ভীষণ পছন্দ হয়েছে",
+      "gloss": "warm appreciation",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "অনেক ভালো থেকো",
+      "en": "take great care!",
+      "canonical": "সর্বদা সুস্থ ও ভালো থেকো",
+      "gloss": "affectionate parting",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "অবাক কাণ্ড",
+      "en": "that's wild! / unbelievable!",
+      "canonical": "কী অদ্ভুত আর অবিশ্বাস্য ব্যাপার!",
+      "gloss": "amazed reaction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বেশি পণ্ডিতি করো না",
+      "en": "don't be a smart-aleck",
+      "canonical": "অতিরিক্ত চালাকি দেখিও না",
+      "gloss": "playful pushback",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "একদম খাঁটি কথা",
+      "en": "no cap / pure truth!",
+      "canonical": "একশো ভাগ সত্যি কথা",
+      "gloss": "lit. completely pure word",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ঠিকাছে",
+      "canonical": "ঠিক আছে",
+      "gloss": "common fused Bengali chat spelling of ঠিক আছে (okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ভালোআছি",
+      "canonical": "ভালো আছি",
+      "gloss": "fused chat spelling of ভালো আছি (I'm fine)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "জানিনা",
+      "canonical": "জানি না",
+      "gloss": "common fused Bengali chat spelling of জানি না (idk)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "বুঝিনা",
+      "canonical": "বুঝি না",
+      "gloss": "fused chat spelling of বুঝি না (don't understand)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "পারিনা",
+      "canonical": "পারি না",
+      "gloss": "fused chat spelling of পারি না (can't)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ব্যাপারনা",
+      "canonical": "কোনো ব্যাপার না",
+      "gloss": "fused chat spelling of ব্যাপার না (no worries)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সমস্যানেই",
+      "canonical": "কোনো সমস্যা নেই",
+      "gloss": "fused chat spelling of সমস্যা নেই (no problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কিখবর",
+      "canonical": "কী খবর",
+      "gloss": "fused chat greeting for কী খবর (what's up)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কেমনআছো",
+      "canonical": "কেমন আছো",
+      "gloss": "fused chat greeting for how are you",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কেমনআছেন",
+      "canonical": "কেমন আছেন",
+      "gloss": "fused polite chat greeting",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "দেখাহবে",
+      "canonical": "দেখা হবে",
+      "gloss": "fused chat parting for দেখা হবে (see you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "কথাহবে",
+      "canonical": "কথা হবে",
+      "gloss": "fused chat parting for কথা হবে (talk soon)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "থ্যাংকস",
+      "canonical": "ধন্যবাদ",
+      "gloss": "common Bengali-script chat loanword for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ওকে",
+      "canonical": "ঠিক আছে",
+      "gloss": "ubiquitous Bengali-script chat spelling of OK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "সরি",
+      "canonical": "দুঃখিত",
+      "gloss": "ubiquitous Bengali-script chat spelling of sorry",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "টাটা",
+      "canonical": "বিদায়",
+      "gloss": "everyday casual Bengali bye",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "কোনোভাবেই না! বলো কী!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "সরি, আমার ভুল হয়েছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "ঠিক আছে, বেশ ভালো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "সব ভালো, একদম ঠিক আছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "কোনো ব্যাপার না, চিন্তা করো না",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "কোনো সমস্যা নেই",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "ব্যাপার না, তেমন কিছু না",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "পথে আছি, আসছি",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "এখুনি ফিরছি, এক মিনিট",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "সত্যিই, একদম সত্যি",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "সত্যি নাকি? আসলেই?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "একদম খাঁটি কথা, মিথ্যে নয়",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "বাদ দাও, কোনো ব্যাপার না",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "হাল ছেড়ো না, ধৈর্য ধরো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "একদম জলভাত!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "শুভকামনা, ফাটিয়ে দিয়ে এসো!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ডুমুরের ফুল হয়ে গেছো, অনেক দিন পর দেখা!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ভালো থেকো, নিজের খেয়াল রেখো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "কী খবর",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what's up?",
+      "local": "কী খবর?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "how's it going?",
+      "local": "কেমন চলছে সব?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "যুক্তি আছে, ঠিকই বলেছো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "হ্যাঁ, যুক্তিসঙ্গত, বুঝেছি",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "আমার আনন্দ, স্বাগতম",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ধন্যবাদের কিছু নেই, ব্যাপার না",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "আশা করি সব ভালোভাবে হয়ে যাবে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "ভালো সিদ্ধান্ত নিয়েছো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "আমিও আছি, আমাকেও ধরো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "আমিও আছি, চলো!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "শুধু মজা করছিলাম",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "তোমার যেমন ইচ্ছা",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "আমাকে জানিও",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "আমাকে খবর দিতে থেকো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "পরে দেখা হবে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "talk soon",
+      "local": "শীঘ্রই কথা হবে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "ভালো করে ঘুমাও",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "মিষ্টি স্বপ্ন দেখো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "আমারও তাই",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "শুভকামনা রইলো!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "কী আর করা যাবে, যেমন আছে তেমনই",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "একটু দাঁড়াও, এক মিনিট",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "এক সেকেন্ড দাঁড়াও",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "একটু অপেক্ষা করো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "চলো তো, আরে মানো না",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "অবশ্যই, নিশ্চয়ই!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "কে জানে, আমার জানা নেই",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "কোনো ধারণা নেই",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "খিদেয় পেট জ্বলছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "আমি প্রচণ্ড ক্লান্ত",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "মিথ্যে বলব না",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "সত্যি কথা বলতে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "ওহ ভালো কথা",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "অনেক অনেক ধন্যবাদ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "স্বাগতম, কোনো ব্যাপার না",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "জীব, সুস্থ থেকো!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "চিয়ার্স!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "কী আফসোস!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "খুব খারাপ হলো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "অবাক কাণ্ড, মাথা নষ্ট!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ফাটাফাটি, দারুণ হয়েছে!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "অবশ্যই, একদম",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "নিশ্চয়ই, ঠিক আছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "বুঝেছি, ঠিক আছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "আজ আমার তরফ থেকে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "বিল আমি দেব, আমার তরফ থেকে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "তোমার ওপর নির্ভর করছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "সময় নিয়ে করো, তাড়া নেই",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "কোনো তাড়াহুড়ো নেই",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "বাড়ি পৌঁছে মেসেজ করো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "সাবধানে বাড়ি ফিরো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "শুভ যাত্রা!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "তাড়াতাড়ি সুস্থ হয়ে ওঠো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "শুভ জন্মদিন!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "ভালো করে খাও, খাওয়াটা উপভোগ করো",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "শুভ সকাল",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "শুভ রাত্রি",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "শীঘ্রই দেখা হবে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "কাল দেখা হবে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "তোমাকে খুব মিস করছি",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "তোমাকে ভালোবাসি",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "তোমার জন্য খুব গর্ব হচ্ছে",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "সাবাশ, দারুণ করেছো!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "ফাটিয়ে দিয়েছো!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "খুব ভালো কাজ করেছো, সাবাশ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "ভালো বলেছো, একদম ঠিক কথা",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "একদম, নিশ্চয়ই",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "তুমি পারবে!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "শান্ত হও",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "বেশি চাপ নিও না, সহজভাবে নাও",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "চাপ নিও না, রিল্যাক্স করো",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "কাউকে বলব না, কথাটা গোপনই থাকবে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "সব খুলে বলো, কী হয়েছে?",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "থামো তো, এসব বন্ধ করো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "এবার থামো, অনেক হয়েছে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "আমাকে একটু রেহাই দাও তো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "মজা করছো!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "তুমি কি আমার সাথে মজা করছো?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "এর পেছনে কী রহস্য আছে?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "সংক্ষেপে বলতে গেলে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "দেরি হলেও ভালোই হলো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "বলা সহজ, করা কঠিন",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "শয়তানের নাম নিলেই হাজির!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "আজ শরীরটা একটু খারাপ লাগছে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "বহু বছরে একবার, ডুমুরের ফুলের মতো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "আগুন দাম, ভীষণ ব্যয়বহুল",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "এবার ঘুমাতে যাচ্ছি",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "আজকের মতো এখানেই শেষ করি",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "দাঁত চেপে সহ্য করে নেওয়া",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "দায়সারা কাজ করা",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "তোমার সাথে একটু মজা করছি",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "আমরা একই মতে আছি",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "একেবারে হঠাৎ করেই",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "এখন পর্যন্ত সব ভালোই চলছে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "সময় কীভাবে উড়ে যায়",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "যাক বাবা, বাঁচা গেল!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "আশা করি হয়ে যাবে!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "মন দিয়ে শুনছি, বলো",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "মাথা নষ্ট, অবাক হয়ে গেলাম!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "দারুণ প্ল্যান, চলো করি!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "এক কথায় বলতে গেলে",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

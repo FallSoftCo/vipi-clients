@@ -7,9 +7,11 @@ import VipiCore
 /// message history, Signal keys, or SQLite vault files.
 enum ShareInboxStore {
     private static let inboxDirName = "inbox"
+    private static let avatarsDirName = "avatars"
     private static let targetsFileName = "share-targets.json"
     private static let documentsInboxDirName = "Inbox"
     private static let shareIDPattern = "^[a-f0-9-]{36}$"
+    private static let avatarFilePattern = "^(?:me|[a-f0-9-]{36})\\.jpg$"
 
     static func defaultContainerURL() -> URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ShareTargetPolicy.shareAppGroupID)
@@ -50,10 +52,142 @@ enum ShareInboxStore {
         return resolved
     }
 
+    static func avatarsDirectoryURL(containerURL: URL? = defaultContainerURL()) -> URL? {
+        containerURL?.appendingPathComponent(avatarsDirName, isDirectory: true)
+    }
+
+    static func avatarFileName(for targetID: String) -> String? {
+        let lower = targetID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if lower == "me" { return "me.jpg" }
+        guard lower.range(of: shareIDPattern, options: .regularExpression) != nil else { return nil }
+        return "\(lower).jpg"
+    }
+
+    static func avatarFileURL(fileName: String, containerURL: URL? = defaultContainerURL()) -> URL? {
+        let clean = fileName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard clean.range(of: avatarFilePattern, options: .regularExpression) != nil,
+            let dir = avatarsDirectoryURL(containerURL: containerURL)
+        else { return nil }
+        let candidate = dir.appendingPathComponent(clean, isDirectory: false)
+        let stdResolved = candidate.standardizedFileURL
+        let stdBasePath = dir.standardizedFileURL.path + "/"
+        guard stdResolved.path.hasPrefix(stdBasePath) else { return nil }
+        if let values = try? candidate.resourceValues(forKeys: [.isSymbolicLinkKey]),
+            values.isSymbolicLink == true
+        {
+            return nil
+        }
+        let realResolved = candidate.resolvingSymlinksInPath().standardizedFileURL
+        let realBasePath = dir.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        guard realResolved.path.hasPrefix(realBasePath) else { return nil }
+        return realResolved
+    }
+
+    /// Downscales & writes tiny (`96×96`, `<= 12 KB`, backup-excluded, `0o600`, complete protection)
+    /// avatar thumbnails into `group.co.fallsoft.vipi.share/avatars/<id>.jpg`.
+    @discardableResult
+    static func storeAvatarThumbnails(
+        _ rawAvatarsByTargetID: [String: Data],
+        pruneStale: Bool = true,
+        containerURL: URL? = defaultContainerURL()
+    ) -> [String: String] {
+        guard let dir = avatarsDirectoryURL(containerURL: containerURL) else { return [:] }
+        let fm = FileManager.default
+        if rawAvatarsByTargetID.isEmpty {
+            if pruneStale, fm.fileExists(atPath: dir.path) {
+                try? fm.removeItem(at: dir)
+            }
+            return [:]
+        }
+        if !fm.fileExists(atPath: dir.path) {
+            try? fm.createDirectory(
+                at: dir,
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete]
+            )
+        }
+        var mutableDir = dir
+        var dirValues = URLResourceValues()
+        dirValues.isExcludedFromBackup = true
+        try? mutableDir.setResourceValues(dirValues)
+
+        var stored: [String: String] = [:]
+        var keptFiles: Set<String> = []
+        for (rawID, rawData) in rawAvatarsByTargetID {
+            let lowerID = rawID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard let fileName = avatarFileName(for: lowerID),
+                let dest = avatarFileURL(fileName: fileName, containerURL: containerURL),
+                let thumb = NotificationCommunicationAvatar.downscaledThumbnailJPEG(from: rawData)
+            else { continue }
+            let temp = dir.appendingPathComponent(".\(fileName).\(UUID().uuidString.lowercased()).tmp")
+            guard
+                fm.createFile(
+                    atPath: temp.path,
+                    contents: nil,
+                    attributes: [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete]
+                )
+            else { continue }
+            do {
+                try thumb.write(to: temp, options: [])
+                if fm.fileExists(atPath: dest.path) {
+                    _ = try fm.replaceItemAt(dest, withItemAt: temp)
+                } else {
+                    try fm.moveItem(at: temp, to: dest)
+                }
+                try ShareExtensionStager.applyFileSecurity(dest, isDirectory: false)
+                var mutableDest = dest
+                var fileValues = URLResourceValues()
+                fileValues.isExcludedFromBackup = true
+                try? mutableDest.setResourceValues(fileValues)
+                stored[lowerID] = fileName
+                keptFiles.insert(fileName)
+            } catch {
+                try? fm.removeItem(at: temp)
+            }
+        }
+        if pruneStale, let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+            for item in items where !keptFiles.contains(item.lastPathComponent.lowercased()) {
+                try? fm.removeItem(at: item)
+            }
+        }
+        return stored
+    }
+
+    static func loadAvatarData(for target: ShareTargetEntry, containerURL: URL? = defaultContainerURL()) -> Data? {
+        guard let fileName = target.avatarFileName,
+            let dir = avatarsDirectoryURL(containerURL: containerURL),
+            let url = avatarFileURL(fileName: fileName, containerURL: containerURL)
+        else { return nil }
+        guard let values = try? url.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]),
+            values.isSymbolicLink != true,
+            values.isRegularFile == true,
+            let fileSize = values.fileSize,
+            fileSize > 0,
+            fileSize <= NotificationCommunicationAvatar.maxThumbnailBytes
+        else { return nil }
+        let realResolved = url.resolvingSymlinksInPath().standardizedFileURL
+        let realBasePath = dir.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        guard realResolved.path.hasPrefix(realBasePath),
+            let data = try? Data(contentsOf: realResolved),
+            data.count <= NotificationCommunicationAvatar.maxThumbnailBytes,
+            NotificationCommunicationAvatar.isValidThumbnailImage(data)
+        else { return nil }
+        return data
+    }
+
+    static func wipeAvatars(containerURL: URL? = defaultContainerURL()) {
+        guard let dir = avatarsDirectoryURL(containerURL: containerURL) else { return }
+        let fm = FileManager.default
+        if fm.fileExists(atPath: dir.path) {
+            try? fm.removeItem(at: dir)
+        }
+    }
+
     static func exportTrustedTargets(
         _ targets: [ShareTargetEntry],
         isGuest: Bool,
         isSignedIn: Bool,
+        avatarThumbnails: [String: Data]? = nil,
         containerURL: URL? = defaultContainerURL()
     ) throws {
         guard let container = containerURL else { return }
@@ -70,12 +204,38 @@ enum ShareInboxStore {
         containerValues.isExcludedFromBackup = true
         try? mutableContainer.setResourceValues(containerValues)
 
+        let effectiveTargets: [ShareTargetEntry]
+        if let avatarThumbnails {
+            let storedNames = storeAvatarThumbnails(avatarThumbnails, pruneStale: true, containerURL: container)
+            effectiveTargets = targets.map { entry in
+                let resolvedFile =
+                    storedNames[entry.id.lowercased()]
+                    ?? entry.avatarFileName.flatMap { name in
+                        avatarFileURL(fileName: name, containerURL: container).flatMap {
+                            fm.fileExists(atPath: $0.path) ? name : nil
+                        }
+                    }
+                guard resolvedFile != entry.avatarFileName else { return entry }
+                return ShareTargetEntry(
+                    id: entry.id,
+                    displayName: entry.displayName,
+                    handle: entry.handle,
+                    isGroup: entry.isGroup,
+                    isMe: entry.isMe,
+                    lastActivityMs: entry.lastActivityMs,
+                    avatarFileName: resolvedFile
+                )
+            }
+        } else {
+            effectiveTargets = targets
+        }
+
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let snapshot = ShareTargetsSnapshot(
             isSignedIn: isSignedIn,
             isGuest: isGuest,
             updatedAtMs: nowMs,
-            targets: targets
+            targets: effectiveTargets
         )
         let data = try JSONEncoder().encode(snapshot)
         let temp = container.appendingPathComponent(".\(targetsFileName).\(UUID().uuidString.lowercased()).tmp")
@@ -199,7 +359,9 @@ enum ShareInboxStore {
         let fm = FileManager.default
         let inbox = container.appendingPathComponent(inboxDirName, isDirectory: true)
         let targets = container.appendingPathComponent(targetsFileName)
+        let avatars = container.appendingPathComponent(avatarsDirName, isDirectory: true)
         if fm.fileExists(atPath: inbox.path) { try? fm.removeItem(at: inbox) }
+        if fm.fileExists(atPath: avatars.path) { try? fm.removeItem(at: avatars) }
         if fm.fileExists(atPath: targets.path) { try? fm.removeItem(at: targets) }
     }
 
@@ -255,12 +417,32 @@ enum ShareInboxStore {
         let isSignedIn: Bool
         let isGuest: Bool
         let targets: [ShareTargetEntry]
+        let avatarDigest: UInt64
     }
 
     private static var lastSignature: SyncSignature?
 
     static func resetSyncCache() {
         lastSignature = nil
+    }
+
+    private static func computeAvatarDigest(_ avatars: [String: Data]) -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for key in avatars.keys.sorted() {
+            for byte in key.utf8 {
+                hash ^= UInt64(byte)
+                hash &*= 0x0000_0100_0000_01b3
+            }
+            if let data = avatars[key] {
+                hash ^= UInt64(data.count)
+                hash &*= 0x0000_0100_0000_01b3
+                for byte in data.prefix(64) {
+                    hash ^= UInt64(byte)
+                    hash &*= 0x0000_0100_0000_01b3
+                }
+            }
+        }
+        return hash
     }
 
     nonisolated static func buildTrustedTargets(
@@ -273,15 +455,24 @@ enum ShareInboxStore {
         blockedPeers: Set<UUID>,
         changedIdentities: Set<UUID> = [],
         groups: [GroupSnapshot],
+        groupActivityMs: [UUID: Int64] = [:],
+        avatarFileNames: [String: String] = [:],
         isGuestAccount: Bool,
         meDisplayName: String = String(localized: "Me")
     ) -> [ShareTargetEntry] {
-        var result: [ShareTargetEntry] = [
-            ShareTargetEntry(id: "me", displayName: meDisplayName, handle: nil, isGroup: false, isMe: true)
-        ]
-        guard let accountID else { return result }
+        let meEntry = ShareTargetEntry(
+            id: "me",
+            displayName: meDisplayName,
+            handle: nil,
+            isGroup: false,
+            isMe: true,
+            lastActivityMs: Int64.max,
+            avatarFileName: avatarFileNames["me"]
+        )
+        guard let accountID else { return [meEntry] }
 
         var seenIDs: Set<String> = ["me"]
+        var entries: [ShareTargetEntry] = []
         let partitioned = MessageRequests.partitionThreads(
             threads,
             blockedPeers: blockedPeers,
@@ -305,13 +496,15 @@ enum ShareInboxStore {
                 contact?.display_name
                 ?? importedPeers[peer]?.displayName
                 ?? String(localized: "New conversation")
-            result.append(
+            entries.append(
                 ShareTargetEntry(
                     id: id,
                     displayName: displayName,
                     handle: contact?.username,
                     isGroup: false,
-                    isMe: false
+                    isMe: false,
+                    lastActivityMs: max(0, thread.latest?.createdAt ?? 0),
+                    avatarFileName: avatarFileNames[id]
                 )
             )
         }
@@ -325,43 +518,51 @@ enum ShareInboxStore {
                     && !changedIdentities.contains(person.id)
                     && !seenIDs.contains(person.id.uuidString.lowercased())
             }
-            .sorted { $0.display_name.localizedStandardCompare($1.display_name) == .orderedAscending }
         for person in remainingAcceptedContacts {
             let id = person.id.uuidString.lowercased()
             guard seenIDs.insert(id).inserted else { continue }
-            result.append(
+            entries.append(
                 ShareTargetEntry(
                     id: id,
                     displayName: person.display_name,
                     handle: person.username,
                     isGroup: false,
-                    isMe: false
+                    isMe: false,
+                    lastActivityMs: 0,
+                    avatarFileName: avatarFileNames[id]
                 )
             )
         }
 
         if !isGuestAccount {
-            let activeGroups =
-                groups
-                .filter { $0.role(for: accountID) != nil }
-                .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            let activeGroups = groups.filter { $0.role(for: accountID) != nil }
             for group in activeGroups {
                 let id = group.id.uuidString.lowercased()
                 guard seenIDs.insert(id).inserted else { continue }
                 let title = group.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                result.append(
+                entries.append(
                     ShareTargetEntry(
                         id: id,
                         displayName: title.isEmpty ? String(localized: "Group") : title,
                         handle: nil,
                         isGroup: true,
-                        isMe: false
+                        isMe: false,
+                        lastActivityMs: max(0, groupActivityMs[group.id] ?? 0),
+                        avatarFileName: avatarFileNames[id]
                     )
                 )
             }
         }
 
-        return result
+        let sortedEntries = entries.sorted { lhs, rhs in
+            if lhs.lastActivityMs != rhs.lastActivityMs {
+                return lhs.lastActivityMs > rhs.lastActivityMs
+            }
+            let cmp = lhs.displayName.localizedStandardCompare(rhs.displayName)
+            if cmp != .orderedSame { return cmp == .orderedAscending }
+            return lhs.id < rhs.id
+        }
+        return [meEntry] + sortedEntries
     }
 
     static func syncFromSession(
@@ -376,11 +577,18 @@ enum ShareInboxStore {
         guard effectiveSignedIn else {
             lastSignature = nil
             ShareInboxStore.wipeAll(containerURL: containerURL)
-            if donate { ShareDirectDonations.deleteAllDonations() }
+            if donate { ShareDirectDonations.deleteAllDonations(containerURL: containerURL) }
             return
         }
         let effectiveGuest = isGuest || chat?.isGuestAccount == true
+        let groupActivityMs: [UUID: Int64] =
+            groups?.inboxSummaries.reduce(into: [:]) { acc, pair in
+                if let ts = pair.value.latest?.timestamp, ts > 0 {
+                    acc[pair.key] = ts
+                }
+            } ?? [:]
         let targets: [ShareTargetEntry]
+        var avatarThumbnails: [String: Data] = [:]
         if let chat, !chat.closed {
             targets = buildTrustedTargets(
                 accountID: chat.profile?.id,
@@ -392,29 +600,59 @@ enum ShareInboxStore {
                 blockedPeers: chat.blockedPeers,
                 changedIdentities: chat.changedIdentities,
                 groups: groups?.groups ?? [],
+                groupActivityMs: groupActivityMs,
                 isGuestAccount: effectiveGuest
             )
+            // Cache-only avatar reads on @MainActor (zero sync DB stalls) for top donated targets.
+            if isAuthenticated && !effectiveGuest {
+                for target in targets.prefix(12) {
+                    if target.isMe, let ownID = chat.profile?.id, let jpeg = chat.cachedAvatar(ownID) {
+                        avatarThumbnails["me"] = jpeg
+                    } else if !target.isGroup, let peerID = UUID(uuidString: target.id),
+                        let jpeg = chat.cachedAvatar(peerID)
+                    {
+                        avatarThumbnails[target.id] = jpeg
+                    }
+                }
+            }
         } else {
             targets = [
                 ShareTargetEntry(
-                    id: "me", displayName: String(localized: "Me"), handle: nil, isGroup: false, isMe: true)
+                    id: "me",
+                    displayName: String(localized: "Me"),
+                    handle: nil,
+                    isGroup: false,
+                    isMe: true,
+                    lastActivityMs: Int64.max
+                )
             ]
         }
-        let signature = SyncSignature(isSignedIn: effectiveSignedIn, isGuest: effectiveGuest, targets: targets)
+        let avatarDigest = computeAvatarDigest(avatarThumbnails)
+        let signature = SyncSignature(
+            isSignedIn: effectiveSignedIn,
+            isGuest: effectiveGuest,
+            targets: targets,
+            avatarDigest: avatarDigest
+        )
         guard signature != lastSignature else { return }
         do {
             try ShareInboxStore.exportTrustedTargets(
                 targets,
                 isGuest: effectiveGuest,
                 isSignedIn: effectiveSignedIn,
+                avatarThumbnails: avatarThumbnails,
                 containerURL: containerURL
             )
             lastSignature = signature
             if donate {
-                if isAuthenticated {
-                    ShareDirectDonations.donateTrustedTargets(targets)
+                if isAuthenticated && !effectiveGuest {
+                    let persistedTargets = ShareInboxStore.loadTrustedTargets(containerURL: containerURL)
+                    ShareDirectDonations.donateTrustedTargets(
+                        persistedTargets.isEmpty ? targets : persistedTargets,
+                        containerURL: containerURL
+                    )
                 } else {
-                    ShareDirectDonations.deleteAllDonations()
+                    ShareDirectDonations.deleteAllDonations(containerURL: containerURL)
                 }
             }
         } catch {

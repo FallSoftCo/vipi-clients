@@ -76,6 +76,9 @@ internal class VoiceNoteTranscriptController(
     private var activeTaskToken = 0L
     private var pendingOpenAudio: (suspend () -> ParcelFileDescriptor)? = null
 
+    val hasTrustedPeer: Boolean
+        get() = isPeerTrusted()
+
     /**
      * Whether the subtle "Caption" trigger below the bubble should appear. Hidden on API 29–32,
      * when on-device recognition service is absent, or on unaccepted Message Requests.

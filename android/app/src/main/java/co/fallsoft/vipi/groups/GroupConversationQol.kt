@@ -255,7 +255,15 @@ internal fun GroupConversationTopBar(
             isActiveMember = session.isActive(groupID) && group?.role(session.account) != null,
         )
     Column(Modifier.fillMaxWidth()) {
-        val bStore = co.fallsoft.vipi.broadcasts.BroadcastsLocalStore.activeInstanceOrNull()
+        val voiceScope = androidx.compose.runtime.rememberCoroutineScope()
+        val broadcastHooks =
+            co.fallsoft.vipi.chat.rememberParticipantBroadcastHooks(
+                context = context,
+                chat = chat,
+                selfId = selfMeta.first,
+                selfName = selfMeta.second,
+                scope = voiceScope,
+            )
         co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
             selfUserId = selfMeta.first,
             selfDisplayName = selfMeta.second,
@@ -263,30 +271,7 @@ internal fun GroupConversationTopBar(
             selfActiveBuildingId = selfScene.first,
             selfMirrorIdentity = selfScene.second,
             participants = participants,
-            broadcastHooks =
-                co.fallsoft.vipi.broadcasts.ParticipantBroadcastHooks(
-                    store = bStore,
-                    onSyncIncoming = {
-                        bStore?.let {
-                            co.fallsoft.vipi.chat.CircleBroadcastPublisher.syncIncoming(
-                                chat,
-                                it,
-                                force = true,
-                            )
-                        }
-                    },
-                    onPublish = { content ->
-                        bStore?.let {
-                            co.fallsoft.vipi.chat.CircleBroadcastPublisher.publish(
-                                chat = chat,
-                                store = it,
-                                selfId = selfMeta.first,
-                                selfName = selfMeta.second,
-                                content = content,
-                            )
-                        }
-                    },
-                ),
+            broadcastHooks = broadcastHooks,
             backControl = { co.fallsoft.vipi.chat.HorizonBackPillButton(onBack) },
             identityControl = {
                 co.fallsoft.vipi.chat.HorizonIdentityPillContent(
@@ -334,52 +319,11 @@ internal fun GroupConversationTopBar(
                         }
                     },
                 )
-                var groupMenuOpen by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(
-                        onClick = { groupMenuOpen = true },
-                        modifier = Modifier.size(32.dp).testTag("group-conversation-options"),
-                    ) {
-                        Icon(
-                            Icons.Outlined.MoreVert,
-                            stringResource(R.string.chat_options_content_desc),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = groupMenuOpen,
-                        onDismissRequest = { groupMenuOpen = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.conversation_search_action))
-                            },
-                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                            modifier = Modifier.testTag("group-conversation-search"),
-                            onClick = {
-                                groupMenuOpen = false
-                                onOpenSearch()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.group_message_gestures)) },
-                            leadingIcon = { Icon(Icons.Outlined.TouchApp, null) },
-                            modifier = Modifier.testTag("group-conversation-gestures"),
-                            onClick = {
-                                groupMenuOpen = false
-                                onOpenGesturesGuide()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.group_field_info)) },
-                            leadingIcon = { Icon(Icons.Outlined.Groups, null) },
-                            onClick = {
-                                groupMenuOpen = false
-                                onInfo()
-                            },
-                        )
-                    }
-                }
+                GroupOptionsMenuButton(
+                    onOpenSearch = onOpenSearch,
+                    onOpenGesturesGuide = onOpenGesturesGuide,
+                    onInfo = onInfo,
+                )
             },
         )
         UpcomingDecisionStrip(
@@ -391,6 +335,55 @@ internal fun GroupConversationTopBar(
             onOpenDecision = { plans?.openDecisionId = it },
             onDismissDecision = { plans?.dismissDecisionBanner(it) },
         )
+    }
+}
+
+@Composable
+private fun GroupOptionsMenuButton(
+    onOpenSearch: () -> Unit,
+    onOpenGesturesGuide: () -> Unit,
+    onInfo: () -> Unit,
+) {
+    var groupMenuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { groupMenuOpen = true },
+            modifier = Modifier.size(32.dp).testTag("group-conversation-options"),
+        ) {
+            Icon(
+                Icons.Outlined.MoreVert,
+                stringResource(R.string.chat_options_content_desc),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        DropdownMenu(expanded = groupMenuOpen, onDismissRequest = { groupMenuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.conversation_search_action)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                modifier = Modifier.testTag("group-conversation-search"),
+                onClick = {
+                    groupMenuOpen = false
+                    onOpenSearch()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.group_message_gestures)) },
+                leadingIcon = { Icon(Icons.Outlined.TouchApp, null) },
+                modifier = Modifier.testTag("group-conversation-gestures"),
+                onClick = {
+                    groupMenuOpen = false
+                    onOpenGesturesGuide()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.group_field_info)) },
+                leadingIcon = { Icon(Icons.Outlined.Groups, null) },
+                onClick = {
+                    groupMenuOpen = false
+                    onInfo()
+                },
+            )
+        }
     }
 }
 

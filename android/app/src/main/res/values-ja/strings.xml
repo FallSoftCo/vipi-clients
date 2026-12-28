@@ -1328,9 +1328,9 @@
     <string name="chat_tap_to_retry" formatted="false">タップして再試行</string>
     <string name="mambo_hero_headline" formatted="false">友だちと話して、自然に語学を。</string>
     <string name="mambo_hero_subtitle" formatted="false">プライベートでエンドツーエンド暗号化されたメッセージと通話。いつもの会話がそのまま端末上の語学イマージョンになります。</string>
-    <string name="mambo_hero_maya_message" formatted="false">明日、coffeeでもどう？</string>
-    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
-    <string name="mambo_hero_you_reply" formatted="false">いいね！6時に会おう</string>
+    <string name="mambo_hero_maya_message" formatted="false">ねえ、本当に last train に間に合ったの？帰ったら全部聞かせてね。温かいご飯取っておいたよ。</string>
+    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_you_reply" formatted="false">ギリギリセーフ！まだ息が上がってるけど、あと10分で着くよ。</string>
     <string name="mambo_hero_encryption_caption" formatted="false">エンドツーエンド暗号化されたチャット・音声メモ・通話</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">メッセージをダブルタップすると読み方ガイドが表示されます。</string>
     <string name="inbox_find_by_username" formatted="false">ユーザー名で検索</string>
@@ -1442,7 +1442,7 @@
     <string name="battery_guidance_body" formatted="false">この端末の Android のバッテリー制限により、バックグラウンドでのメッセージ確認が遅れました。返信をすぐに受け取れるよう、Vipi のバッテリー使用を制限なしに設定してください。</string>
     <string name="battery_guidance_action" formatted="false">バッテリー設定</string>
     <string name="battery_guidance_dismiss" formatted="false">閉じる</string>
-    <string name="guest_try_it_now" formatted="false">今すぐ試す</string>
+    <string name="guest_try_it_now" formatted="false">チャットを始める</string>
     <string name="guest_start_chatting" formatted="false">チャットを始める</string>
     <string name="guest_save_account" formatted="false">アカウントを保存</string>
     <string name="guest_save_account_short" formatted="false">保存</string>
@@ -1857,7 +1857,7 @@
     <string name="atlas_sheet_subtitle">ワンタップでVipiのあらゆる機能へ — すべての機能を誰でも無料で使えます。</string>
     <string name="atlas_dest_grammar">文法ラボ</string>
     <string name="atlas_dest_etiquette">エチケット</string>
-    <string name="atlas_dest_share_target">共有ターゲット</string>
+    <string name="atlas_dest_share_target">場所とリチュアル</string>
     <string name="atlas_parcels_title">アーカイブ済みパーセル</string>
     <string name="atlas_parcels_subtitle">毎月第1金曜日に届いた新機能パックをいつでも見返せます。</string>
 
@@ -2191,4 +2191,52 @@
     <string name="reaction_label_clap">拍手</string>
     <string name="reaction_label_sparkles">きらめき</string>
     <string name="reaction_label_hundred">100点</string>
+    <string name="guest_join_to_chat" formatted="false">参加してチャット</string>
+    <string name="guest_join_to_chat_with_friend">%1$sとチャットを始める</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">ディープ没入がオンです</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">メッセージはまず相手の言語で表示されます。長押しで自分の言語を確認できます。並べて見たい場合はライトに切り替えてください。</string>
+    <string name="deep_immersion_tooltip_switch_shallow" formatted="false">ライトに切替</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">このまま続ける</string>
+    <string name="horizon_sun_ritual_a11y">朝のリチュアルが光っています、%1$s。タップで開くかドラッグして時刻を調整します。</string>
+    <string name="horizon_moon_ritual_a11y">夜のリチュアルが光っています、%1$s。タップで開くかドラッグして時刻を調整します。</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">リチュアルを開く</string>
+    <string name="home_place_pill_a11y">%1$s。場所とリチュアルを開く。%2$s</string>
+    <string name="place_studio_title" formatted="false">場所とリチュアル</string>
+    <string name="place_studio_vibe_section" formatted="false">今の気分</string>
+    <string name="place_vibe_home" formatted="false">おうち</string>
+    <string name="place_vibe_cafe" formatted="false">カフェ</string>
+    <string name="place_vibe_walking" formatted="false">お散歩</string>
+    <string name="place_vibe_studio" formatted="false">スタジオ</string>
+    <string name="place_vibe_traveling" formatted="false">移動中</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">太陽と月のアーク</string>
+    <string name="place_studio_dawn_label" formatted="false">朝の太陽</string>
+    <string name="place_studio_moon_label" formatted="false">夜の月</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">朝のリチュアルを開く</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">おやすみリチュアルを開く</string>
+    <string name="gesture_tooltip_tap_headline" formatted="false">タップして音声を聞く</string>
+    <string name="gesture_tooltip_tap_body" formatted="false">吹き出しをタップして自然な発音を聞けます。</string>
+    <string name="gesture_tooltip_hold_headline">画面のどこかを長押しで%1$sを表示</string>
+    <string name="gesture_tooltip_hold_body" formatted="false">狙わずに画面のどこを長押ししても確認できます。</string>
+    <string name="gesture_tooltip_pinch_headline" formatted="false">2本指でピンチして文法を表示</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">単語ごとの文法メモを拡大表示 (0× → 1× → 2×)。</string>
+    <string name="gesture_tooltip_your_language" formatted="false">あなたの言語</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">すべてのジェスチャー</string>
+    <string name="gesture_disambiguation_headline">%1$sでプレビュー中 — 離すと戻ります</string>
+    <string name="gesture_legend_tap_hear" formatted="false">タップ → 聞く</string>
+    <string name="gesture_legend_tap_react" formatted="false">タップ + → リアクション</string>
+    <string name="gesture_legend_pinch_grammar" formatted="false">ピンチ → 文法</string>
+    <string name="gesture_guide_title" formatted="false">メッセージジェスチャー</string>
+    <string name="gesture_guide_tile_tap_gesture" formatted="false">タップ</string>
+    <string name="gesture_guide_tile_tap_outcome" formatted="false">聞く</string>
+    <string name="gesture_guide_tile_tap_detail" formatted="false">メッセージをタップして音声再生。</string>
+    <string name="gesture_guide_tile_hold_gesture" formatted="false">どこでも長押し</string>
+    <string name="gesture_guide_tile_hold_outcome" formatted="false">プレビュー</string>
+    <string name="gesture_guide_tile_hold_detail" formatted="false">長押しで翻訳を一時表示。</string>
+    <string name="gesture_guide_tile_pinch_gesture" formatted="false">2本指ピンチ</string>
+    <string name="gesture_guide_tile_pinch_outcome" formatted="false">文法</string>
+    <string name="gesture_guide_tile_pinch_detail" formatted="false">インラインの文法メモを拡大。</string>
+    <string name="gesture_guide_tile_react_gesture" formatted="false">タップ +</string>
+    <string name="gesture_guide_tile_react_outcome" formatted="false">リアクション</string>
+    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+ をタップして反応 · 右スワイプで返信。</string>
+    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+ をタップして反応 · 左スワイプで返信。</string>
 </resources>

@@ -253,6 +253,7 @@ private struct ShareTranslateGrammarSheet: View {
     @State private var speech = SpeechPlayback()
     @State private var showInlineGrammar = true
     @State private var showFullGrammar = false
+    @State private var showVoiceHelp = false
     @State private var copied = false
 
     init(
@@ -292,7 +293,8 @@ private struct ShareTranslateGrammarSheet: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ConversationImmersionText(
                             text: route.text, id: "share-\(route.shareID)",
-                            immersion: immersion, speech: speech, paused: false, onVoiceHelp: {})
+                            immersion: immersion, speech: speech, paused: false,
+                            onVoiceHelp: { showVoiceHelp = true })
                         HStack(spacing: 12) {
                             Button {
                                 UIPasteboard.general.string = route.text
@@ -351,6 +353,35 @@ private struct ShareTranslateGrammarSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDismiss) }
             }
+        }
+        .sheet(isPresented: $showVoiceHelp) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        Text("Listen in your practice language").font(.title2).fontWeight(.semibold)
+                        Text(
+                            speech.error
+                                ?? String(
+                                    localized: "Prepare the voice for the language you’re learning to listen offline.")
+                        )
+                        Button("Retry voices") {
+                            speech.prepare(
+                                source: knownLanguage, target: targetLanguage,
+                                warmups: [targetLanguage: VipiLanguage.named(targetLanguage).localName])
+                        }
+                        .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight)
+                        .disabled(speech.state == .preparing)
+                        if speech.state == .preparing { ProgressView("Preparing voices") }
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { showVoiceHelp = false } }
+                }
+                .background(VipiDesign.canvas)
+            }
+            .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showFullGrammar) {
             if let resolved = resolvedGrammar {

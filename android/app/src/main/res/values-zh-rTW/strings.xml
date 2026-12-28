@@ -1328,9 +1328,9 @@
     <string name="chat_tap_to_retry" formatted="false">點一下重試</string>
     <string name="mambo_hero_headline" formatted="false">和朋友聊天，順便學會一門語言。</string>
     <string name="mambo_hero_subtitle" formatted="false">私密的端對端加密聊天與通話——你的日常對話直接在裝置上變成語言沉浸。</string>
-    <string name="mambo_hero_maya_message" formatted="false">明天一起喝 coffee 嗎？</string>
-    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
-    <string name="mambo_hero_you_reply" formatted="false">好啊！6點見</string>
+    <string name="mambo_hero_maya_message" formatted="false">等等——你真的趕上 last train 了嗎？回家後跟我說說，我幫你留了熱飯。</string>
+    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_you_reply" formatted="false">險些沒趕上！還在喘氣呢——十分鐘後見。</string>
     <string name="mambo_hero_encryption_caption" formatted="false">端對端加密聊天、語音訊息與通話</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">點兩下訊息即可顯示讀音指南。</string>
     <string name="inbox_find_by_username" formatted="false">按使用者名稱尋找</string>
@@ -1442,7 +1442,7 @@
     <string name="battery_guidance_body" formatted="false">此裝置上的 Android 電池限制延遲了背景訊息檢查。請允許 Vipi 不受限制地使用電池，以便及時收到回覆。</string>
     <string name="battery_guidance_action" formatted="false">電池設定</string>
     <string name="battery_guidance_dismiss" formatted="false">關閉</string>
-    <string name="guest_try_it_now" formatted="false">立即體驗</string>
+    <string name="guest_try_it_now" formatted="false">開始聊天</string>
     <string name="guest_start_chatting" formatted="false">開始聊天</string>
     <string name="guest_save_account" formatted="false">儲存帳號</string>
     <string name="guest_save_account_short" formatted="false">儲存帳號</string>
@@ -1857,7 +1857,7 @@
     <string name="atlas_sheet_subtitle">一鍵直達 Vipi 任意角落——所有功能對所有人免費開放。</string>
     <string name="atlas_dest_grammar">語法解析</string>
     <string name="atlas_dest_etiquette">訊息禮儀</string>
-    <string name="atlas_dest_share_target">捷徑分享</string>
+    <string name="atlas_dest_share_target">地點與儀式</string>
     <string name="atlas_parcels_title">已封存月度禮盒</string>
     <string name="atlas_parcels_subtitle">每月首個週五發佈的功能禮盒，隨時都可重新體驗。</string>
 
@@ -2191,4 +2191,52 @@
     <string name="reaction_label_clap">鼓掌</string>
     <string name="reaction_label_sparkles">閃耀</string>
     <string name="reaction_label_hundred">滿分</string>
+    <string name="guest_join_to_chat" formatted="false">加入並聊天</string>
+    <string name="guest_join_to_chat_with_friend">加入並與 %1$s 聊天</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">已開啟深度沉浸</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">訊息會優先以好友的語言顯示。長按任意位置查看母語譯文，或切換為淺層模式並排顯示。</string>
+    <string name="deep_immersion_tooltip_switch_shallow" formatted="false">切換為淺層</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">保持深度</string>
+    <string name="horizon_sun_ritual_a11y">晨光儀式正在閃爍，%1$s。輕點開啟或拖曳調整時間。</string>
+    <string name="horizon_moon_ritual_a11y">晚安燈籠正在閃爍，%1$s。輕點開啟或拖曳調整時間。</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">開啟儀式</string>
+    <string name="home_place_pill_a11y">%1$s。開啟地點與儀式。%2$s</string>
+    <string name="place_studio_title" formatted="false">地點與儀式</string>
+    <string name="place_studio_vibe_section" formatted="false">目前狀態</string>
+    <string name="place_vibe_home" formatted="false">在家</string>
+    <string name="place_vibe_cafe" formatted="false">咖啡館</string>
+    <string name="place_vibe_walking" formatted="false">散步中</string>
+    <string name="place_vibe_studio" formatted="false">工作室</string>
+    <string name="place_vibe_traveling" formatted="false">旅途中</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">日月儀式弧</string>
+    <string name="place_studio_dawn_label" formatted="false">晨光</string>
+    <string name="place_studio_moon_label" formatted="false">暮月</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">開啟早安儀式</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">開啟晚安儀式</string>
+    <string name="gesture_tooltip_tap_headline" formatted="false">點按朗讀</string>
+    <string name="gesture_tooltip_tap_body" formatted="false">點按氣泡即可收聽自然發音。</string>
+    <string name="gesture_tooltip_hold_headline">長按任意位置查看%1$s</string>
+    <string name="gesture_tooltip_hold_body" formatted="false">按住螢幕任意位置即可查看，無需瞄準。</string>
+    <string name="gesture_tooltip_pinch_headline" formatted="false">雙指捏合查看文法</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">縮放查看逐詞文法說明 (0× → 1× → 2×)。</string>
+    <string name="gesture_tooltip_your_language" formatted="false">你的語言</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">全部手勢</string>
+    <string name="gesture_disambiguation_headline">正在查看%1$s — 放開即可返回</string>
+    <string name="gesture_legend_tap_hear" formatted="false">點按 → 朗讀</string>
+    <string name="gesture_legend_tap_react" formatted="false">點按 + → 表情</string>
+    <string name="gesture_legend_pinch_grammar" formatted="false">捏合 → 文法</string>
+    <string name="gesture_guide_title" formatted="false">訊息手勢</string>
+    <string name="gesture_guide_tile_tap_gesture" formatted="false">點按</string>
+    <string name="gesture_guide_tile_tap_outcome" formatted="false">朗讀</string>
+    <string name="gesture_guide_tile_tap_detail" formatted="false">點按任意訊息即可聽取發音。</string>
+    <string name="gesture_guide_tile_hold_gesture" formatted="false">任意位置長按</string>
+    <string name="gesture_guide_tile_hold_outcome" formatted="false">預覽</string>
+    <string name="gesture_guide_tile_hold_detail" formatted="false">長按任意位置顯示譯文。</string>
+    <string name="gesture_guide_tile_pinch_gesture" formatted="false">雙指捏合</string>
+    <string name="gesture_guide_tile_pinch_outcome" formatted="false">文法</string>
+    <string name="gesture_guide_tile_pinch_detail" formatted="false">縮放查看行內文法說明。</string>
+    <string name="gesture_guide_tile_react_gesture" formatted="false">點按 +</string>
+    <string name="gesture_guide_tile_react_outcome" formatted="false">表情</string>
+    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">點按 + 回應 · 向右滑動回覆。</string>
+    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">點按 + 回應 · 向左滑動回覆。</string>
 </resources>

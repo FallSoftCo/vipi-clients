@@ -1,0 +1,2560 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ht",
+  "language_name": "Haitian Creole",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Haitian_Creole_idioms",
+    "https://en.wiktionary.org/wiki/Category:Haitian_Creole_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Haitian_Creole_interjections",
+    "https://en.wiktionary.org/wiki/Category:Haitian_Creole_phrases",
+    "https://creole-haiti.com/",
+    "https://creolepro.com/",
+    "https://www.duke.edu/",
+    "https://lingocard.com/",
+    "https://creoletutors.com/",
+    "https://learnhaitiancreole.com/",
+    "https://haitiancreole.net/",
+    "https://howtocreole.com/",
+    "local:haitian-creole-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "sak pase?",
+      "en": "what's up? / how's it going?",
+      "canonical": "sa k pase?",
+      "gloss": "lit. what is passing?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sak pase",
+      "en": "what's up",
+      "canonical": "sa k pase",
+      "gloss": "unspaced chat greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sa k pase?",
+      "en": "what's up? / what's happening?",
+      "canonical": "kouman ou ye?",
+      "gloss": "standard orthography",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "n'ap boule",
+      "en": "we're doing great / hanging in there",
+      "canonical": "n ap boule",
+      "gloss": "lit. we are burning",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "n ap boule",
+      "en": "doing great / rolling strong",
+      "canonical": "nou byen",
+      "gloss": "iconic reply to sak pase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "m ap boule",
+      "en": "I'm doing great / hanging in there",
+      "canonical": "mwen byen",
+      "gloss": "lit. I am burning",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nap boule",
+      "en": "doing great (chat)",
+      "canonical": "n ap boule",
+      "gloss": "unspaced texting spelling",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "fè nwa",
+      "en": "life is tough / going through a rough patch",
+      "canonical": "bagay yo difisil",
+      "gloss": "lit. making dark",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mèsi anpil",
+      "en": "thanks a ton / thank you very much",
+      "canonical": "mèsi",
+      "gloss": "lit. thanks a lot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mèsi",
+      "en": "thanks / thank you",
+      "canonical": "mèsi anpil",
+      "gloss": "everyday thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "pa gen pwoblèm",
+      "en": "no problem / no worries",
+      "canonical": "se pa anyen",
+      "gloss": "lit. no has problem",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "pa gen anyen",
+      "en": "don't mention it / you're welcome",
+      "canonical": "de ryen",
+      "gloss": "lit. there is nothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "de ryen",
+      "en": "you're welcome",
+      "canonical": "pa gen anyen",
+      "gloss": "borrowed/standard reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "kouman ou ye?",
+      "en": "how are you?",
+      "canonical": "kijan ou ye?",
+      "gloss": "lit. how you are?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "kijan w ye?",
+      "en": "how are you? (casual)",
+      "canonical": "kouman ou ye?",
+      "gloss": "contracted w for ou",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mwen byen, mèsi",
+      "en": "I'm doing well, thanks",
+      "canonical": "mwen anfòm",
+      "gloss": "polite reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "m anfòm",
+      "en": "I'm great / all good",
+      "canonical": "mwen anfòm",
+      "gloss": "clipped m for mwen",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anfòm",
+      "en": "awesome / great / doing well",
+      "canonical": "byen",
+      "gloss": "lit. in form",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bonjou",
+      "en": "good morning / hello",
+      "canonical": "bonjou",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bonswa",
+      "en": "good afternoon / good evening",
+      "canonical": "bonswa",
+      "gloss": "afternoon/evening greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bòn nuit",
+      "en": "good night",
+      "canonical": "bòn nwit",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "babay",
+      "en": "bye-bye",
+      "canonical": "orevwa",
+      "gloss": "warm casual goodbye",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "orevwa",
+      "en": "goodbye",
+      "canonical": "babay",
+      "gloss": "standard farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "n a wè pita",
+      "en": "see you later / catch you later",
+      "canonical": "n ap wè",
+      "gloss": "lit. we will see later",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "n ap wè",
+      "en": "see you soon / catch you later",
+      "canonical": "na wè",
+      "gloss": "short farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "na wè pita",
+      "en": "catch you later (chat)",
+      "canonical": "n a wè pita",
+      "gloss": "unspaced chat spelling",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "na wè demen",
+      "en": "see you tomorrow",
+      "canonical": "n a wè demen",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ann ale",
+      "en": "let's go / come on",
+      "canonical": "annou ale",
+      "gloss": "hortative particle",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "pa kase tèt ou",
+      "en": "don't worry / stress less",
+      "canonical": "pa enkyete w",
+      "gloss": "lit. don't break your head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kreyòl pale, kreyòl konprann",
+      "en": "keep it real / speak plainly",
+      "canonical": "pale klè",
+      "gloss": "lit. speak Creole, understand Creole",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dèyè mòn gen mòn",
+      "en": "after one challenge comes another",
+      "canonical": "lavi gen anpil eprèv",
+      "gloss": "lit. behind mountains are mountains",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "men anpil, chay pa lou",
+      "en": "many hands make light work",
+      "canonical": "ansanm nou pi fò",
+      "gloss": "classic Haitian pwovèb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "piti piti, zwazo fè nich li",
+      "en": "slow and steady wins the race",
+      "canonical": "ak pasyans ou ap rive",
+      "gloss": "lit. little by little bird builds nest",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se lave men, siye l atè",
+      "en": "a complete waste of effort",
+      "canonical": "travay pou granmesi",
+      "gloss": "lit. wash hands, wipe on the floor",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lè poul a gen dan",
+      "en": "when pigs fly / never",
+      "canonical": "jamè",
+      "gloss": "lit. when chickens have teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sezi kou berejèn",
+      "en": "completely shocked / stunned",
+      "canonical": "sezi anpil",
+      "gloss": "lit. surprised like an eggplant",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "w ap konn joj",
+      "en": "you'll see / learn the hard way",
+      "canonical": "w ap wè konsekans",
+      "gloss": "lit. you will know George",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aksidan pa gen klakson",
+      "en": "trouble comes without warning",
+      "canonical": "pwoblèm vini san avètisman",
+      "gloss": "lit. accidents have no horn",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa fè blòf avè m",
+      "en": "don't play games / bluff with me",
+      "canonical": "pa manti m",
+      "gloss": "slang blòf (bluff/fronting)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fè yon ti pale",
+      "en": "have a quick chat",
+      "canonical": "pale yon ti moman",
+      "gloss": "lit. make a little talk",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wòch",
+      "en": "cool / heavy / serious (slang)",
+      "canonical": "serye / solid",
+      "gloss": "lit. rock",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bòs",
+      "en": "boss / friend / bro",
+      "canonical": "zanmi / chèf",
+      "gloss": "friendly address",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fèy",
+      "en": "cash / money (slang)",
+      "canonical": "lajan",
+      "gloss": "lit. leaf",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "an nou pa lage",
+      "en": "don't give up / hang in there",
+      "canonical": "ann pa abandone",
+      "gloss": "lit. let's not let go",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tout bon",
+      "en": "for real / seriously / all good",
+      "canonical": "an verite",
+      "gloss": "lit. all good",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "toutbon?",
+      "en": "for real? / really?",
+      "canonical": "vrèman?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "vrèman?",
+      "en": "really? / for real?",
+      "canonical": "eske se vre?",
+      "gloss": "confirmation question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vrèman",
+      "en": "really / for real",
+      "canonical": "tout bon",
+      "gloss": "emphatic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "an verite",
+      "en": "to be honest / honestly",
+      "canonical": "franchman",
+      "gloss": "lit. in truth",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kite sa la",
+      "en": "never mind / drop it",
+      "canonical": "bliye sa",
+      "gloss": "lit. leave that there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fòk ou tande",
+      "en": "no way / you gotta hear this",
+      "canonical": "koute sa",
+      "gloss": "amazement opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a la bon lè",
+      "en": "about time / perfect timing",
+      "canonical": "pi bon moman",
+      "gloss": "lit. at the good hour",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dakò",
+      "en": "okay / sounds good / agreed",
+      "canonical": "mwen dakò",
+      "gloss": "universal yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sa sonnen byen",
+      "en": "sounds good",
+      "canonical": "sa bon anpil",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tout bagay anfòm",
+      "en": "all good / everything fine",
+      "canonical": "tout bagay byen",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa gen okenn pwoblèm",
+      "en": "no worries / no problem",
+      "canonical": "pa gen pwoblèm",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa enkyete w",
+      "en": "no worries / don't worry",
+      "canonical": "pa kase tèt ou",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se pa anyen",
+      "en": "no big deal / don't mention it",
+      "canonical": "pa gen anyen",
+      "gloss": "lit. it's nothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se pa yon gwo bagay",
+      "en": "no big deal",
+      "canonical": "se ti bagay",
+      "gloss": "minimizing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "enposib",
+      "en": "no way / impossible",
+      "canonical": "pa posib",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa posib",
+      "en": "no way / can't be",
+      "canonical": "enposib",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fòt pa m",
+      "en": "my bad / my fault",
+      "canonical": "se erè pa m",
+      "gloss": "lit. fault of mine",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eskize m",
+      "en": "sorry / excuse me",
+      "canonical": "padon",
+      "gloss": "everyday apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "padon",
+      "en": "sorry",
+      "canonical": "eskize m",
+      "gloss": "apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m ap vini",
+      "en": "I'm on my way",
+      "canonical": "mwen sou wout",
+      "gloss": "progressive heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen sou wout",
+      "en": "on my way",
+      "canonical": "m ap vini",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "map vini",
+      "en": "on my way (chat)",
+      "canonical": "m ap vini",
+      "gloss": "unspaced chat spelling",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m ap retounen talè",
+      "en": "be right back",
+      "canonical": "m ap vini kounye a",
+      "gloss": "lit. returning soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "san manti",
+      "en": "no cap / no lie",
+      "canonical": "tout bon",
+      "gloss": "lit. without lie",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bliye sa",
+      "en": "never mind / forget it",
+      "canonical": "kite sa la",
+      "gloss": "dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kenbe fèm",
+      "en": "hang in there / stay strong",
+      "canonical": "pa lage",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fasil tankou dlo",
+      "en": "piece of cake / super easy",
+      "canonical": "trè fasil",
+      "gloss": "lit. easy like water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bòn chans",
+      "en": "good luck / break a leg",
+      "canonical": "bon chans",
+      "gloss": "lit. good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "depi lontan nou pa wè",
+      "en": "long time no see",
+      "canonical": "gen lontan",
+      "gloss": "reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pran swen tèt ou",
+      "en": "take care",
+      "canonical": "kenbe tèt ou byen",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa k ap fèt?",
+      "en": "what's up? / what's going on?",
+      "canonical": "sa k pase?",
+      "gloss": "lit. what is being done?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa k ap fèt",
+      "en": "what's going on",
+      "canonical": "sa k pase",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa jis",
+      "en": "fair enough",
+      "canonical": "sa kòrèk",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa fè sans",
+      "en": "makes sense",
+      "canonical": "sa lojik",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se plezi m",
+      "en": "my pleasure",
+      "canonical": "avèk plezi",
+      "gloss": "warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avèk plezi",
+      "en": "my pleasure / gladly",
+      "canonical": "se plezi m",
+      "gloss": "polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kwaze dwèt",
+      "en": "fingers crossed",
+      "canonical": "an nou espere byen",
+      "gloss": "idiomatic hope",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon lide",
+      "en": "good call / good idea",
+      "canonical": "bon desizyon",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "konte sou mwen",
+      "en": "count me in",
+      "canonical": "m ap vin",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen la",
+      "en": "I'm down / count me in",
+      "canonical": "mwen dakò",
+      "gloss": "lit. I am there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen t ap jwe",
+      "en": "just kidding",
+      "canonical": "se blag",
+      "gloss": "playful softener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se blag",
+      "en": "just kidding / it's a joke",
+      "canonical": "m ap jwe",
+      "gloss": "short softener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jan ou vle",
+      "en": "suit yourself / up to you",
+      "canonical": "sa depann de ou",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa depann de ou",
+      "en": "up to you",
+      "canonical": "se chwa pa w",
+      "gloss": "your choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fè m konnen",
+      "en": "let me know",
+      "canonical": "ban m nouvèl",
+      "gloss": "tell me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kenbe m okouran",
+      "en": "keep me posted",
+      "canonical": "fè m konnen sa k ap pase",
+      "gloss": "update me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "n ap pale pita",
+      "en": "talk soon",
+      "canonical": "na pale talè",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dòmi byen",
+      "en": "sleep tight",
+      "canonical": "fè bèl rèv",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fè bèl rèv",
+      "en": "sweet dreams",
+      "canonical": "dòmi byen",
+      "gloss": "lit. make nice dreams",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "menm jan pou mwen",
+      "en": "same here",
+      "canonical": "mwen menm tou",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen menm tou",
+      "en": "same here / me too",
+      "canonical": "menm jan",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se sa li ye",
+      "en": "it is what it is",
+      "canonical": "nou pa ka chanje sa",
+      "gloss": "acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tann yon ti moman",
+      "en": "hold on / wait a second",
+      "canonical": "tann yon segond",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tann yon segond",
+      "en": "wait a second",
+      "canonical": "tann yon ti kras",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "byen sètènman",
+      "en": "you bet / of course",
+      "canonical": "sètènman",
+      "gloss": "yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen pa konnen",
+      "en": "I don't know / beats me",
+      "canonical": "m pa gen lide",
+      "gloss": "everyday phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m pa gen lide",
+      "en": "no idea",
+      "canonical": "mwen pa gen okenn lide",
+      "gloss": "clipped pronoun",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m ap mouri grangou",
+      "en": "I'm starving",
+      "canonical": "mwen grangou anpil",
+      "gloss": "lit. dying hungry",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen fatige anpil",
+      "en": "I'm exhausted",
+      "canonical": "mwen bouke nèt",
+      "gloss": "very tired",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen bouke nèt",
+      "en": "I'm completely exhausted",
+      "canonical": "mwen fatige anpil",
+      "gloss": "lit. tired completely",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "franchman",
+      "en": "to be honest / not gonna lie",
+      "canonical": "an verite",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "antouka",
+      "en": "by the way / anyway",
+      "canonical": "an pasan",
+      "gloss": "side note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bondye beni ou",
+      "en": "bless you",
+      "canonical": "bondye beni w",
+      "gloss": "after sneeze",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ala tèt chaje",
+      "en": "what a shame / what a mess",
+      "canonical": "domaj",
+      "gloss": "sympathy/exasperation",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "domaj",
+      "en": "too bad / what a shame",
+      "canonical": "sa fè lapenn",
+      "gloss": "pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa fou nèt",
+      "en": "that's wild / crazy",
+      "canonical": "sa enkwayab",
+      "gloss": "amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa bèl anpil",
+      "en": "that's awesome / so nice",
+      "canonical": "sa anfòm",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen konprann",
+      "en": "got it",
+      "canonical": "m konprann",
+      "gloss": "understood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se sou kont mwen",
+      "en": "my treat / it's on me",
+      "canonical": "m ap peye",
+      "gloss": "paying",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m ap peye",
+      "en": "it's on me",
+      "canonical": "se kado m",
+      "gloss": "paying",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pran tan ou",
+      "en": "take your time",
+      "canonical": "pa prese",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pa prese",
+      "en": "no rush",
+      "canonical": "pran tan w",
+      "gloss": "lit. don't rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon vwayaj",
+      "en": "safe travels",
+      "canonical": "vwayaje byen",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rive lakay byen",
+      "en": "get home safe",
+      "canonical": "ale byen lakay",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "retabli vit",
+      "en": "get well soon",
+      "canonical": "an sante vit",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bòn fèt",
+      "en": "happy birthday",
+      "canonical": "bòn fèt de nesans",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon apeti",
+      "en": "enjoy your meal",
+      "canonical": "manje byen",
+      "gloss": "meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ou manke m",
+      "en": "miss you",
+      "canonical": "mwen sonje ou",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen renmen ou",
+      "en": "love you",
+      "canonical": "m renmen w",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mwen fyè de ou",
+      "en": "so proud of you",
+      "canonical": "fyè de ou",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bravo",
+      "en": "good job / way to go",
+      "canonical": "bon travay",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon travay",
+      "en": "good job",
+      "canonical": "ou fè l byen",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ou fè l nèt",
+      "en": "nailed it",
+      "canonical": "ou reyisi nèt",
+      "gloss": "perfect execution",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon pwen",
+      "en": "good point",
+      "canonical": "ou gen rezon",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ou ka fè l",
+      "en": "you got this",
+      "canonical": "ou ap reyisi",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kalme ou",
+      "en": "calm down",
+      "canonical": "detann ou",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "detann ou",
+      "en": "chill out / take it easy",
+      "canonical": "pa strese",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bouch mwen fèmen",
+      "en": "my lips are sealed",
+      "canonical": "m p ap di pèsonn",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "di m nouvèl la",
+      "en": "spill the tea",
+      "canonical": "rakonte m tout",
+      "gloss": "gossip prompt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sispann sa",
+      "en": "cut it out / knock it off",
+      "canonical": "arete sa",
+      "gloss": "ask to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ban m yon poz",
+      "en": "give me a break",
+      "canonical": "kite m an repo",
+      "gloss": "frustration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ou ap jwe?",
+      "en": "are you kidding me?",
+      "canonical": "se blag?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ki pyèj la?",
+      "en": "what's the catch?",
+      "canonical": "ki pwoblèm ki kache?",
+      "gloss": "hidden downside",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pou fè l kout",
+      "en": "long story short / in a nutshell",
+      "canonical": "an kout",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pi ta miyò pase jamè",
+      "en": "better late than never",
+      "canonical": "pito ta pase pa janm",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pi fasil pou di pase fè",
+      "en": "easier said than done",
+      "canonical": "difisil pou fè",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yon ti jan malad",
+      "en": "under the weather",
+      "canonical": "m pa twò byen",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trè rar",
+      "en": "once in a blue moon",
+      "canonical": "preske janm",
+      "gloss": "rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "koute yon fòtin",
+      "en": "cost an arm and a leg",
+      "canonical": "trè chè",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "al dòmi",
+      "en": "hit the sack",
+      "canonical": "ale dòmi",
+      "gloss": "go to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fini pou jodi a",
+      "en": "call it a day",
+      "canonical": "ase pou jodi a",
+      "gloss": "stop for today",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sou menm paj la",
+      "en": "on the same page",
+      "canonical": "nou dakò",
+      "gloss": "shared understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sanzatann",
+      "en": "out of the blue",
+      "canonical": "toudenkou",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jis kounye a tout bagay byen",
+      "en": "so far so good",
+      "canonical": "tout byen pou kounye a",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tan an kouri vit",
+      "en": "time flies",
+      "canonical": "tan pase vit",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ala soulajman",
+      "en": "what a relief",
+      "canonical": "gwo soulajman",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m ap koute w byen",
+      "en": "I'm all ears",
+      "canonical": "m tout zòrèy",
+      "gloss": "listening intently",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tèt mwen pete",
+      "en": "mind blown",
+      "canonical": "sezi nèt",
+      "gloss": "amazed",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tanpri",
+      "en": "please",
+      "canonical": "souple",
+      "gloss": "polite",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "souple",
+      "en": "please",
+      "canonical": "tanpri",
+      "gloss": "polite",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "bnj",
+      "canonical": "bonjou",
+      "gloss": "good morning / hello",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bsw",
+      "canonical": "bonswa",
+      "gloss": "good afternoon / evening",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "map",
+      "canonical": "m ap",
+      "gloss": "I am / will (mwen ap)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "wap",
+      "canonical": "w ap",
+      "gloss": "you are / will (ou ap)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "nap",
+      "canonical": "n ap",
+      "gloss": "we are / will (nou ap)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "lap",
+      "canonical": "l ap",
+      "gloss": "he/she is / will (li ap)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "pap",
+      "canonical": "p ap",
+      "gloss": "isn't / won't (pa ap)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "pat",
+      "canonical": "pa t",
+      "gloss": "didn't / wasn't (pa te)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "tap",
+      "canonical": "t ap",
+      "gloss": "was doing (te ap)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mesi",
+      "canonical": "mèsi",
+      "gloss": "thank you (unaccented mobile)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "koman",
+      "canonical": "kouman",
+      "gloss": "how (text spelling)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "mwen pa konnen",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "antouka",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "franchman",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "m ap retounen talè",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omw",
+      "canonical": "mwen sou wout",
+      "gloss": "borrowed chat acronym OMW",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "enposib",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "fòt pa m",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "sa sonnen byen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "tout bagay anfòm",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "pa enkyete w",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "pa gen pwoblèm",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no big deal",
+      "local": "se pa yon gwo bagay",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "m ap vini",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "m ap retounen talè",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "tout bon",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "for real?",
+      "local": "toutbon?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no cap",
+      "local": "san manti",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "kite sa la",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "kenbe fèm",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "trè fasil",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "bòn chans",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "depi lontan nou pa wè",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "pran swen tèt ou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "sak pase",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "what's up?",
+      "local": "sak pase?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "how's it going?",
+      "local": "kouman ou ye?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "fair enough",
+      "local": "sa jis",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "sa fè sans",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "se plezi m",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "pa gen anyen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "kwaze dwèt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "bon lide",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "konte sou mwen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "mwen la",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "se blag",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "jan ou vle",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "fè m konnen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "kenbe m okouran",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "n a wè pita",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "talk soon",
+      "local": "n ap pale pita",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "dòmi byen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "fè bèl rèv",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "menm jan pou mwen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "bòn chans",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "se sa li ye",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "tann yon ti moman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "tann yon segond",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "tann yon ti kras",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ann ale",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "you bet",
+      "local": "byen sètènman",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "mwen pa konnen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "m pa gen lide",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "m ap mouri grangou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "mwen bouke nèt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "franchman",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "an verite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "antouka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "mèsi anpil",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "you're welcome",
+      "local": "de ryen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "bless you",
+      "local": "bondye beni ou",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "cheers",
+      "local": "sante",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "ala tèt chaje",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "domaj",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "sa fou nèt",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "sa bèl anpil",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "byen sètènman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "dakò",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "got it",
+      "local": "mwen konprann",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "se sou kont mwen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "m ap peye",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "sa depann de ou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "pran tan ou",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "pa prese",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "ekri m lè ou rive lakay",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "rive lakay byen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "bon vwayaj",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "retabli vit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "bòn fèt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "bon apeti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "bonjou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "good night",
+      "local": "bòn nuit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "n ap wè",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "na wè demen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "ou manke m",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "mwen renmen ou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "mwen fyè de ou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "bravo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "ou fè l nèt",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "bon travay",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "bon pwen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "sètènman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "ou ka fè l",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "kalme ou",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "detann ou",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "pa strese",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "bouch mwen fèmen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "di m nouvèl la",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "sispann sa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "arete sa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "ban m yon poz",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "ou ap jwe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "ou ap jwe?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "ki pyèj la?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "pou fè l kout",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "pi ta miyò pase jamè",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "pi fasil pou di pase fè",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "men moun nou t ap pale de li a",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "yon ti jan malad",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "trè rar",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "koute yon fòtin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "al dòmi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "fini pou jodi a",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "pran kouraj",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "fè travay prese",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "m ap fè blag avè w",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "sou menm paj la",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "sanzatann",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "jis kounye a tout bagay byen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "tan an kouri vit",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "ala soulajman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "kwaze dwèt!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "m ap koute w byen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "tèt mwen pete",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "sa se yon bon plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "an kout",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -39,7 +39,9 @@ import AVFoundation
     }
     private(set) var phase = Phase.idle
     private(set) var seconds = 0.0
+    private(set) var capturedWaveform: [Float] = []
     @ObservationIgnored private let resources = ResourceBox()
+    @ObservationIgnored private let waveformSampler = LiveVoiceWaveformSampler()
     private var recorder: AVAudioRecorder? {
         get { resources.recorder }
         set { resources.recorder = newValue }
@@ -126,7 +128,9 @@ import AVFoundation
     var level: Double {
         guard let recorder, recorder.isRecording else { return 0 }
         recorder.updateMeters()
-        return max(0, min(1, (Double(recorder.averagePower(forChannel: 0)) + 55) / 55))
+        let normalized = max(0, min(1, (Double(recorder.averagePower(forChannel: 0)) + 55) / 55))
+        waveformSampler.record(level: normalized)
+        return normalized
     }
     func stop() {
         guard phase == .recording, let recorder else { return }
@@ -180,6 +184,7 @@ import AVFoundation
         recorder = nil
         deactivate()
         if success {
+            capturedWaveform = waveformSampler.finalize()
             phase = .review
         } else {
             cancel()
@@ -208,6 +213,8 @@ import AVFoundation
         if let url { try? FileManager.default.removeItem(at: url) }
         url = nil
         seconds = 0
+        capturedWaveform = []
+        waveformSampler.reset()
         phase = .idle
         deactivate()
         sessionGeneration = nil

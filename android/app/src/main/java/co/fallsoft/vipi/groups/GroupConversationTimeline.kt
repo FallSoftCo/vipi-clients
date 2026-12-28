@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
@@ -32,8 +33,10 @@ import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.GestureDiscoveryCoach
 import co.fallsoft.vipi.chat.JumpBackAnchor
 import co.fallsoft.vipi.chat.JumpBackSource
+import co.fallsoft.vipi.chat.LongPressDisambiguationTooltip
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.ReactionCornerHintStore
 import co.fallsoft.vipi.chat.TimelineDayDivider
@@ -45,6 +48,7 @@ import co.fallsoft.vipi.chat.VipiEmptyTimelineCard
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.buildTimelineEntries
 import co.fallsoft.vipi.chat.computeGroupBurstFlags
+import co.fallsoft.vipi.chat.isEligibleForGestureTooltip
 import co.fallsoft.vipi.chat.latestGroupReactionCornerHintMessageId
 import co.fallsoft.vipi.chat.rememberOverlayBlurModifiers
 import co.fallsoft.vipi.chat.timelineItemIndexForId
@@ -92,6 +96,9 @@ internal data class GroupTimelineState(
     val savedMessageIds: Set<UUID> = emptySet(),
     val unreadDigest: UnreadDigest? = null,
     val jumpBackAnchor: JumpBackAnchor? = null,
+    val gestureCoach: GestureDiscoveryCoach? = null,
+    val deepTooltipVisible: Boolean = false,
+    val isActiveMember: Boolean = true,
 )
 
 internal data class GroupTimelineHost(
@@ -197,6 +204,8 @@ internal fun BoxScope.GroupConversationTimeline(
             reactionCornerOpens = gestures.actions.reactionCornerOpens,
         )
     val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
+    val coachTargetMessageId =
+        rememberGroupCoachTargetId(messages, session.account, translation, state.isActiveMember)
     GroupTimelineWaterBackdrop(translation.mode, motionEnabled, blur.backgroundModifier)
     Column(Modifier.fillMaxSize()) {
         BottomAnchoredTimeline(
@@ -301,6 +310,13 @@ internal fun BoxScope.GroupConversationTimeline(
                                     message.id == latestReactionHintId,
                                     message.id in savedMessageIds,
                                     burst,
+                                    gestureCoach =
+                                        if (message.id == coachTargetMessageId) state.gestureCoach
+                                        else null,
+                                    deepTooltipVisible = state.deepTooltipVisible,
+                                    composing = composerFocused,
+                                    voiceActive = false,
+                                    onOpenGesturesGuide = onOpenGesturesGuide,
                                 ),
                                 GroupMessageRowActions(
                                     onHighlight,
@@ -331,6 +347,7 @@ internal fun BoxScope.GroupConversationTimeline(
             }
         }
     }
+    GroupLongPressDisambiguationOverlay(state.gestureCoach, gestures, translation.source)
     TimelineFloatingControlsBar(
         jumpBackAnchor = jumpBackAnchor,
         onJumpBack = onJumpBack,
@@ -348,6 +365,44 @@ internal fun BoxScope.GroupConversationTimeline(
         },
         modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
+    )
+}
+
+@Composable
+private fun rememberGroupCoachTargetId(
+    messages: List<GroupMessage>,
+    account: UUID,
+    translation: ConversationTranslation,
+    isActiveMember: Boolean,
+): UUID? =
+    remember(messages, account, translation.source, translation.target, isActiveMember) {
+        if (!isActiveMember) null
+        else
+            messages
+                .lastOrNull { msg ->
+                    isEligibleForGestureTooltip(
+                        outgoing = msg.sender == account,
+                        hasMediaOnlyPlaceholder = msg.hasMediaOnlyPlaceholder,
+                        sourceLanguage = translation.source,
+                        targetLanguage = translation.target,
+                        withheld = msg.delivery == GroupDelivery.WITHHELD,
+                    )
+                }
+                ?.id
+    }
+
+@Composable
+private fun BoxScope.GroupLongPressDisambiguationOverlay(
+    coach: GestureDiscoveryCoach?,
+    gestures: FullMessageGestures,
+    nativeLanguageCode: String,
+) {
+    if (coach == null) return
+    LongPressDisambiguationTooltip(
+        coach = coach,
+        gestures = gestures,
+        nativeLanguageCode = nativeLanguageCode,
+        modifier = Modifier.align(Alignment.TopCenter),
     )
 }
 

@@ -32,6 +32,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -56,11 +57,21 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
+import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
+import co.fallsoft.vipi.broadcasts.DailyRitualModalSheet
 import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
+import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ChatsInbox
 import co.fallsoft.vipi.chat.ChatsInboxSpatialHooks
+import co.fallsoft.vipi.chat.CircleBroadcastPublisher
 import co.fallsoft.vipi.chat.HomeHorizonHeader
+import co.fallsoft.vipi.etiquette.LocalRoutineBlock
+import co.fallsoft.vipi.etiquette.RoutineWindowKind
+import co.fallsoft.vipi.etiquette.VipiTownVibe
+import co.fallsoft.vipi.etiquette.VipiTownZone
+import co.fallsoft.vipi.etiquette.WeekdayMask
 import co.fallsoft.vipi.horizon.HorizonBroadcastBubbleItem
 import co.fallsoft.vipi.horizon.HorizonParcelActions
 import co.fallsoft.vipi.horizon.HorizonParcelUnwrapSlot
@@ -70,6 +81,7 @@ import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
+import co.fallsoft.vipi.horizon.PlaceAndRitualsStudioSheet
 import co.fallsoft.vipi.horizon.UniversalOmnibarAndAtlas
 import co.fallsoft.vipi.horizon.UniversalOmnibarCallbacks
 import co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor
@@ -81,6 +93,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Live Root Spatial Shell (`-1 ↔ 0 ↔ +0.5 ↔ +1`) wrapping Vipi's authenticated home inbox. */
 @Composable
@@ -101,7 +114,9 @@ internal fun SpatialShellRoot(
     val reduceMotion = !rememberVipiMotionEnabled()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val view = LocalView.current
+    val ritualScope = rememberCoroutineScope()
     var activeModalSheet by remember(userId) { mutableStateOf<SpatialAuxiliaryDestination?>(null) }
+    var activeRitualSheetKind by remember(userId) { mutableStateOf<GreetingRitualKind?>(null) }
 
     SpatialShellEffects(
         model = model,
@@ -139,12 +154,21 @@ internal fun SpatialShellRoot(
         coordinator.returnToChatsForNavigation()
         model.openConversation(peerUuid)
     }
+    val openCurrentRitual: () -> Unit = {
+        val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
+        val isNight =
+            nowMin >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+                nowMin < BroadcastsPolicy.MORNING_START_MIN
+        activeRitualSheetKind =
+            if (isNight) GreetingRitualKind.GOODNIGHT else GreetingRitualKind.MORNING
+    }
     val horizonActions =
         rememberLiveHorizonActions(
             coordinator = coordinator,
             chat = chat,
             reduceMotion = reduceMotion,
             onOpenPeer = openPeerFromSpatial,
+            onOpenRitual = openCurrentRitual,
             onHaptic = { VipiHaptics.selectionTick(view) },
         )
 
@@ -199,6 +223,9 @@ internal fun SpatialShellRoot(
                                 horizonActions = horizonActions,
                                 reduceMotion = reduceMotion,
                                 topAnchorState = topAnchorState,
+                                onOpenPlaceAndRituals = {
+                                    activeModalSheet = SpatialAuxiliaryDestination.PLACE_RITUALS
+                                },
                             )
                         SpatialFloor.PLUS_0_5_HORIZON ->
                             SpatialFloorHorizonFullStage(
@@ -228,13 +255,102 @@ internal fun SpatialShellRoot(
         }
     }
 
-    SpatialAuxiliarySheetHost(
-        destination = activeModalSheet,
+    SpatialModalSheetsHost(
+        activeModalSheet = activeModalSheet,
+        activeRitualSheetKind = activeRitualSheetKind,
+        coordinator = coordinator,
         chat = chat,
+        horizonUiState = horizonUiState,
         targetLanguage = model.targetLanguage,
-        wayfinderQuery = coordinator.pendingWayfinderQuery,
-        onDismiss = { activeModalSheet = null },
+        ritualScope = ritualScope,
+        onOpenCurrentRitual = openCurrentRitual,
+        onDismissModal = { activeModalSheet = null },
+        onDismissRitual = { activeRitualSheetKind = null },
     )
+}
+
+@Composable
+private fun SpatialModalSheetsHost(
+    activeModalSheet: SpatialAuxiliaryDestination?,
+    activeRitualSheetKind: GreetingRitualKind?,
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    horizonUiState: LivingHorizonUiState,
+    targetLanguage: String,
+    ritualScope: kotlinx.coroutines.CoroutineScope,
+    onOpenCurrentRitual: () -> Unit,
+    onDismissModal: () -> Unit,
+    onDismissRitual: () -> Unit,
+) {
+    if (activeModalSheet == SpatialAuxiliaryDestination.PLACE_RITUALS) {
+        val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
+        val isNight =
+            nowMin >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+                nowMin < BroadcastsPolicy.MORNING_START_MIN
+        PlaceAndRitualsStudioSheet(
+            meStore = coordinator.meStore,
+            selfMirrorIdentity = horizonUiState.selfMirrorIdentity,
+            activeRitualWindow = horizonUiState.activeRitualWindow,
+            isNightRitual = isNight,
+            onRoutineScheduleChanged = { wakeMin, sleepMin ->
+                chat?.updateLocalRoutineConfig { schedule ->
+                    val otherBlocks =
+                        schedule.blocks.filterNot { it.kind == RoutineWindowKind.DOWNTIME }
+                    schedule.copy(
+                        blocks =
+                            otherBlocks +
+                                LocalRoutineBlock(
+                                    id = "horizon-sleep",
+                                    kind = RoutineWindowKind.DOWNTIME,
+                                    zone = VipiTownZone.SLEEPING,
+                                    vibe = VipiTownVibe.QUIET,
+                                    days = WeekdayMask.ALL_DAYS,
+                                    startMin = sleepMin,
+                                    endMin = wakeMin,
+                                )
+                    )
+                }
+            },
+            onOpenRitual = {
+                onDismissModal()
+                onOpenCurrentRitual()
+            },
+            onDismiss = onDismissModal,
+        )
+    } else {
+        SpatialAuxiliarySheetHost(
+            destination = activeModalSheet,
+            chat = chat,
+            targetLanguage = targetLanguage,
+            meStore = coordinator.meStore,
+            onDismiss = onDismissModal,
+        )
+    }
+
+    activeRitualSheetKind?.let { kind ->
+        val selfId = chat?.profile?.id?.toString() ?: "self"
+        val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
+        DailyRitualModalSheet(
+            ritualKind = kind,
+            onSendRitual = { chosenKind, sceneId, note ->
+                ritualScope.launch {
+                    CircleBroadcastPublisher.publish(
+                        chat = chat,
+                        store = coordinator.broadcastsStore,
+                        selfId = selfId,
+                        selfName = selfName,
+                        content =
+                            BroadcastInnerContent.GreetingRitual(
+                                ritualKind = chosenKind,
+                                sceneId = sceneId,
+                                note = note,
+                            ),
+                    )
+                }
+            },
+            onDismiss = onDismissRitual,
+        )
+    }
 }
 
 @Composable
@@ -345,14 +461,11 @@ internal fun resolveSpatialAuxiliaryRouteAction(
 ): SpatialAuxiliaryRouteAction =
     when (pending) {
         SpatialAuxiliaryDestination.GRAMMAR,
-        SpatialAuxiliaryDestination.WAYFINDER -> SpatialAuxiliaryRouteAction.OPEN_SHEET
+        SpatialAuxiliaryDestination.PLACE_RITUALS -> SpatialAuxiliaryRouteAction.OPEN_SHEET
         SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
         SpatialAuxiliaryDestination.ETIQUETTE ->
             if (hasStreakVault) SpatialAuxiliaryRouteAction.OPEN_SHEET
             else SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS
-        SpatialAuxiliaryDestination.SHARE_TARGET ->
-            if (isGuest) SpatialAuxiliaryRouteAction.SHOW_GUEST_CLAIM_SHEET
-            else SpatialAuxiliaryRouteAction.NAVIGATE_NEW_CHAT
         SpatialAuxiliaryDestination.BACKUP -> SpatialAuxiliaryRouteAction.NAVIGATE_BACKUP
         SpatialAuxiliaryDestination.SETTINGS -> SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS
         SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT ->
@@ -397,6 +510,7 @@ private fun SpatialFloorZeroChatsContent(
     horizonActions: LivingHorizonActions,
     reduceMotion: Boolean,
     topAnchorState: co.fallsoft.vipi.chat.InboxTopAnchorState,
+    onOpenPlaceAndRituals: () -> Unit,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -440,6 +554,7 @@ private fun SpatialFloorZeroChatsContent(
                         state = restingState,
                         actions = horizonActions,
                         onOpenSettings = { model.navigate(Screen.SETTINGS) },
+                        onOpenPlaceAndRituals = onOpenPlaceAndRituals,
                         onPullChanged = { pt -> coordinator.onTopPullChanged(pt, true, 0) },
                         onPullRelease = { pt ->
                             if (
@@ -468,11 +583,6 @@ private fun SpatialFloorZeroChatsContent(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                SpatialFloorZeroContextualRitualSlot(
-                                    coordinator = coordinator,
-                                    chat = model.chat,
-                                    horizonUiState = restingState,
-                                )
                                 Box(modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
                                     HorizonParcelUnwrapSlot(
                                         session = coordinator.parcelSession,
@@ -790,11 +900,17 @@ private fun rememberLiveHorizonUiState(
         } else {
             null
         }
+    val activeRitualWindow =
+        deck.activeRitualWindow.isActive ||
+            minuteOfDay in
+                BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
+            minuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+            minuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
     return LivingHorizonUiState(
         expandFraction = coordinator.horizonExpandFraction,
         localMinuteOfDay = minuteOfDay,
         aloneTimeActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
-        activeRitualWindow = deck.activeRitualWindow.isActive,
+        activeRitualWindow = activeRitualWindow,
         peers = peers,
         broadcastItems = broadcastBubbles,
         broadcastSnippetsBySender = broadcastSnippets,
@@ -813,9 +929,10 @@ private fun rememberLiveHorizonActions(
     chat: ChatSession?,
     reduceMotion: Boolean,
     onOpenPeer: (UUID) -> Unit,
+    onOpenRitual: () -> Unit,
     onHaptic: () -> Unit,
 ): LivingHorizonActions =
-    remember(coordinator, chat, reduceMotion) {
+    remember(coordinator, chat, reduceMotion, onOpenRitual) {
         LivingHorizonActions(
             onPeerOrbTapped = { peerId -> resolveSpatialPeerUuid(peerId, chat)?.let(onOpenPeer) },
             onBroadcastClusterTapped = {
@@ -825,6 +942,10 @@ private fun rememberLiveHorizonActions(
             onBroadcastSenderTapped = { senderId ->
                 onHaptic()
                 coordinator.openBroadcasts(focusedSenderId = senderId)
+            },
+            onLampTapped = {
+                onHaptic()
+                onOpenRitual()
             },
             onWayfinderShimmerTapped = { coordinator.openOmnibarWayfinder("") },
             onToggleHorizonStage = {

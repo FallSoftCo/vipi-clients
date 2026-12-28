@@ -1,18 +1,24 @@
 package co.fallsoft.vipi.chat
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.walkieflow.ChatRowSwipePhase
 import co.fallsoft.vipi.walkieflow.ChatThreadKind
 import co.fallsoft.vipi.walkieflow.CommittedExpressCapture
-import co.fallsoft.vipi.walkieflow.ExpressCaptureMode
 import co.fallsoft.vipi.walkieflow.TriageActionKind
 import co.fallsoft.vipi.walkieflow.WalkieFlowSessionState
 import java.util.UUID
@@ -22,11 +28,14 @@ import kotlinx.coroutines.launch
 /** Bundled Floor `0` Walkie / `"Call me"` wiring passed cleanly into [InboxRowBindingContext]. */
 internal data class InboxWalkieHooks(
     val session: WalkieFlowSessionState,
+    val pipeline: WalkieAudioPipeline,
     val onOpenCallMe: (UUID) -> Unit,
-    val onExpressCommitted: (CommittedExpressCapture) -> Unit,
+    val onStartForRow: (InboxEntry) -> Unit,
+    val onCancelForRow: (InboxEntry) -> Unit,
+    val onCommitForRow: (InboxEntry, CommittedExpressCapture) -> Unit,
 )
 
-/** Renders a Floor `0` main inbox row wrapped with [WalkieSwipeChatRow]. */
+/** Renders a Floor `0` main inbox row wrapped with [WalkieSwipeChatRow] wired to real mic E2EE. */
 @Composable
 internal fun WalkieInboxManagedEntryRow(
     ctx: InboxRowBindingContext,
@@ -48,6 +57,27 @@ internal fun WalkieInboxManagedEntryRow(
         }
     val controller =
         remember(walkieHooks.session, row.key) { WalkieSwipeRowController(walkieHooks.session) }
+    val swipePhase = controller.gestureState.phase
+    val isWalkieActive =
+        swipePhase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT ||
+            swipePhase == ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE
+
+    LaunchedEffect(isWalkieActive, row.key) {
+        if (isWalkieActive && !walkieHooks.pipeline.isRecording && isTrusted && !rowIsGuest) {
+            walkieHooks.onStartForRow(row)
+        } else if (
+            !isWalkieActive &&
+                walkieHooks.pipeline.isRecording &&
+                walkieHooks.pipeline.activeTargetKey == row.key
+        ) {
+            walkieHooks.onCancelForRow(row)
+        }
+    }
+
+    val liveAudioLevel =
+        if (walkieHooks.pipeline.activeTargetKey == row.key) walkieHooks.pipeline.liveAmplitude
+        else 0f
+
     val swipeState =
         WalkieSwipeRowUiState(
             threadId = row.key,
@@ -61,12 +91,14 @@ internal fun WalkieInboxManagedEntryRow(
             isUnread = meta.showsUnread,
             selectionMode = ctx.selectMode,
             supportsCallMe = !isGroup && isTrusted && !rowIsGuest,
+            liveAudioLevel = liveAudioLevel,
         )
     val swipeActions =
         WalkieSwipeRowActions(
             onOpenThread = onClick,
             onCallMeTap = { if (peerId != null) walkieHooks.onOpenCallMe(peerId) },
-            onExpressCommitted = walkieHooks.onExpressCommitted,
+            onExpressCommitted = { capture -> walkieHooks.onCommitForRow(row, capture) },
+            onExpressCancelled = { walkieHooks.onCancelForRow(row) },
             onTriageAction = { kind ->
                 when (kind) {
                     TriageActionKind.PIN -> callbacks.onTogglePin?.invoke()
@@ -192,23 +224,115 @@ internal fun rememberInboxWalkieHooks(
     scope: CoroutineScope,
     snackbarHost: SnackbarHostState,
     onOpenCallMe: (UUID) -> Unit,
-): InboxWalkieHooks =
-    remember(chat, scope, snackbarHost) {
+): InboxWalkieHooks {
+    val context = LocalContext.current.applicationContext
+    val pipeline = remember(scope) { WalkieAudioPipeline(scope) }
+    val micPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                scope.launch {
+                    snackbarHost.showSnackbar("Microphone permission required for walkie-talkie")
+                }
+            }
+        }
+    DisposableEffect(pipeline) { onDispose { pipeline.cancel() } }
+
+    return remember(chat, scope, snackbarHost, pipeline, context, micPermissionLauncher) {
         InboxWalkieHooks(
             session = WalkieFlowSessionState(),
+            pipeline = pipeline,
             onOpenCallMe = onOpenCallMe,
-            onExpressCommitted = { capture ->
-                notifyExpressCommitted(scope, snackbarHost, capture)
+            onStartForRow = { row ->
+                val accountId = chat?.profile?.id
+                if (accountId == null || !chat.ready) {
+                    scope.launch { snackbarHost.showSnackbar("Connect before sending a walkie") }
+                } else if (!pipeline.hasMicPermission(context)) {
+                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    pipeline.startRecording(
+                        context = context,
+                        accountId = accountId,
+                        targetKey = row.key,
+                        onFailure = { msg -> scope.launch { snackbarHost.showSnackbar(msg) } },
+                    )
+                }
+            },
+            onCancelForRow = { row ->
+                if (pipeline.activeTargetKey == row.key) pipeline.cancel()
+            },
+            onCommitForRow = { row, _ ->
+                dispatchWalkieRowCommit(context, chat, pipeline, scope, snackbarHost, row)
             },
         )
     }
+}
 
-internal fun notifyExpressCommitted(
+private fun dispatchWalkieRowCommit(
+    context: android.content.Context,
+    chat: ChatSession?,
+    pipeline: WalkieAudioPipeline,
     scope: CoroutineScope,
     snackbarHost: SnackbarHostState,
-    capture: CommittedExpressCapture,
+    row: InboxEntry,
 ) {
-    val label =
-        if (capture.mode == ExpressCaptureMode.VIDEO_CIRCLE) "Video circle" else "Walkie-talkie"
-    scope.launch { snackbarHost.showSnackbar("$label ready (${capture.durationMs / 1000}s)") }
+    val session = chat ?: return
+    val accountId = session.profile?.id ?: return
+    val repo = AttachmentRepository(context, accountId)
+    when (row) {
+        is InboxEntry.Direct -> {
+            val peerName = session.name(row.thread.peer)
+            val ref = ConversationRef.Direct(row.thread.peer)
+            val candidateLanguages =
+                listOfNotNull(
+                        session.targetLanguage(ref),
+                        session.translationFor(ref)?.source,
+                        java.util.Locale.getDefault().language,
+                    )
+                    .filter { it.isNotBlank() }
+            pipeline.finishAndSendToDirect(
+                chat = session,
+                peer = row.thread.peer,
+                repository = repo,
+                workScope = session.sessionMediaScope,
+                onSent = { durMs ->
+                    val label = WalkieAudioMath.formatDurationSeconds(durMs)
+                    scope.launch { snackbarHost.showSnackbar("Sent walkie ($label) to $peerName") }
+                },
+                onError = { msg -> scope.launch { snackbarHost.showSnackbar(msg) } },
+                context = context,
+                candidateLanguageCodes = candidateLanguages,
+            )
+        }
+        is InboxGroup -> {
+            val groupsSession =
+                session.groups
+                    ?: run {
+                        pipeline.cancel()
+                        return
+                    }
+            val ref = ConversationRef.Group(row.group.id)
+            val candidateLanguages =
+                listOfNotNull(
+                        session.targetLanguage(ref),
+                        session.translationFor(ref)?.source,
+                        java.util.Locale.getDefault().language,
+                    )
+                    .filter { it.isNotBlank() }
+            pipeline.finishAndSendToGroup(
+                session = groupsSession,
+                group = row.group,
+                repository = repo,
+                workScope = session.sessionMediaScope,
+                onSent = { durMs ->
+                    val label = WalkieAudioMath.formatDurationSeconds(durMs)
+                    scope.launch {
+                        snackbarHost.showSnackbar("Sent walkie ($label) to ${row.group.title}")
+                    }
+                },
+                onError = { msg -> scope.launch { snackbarHost.showSnackbar(msg) } },
+                context = context,
+                candidateLanguageCodes = candidateLanguages,
+            )
+        }
+    }
 }

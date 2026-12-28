@@ -264,7 +264,7 @@ extension ConversationImmersion {
                     providerCalls += 1
                     let rawTranslated = try await enqueue(
                         candidate.text, pair: direction, epoch: active, timeout: remaining,
-                        priority: visibleTranslations[identity] != nil
+                        priority: visibleTranslations[identity] != nil, allowSlangAugmentation: false
                     )
                     let strippedTranslated = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTranslated)
                     let translated = TranslationIntegrityGuard.matchSourceCasing(
@@ -370,7 +370,7 @@ extension ConversationImmersion {
             calls += 1
             let rawTarget = try await enqueue(
                 candidate.text, pair: direction, epoch: active, timeout: remaining,
-                priority: visibleTranslations[identity] != nil
+                priority: visibleTranslations[identity] != nil, allowSlangAugmentation: false
             )
             let cleanedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
             guard valid() else { return .aborted }

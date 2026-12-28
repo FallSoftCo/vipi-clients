@@ -114,13 +114,40 @@ public struct ShareTargetEntry: Codable, Equatable, Sendable, Identifiable {
     public let handle: String?
     public let isGroup: Bool
     public let isMe: Bool
+    public let lastActivityMs: Int64
+    public let avatarFileName: String?
 
-    public init(id: String, displayName: String, handle: String?, isGroup: Bool, isMe: Bool = false) {
+    private enum CodingKeys: String, CodingKey {
+        case id, displayName, handle, isGroup, isMe, lastActivityMs, avatarFileName
+    }
+
+    public init(
+        id: String,
+        displayName: String,
+        handle: String?,
+        isGroup: Bool,
+        isMe: Bool = false,
+        lastActivityMs: Int64 = 0,
+        avatarFileName: String? = nil
+    ) {
         self.id = id
         self.displayName = displayName
         self.handle = handle
         self.isGroup = isGroup
         self.isMe = isMe
+        self.lastActivityMs = lastActivityMs
+        self.avatarFileName = avatarFileName
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.displayName = try c.decode(String.self, forKey: .displayName)
+        self.handle = try c.decodeIfPresent(String.self, forKey: .handle)
+        self.isGroup = try c.decode(Bool.self, forKey: .isGroup)
+        self.isMe = try c.decodeIfPresent(Bool.self, forKey: .isMe) ?? false
+        self.lastActivityMs = try c.decodeIfPresent(Int64.self, forKey: .lastActivityMs) ?? 0
+        self.avatarFileName = try c.decodeIfPresent(String.self, forKey: .avatarFileName)
     }
 }
 

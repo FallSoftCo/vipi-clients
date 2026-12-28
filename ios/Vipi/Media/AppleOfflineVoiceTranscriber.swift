@@ -143,11 +143,13 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
         audioDurationMs: Int64
     ) async throws -> VoiceTranscriptMetadata {
         let locale = Locale(identifier: localeIdentifier)
+        try Task.checkCancellation()
         let transcriber = SpeechTranscriber(
             locale: locale,
             preset: .timeIndexedProgressiveTranscription
         )
         let status = await AssetInventory.status(forModules: [transcriber])
+        try Task.checkCancellation()
         guard status == .installed else {
             throw MediaCryptography.Failure.invalidFile
         }
@@ -197,8 +199,14 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
                 }
                 defer { collector.cancel() }
                 let analyzer = SpeechAnalyzer(modules: [transcriber])
-                try await analyzer.start(inputAudioFile: audioFile, finishAfterFile: true)
-                return try await collector.value
+                return try await withTaskCancellationHandler {
+                    try Task.checkCancellation()
+                    try await analyzer.start(inputAudioFile: audioFile, finishAfterFile: true)
+                    return try await collector.value
+                } onCancel: {
+                    collector.cancel()
+                    Task { await analyzer.cancelAndFinishNow() }
+                }
             }
             group.addTask {
                 try await Task.sleep(for: .milliseconds(Int64((timeoutSeconds * 1000.0).rounded())))

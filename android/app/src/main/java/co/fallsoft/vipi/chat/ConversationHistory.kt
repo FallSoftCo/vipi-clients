@@ -41,6 +41,7 @@ internal data class ChatItem(
 internal val generatedVoiceTitles =
     setOf(
         "Voice message",
+        "Voice walkie",
         "Mensaje de voz",
         "Message vocal",
         "Sprachnachricht",
@@ -82,7 +83,8 @@ internal val generatedVideoTitles =
     )
 
 internal fun isVoiceOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
-    attachments.singleOrNull()?.kind == AttachmentKind.VOICE && text in generatedVoiceTitles
+    attachments.singleOrNull()?.kind == AttachmentKind.VOICE &&
+        (text.isBlank() || text in generatedVoiceTitles)
 
 internal fun isPhotoOnlyPlaceholder(text: String, attachments: List<AttachmentManifest>): Boolean =
     attachments.isNotEmpty() &&

@@ -195,8 +195,9 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
             }
             .sheet(item: $activeAuxSheet) { destination in
                 SpatialAuxiliaryDestinationSheet(
-                    destination: destination, chat: chat,
-                    wayfinderQuery: coordinator.pendingWayfinderQuery,
+                    destination: destination,
+                    coordinator: coordinator,
+                    chat: chat,
                     onClose: { activeAuxSheet = nil })
             }
     }
@@ -226,10 +227,11 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
 
     private func handleAuxiliaryDestination(_ destination: SpatialAuxiliaryDestination) {
         switch destination {
-        case .grammar, .wayfinder: activeAuxSheet = destination
+        case .grammar: activeAuxSheet = destination
         case .customSounds, .etiquette, .backup:
             if chat != nil { activeAuxSheet = destination } else { callbacks.onOpenSettings() }
-        case .shareTarget: callbacks.onOpenCompose()
+        case .shareTarget: activeAuxSheet = .shareTarget
+        case .wayfinder: coordinator.jumpToMe(sideRoom: .centerMe)
         case .settings: callbacks.onOpenSettings()
         case .guestClaimAccount: callbacks.onOpenGuestAccount()
         }
@@ -247,6 +249,7 @@ private struct SpatialHorizonFullStageView: View {
     let chat: ChatSession?
     let reduceMotion: Bool
     let callbacks: SpatialShellHostCallbacks
+    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     var body: some View {
         GeometryReader { proxy in
@@ -255,7 +258,12 @@ private struct SpatialHorizonFullStageView: View {
                 coordinator: coordinator, chat: chat, fullFillHeightPt: fullHeight,
                 expandOverride: max(coordinator.horizonExpandFraction, 0.35))
             let actions = SpatialShellProjection.buildHorizonActions(
-                coordinator: coordinator, chat: chat, reduceMotion: reduceMotion, callbacks: callbacks)
+                coordinator: coordinator,
+                chat: chat,
+                reduceMotion: reduceMotion,
+                callbacks: callbacks,
+                onLampTapped: { activeRitualSheet = .current(for: uiState.localMinuteOfDay) }
+            )
 
             VStack(spacing: 0) {
                 HStack {
@@ -323,6 +331,20 @@ private struct SpatialHorizonFullStageView: View {
                     }
             )
             .accessibilityIdentifier("spatial-floor-horizon-stage")
+            .sheet(item: $activeRitualSheet) { presentation in
+                DailyRitualMomentSheet(
+                    initialKind: presentation.kind,
+                    initialSceneId: presentation.sceneId,
+                    broadcastsStore: coordinator.broadcastsStore,
+                    onPublishRitual: { content, store in
+                        let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
+                        let selfName = chat?.profile?.display_name ?? store.selfDisplayName
+                        return await CircleBroadcastPublisher.publish(
+                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
+                        )
+                    }
+                )
+            }
         }
     }
 }
@@ -332,6 +354,7 @@ private struct SpatialFloor1BroadcastsStageView: View {
     let chat: ChatSession?
     let reduceMotion: Bool
     let callbacks: SpatialShellHostCallbacks
+    @State private var voicePlayer = BroadcastVoicePostcardPlayer()
 
     var body: some View {
         let store = coordinator.broadcastsStore
@@ -346,21 +369,54 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 deck: deck, keepsakeLedger: store.localState.ritualKeepsakes,
                 selfUserId: selfId, nowMs: nowMs,
                 aloneTimeActive: coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
+                playingVoiceBroadcastId: voicePlayer.playingBroadcastId,
                 initialFocusedSenderId: coordinator.focusedBroadcastSenderId,
                 horizonPeers: horizonUi.peers,
                 placeId: horizonUi.placeId,
                 peerPlaceIds: horizonUi.peerPlaceIds,
-                syncError: store.lastSyncError),
+                syncError: voicePlayer.lastError ?? store.lastSyncError),
             actions: Floor1BroadcastsActions(
-                onReturnToHorizon: { coordinator.stepDownFromBroadcasts() },
+                onReturnToHorizon: {
+                    voicePlayer.stop()
+                    coordinator.stepDownFromBroadcasts()
+                },
                 onCardSeen: { store.markBroadcastSeen($0) },
                 onSendPrivateDmReply: { broadcastId, replyText in
-                    _ = store.routePrivateDmReply(broadcastId: broadcastId, replyText: replyText) { peerId, _ in
+                    _ = store.routePrivateDmReply(broadcastId: broadcastId, replyText: replyText) { peerId, stub in
                         if let uuid = SpatialShellProjection.resolvePeerUUID(peerId, chat: chat) {
+                            let cleanReply = stub.replyText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if let chat, !cleanReply.isEmpty {
+                                let rawExcerpt = stub.previewSnippet.trimmingCharacters(in: .whitespacesAndNewlines)
+                                let excerpt = rawExcerpt.isEmpty ? "Broadcast" : String(rawExcerpt.prefix(120))
+                                let replyFeature = ChatFeatures.Reply(
+                                    message_id: UUID(uuidString: stub.broadcastId) ?? UUID(),
+                                    sender_id: uuid,
+                                    kind: "text",
+                                    excerpt: excerpt
+                                )
+                                _ = try? chat.send(
+                                    cleanReply,
+                                    peer: uuid,
+                                    features: replyFeature.valid ? ChatFeatures(reply: replyFeature) : nil
+                                )
+                            }
                             coordinator.returnToChatsForNavigation()
                             callbacks.onOpenPeer(uuid)
                         }
                     }
+                },
+                onToggleVoicePlayback: { broadcastId in
+                    guard
+                        let record = store.localState.activePayloads.values.first(where: {
+                            $0.envelope.broadcastId == broadcastId
+                        }),
+                        case .voicePostcard(let postcard) = record.envelope.content
+                    else { return }
+                    voicePlayer.toggleOrDownloadAndPlay(
+                        broadcastId: broadcastId,
+                        postcard: postcard,
+                        downloadCiphertext: CircleBroadcastPublisher.makeVoiceCiphertextDownloader(for: chat)
+                    )
                 },
                 onPublishStatusNote: { rawText, emoji in
                     let clean = store.sanitizeStatusDraft(rawText).text
@@ -370,18 +426,20 @@ private struct SpatialFloor1BroadcastsStageView: View {
                             content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
                     }
                 },
-                onPublishVoicePostcard: { durationMs, waveform in
-                    let clampedMs = min(max(durationMs, 1_000), 60_000)
-                    let samples = waveform.isEmpty ? [28, 52, 64, 41] : waveform
-                    let content = BroadcastInnerContent.voicePostcard(
-                        VoicePostcardPayload(
-                            mediaBlobId: UUID().uuidString.lowercased(),
-                            mediaSha256: String(repeating: "0", count: 64),
-                            mimeType: "audio/ogg", durationMs: clampedMs,
-                            waveformSamples: samples, transcriptHint: nil))
+                onPublishVoicePostcard: { _, _ in
+                    store.setLastSyncError("voice_recording_required")
+                },
+                onPublishVoicePostcardMedia: { sourceURL, durationMs, waveform in
                     Task { @MainActor in
-                        await CircleBroadcastPublisher.publish(
-                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
+                        await CircleBroadcastPublisher.publishVoicePostcardMedia(
+                            sourceURL: sourceURL,
+                            durationMs: durationMs,
+                            waveform: waveform,
+                            chat: chat,
+                            store: store,
+                            selfId: selfId,
+                            selfName: selfName
+                        )
                     }
                 },
                 onPublishRitual: { kind, sceneId, note in
@@ -392,6 +450,10 @@ private struct SpatialFloor1BroadcastsStageView: View {
                         await CircleBroadcastPublisher.publish(
                             content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
                     }
+                },
+                onPublishRitualAsync: { content, targetStore in
+                    await CircleBroadcastPublisher.publish(
+                        content: content, chat: chat, store: targetStore, selfId: selfId, selfName: selfName)
                 },
                 onReciprocateRitual: { kind, replyToId in
                     let content = BroadcastInnerContent.greetingRitual(
@@ -425,6 +487,9 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 }
             }
         )
+        .onDisappear {
+            voicePlayer.stop()
+        }
         .accessibilityIdentifier("spatial-floor1-broadcasts-stage")
     }
 }
@@ -461,7 +526,8 @@ struct SpatialFloorMinus1StageView: View {
                     store: coordinator.aloneTimeStore, theme: coordinator.meStore.activeTheme,
                     trustedContacts: SpatialShellProjection.buildTrustedContacts(chat: chat),
                     onBackToMe: { coordinator.returnToCenterMe() },
-                    onForwardUnwindNoteToMe: { coordinator.saveOmnibarNoteToMe($0) }
+                    onForwardUnwindNoteToMe: { coordinator.saveOmnibarNoteToMe($0) },
+                    onOpenShelfItem: { handleShelfItem($0) }
                 )
                 .gesture(
                     DragGesture(minimumDistance: 24).onEnded { value in
@@ -547,7 +613,8 @@ struct SpatialFloorMinus1StageView: View {
                                     onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) },
                                     onOpenRhythmWizard: { coordinator.meStore.openSetupWizard() },
                                     onOpenAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-                                    onOpenSettings: { callbacks.onOpenSettings() }
+                                    onOpenSettings: { callbacks.onOpenSettings() },
+                                    onOpenDirectory: { coordinator.meStore.openDirectory() }
                                 )
                             )
                         ) {
@@ -656,6 +723,18 @@ struct SpatialFloorMinus1StageView: View {
         }
     }
 
+    private func handleShelfItem(_ item: AloneTimeShelfItem) {
+        switch item.kind {
+        case .immersionBite:
+            coordinator.routeAtlasDestination(.grammar)
+        case .mediaQueue:
+            // Soundscape playback is triggered directly by AloneTimeSanctuaryView.
+            break
+        case .offlineHobby:
+            coordinator.returnToCenterMe()
+        }
+    }
+
     private func selfLivingProfileData() -> VipiLivingProfileData {
         let profile = chat?.profile
         let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
@@ -683,34 +762,33 @@ struct SpatialFloorMinus1StageView: View {
 
 private struct SpatialAuxiliaryDestinationSheet: View {
     let destination: SpatialAuxiliaryDestination
+    let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
-    let wayfinderQuery: String?
     let onClose: () -> Void
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch destination {
-                case .grammar: GrammarLabView()
-                case .customSounds: if let chat { CustomSoundSettingsView(chat: chat) }
-                case .etiquette: if let chat { EtiquetteRoutineSettingsView(chat: chat) }
-                case .backup: if let chat { HistoryBackupView(chat: chat) }
-                case .wayfinder:
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Wayfinder · Local Service · Not E2EE")
-                            .font(.headline).foregroundStyle(VipiDesign.ink)
-                        if let query = wayfinderQuery, !query.isEmpty {
-                            Text(verbatim: query).font(.body).foregroundStyle(VipiDesign.secondary)
+        Group {
+            if destination == .shareTarget {
+                PlaceAndRitualsStudioSheet(
+                    meStore: coordinator.meStore,
+                    mirrorVault: coordinator.mirrorVault,
+                    chat: chat,
+                    broadcastsStore: coordinator.broadcastsStore
+                )
+            } else {
+                NavigationStack {
+                    Group {
+                        switch destination {
+                        case .grammar: GrammarLabView()
+                        case .customSounds: if let chat { CustomSoundSettingsView(chat: chat) }
+                        case .etiquette: if let chat { EtiquetteRoutineSettingsView(chat: chat) }
+                        case .backup: if let chat { HistoryBackupView(chat: chat) }
+                        case .shareTarget, .settings, .guestClaimAccount, .wayfinder: EmptyView()
                         }
-                        Spacer()
                     }
-                    .padding(22)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(VipiDesign.canvas)
-                case .shareTarget, .settings, .guestClaimAccount: EmptyView()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
                 }
             }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
         }
     }
 }

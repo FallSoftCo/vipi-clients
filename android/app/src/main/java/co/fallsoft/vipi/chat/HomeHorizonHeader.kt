@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,13 +39,17 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.broadcasts.HorizonFloatingCircleButton
@@ -50,8 +57,11 @@ import co.fallsoft.vipi.horizon.HorizonSceneGeometry
 import co.fallsoft.vipi.horizon.LivingHorizonActions
 import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
+import co.fallsoft.vipi.horizon.PlaceStudioVibe
+import co.fallsoft.vipi.mebot.MeHorizonRhythmConfig
+import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect
-import co.fallsoft.vipi.ui.VipiMark
+import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.roundToInt
 
@@ -173,6 +183,7 @@ internal fun HomeHorizonHeader(
     state: LivingHorizonUiState,
     actions: LivingHorizonActions,
     onOpenSettings: () -> Unit,
+    onOpenPlaceAndRituals: () -> Unit = {},
     onPullChanged: (Int) -> Unit,
     onPullRelease: (Int) -> Unit,
     onPullCancel: () -> Unit,
@@ -297,7 +308,10 @@ internal fun HomeHorizonHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                HomeFloatingWordmarkPill(chatsLabel = chatsLabel)
+                HomeFloatingPlaceSkyPill(
+                    onClick = onOpenPlaceAndRituals,
+                    chatsLabel = chatsLabel,
+                )
                 Spacer(modifier = Modifier.weight(1f))
                 HorizonFloatingCircleButton(
                     onClick = onOpenSettings,
@@ -337,35 +351,71 @@ internal fun HomeHorizonHeader(
 }
 
 @Composable
-private fun HomeFloatingWordmarkPill(chatsLabel: String) {
+private fun HomeFloatingPlaceSkyPill(
+    onClick: () -> Unit,
+    chatsLabel: String,
+) {
+    val view = LocalView.current
+    val meStore = MeSpaceStore.activeInstanceOrNull()
+    val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()
+    val vibe = remember(rhythm) { PlaceStudioVibe.fromConfig(rhythm) }
+    val placeLabel =
+        remember(meStore?.horizonRhythm, meStore?.activeDailyOverride) {
+            meStore?.effectiveHorizonPlaceDisplayName()
+        }
+    val vibeLabel = stringResource(vibe.labelRes)
+    val displayText = if (!placeLabel.isNullOrBlank()) placeLabel else vibeLabel
+    val a11yLabel = stringResource(R.string.home_place_pill_a11y, displayText, chatsLabel)
     val pillColor =
         MaterialTheme.colorScheme.surface.copy(
             alpha = HomeHorizonHeaderPolicy.HEADER_PILL_SURFACE_ALPHA
         )
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = pillColor,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 3.dp,
-        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+    Box(
         modifier =
-            Modifier.height(36.dp)
+            Modifier.heightIn(min = 48.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = {},
+                    role = Role.Button,
+                    onClick = {
+                        VipiHaptics.selectionTick(view)
+                        onClick()
+                    },
                 )
                 .testTag("inbox-wordmark")
-                .clearAndSetSemantics {
-                    contentDescription = "Vipi, $chatsLabel"
-                    heading()
+                .semantics {
+                    contentDescription = a11yLabel
+                    role = Role.Button
                 },
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center,
+        Surface(
+            shape = RoundedCornerShape(19.dp),
+            color = pillColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 3.dp,
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.50f)),
+            modifier = Modifier.height(38.dp).widthIn(max = 200.dp),
         ) {
-            VipiMark(size = 30)
+            Row(
+                modifier = Modifier.padding(horizontal = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = vibe.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = displayText,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

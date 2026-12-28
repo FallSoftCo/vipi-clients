@@ -515,7 +515,7 @@ internal fun DirectConversationLifecycleEffects(
                 chat.flushCompose(peer)
                 chat.composerActivity(peer, false)
                 chat.visibleMessages(peer, emptyList(), emptyList())
-                gestures.held = false
+                gestures.endTouchHold()
                 audio?.background()
                 speech.stop()
             }

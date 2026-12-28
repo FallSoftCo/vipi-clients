@@ -1,0 +1,1458 @@
+{
+  "schema": "vipi-slang-norm-vectors-1",
+  "version": 1,
+  "vsl1_spec": {
+    "endian": "little",
+    "header_bytes": 64,
+    "record_bytes": 36,
+    "header_struct": "<4sHH8sIIIIIIIII12s",
+    "record_struct": "<QIHHIHHIIHH",
+    "crc_range": "data[64:]",
+    "flags": {
+      "ACCENT_FOLD_SAFE": 1,
+      "POLARITY_QUESTION": 2,
+      "POLARITY_EXCLAMATION": 4,
+      "CLAUSE_OPENER_ONLY": 8,
+      "REGISTER_SHIFT": 4,
+      "IS_FOLDED_ALIAS": 256
+    },
+    "fnv1a_64_offset": "0xcbf29ce484222325",
+    "fnv1a_64_prime": "0x00000100000001b3"
+  },
+  "fnv1a_64_vectors": [
+    {
+      "input": "",
+      "fnv1a_64_hex": "0xcbf29ce484222325"
+    },
+    {
+      "input": "no way",
+      "fnv1a_64_hex": "0x989f60b671ea71d5"
+    },
+    {
+      "input": "ntp",
+      "fnv1a_64_hex": "0x2105dc192546697d"
+    },
+    {
+      "input": "qué onda",
+      "fnv1a_64_hex": "0x883aec2f724f1f53"
+    },
+    {
+      "input": "ㅇㅈ",
+      "fnv1a_64_hex": "0xad575ccc7a07d5a2"
+    },
+    {
+      "input": "yyds",
+      "fnv1a_64_hex": "0x58dac84962e0f58e"
+    },
+    {
+      "input": "for real?",
+      "fnv1a_64_hex": "0xdf04da3d1b6cb489"
+    }
+  ],
+  "normalization_vectors": [
+    {
+      "id": "ws_trim",
+      "lang": "en",
+      "input": "  hello  ",
+      "leading_ws": "  ",
+      "trailing_ws": "  ",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "hello",
+      "core_norm": "hello",
+      "core_accent_folded": "hello",
+      "elongation_candidates": [
+        "hello"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xa430d84680aabd0b",
+      "sample_reattached": null,
+      "target_note": "hello"
+    },
+    {
+      "id": "ws_collapse",
+      "lang": "en",
+      "input": "no   way\t\tbro",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "no   way\t\tbro",
+      "core_norm": "no way bro",
+      "core_accent_folded": "no way bro",
+      "elongation_candidates": [
+        "no way bro"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x2d761577ef19c030",
+      "sample_reattached": null,
+      "target_note": "no way bro"
+    },
+    {
+      "id": "ws_newlines",
+      "lang": "en",
+      "input": "\nmy\nbad\r\n",
+      "leading_ws": "\n",
+      "trailing_ws": "\r\n",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "my\nbad",
+      "core_norm": "my bad",
+      "core_accent_folded": "my bad",
+      "elongation_candidates": [
+        "my bad"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x6b7036db320b3f3c",
+      "sample_reattached": null,
+      "target_note": "my bad"
+    },
+    {
+      "id": "emoji_single",
+      "lang": "en",
+      "input": "no way 😂",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "no way",
+      "core_norm": "no way",
+      "core_accent_folded": "no way",
+      "elongation_candidates": [
+        "no way"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": " 😂",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x989f60b671ea71d5",
+      "sample_reattached": null,
+      "target_note": "no way"
+    },
+    {
+      "id": "emoji_multi",
+      "lang": "en",
+      "input": "for real 😂🔥💯",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "for real",
+      "core_norm": "for real",
+      "core_accent_folded": "for real",
+      "elongation_candidates": [
+        "for real"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": " 😂🔥💯",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xc77440c094f47aec",
+      "sample_reattached": null,
+      "target_note": "for real"
+    },
+    {
+      "id": "emoji_zwj_family",
+      "lang": "en",
+      "input": "so sweet 👨‍👩‍👧‍👦",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "so sweet",
+      "core_norm": "so sweet",
+      "core_accent_folded": "so sweet",
+      "elongation_candidates": [
+        "so sweet"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": " 👨‍👩‍👧‍👦",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x9dd5c8ca6ae4ed7f",
+      "sample_reattached": null,
+      "target_note": "so sweet"
+    },
+    {
+      "id": "emoji_skin_tone",
+      "lang": "en",
+      "input": "sounds good 👍🏽",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "sounds good",
+      "core_norm": "sounds good",
+      "core_accent_folded": "sounds good",
+      "elongation_candidates": [
+        "sounds good"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": " 👍🏽",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xf8251f5b3c89bc6e",
+      "sample_reattached": null,
+      "target_note": "sounds good"
+    },
+    {
+      "id": "emoji_heart_vs16",
+      "lang": "en",
+      "input": "love you ❤️",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "love you",
+      "core_norm": "love you",
+      "core_accent_folded": "love you",
+      "elongation_candidates": [
+        "love you"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": " ❤️",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x40fe1d0464d80ff2",
+      "sample_reattached": null,
+      "target_note": "love you"
+    },
+    {
+      "id": "emoji_keycap",
+      "lang": "en",
+      "input": "number one 1️⃣",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "number one",
+      "core_norm": "number one",
+      "core_accent_folded": "number one",
+      "elongation_candidates": [
+        "number one"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": " 1️⃣",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xcf14a018fedb9524",
+      "sample_reattached": null,
+      "target_note": "number one"
+    },
+    {
+      "id": "emoji_only_preserved",
+      "lang": "en",
+      "input": "😂",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "😂",
+      "core_norm": "😂",
+      "core_accent_folded": "😂",
+      "elongation_candidates": [
+        "😂"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xfeff0938750205ee",
+      "sample_reattached": null,
+      "target_note": "😂"
+    },
+    {
+      "id": "laugh_haha",
+      "lang": "en",
+      "input": "haha, no way",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "haha, ",
+      "leading_punct": "",
+      "core_raw": "no way",
+      "core_norm": "no way",
+      "core_accent_folded": "no way",
+      "elongation_candidates": [
+        "no way"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x989f60b671ea71d5",
+      "sample_reattached": null,
+      "target_note": "no way"
+    },
+    {
+      "id": "laugh_hahaha_bang",
+      "lang": "en",
+      "input": "hahaha! my bad",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "hahaha! ",
+      "leading_punct": "",
+      "core_raw": "my bad",
+      "core_norm": "my bad",
+      "core_accent_folded": "my bad",
+      "elongation_candidates": [
+        "my bad"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x6b7036db320b3f3c",
+      "sample_reattached": null,
+      "target_note": "my bad"
+    },
+    {
+      "id": "laugh_hehe",
+      "lang": "en",
+      "input": "hehe. sounds good",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "hehe. ",
+      "leading_punct": "",
+      "core_raw": "sounds good",
+      "core_norm": "sounds good",
+      "core_accent_folded": "sounds good",
+      "elongation_candidates": [
+        "sounds good"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xf8251f5b3c89bc6e",
+      "sample_reattached": null,
+      "target_note": "sounds good"
+    },
+    {
+      "id": "laugh_lol",
+      "lang": "en",
+      "input": "lol no cap",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "lol ",
+      "leading_punct": "",
+      "core_raw": "no cap",
+      "core_norm": "no cap",
+      "core_accent_folded": "no cap",
+      "elongation_candidates": [
+        "no cap"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x333a63b639355936",
+      "sample_reattached": null,
+      "target_note": "no cap"
+    },
+    {
+      "id": "laugh_lmao",
+      "lang": "en",
+      "input": "lmao, for real?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "lmao, ",
+      "leading_punct": "",
+      "core_raw": "for real",
+      "core_norm": "for real",
+      "core_accent_folded": "for real",
+      "elongation_candidates": [
+        "for real"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xc77440c094f47aec",
+      "sample_reattached": null,
+      "target_note": "for real?"
+    },
+    {
+      "id": "laugh_jajaja",
+      "lang": "es",
+      "input": "jajaja, ¿qué onda?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "jajaja, ",
+      "leading_punct": "¿",
+      "core_raw": "qué onda",
+      "core_norm": "qué onda",
+      "core_accent_folded": "que onda",
+      "elongation_candidates": [
+        "qué onda"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x883aec2f724f1f53",
+      "sample_reattached": null,
+      "target_note": "¿qué onda?"
+    },
+    {
+      "id": "laugh_kkkk",
+      "lang": "pt",
+      "input": "kkkk mano",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "kkkk ",
+      "leading_punct": "",
+      "core_raw": "mano",
+      "core_norm": "mano",
+      "core_accent_folded": "mano",
+      "elongation_candidates": [
+        "mano"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x1f6443a2cea1d6a0",
+      "sample_reattached": null,
+      "target_note": "mano"
+    },
+    {
+      "id": "laugh_mdr",
+      "lang": "fr",
+      "input": "mdr, t'es sérieux?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "mdr, ",
+      "leading_punct": "",
+      "core_raw": "t'es sérieux",
+      "core_norm": "t'es sérieux",
+      "core_accent_folded": "t'es serieux",
+      "elongation_candidates": [
+        "t'es sérieux"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x59ce9dcfb92400a6",
+      "sample_reattached": null,
+      "target_note": "t'es sérieux?"
+    },
+    {
+      "id": "laugh_www",
+      "lang": "ja",
+      "input": "www まじで",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "www ",
+      "leading_punct": "",
+      "core_raw": "まじで",
+      "core_norm": "まじで",
+      "core_accent_folded": "まして",
+      "elongation_candidates": [
+        "まじで"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x5fbaec17db2d646c",
+      "sample_reattached": null,
+      "target_note": "まじで"
+    },
+    {
+      "id": "laugh_ko_kk",
+      "lang": "ko",
+      "input": "ㅋㅋ 진짜?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "ㅋㅋ ",
+      "leading_punct": "",
+      "core_raw": "진짜",
+      "core_norm": "진짜",
+      "core_accent_folded": "진짜",
+      "elongation_candidates": [
+        "진짜"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xf2d1d686cd1c225f",
+      "sample_reattached": null,
+      "target_note": "진짜?"
+    },
+    {
+      "id": "laugh_ko_hh",
+      "lang": "ko",
+      "input": "ㅎㅎ 고마워",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "ㅎㅎ ",
+      "leading_punct": "",
+      "core_raw": "고마워",
+      "core_norm": "고마워",
+      "core_accent_folded": "고마워",
+      "elongation_candidates": [
+        "고마워"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x70793869556bf623",
+      "sample_reattached": null,
+      "target_note": "고마워"
+    },
+    {
+      "id": "laugh_th_555",
+      "lang": "th",
+      "input": "555 จริงเหรอ",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "555 ",
+      "leading_punct": "",
+      "core_raw": "จริงเหรอ",
+      "core_norm": "จริงเหรอ",
+      "core_accent_folded": "จรงเหรอ",
+      "elongation_candidates": [
+        "จริงเหรอ"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xff79dc65f007e04b",
+      "sample_reattached": null,
+      "target_note": "จริงเหรอ"
+    },
+    {
+      "id": "laugh_ru_haha",
+      "lang": "ru",
+      "input": "хаха, да ладно",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "хаха, ",
+      "leading_punct": "",
+      "core_raw": "да ладно",
+      "core_norm": "да ладно",
+      "core_accent_folded": "да ладно",
+      "elongation_candidates": [
+        "да ладно"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x3894a652f1fff42f",
+      "sample_reattached": null,
+      "target_note": "да ладно"
+    },
+    {
+      "id": "laugh_he_hhh",
+      "lang": "he",
+      "input": "חחח באמת?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "חחח ",
+      "leading_punct": "",
+      "core_raw": "באמת",
+      "core_norm": "באמת",
+      "core_accent_folded": "באמת",
+      "elongation_candidates": [
+        "באמת"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x60fb4ad155e13672",
+      "sample_reattached": null,
+      "target_note": "באמת?"
+    },
+    {
+      "id": "laugh_ar_hhh",
+      "lang": "ar",
+      "input": "ههه عن جد؟",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "ههه ",
+      "leading_punct": "",
+      "core_raw": "عن جد",
+      "core_norm": "عن جد",
+      "core_accent_folded": "عن جد",
+      "elongation_candidates": [
+        "عن جد"
+      ],
+      "trailing_punct": "؟",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x109d13c9ab55264a",
+      "sample_reattached": null,
+      "target_note": "عن جد؟"
+    },
+    {
+      "id": "laugh_standalone_haha",
+      "lang": "en",
+      "input": "haha",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "haha",
+      "core_norm": "haha",
+      "core_accent_folded": "haha",
+      "elongation_candidates": [
+        "haha"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x2e25cdcc7406360d",
+      "sample_reattached": null,
+      "target_note": "haha"
+    },
+    {
+      "id": "laugh_standalone_lol",
+      "lang": "en",
+      "input": "LOL",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "LOL",
+      "core_norm": "lol",
+      "core_accent_folded": "lol",
+      "elongation_candidates": [
+        "lol"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x125068191daf4180",
+      "sample_reattached": null,
+      "target_note": "LOL"
+    },
+    {
+      "id": "pol_question_ascii",
+      "lang": "en",
+      "input": "for real?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "for real",
+      "core_norm": "for real",
+      "core_accent_folded": "for real",
+      "elongation_candidates": [
+        "for real"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xc77440c094f47aec",
+      "sample_reattached": null,
+      "target_note": "for real?"
+    },
+    {
+      "id": "pol_question_arabic",
+      "lang": "ar",
+      "input": "عن جد؟",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "عن جد",
+      "core_norm": "عن جد",
+      "core_accent_folded": "عن جد",
+      "elongation_candidates": [
+        "عن جد"
+      ],
+      "trailing_punct": "؟",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x109d13c9ab55264a",
+      "sample_reattached": null,
+      "target_note": "عن جد؟"
+    },
+    {
+      "id": "pol_question_fullwidth",
+      "lang": "zh",
+      "input": "真的吗？",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "真的吗",
+      "core_norm": "真的吗",
+      "core_accent_folded": "真的吗",
+      "elongation_candidates": [
+        "真的吗"
+      ],
+      "trailing_punct": "？",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x1e7c58a1839c6558",
+      "sample_reattached": null,
+      "target_note": "真的吗？"
+    },
+    {
+      "id": "pol_exclamation_ascii",
+      "lang": "en",
+      "input": "no way!",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "no way",
+      "core_norm": "no way",
+      "core_accent_folded": "no way",
+      "elongation_candidates": [
+        "no way"
+      ],
+      "trailing_punct": "!",
+      "trailing_emoji": "",
+      "polarity": "exclamation",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x989f60b671ea71d5",
+      "sample_reattached": null,
+      "target_note": "no way!"
+    },
+    {
+      "id": "pol_exclamation_fullwidth",
+      "lang": "ja",
+      "input": "まじで！",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "まじで",
+      "core_norm": "まじで",
+      "core_accent_folded": "まして",
+      "elongation_candidates": [
+        "まじで"
+      ],
+      "trailing_punct": "！",
+      "trailing_emoji": "",
+      "polarity": "exclamation",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x5fbaec17db2d646c",
+      "sample_reattached": null,
+      "target_note": "まじで！"
+    },
+    {
+      "id": "pol_ellipsis_ascii",
+      "lang": "en",
+      "input": "okay...",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "okay",
+      "core_norm": "okay",
+      "core_accent_folded": "okay",
+      "elongation_candidates": [
+        "okay"
+      ],
+      "trailing_punct": "...",
+      "trailing_emoji": "",
+      "polarity": "ellipsis",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x3250a3b48351fca9",
+      "sample_reattached": null,
+      "target_note": "okay..."
+    },
+    {
+      "id": "pol_ellipsis_unicode",
+      "lang": "en",
+      "input": "well…",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "well",
+      "core_norm": "well",
+      "core_accent_folded": "well",
+      "elongation_candidates": [
+        "well"
+      ],
+      "trailing_punct": "…",
+      "trailing_emoji": "",
+      "polarity": "ellipsis",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x3d691ef619d96289",
+      "sample_reattached": null,
+      "target_note": "well…"
+    },
+    {
+      "id": "pol_period_neutral",
+      "lang": "en",
+      "input": "my bad.",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "my bad",
+      "core_norm": "my bad",
+      "core_accent_folded": "my bad",
+      "elongation_candidates": [
+        "my bad"
+      ],
+      "trailing_punct": ".",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x6b7036db320b3f3c",
+      "sample_reattached": null,
+      "target_note": "my bad."
+    },
+    {
+      "id": "pol_spanish_inverted_q",
+      "lang": "es",
+      "input": "¿qué onda?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "¿",
+      "core_raw": "qué onda",
+      "core_norm": "qué onda",
+      "core_accent_folded": "que onda",
+      "elongation_candidates": [
+        "qué onda"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x883aec2f724f1f53",
+      "sample_reattached": null,
+      "target_note": "¿qué onda?"
+    },
+    {
+      "id": "pol_spanish_inverted_e",
+      "lang": "es",
+      "input": "¡no mames!",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "¡",
+      "core_raw": "no mames",
+      "core_norm": "no mames",
+      "core_accent_folded": "no mames",
+      "elongation_candidates": [
+        "no mames"
+      ],
+      "trailing_punct": "!",
+      "trailing_emoji": "",
+      "polarity": "exclamation",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x6b8233a7389dcd87",
+      "sample_reattached": null,
+      "target_note": "¡no mames!"
+    },
+    {
+      "id": "nfkc_fullwidth",
+      "lang": "en",
+      "input": "ＮＯ　ＷＡＹ",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "ＮＯ　ＷＡＹ",
+      "core_norm": "no way",
+      "core_accent_folded": "no way",
+      "elongation_candidates": [
+        "no way"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x989f60b671ea71d5",
+      "sample_reattached": null,
+      "target_note": "no way"
+    },
+    {
+      "id": "nfkc_ligature",
+      "lang": "en",
+      "input": "ﬁne print",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "ﬁne print",
+      "core_norm": "fine print",
+      "core_accent_folded": "fine print",
+      "elongation_candidates": [
+        "fine print"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x9d631d53a0f066ee",
+      "sample_reattached": null,
+      "target_note": "fine print"
+    },
+    {
+      "id": "quotes_curly_apostrophe",
+      "lang": "en",
+      "input": "what’s up?",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "what’s up",
+      "core_norm": "what's up",
+      "core_accent_folded": "what's up",
+      "elongation_candidates": [
+        "what's up"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": "",
+      "polarity": "question",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xb54cc44a17640e16",
+      "sample_reattached": null,
+      "target_note": "what's up?"
+    },
+    {
+      "id": "quotes_variants",
+      "lang": "en",
+      "input": "‘donʼt’ “stop”",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "‘donʼt’ “stop”",
+      "core_norm": "'don't' \"stop\"",
+      "core_accent_folded": "'don't' \"stop\"",
+      "elongation_candidates": [
+        "'don't' \"stop\""
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xbfe9ceb7e649c773",
+      "sample_reattached": null,
+      "target_note": "'don't' \"stop\""
+    },
+    {
+      "id": "locale_tr_dotted_i",
+      "lang": "tr",
+      "input": "İYİ GÜNLER",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "İYİ GÜNLER",
+      "core_norm": "iyi günler",
+      "core_accent_folded": "iyi gunler",
+      "elongation_candidates": [
+        "iyi günler"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0xf4b796cac4f28479",
+      "sample_reattached": null,
+      "target_note": "iyi günler"
+    },
+    {
+      "id": "locale_tr_dotless_i",
+      "lang": "tr",
+      "input": "IŞIK",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "IŞIK",
+      "core_norm": "ışık",
+      "core_accent_folded": "ısık",
+      "elongation_candidates": [
+        "ışık"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x62568d084044d7e6",
+      "sample_reattached": null,
+      "target_note": "ışık"
+    },
+    {
+      "id": "locale_az_dotted_i",
+      "lang": "az",
+      "input": "İSTANBUL",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "İSTANBUL",
+      "core_norm": "istanbul",
+      "core_accent_folded": "istanbul",
+      "elongation_candidates": [
+        "istanbul"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x27f662aa9fee77a7",
+      "sample_reattached": null,
+      "target_note": "istanbul"
+    },
+    {
+      "id": "locale_en_capital_i",
+      "lang": "en",
+      "input": "I AM DOWN",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "I AM DOWN",
+      "core_norm": "i am down",
+      "core_accent_folded": "i am down",
+      "elongation_candidates": [
+        "i am down"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x48f67ce17d8a89c2",
+      "sample_reattached": null,
+      "target_note": "i am down"
+    },
+    {
+      "id": "script_ar_tashkeel",
+      "lang": "ar",
+      "input": "مَرْحَبًا",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "مَرْحَبًا",
+      "core_norm": "مرحبا",
+      "core_accent_folded": "مرحبا",
+      "elongation_candidates": [
+        "مرحبا"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x7306b4a71c439dbe",
+      "sample_reattached": null,
+      "target_note": "مرحبا"
+    },
+    {
+      "id": "script_ar_alef_tatweel",
+      "lang": "ar",
+      "input": "أإآـــلى",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "أإآـــلى",
+      "core_norm": "ااالي",
+      "core_accent_folded": "ااالي",
+      "elongation_candidates": [
+        "ااالي",
+        "االي",
+        "الي"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xc6f7d8583dccda3a",
+      "sample_reattached": null,
+      "target_note": "ااالي"
+    },
+    {
+      "id": "script_el_final_sigma",
+      "lang": "el",
+      "input": "γεια σας",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "γεια σας",
+      "core_norm": "γεια σασ",
+      "core_accent_folded": "γεια σασ",
+      "elongation_candidates": [
+        "γεια σασ"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x1dd2d391709ddcc4",
+      "sample_reattached": null,
+      "target_note": "γεια σασ"
+    },
+    {
+      "id": "script_he_niqqud",
+      "lang": "he",
+      "input": "שָׁלוֹם",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "שָׁלוֹם",
+      "core_norm": "שלום",
+      "core_accent_folded": "שלום",
+      "elongation_candidates": [
+        "שלום"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xabc315c8030023c6",
+      "sample_reattached": null,
+      "target_note": "שלום"
+    },
+    {
+      "id": "elongation_noooo",
+      "lang": "en",
+      "input": "noooo!",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "noooo",
+      "core_norm": "noooo",
+      "core_accent_folded": "noooo",
+      "elongation_candidates": [
+        "noooo",
+        "noo",
+        "no"
+      ],
+      "trailing_punct": "!",
+      "trailing_emoji": "",
+      "polarity": "exclamation",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x7dc86f71dc33105d",
+      "sample_reattached": null,
+      "target_note": "noooo!"
+    },
+    {
+      "id": "elongation_soooo",
+      "lang": "en",
+      "input": "soooo good",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "soooo good",
+      "core_norm": "soooo good",
+      "core_accent_folded": "soooo good",
+      "elongation_candidates": [
+        "soooo good",
+        "soo good",
+        "so good"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0x28e9f3dc9e50ef83",
+      "sample_reattached": null,
+      "target_note": "soooo good"
+    },
+    {
+      "id": "elongation_goooood",
+      "lang": "en",
+      "input": "goooood",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "goooood",
+      "core_norm": "goooood",
+      "core_accent_folded": "goooood",
+      "elongation_candidates": [
+        "goooood",
+        "good",
+        "god"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": false,
+      "fnv1a_64_core_hex": "0xec6ca31281a2b209",
+      "sample_reattached": null,
+      "target_note": "goooood"
+    },
+    {
+      "id": "accent_es_que_onda",
+      "lang": "es",
+      "input": "Qué onda",
+      "leading_ws": "",
+      "trailing_ws": "",
+      "leading_laughter": "",
+      "leading_punct": "",
+      "core_raw": "Qué onda",
+      "core_norm": "qué onda",
+      "core_accent_folded": "que onda",
+      "elongation_candidates": [
+        "qué onda"
+      ],
+      "trailing_punct": "",
+      "trailing_emoji": "",
+      "polarity": "neutral",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x883aec2f724f1f53",
+      "sample_reattached": null,
+      "target_note": "qué onda"
+    },
+    {
+      "id": "reattach_cap_es_en",
+      "lang": "es",
+      "input": "  Haha, ¿Qué onda? 😂  ",
+      "leading_ws": "  ",
+      "trailing_ws": "  ",
+      "leading_laughter": "Haha, ",
+      "leading_punct": "¿",
+      "core_raw": "Qué onda",
+      "core_norm": "qué onda",
+      "core_accent_folded": "que onda",
+      "elongation_candidates": [
+        "qué onda"
+      ],
+      "trailing_punct": "?",
+      "trailing_emoji": " 😂",
+      "polarity": "question",
+      "was_capitalized": true,
+      "fnv1a_64_core_hex": "0x883aec2f724f1f53",
+      "sample_reattached": "  Haha, What's up? 😂  ",
+      "target_note": "  Haha, What's up? 😂  "
+    }
+  ],
+  "packs": {
+    "es": {
+      "lang": "es",
+      "base64": "VlNMMQEAAABlcwAAAAAAAEAAAAAKAAAAqAEAAAIAAADwAQAABAAAAIACAAA0AQAAY4zaRwAAAAAAAAAAAAAAAPqaWLUHWbMIAAAAAAIAAAAAAAAAAgACAAAAAAAAAAAAAAAAANDy9mpEIv45AgAAAAgAAAAKAAAACAAIAAIAAAAAAAAAAAAAAAV/S6OCvA4+EgAAAAkAEwEbAAAACgAPACUAAAA0AAAADwAAAFjwAeDi3D1hQwAAAAgAEQFLAAAACQAMAFQAAABgAAAADgAAAIfNnTinM4JrbgAAAAgAEQB2AAAABgAMAHwAAACIAAAACQAAAB3MnsFBKceBkQAAAAkAAgCaAAAACQALAKMAAAAAAAAAAAAAAIPPnsFBK8eBrgAAAAkAFAC3AAAABgAOAL0AAAAAAAAAAAAAAFMfT3Iv7DqIywAAAAkAEQBLAAAACQAMAFQAAABgAAAADgAAAIRkcjyfwD7L1AAAAAoAEwAbAAAACgAPACUAAAA0AAAADwAAAPcPFP3oc2Pg3gAAAAUAAADjAAAABQAFAN4AAAAAAAAAAAAAAH1pRiUZ3AUh6AAAAAMAMADrAAAADwAPAOsAAAAAAAAAAAAAAI+OWUQZ0etW+gAAAAMAMAD9AAAADwAPAP0AAAAAAAAAAAAAADw/CzLbNnBrDAEAAAYAAAASAQAACQAAAAAAAAAAAAAAAAAAANVx6nG2YJ+YdgAAAAYAAAB8AAAADAAAAAAAAAAAAAAAAAAAAIm0bBs92gTfmgAAAAkAEgCjAAAACwAAAAAAAAAAAAAAAAAAAG68iTxbHyX4GwEAAAsAAAAmAQAADgAAAAAAAAAAAAAAAAAAAG5vZW4gc2VyaW9mb3IgcmVhbHF1ZSBvbmRhP3doYXQncyB1cD/Cv2PDs21vIGVzdMOhcz9saXQuIHdoYXQgd2F2ZT9xdWUgb25kYXdoYXQncyB1cGPDs21vIGVzdMOhc2xpdC4gd2hhdCB3YXZlbm8gbWFtZXNubyB3YXlubyBwdWVkZSBzZXJkaXNiZWxpZWZlbiBzZXJpbz9mb3IgcmVhbD/Cv2VuIHNlcmlvP2VuIHNlcmlvIW5vIGNhcGhhYmxvIGVuIHNlcmlvcXXDqSBvbmRhcXXDqSBvbmRhP2VzdMOhaXQgaXNudHBubyB0ZSBwcmVvY3VwZXN0a210ZSBxdWllcm8gbXVjaG9teSBiYWRtYWxhIG3DrWFzb3VuZHMgZ29vZG1lIHBhcmVjZSBiaWVu",
+      "raw_bytes": 948,
+      "raw_sha256": "bfd255aca3907841bb35b356bc1f3a403d31230e9de7ecbb81c84c3e8bdc88bc",
+      "payload_crc32": "0x47da8c63",
+      "sec1_count": 10,
+      "sec2_count": 2,
+      "sec3_count": 4
+    },
+    "fr": {
+      "lang": "fr",
+      "base64": "VlNMMQEAAABmcgAAAAAAAEAAAAABAAAAZAAAAAIAAACsAAAAAwAAABgBAAB3AAAAy3HIEAAAAAAAAAAAAAAAAElup/08g81yAAAAAA4AAQAOAAAABgARABQAAAAAAAAAAAAAALJtdRcZTRkIJQAAAAMAMAAoAAAADAAMACgAAAAAAAAAAAAAAER/WUQZyOtWNAAAAAMAMAA3AAAAEgASADcAAAAAAAAAAAAAADw/CzLbNnBrSQAAAAYAAABPAAAACAAAAAAAAAAAAAAAAAAAANVx6nG2YJ+YDgAAAAYAAABXAAAADAAAAAAAAAAAAAAAAAAAAG68iTxbHyX4YwAAAAsAAABuAAAACQAAAAAAAAAAAAAAAAAAAGMnZXN0IHBhcyB2cmFpbm8gd2F5Y2Ugbidlc3QgcGFzIHZyYWltZHJtb3J0IGRlIHJpcmV0a3RuZSB0J2lucXVpw6h0ZSBwYXNteSBiYWRtYSBmYXV0ZXBhcyBxdWVzdGlvbnNvdW5kcyBnb29kw6dhIG1lIHZh",
+      "raw_bytes": 399,
+      "raw_sha256": "073c5c04121f2d78cdadb2b3047b94598b8ea0220928e80be36b8421a2472500",
+      "payload_crc32": "0x10c871cb",
+      "sec1_count": 1,
+      "sec2_count": 2,
+      "sec3_count": 3
+    }
+  },
+  "pipeline_cases": [
+    {
+      "id": "es_en_direct",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "no mames",
+      "expected": "no way"
+    },
+    {
+      "id": "es_en_envelope_laughter_emoji",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "haha, ¿qué onda? 😂",
+      "expected": "haha, what's up? 😂"
+    },
+    {
+      "id": "es_en_accent_fold_safe",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "que onda",
+      "expected": "what's up"
+    },
+    {
+      "id": "es_en_capitalized_excl",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "No mames!",
+      "expected": "No way!"
+    },
+    {
+      "id": "es_en_polarity_question",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "en serio?",
+      "expected": "for real?"
+    },
+    {
+      "id": "es_en_polarity_neutral",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "en serio",
+      "expected": "for real"
+    },
+    {
+      "id": "es_en_polarity_excl",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "en serio!",
+      "expected": "no cap!"
+    },
+    {
+      "id": "es_en_elongation_noooo",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "noooo",
+      "expected": "no"
+    },
+    {
+      "id": "es_en_accent_non_collision",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "esta",
+      "expected": null
+    },
+    {
+      "id": "es_en_fr_two_hop",
+      "kind": "two_hop_sec1_sec3",
+      "source_lang": "es",
+      "target_lang": "fr",
+      "input": "no mames",
+      "expected": "pas question"
+    },
+    {
+      "id": "en_es_sec3_direct",
+      "kind": "sec3_direct",
+      "source_lang": "en",
+      "target_lang": "es",
+      "input": "My bad",
+      "expected": "Mala mía"
+    },
+    {
+      "id": "en_es_sec3_sounds_good",
+      "kind": "sec3_direct",
+      "source_lang": "en",
+      "target_lang": "es",
+      "input": "sounds good",
+      "expected": "me parece bien"
+    },
+    {
+      "id": "es_sec2_ntp",
+      "kind": "sec2_rewrite",
+      "source_lang": "es",
+      "target_lang": "es",
+      "input": "ntp, nos vemos mañana",
+      "expected": "no te preocupes, nos vemos mañana"
+    },
+    {
+      "id": "es_sec2_tkm_cap",
+      "kind": "sec2_rewrite",
+      "source_lang": "es",
+      "target_lang": "es",
+      "input": "Tkm",
+      "expected": "Te quiero mucho"
+    },
+    {
+      "id": "fr_sec2_tkt",
+      "kind": "sec2_rewrite",
+      "source_lang": "fr",
+      "target_lang": "fr",
+      "input": "tkt, j'arrive",
+      "expected": "ne t'inquiète pas, j'arrive"
+    },
+    {
+      "id": "fr_sec2_tkt_sentence_end",
+      "kind": "sec2_rewrite",
+      "source_lang": "fr",
+      "target_lang": "fr",
+      "input": "tkt. j'arrive",
+      "expected": "ne t'inquiète pas. j'arrive"
+    },
+    {
+      "id": "fr_sec2_mdr",
+      "kind": "sec2_rewrite",
+      "source_lang": "fr",
+      "target_lang": "fr",
+      "input": "mdr c'est faux",
+      "expected": "mort de rire c'est faux"
+    },
+    {
+      "id": "es_sec2_url_ntp_passthrough",
+      "kind": "sec2_rewrite",
+      "source_lang": "es",
+      "target_lang": "es",
+      "input": "Revisa pool.ntp.org por favor",
+      "expected": null
+    },
+    {
+      "id": "fr_sec2_url_mdr_passthrough",
+      "kind": "sec2_rewrite",
+      "source_lang": "fr",
+      "target_lang": "fr",
+      "input": "Regarde www.mdr.de merci",
+      "expected": null
+    },
+    {
+      "id": "fr_sec2_email_tkt_passthrough",
+      "kind": "sec2_rewrite",
+      "source_lang": "fr",
+      "target_lang": "fr",
+      "input": "Écris à info@tkt.fr merci",
+      "expected": null
+    },
+    {
+      "id": "neg_es_mi_padre",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "mi padre llegó",
+      "expected": null
+    },
+    {
+      "id": "neg_es_cuanto_vale",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "¿cuánto vale esto?",
+      "expected": null
+    },
+    {
+      "id": "neg_es_paciente_grave",
+      "kind": "sec1_direct",
+      "source_lang": "es",
+      "target_lang": "en",
+      "input": "el paciente está grave",
+      "expected": null
+    }
+  ]
+}

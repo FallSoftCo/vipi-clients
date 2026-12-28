@@ -1,0 +1,2558 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "fi",
+  "language_name": "Finnish",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Finnish_idioms",
+    "https://en.wiktionary.org/wiki/Category:Finnish_slang",
+    "https://en.wiktionary.org/wiki/Category:Finnish_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Finnish_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Finnish_internet_slang",
+    "https://elon.io/",
+    "https://www.jyu.fi/",
+    "https://lingoseven.com/",
+    "https://lingoberry.app/",
+    "https://talkpal.ai/",
+    "https://preply.com/",
+    "https://www.finnishpod101.com/",
+    "local:finnish-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ei kestä",
+      "en": "you're welcome / no problem",
+      "canonical": "ole hyvä",
+      "gloss": "lit. it doesn't hold / no need to thank",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moikka",
+      "en": "hi / bye",
+      "canonical": "hei",
+      "gloss": "puhekieli casual greeting/farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "moi",
+      "en": "hi / hey",
+      "canonical": "hei",
+      "gloss": "universal casual greeting",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moi moi",
+      "en": "bye-bye",
+      "canonical": "näkemiin",
+      "gloss": "doubled casual farewell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moikku",
+      "en": "hey / bye",
+      "canonical": "hei",
+      "gloss": "playful affectionate puhekieli",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moro",
+      "en": "hey / what's up",
+      "canonical": "hei",
+      "gloss": "classic casual greeting (esp. Tampere/general)",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kiitti",
+      "en": "thanks",
+      "canonical": "kiitos",
+      "gloss": "puhekieli clipping of kiitos",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kiitti paljon",
+      "en": "thanks a ton",
+      "canonical": "kiitos paljon",
+      "gloss": "puhekieli thanks",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kiitti vaan",
+      "en": "thanks (casual)",
+      "canonical": "kiitos vain",
+      "gloss": "puhekieli vaan for vain",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tosi kiva",
+      "en": "that's really nice / awesome",
+      "canonical": "todella mukava",
+      "gloss": "puhekieli tosi (very)",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tosi jees",
+      "en": "really cool / awesome",
+      "canonical": "todella hyvä",
+      "gloss": "slang jees (yes/cool)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siistiä",
+      "en": "awesome / cool",
+      "canonical": "hienoa",
+      "gloss": "lit. neat/clean",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mahtavaa",
+      "en": "awesome / fantastic",
+      "canonical": "upeaa",
+      "gloss": "enthusiastic approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei haittaa",
+      "en": "no worries / doesn't matter",
+      "canonical": "se ei haittaa",
+      "gloss": "lit. doesn't harm",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei se mitään",
+      "en": "no worries / never mind",
+      "canonical": "se ei ole mitään",
+      "gloss": "lit. it's nothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei mitään hätää",
+      "en": "no worries / don't panic",
+      "canonical": "ei ole mitään hätää",
+      "gloss": "lit. no emergency",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei ongelmaa",
+      "en": "no problem",
+      "canonical": "ei ole ongelmaa",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ihan sama",
+      "en": "whatever / I don't mind",
+      "canonical": "minulle on aivan sama",
+      "gloss": "lit. completely the same",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en jaksa",
+      "en": "I can't be bothered / no energy",
+      "canonical": "minulla ei ole voimia",
+      "gloss": "quintessential puhekieli refusal",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei jaksa",
+      "en": "can't be bothered / too tired",
+      "canonical": "en jaksa",
+      "gloss": "impersonal colloquial refusal",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en tiiä",
+      "en": "I don't know / no idea",
+      "canonical": "en tiedä",
+      "gloss": "puhekieli contraction of en tiedä",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei mitään hajua",
+      "en": "no idea / no clue",
+      "canonical": "en tiedä yhtään",
+      "gloss": "lit. not any smell",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei aavistustakaan",
+      "en": "no idea at all / beats me",
+      "canonical": "en tiedä lainkaan",
+      "gloss": "lit. not even a hunch",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vetää herne nenään",
+      "en": "get offended over something tiny",
+      "canonical": "suuttua turhasta",
+      "gloss": "lit. pull a pea into one's nose",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pitää peukkuja",
+      "en": "fingers crossed",
+      "canonical": "toivoa parasta",
+      "gloss": "lit. hold thumbs",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "olla pihalla",
+      "en": "be completely clueless",
+      "canonical": "olla täysin tietämätön",
+      "gloss": "lit. be in the yard",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pihalla kuin lumiukko",
+      "en": "totally clueless",
+      "canonical": "täysin tietämätön",
+      "gloss": "lit. out in the yard like a snowman",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mennä metsään",
+      "en": "go completely wrong",
+      "canonical": "epäonnistua",
+      "gloss": "lit. go into the forest",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "repiä pelihousut",
+      "en": "lose one's temper",
+      "canonical": "menettää malttinsa",
+      "gloss": "lit. tear one's game pants",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "olla käärmeissään",
+      "en": "be furious / annoyed",
+      "canonical": "olla vihainen",
+      "gloss": "lit. be inside one's snakes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helppo nakki",
+      "en": "piece of cake / super easy",
+      "canonical": "erittäin helppo",
+      "gloss": "lit. easy wiener",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "juosta pää kolmantena jalkana",
+      "en": "rush around frantically",
+      "canonical": "kiirehtiä kovasti",
+      "gloss": "lit. run with head as third leg",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nostaa kissa pöydälle",
+      "en": "address the elephant in the room",
+      "canonical": "ottaa vaikea asia puheeksi",
+      "gloss": "lit. lift the cat onto the table",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "päivä on pulkassa",
+      "en": "call it a day / done for today",
+      "canonical": "työpäivä on ohi",
+      "gloss": "lit. the day is in the sled",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sillä sipuli",
+      "en": "that's final / end of story",
+      "canonical": "siinä kaikki",
+      "gloss": "lit. with that onion",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aikuisten oikeesti",
+      "en": "for real / seriously (grown-up honest)",
+      "canonical": "todella oikeasti",
+      "gloss": "puhekieli emphatic phrase",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ai niin",
+      "en": "oh right / I forgot",
+      "canonical": "niin tosiaan",
+      "gloss": "sudden realization",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ai niinkö?",
+      "en": "oh really?",
+      "canonical": "todellako?",
+      "gloss": "surprised tag question",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "aika lailla",
+      "en": "pretty much / quite a bit",
+      "canonical": "melko paljon",
+      "gloss": "colloquial quantifier",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ei voi olla totta",
+      "en": "no way / can't be true",
+      "canonical": "tämä on uskomatonta",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mitä kuuluu?",
+      "en": "how's it going? / what's up?",
+      "canonical": "kuinka voit?",
+      "gloss": "lit. what is heard?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mitä kuuluu",
+      "en": "how's it going",
+      "canonical": "kuinka voit",
+      "gloss": "lit. what is heard",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mitäs kuuluu?",
+      "en": "what's up? (casual)",
+      "canonical": "mitä kuuluu?",
+      "gloss": "puhekieli -s softener",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mitä jäbä?",
+      "en": "what's up dude?",
+      "canonical": "mitä kuuluu kaveri?",
+      "gloss": "slang jäbä (guy/dude)",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää kuuluu",
+      "en": "all good / doing well",
+      "canonical": "minulle kuuluu hyvää",
+      "gloss": "lit. good is heard",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ihan jees",
+      "en": "pretty good / all good",
+      "canonical": "melko hyvää",
+      "gloss": "puhekieli casual reply",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuulostaa hyvältä",
+      "en": "sounds good",
+      "canonical": "se kuulostaa hyvältä",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuulostaa suunnitelmalta",
+      "en": "sounds like a plan",
+      "canonical": "se on hyvä suunnitelma",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "selvä juttu",
+      "en": "got it / sure thing",
+      "canonical": "asia on selvä",
+      "gloss": "lit. clear thing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "selvä",
+      "en": "got it / all right",
+      "canonical": "selvä on",
+      "gloss": "quick acknowledgment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "oon tulossa",
+      "en": "I'm on my way",
+      "canonical": "olen tulossa",
+      "gloss": "puhekieli oon for olen",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tuun kohta",
+      "en": "I'll be there soon",
+      "canonical": "tulen pian",
+      "gloss": "puhekieli tuun for tulen",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tuun takas",
+      "en": "be right back",
+      "canonical": "palaan pian",
+      "gloss": "puhekieli takas for takaisin",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "meen nyt",
+      "en": "I'm heading out now",
+      "canonical": "menen nyt",
+      "gloss": "puhekieli meen for menen",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oota hetki",
+      "en": "hold on / wait a second",
+      "canonical": "odota hetki",
+      "gloss": "puhekieli oota for odota",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "venaa hetki",
+      "en": "hang on / wait a sec",
+      "canonical": "odota hetki",
+      "gloss": "Helsinki/youth slang venaa (wait)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oikeesti?",
+      "en": "for real? / seriously?",
+      "canonical": "todellako?",
+      "gloss": "puhekieli oikeesti",
+      "register": "colloquial",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oikeesti",
+      "en": "for real / seriously",
+      "canonical": "oikeasti",
+      "gloss": "puhekieli adverb",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rehellisesti sanottuna",
+      "en": "to be honest / not gonna lie",
+      "canonical": "suoraan sanoen",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sori",
+      "en": "sorry / my bad",
+      "canonical": "anteeksi",
+      "gloss": "everyday loan apology",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mun moka",
+      "en": "my bad / my mistake",
+      "canonical": "minun virheeni",
+      "gloss": "puhekieli mun + slang moka (blunder)",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "unohda se",
+      "en": "never mind / forget it",
+      "canonical": "anna olla",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anna olla",
+      "en": "never mind / leave it be",
+      "canonical": "unohda koko juttu",
+      "gloss": "lit. let it be",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kestä siellä",
+      "en": "hang in there",
+      "canonical": "pysy vahvana",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tsemppiä",
+      "en": "good luck / hang in there / you got this",
+      "canonical": "onnea ja voimia",
+      "gloss": "iconic Finnish encouragement",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tsemii",
+      "en": "you got this / good luck",
+      "canonical": "tsemppiä",
+      "gloss": "slang clipping of tsemppiä",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "potkaise jalkaa",
+      "en": "break a leg",
+      "canonical": "onnea esitykseen",
+      "gloss": "idiomatic good luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei olla nähty pitkään aikaan",
+      "en": "long time no see",
+      "canonical": "emme ole tavanneet pitkään aikaan",
+      "gloss": "puhekieli greeting",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pidä huolta itsestäsi",
+      "en": "take care",
+      "canonical": "voi hyvin",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää jatkoa",
+      "en": "take care / all the best",
+      "canonical": "kaikkea hyvää",
+      "gloss": "lit. good continuation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuullaan",
+      "en": "talk soon / catch you later",
+      "canonical": "kuulemme pian",
+      "gloss": "lit. we'll be heard",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nähdään pian",
+      "en": "see you soon",
+      "canonical": "tapaamme pian",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nähdään huomenna",
+      "en": "see you tomorrow",
+      "canonical": "tapaamme huomenna",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nähään",
+      "en": "see ya",
+      "canonical": "nähdään",
+      "gloss": "puhekieli dropped d",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "käy järkeen",
+      "en": "makes sense",
+      "canonical": "on järkevää",
+      "gloss": "lit. goes to reason",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "reilu peli",
+      "en": "fair enough",
+      "canonical": "se on reilua",
+      "gloss": "lit. fair game",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ole hyvä",
+      "en": "you're welcome / here you go",
+      "canonical": "olkaa hyvä",
+      "gloss": "standard warm reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ilo on minun puolellani",
+      "en": "my pleasure",
+      "canonical": "se oli ilo",
+      "gloss": "polite warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvä veto",
+      "en": "good call / nice move",
+      "canonical": "hyvä päätös",
+      "gloss": "lit. good pull",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mä oon mukana",
+      "en": "count me in / I'm down",
+      "canonical": "olen mukana",
+      "gloss": "puhekieli mä oon",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mä meen mukaan",
+      "en": "I'm down / I'm joining",
+      "canonical": "tulen mukaan",
+      "gloss": "puhekieli",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vitsi vaan",
+      "en": "just kidding",
+      "canonical": "se oli vain vitsi",
+      "gloss": "lit. joke only",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ihan miten vaan",
+      "en": "suit yourself / up to you",
+      "canonical": "kuten haluat",
+      "gloss": "puhekieli",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sun päätös",
+      "en": "up to you",
+      "canonical": "sinun päätöksesi",
+      "gloss": "puhekieli sun for sinun",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laita viestiä",
+      "en": "let me know / text me",
+      "canonical": "lähetä viesti",
+      "gloss": "everyday chat phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pidä mut ajan tasalla",
+      "en": "keep me posted",
+      "canonical": "pidä minut ajan tasalla",
+      "gloss": "puhekieli mut for minut",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nuku hyvin",
+      "en": "sleep tight",
+      "canonical": "hyviä unia",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kauniita unia",
+      "en": "sweet dreams",
+      "canonical": "nuku hyvin",
+      "gloss": "lit. beautiful dreams",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sama täällä",
+      "en": "same here",
+      "canonical": "minulla on sama tilanne",
+      "gloss": "lit. same here",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "onnea matkaan",
+      "en": "good luck",
+      "canonical": "onnea",
+      "gloss": "lit. luck on the journey",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se on mitä on",
+      "en": "it is what it is",
+      "canonical": "sille ei voi mitään",
+      "gloss": "acceptance idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "totta kai",
+      "en": "of course / sure thing",
+      "canonical": "tietysti",
+      "gloss": "lit. true probably",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jep",
+      "en": "yep / yeah",
+      "canonical": "kyllä",
+      "gloss": "universal casual chat yes",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "joo",
+      "en": "yeah / yup",
+      "canonical": "kyllä",
+      "gloss": "universal spoken yes",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no joo",
+      "en": "well yeah / fair enough",
+      "canonical": "niinpä",
+      "gloss": "casual agreement",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niinpä",
+      "en": "true that / exactly",
+      "canonical": "niin todella",
+      "gloss": "warm emphatic agreement",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "älä viitsi",
+      "en": "come on / cut it out",
+      "canonical": "lopeta tuo",
+      "gloss": "lit. don't bother/be bothered",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "älä nyt",
+      "en": "come on now",
+      "canonical": "älä höpsöttele",
+      "gloss": "mild disbelief",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vitsit sikseen",
+      "en": "are you kidding me? / jokes aside",
+      "canonical": "tosissasiko?",
+      "gloss": "lit. jokes aside",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oletko tosissasi?",
+      "en": "are you kidding me? / are you serious?",
+      "canonical": "puhutko totta?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mä oon ihan loppu",
+      "en": "I'm exhausted",
+      "canonical": "olen täysin uupunut",
+      "gloss": "lit. I am totally finished",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hirveä nälkä",
+      "en": "I'm starving",
+      "canonical": "minulla on kova nälkä",
+      "gloss": "lit. terrible hunger",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuolen nälkään",
+      "en": "I'm starving",
+      "canonical": "olen todella nälkäinen",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "muuten",
+      "en": "by the way",
+      "canonical": "sivuhuomautuksena",
+      "gloss": "casual side-note opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "terveydeksi",
+      "en": "bless you",
+      "canonical": "hyvää terveyttä",
+      "gloss": "after a sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kippis",
+      "en": "cheers",
+      "canonical": "malja",
+      "gloss": "toast when drinking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "voi harmi",
+      "en": "what a shame / too bad",
+      "canonical": "sepä ikävää",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "harmi juttu",
+      "en": "too bad / shame",
+      "canonical": "ikävä asia",
+      "gloss": "casual pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ihan hullua",
+      "en": "that's wild / crazy",
+      "canonical": "täysin uskomatonta",
+      "gloss": "lit. completely crazy",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mä tarjoan",
+      "en": "my treat / it's on me",
+      "canonical": "minä maksan",
+      "gloss": "puhekieli mä",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mä hoidan",
+      "en": "I got this / it's on me",
+      "canonical": "minä hoidan asian",
+      "gloss": "puhekieli",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ota rauhassa",
+      "en": "take your time / take it easy",
+      "canonical": "älä kiirehdi",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ei kiirettä",
+      "en": "no rush",
+      "canonical": "ei ole kiirettä",
+      "gloss": "lit. no hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää matkaa",
+      "en": "safe travels",
+      "canonical": "turvallista matkaa",
+      "gloss": "lit. good journey",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pääse turvallisesti kotiin",
+      "en": "get home safe",
+      "canonical": "mene turvallisesti kotiin",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "parane pian",
+      "en": "get well soon",
+      "canonical": "toivu pian",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää syntymäpäivää",
+      "en": "happy birthday",
+      "canonical": "onnea syntymäpäivänä",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää ruokahalua",
+      "en": "enjoy your meal",
+      "canonical": "maistuvaa ateriaa",
+      "gloss": "bon appétit",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää huomenta",
+      "en": "good morning",
+      "canonical": "huomenta",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "huomenta",
+      "en": "morning",
+      "canonical": "hyvää huomenta",
+      "gloss": "clipped greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvää yötä",
+      "en": "good night",
+      "canonical": "hyvää yötä",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ikävä sua",
+      "en": "miss you",
+      "canonical": "ikävöin sinua",
+      "gloss": "puhekieli sua for sinua",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rakastan sua",
+      "en": "love you",
+      "canonical": "rakastan sinua",
+      "gloss": "puhekieli sua",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvin meni",
+      "en": "good job / went well",
+      "canonical": "onnistui hyvin",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "napakymppi",
+      "en": "nailed it / bullseye",
+      "canonical": "täysosuma",
+      "gloss": "lit. belly-button ten",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hyvä pointti",
+      "en": "good point",
+      "canonical": "hyvä huomio",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pystyt siihen",
+      "en": "you got this",
+      "canonical": "sinä pystyt siihen",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rauhotu",
+      "en": "calm down / chill out",
+      "canonical": "rauhoitu",
+      "gloss": "puhekieli",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ota iisisti",
+      "en": "take it easy / chill out",
+      "canonical": "ota rennosti",
+      "gloss": "slang iisisti (easy)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pidän suuni kiinni",
+      "en": "my lips are sealed",
+      "canonical": "en kerro kenellekään",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kerro juorut",
+      "en": "spill the tea",
+      "canonical": "kerro uutiset",
+      "gloss": "casual gossip prompt",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lopeta jo",
+      "en": "knock it off / cut it out",
+      "canonical": "lopeta tuo",
+      "gloss": "casual request to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anna mun olla",
+      "en": "give me a break / leave me alone",
+      "canonical": "jätä minut rauhaan",
+      "gloss": "puhekieli mun",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mikä juju?",
+      "en": "what's the catch?",
+      "canonical": "missä on koira haudattuna?",
+      "gloss": "lit. what's the trick?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lyhyesti sanottuna",
+      "en": "long story short / in a nutshell",
+      "canonical": "tiivistetysti",
+      "gloss": "summary opener",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "parempi myöhään kuin ei milloinkaan",
+      "en": "better late than never",
+      "canonical": "parempi myöhään kuin ei koskaan",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helpommin sanottu kuin tehty",
+      "en": "easier said than done",
+      "canonical": "vaikeampi käytännössä",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siitä puhe mistä puute",
+      "en": "speak of the devil",
+      "canonical": "henkilö saapuu mainittaessa",
+      "gloss": "lit. talk of what's lacking",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hieman kipeä",
+      "en": "under the weather",
+      "canonical": "vähän sairas",
+      "gloss": "mildly unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kerran sadassa vuodessa",
+      "en": "once in a blue moon",
+      "canonical": "erittäin harvoin",
+      "gloss": "lit. once in a hundred years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maksaa maltaita",
+      "en": "cost an arm and a leg",
+      "canonical": "maksaa todella paljon",
+      "gloss": "lit. costs malts",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "painua pehkuihin",
+      "en": "hit the sack",
+      "canonical": "mennä nukkumaan",
+      "gloss": "lit. sink into the bedding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "purra hammasta",
+      "en": "bite the bullet",
+      "canonical": "kestää vaikea tilanne",
+      "gloss": "lit. bite the tooth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mennä siitä mistä aita on matalin",
+      "en": "cut corners",
+      "canonical": "tehdä helpoimman kautta",
+      "gloss": "lit. go where the fence is lowest",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vedättää",
+      "en": "pulling your leg / fooling",
+      "canonical": "huijata leikillään",
+      "gloss": "colloquial teasing verb",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "samalla sivulla",
+      "en": "on the same page",
+      "canonical": "samaa mieltä",
+      "gloss": "shared understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuin salama kirkkaalta taivaalta",
+      "en": "out of the blue",
+      "canonical": "täysin yllättäen",
+      "gloss": "lit. like lightning from a clear sky",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tähän asti kaikki hyvin",
+      "en": "so far so good",
+      "canonical": "hyvin on mennyt",
+      "gloss": "progress check",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aika lentää",
+      "en": "time flies",
+      "canonical": "aika kuluu nopeasti",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mikä helpotus",
+      "en": "what a relief",
+      "canonical": "ihana helpotus",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mä oon pelkkänä korvana",
+      "en": "I'm all ears",
+      "canonical": "kuuntelen tarkkaan",
+      "gloss": "lit. I am pure ear",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "puhaltava tajunnan",
+      "en": "mind blown",
+      "canonical": "aivan käsittämätöntä",
+      "gloss": "astonished",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pähkinänkuoressa",
+      "en": "in a nutshell",
+      "canonical": "lyhyesti",
+      "gloss": "lit. in a nutshell",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "emt",
+      "canonical": "en tiedä",
+      "gloss": "puhekieli acronym for en tiiä (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yv",
+      "canonical": "yksityisviesti",
+      "gloss": "private message / DM",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kps",
+      "canonical": "kiitos paljon",
+      "gloss": "common chat thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ts.",
+      "canonical": "toisin sanoen",
+      "gloss": "in other words",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "esim.",
+      "canonical": "esimerkiksi",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mm.",
+      "canonical": "muun muassa",
+      "gloss": "among other things",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jne.",
+      "canonical": "ja niin edelleen",
+      "gloss": "etc. / and so on",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ym.",
+      "canonical": "ynnä muuta",
+      "gloss": "and other things",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "puh.",
+      "canonical": "puhelin",
+      "gloss": "phone",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vk",
+      "canonical": "viikko",
+      "gloss": "week",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vkl",
+      "canonical": "viikonloppu",
+      "gloss": "weekend",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vklp",
+      "canonical": "viikonloppu",
+      "gloss": "weekend (alt chat)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "en tiedä",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "muuten",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "rehellisesti sanottuna",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "palaan pian",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omw",
+      "canonical": "olen tulossa",
+      "gloss": "borrowed chat acronym OMW",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngl",
+      "canonical": "rehellisesti sanottuna",
+      "gloss": "borrowed chat acronym NGL",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "ei voi olla totta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "mun moka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "kuulostaa hyvältä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "kaikki hyvin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ei hätää",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "ei ongelmaa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "ei iso juttu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "oon tulossa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "tuun takas kohta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "oikeesti",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "oikeesti?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "ihan oikeesti",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "ei se mitään",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "kestä siellä",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "helppo nakki",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "tsemppiä",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ei olla nähty pitkään aikaan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "pidä huolta itsestäsi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "mitä kuuluu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "what's up?",
+      "local": "mitäs kuuluu?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "miten menee?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "reilu peli",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "käy järkeen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "ilo on minun puolellani",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ei kestä",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "pidän peukkuja",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "hyvä veto",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "mä oon mukana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "mä oon mukana",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "vitsi vaan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "ihan miten vaan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "laita viestiä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "pidä mut ajan tasalla",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "kuullaan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "jutellaan pian",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "nuku hyvin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "kauniita unia",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "sama täällä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "onnea matkaan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "se on mitä on",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "oota hetki",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "venaa hetki",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "odota hetki",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "älä viitsi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "totta kai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ei aavistustakaan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ei mitään hajua",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "mulla on hirveä nälkä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "mä oon ihan loppu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "rehellisesti sanottuna",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "suoraan sanoen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "muuten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "kiitti paljon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "ei kestä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "terveydeksi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "kippis",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "voi harmi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "harmi juttu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "toi on ihan hullua",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "tosi mahtavaa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "totta kai",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "selvä juttu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "selvä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "my treat",
+      "local": "mä tarjoan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "mä hoidan laskun",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "sun päätös",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ota rauhassa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ei kiirettä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "laita viestiä kun oot kotona",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "mene turvallisesti kotiin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "hyvää matkaa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "parane pian",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "hyvää syntymäpäivää",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "hyvää ruokahalua",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "hyvää huomenta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "hyvää yötä",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "nähdään pian",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "nähdään huomenna",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "ikävä sua",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "rakastan sua",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "tosi ylpeä susta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "hyvin vedetty",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "napakymppi",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "hyvin tehty",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "hyvä pointti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "varmasti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "pystyt siihen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "rauhotu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ota iisisti",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "ota rennosti",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "pidän suuni kiinni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "kerro juorut",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "lopeta jo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "lopeta tuo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "anna mun olla",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "et voi olla tosissasi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "oletko tosissasi?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "mikä tässä on juju?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "lyhyesti sanottuna",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "parempi myöhään kuin ei milloinkaan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "helpommin sanottu kuin tehty",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "siitä puhe mistä puute",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "vähän puolikuntoinen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "kerran sadassa vuodessa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "maksaa maltaita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "painua pehkuihin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "päivä on pulkassa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "purra hammasta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "oikaista mutkia",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "vedätän vaan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "samalla sivulla",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "kuin salama kirkkaalta taivaalta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "tähän asti kaikki hyvin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "aika lentää",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "mikä helpotus",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "peukut pystyssä!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "mä oon pelkkänä korvana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "aivan tajunnanräjäyttävää",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "kuulostaa suunnitelmalta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "pähkinänkuoressa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

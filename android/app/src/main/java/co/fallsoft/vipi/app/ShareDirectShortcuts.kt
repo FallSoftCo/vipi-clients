@@ -3,8 +3,6 @@ package co.fallsoft.vipi.app
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.core.app.Person
-import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
@@ -14,29 +12,22 @@ import co.fallsoft.vipi.chat.isMessageRequestLive
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.media.ShareInboxStorage
 import co.fallsoft.vipi.media.ShareTargetEntry
+import co.fallsoft.vipi.notifications.NotificationAvatarIcons
 import java.util.UUID
 
 /**
- * Publishes Direct Share dynamic shortcuts strictly for trusted contacts, Groups v2, and "Me".
- * Wiped atomically via [clearAllShortcuts] on sign-out, guest-only mode, and account deletion.
+ * Publishes recency-sorted Direct Share dynamic shortcuts with real circular avatars strictly for
+ * trusted contacts, Groups v2, and "Me". Wiped atomically via [clearAllShortcuts] on sign-out,
+ * guest-only mode, and account deletion.
  */
 internal object ShareDirectShortcuts {
-    private const val SHORTCUT_CATEGORY_SHARE = "co.fallsoft.vipi.category.SHARE_TARGET"
-    private const val SHORTCUT_ID_PREFIX = "share-target-"
     private const val MAX_DYNAMIC_SHORTCUTS = 8
-    const val EXTRA_DIRECT_SHARE_TARGET_ID = "co.fallsoft.vipi.extra.DIRECT_SHARE_TARGET_ID"
+    const val EXTRA_DIRECT_SHARE_TARGET_ID = NotificationAvatarIcons.EXTRA_DIRECT_SHARE_TARGET_ID
 
-    fun shortcutIdFor(targetId: String): String = "$SHORTCUT_ID_PREFIX$targetId"
+    fun shortcutIdFor(targetId: String): String = NotificationAvatarIcons.shortcutIdFor(targetId)
 
-    fun targetIdFromShortcutId(shortcutId: String?): String? {
-        val raw = shortcutId?.trim().orEmpty()
-        if (raw.isEmpty()) return null
-        return if (raw.startsWith(SHORTCUT_ID_PREFIX)) {
-            raw.removePrefix(SHORTCUT_ID_PREFIX).takeIf { it.isNotBlank() }
-        } else {
-            raw
-        }
-    }
+    fun targetIdFromShortcutId(shortcutId: String?): String? =
+        NotificationAvatarIcons.targetIdFromShortcutId(shortcutId)
 
     fun resolvePreselectedTargetId(intent: Intent?, stagedShortcutId: String? = null): String? {
         val shortcutExtra =
@@ -49,6 +40,44 @@ internal object ShareDirectShortcuts {
         return targetIdFromShortcutId(shortcutExtra)
             ?: directExtra?.trim()?.takeIf { it.isNotEmpty() }
             ?: targetIdFromShortcutId(stagedShortcutId)
+    }
+
+    private data class RankedTargetCandidate(
+        val entry: ShareTargetEntry,
+        val lastActivityMs: Long,
+        val threadOrderIndex: Int,
+    )
+
+    /**
+     * Pure recency comparator placing `"Me"` pinned at index 0 followed by trusted 1:1 contacts AND
+     * active Groups v2 interleaved by `lastActivityMs` descending (falling back to recent thread
+     * order, DMs before groups, then display name).
+     */
+    fun sortTargetsByRecency(
+        targets: List<ShareTargetEntry>,
+        lastActivityByTargetMs: Map<String, Long> = emptyMap(),
+        threadOrderByPeer: Map<String, Int> = emptyMap(),
+    ): List<ShareTargetEntry> {
+        val meEntries = targets.filter { it.isMe }
+        val conversations = targets.filter { !it.isMe }
+        val ranked =
+            conversations
+                .map { entry ->
+                    RankedTargetCandidate(
+                        entry = entry,
+                        lastActivityMs = (lastActivityByTargetMs[entry.id] ?: 0L).coerceAtLeast(0L),
+                        threadOrderIndex = threadOrderByPeer[entry.id] ?: Int.MAX_VALUE,
+                    )
+                }
+                .sortedWith(
+                    compareByDescending<RankedTargetCandidate> { it.lastActivityMs }
+                        .thenBy { it.threadOrderIndex }
+                        .thenBy { it.entry.isGroup }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.entry.displayName }
+                        .thenBy { it.entry.id }
+                )
+                .map { it.entry }
+        return meEntries + ranked
     }
 
     /**
@@ -68,8 +97,6 @@ internal object ShareDirectShortcuts {
         isMessageRequestLive: (UUID) -> Boolean = { it in pendingRequestPeers },
         fallbackName: (UUID) -> String = { it.toString() },
     ): List<ShareTargetEntry> {
-        val targets = ArrayList<ShareTargetEntry>()
-        val seen = HashSet<String>()
         val meEntry =
             ShareTargetEntry(
                 id = ShareReceiveActivity.TARGET_ME_ID,
@@ -78,8 +105,12 @@ internal object ShareDirectShortcuts {
                 isGroup = false,
                 isMe = true,
             )
-        targets += meEntry
-        seen += meEntry.id
+        val seen = hashSetOf(meEntry.id)
+        val threadOrderByPeer = HashMap<String, Int>()
+        acceptedThreadPeerIds.forEachIndexed { idx, peer ->
+            threadOrderByPeer.putIfAbsent(peer.toString(), idx)
+        }
+        val entries = mutableListOf(meEntry)
 
         val orderedPeerIds =
             (acceptedThreadPeerIds +
@@ -107,7 +138,7 @@ internal object ShareDirectShortcuts {
                     ?: fallbackName(peerId).trim().takeIf { it.isNotEmpty() }
                     ?: continue
             val handle = profile?.username?.trim()?.takeIf { it.isNotEmpty() }?.let { "@$it" }
-            targets +=
+            entries +=
                 ShareTargetEntry(
                     id = idStr,
                     displayName = name,
@@ -125,7 +156,7 @@ internal object ShareDirectShortcuts {
             val idStr = group.id.toString()
             if (!seen.add(idStr)) continue
             val title = group.title.trim().takeIf { it.isNotEmpty() } ?: continue
-            targets +=
+            entries +=
                 ShareTargetEntry(
                     id = idStr,
                     displayName = title,
@@ -134,13 +165,13 @@ internal object ShareDirectShortcuts {
                     isMe = false,
                 )
         }
-        return targets
+        return sortTargetsByRecency(entries, threadOrderByPeer = threadOrderByPeer)
     }
 
     /**
-     * Synchronizes both `ShareInboxStorage` (`share-targets.json`) and Android Direct Share
-     * shortcuts on a background thread. Clears both atomically when signed out, guest-only, or
-     * undergoing account deletion.
+     * Synchronizes `ShareInboxStorage` (`share-targets.json`), offline avatar thumbnails, and
+     * Android Direct Share shortcuts on a background thread. Clears all three atomically when
+     * signed out, guest-only, or undergoing account deletion.
      */
     fun syncTrustedTargets(
         context: Context,
@@ -156,14 +187,39 @@ internal object ShareDirectShortcuts {
         }
         if (!session.ready || session.isSessionClosed) return emptyList()
         val meLabel = context.getString(R.string.share_target_me)
+        val groupsSession = session.groups
         val activeGroups =
-            session.groups?.let { gs -> gs.groups.filter { gs.isActive(it.id) } }.orEmpty()
-        val targets =
+            groupsSession?.let { gs -> gs.groups.filter { gs.isActive(it.id) } }.orEmpty()
+        val acceptedThreads = session.acceptedThreads
+        val lastActivityByTargetMs = HashMap<String, Long>()
+        for (thread in acceptedThreads) {
+            val ts = thread.latest?.displayTimeMs ?: 0L
+            if (ts > 0L) lastActivityByTargetMs[thread.peer.toString()] = ts
+        }
+        if (groupsSession != null) {
+            for (group in activeGroups) {
+                val latestCreatedAt =
+                    groupsSession
+                        .pageMessages(group.id, before = null, limit = 1)
+                        .firstOrNull()
+                        ?.second
+                        ?.createdAt ?: 0L
+                if (latestCreatedAt > 0L) {
+                    lastActivityByTargetMs[group.id.toString()] = latestCreatedAt
+                }
+            }
+        }
+        val threadOrderByPeer = HashMap<String, Int>()
+        acceptedThreads.forEachIndexed { idx, thread ->
+            threadOrderByPeer.putIfAbsent(thread.peer.toString(), idx)
+        }
+        val ownId = session.profile?.id
+        val unsortedTargets =
             buildTrustedTargets(
                 meLabel = meLabel,
-                ownId = session.profile?.id,
+                ownId = ownId,
                 contacts = session.contacts,
-                acceptedThreadPeerIds = session.acceptedThreads.map { it.peer },
+                acceptedThreadPeerIds = acceptedThreads.map { it.peer },
                 acceptedPeers = session.acceptedPeers,
                 blockedPeers = session.blockedPeers,
                 pendingRequestPeers = session.pendingRequestPeers,
@@ -172,6 +228,26 @@ internal object ShareDirectShortcuts {
                 isMessageRequestLive = session::isMessageRequestLive,
                 fallbackName = session::name,
             )
+        val targets =
+            sortTargetsByRecency(
+                targets = unsortedTargets,
+                lastActivityByTargetMs = lastActivityByTargetMs,
+                threadOrderByPeer = threadOrderByPeer,
+            )
+        val avatarBytesByKey = HashMap<String, ByteArray?>()
+        if (ownId != null) {
+            avatarBytesByKey[ShareReceiveActivity.TARGET_ME_ID] = session.avatar(ownId)?.jpeg
+        }
+        for (target in targets) {
+            if (target.isMe || target.isGroup) continue
+            val peerId = runCatching { UUID.fromString(target.id) }.getOrNull() ?: continue
+            avatarBytesByKey[target.id] = session.avatar(peerId)?.jpeg
+        }
+        NotificationAvatarIcons.syncAvatarCache(
+            context = context,
+            avatarsByKey = avatarBytesByKey,
+            retainKeys = targets.mapTo(HashSet()) { it.id },
+        )
         ShareInboxStorage.exportTrustedTargets(context.noBackupFilesDir, targets)
         updateTrustedShortcuts(context, targets)
         return targets
@@ -190,31 +266,58 @@ internal object ShareDirectShortcuts {
                 .sortedWith(compareByDescending<ShareTargetEntry> { it.isMe })
                 .take(maxAllowed)
         val shortcuts = prioritized.mapIndexed { index, target ->
-            val person =
-                Person.Builder()
-                    .setName(target.displayName)
-                    .setKey(target.id)
-                    .setImportant(target.isMe)
-                    .build()
-            val intent =
-                Intent()
-                    .setClassName(context, "co.fallsoft.vipi.MainActivity")
-                    .setAction(Intent.ACTION_VIEW)
-                    .putExtra(EXTRA_DIRECT_SHARE_TARGET_ID, target.id)
-            ShortcutInfoCompat.Builder(context, shortcutIdFor(target.id))
-                .setShortLabel(target.displayName.take(24))
-                .setLongLabel(target.displayName)
-                .setRank(index)
-                .setCategories(setOf(SHORTCUT_CATEGORY_SHARE))
-                .setPerson(person)
-                .setLongLived(true)
-                .setIntent(intent)
-                .build()
+            val avatarIcon =
+                NotificationAvatarIcons.loadPersonIcon(
+                    context = context,
+                    key = target.id,
+                    displayName = target.displayName,
+                )
+            NotificationAvatarIcons.buildConversationShortcut(
+                context = context,
+                targetId = target.id,
+                displayName = target.displayName,
+                isGroup = target.isGroup,
+                isMe = target.isMe,
+                rank = index,
+                icon = avatarIcon,
+            )
         }
-        ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
+        val desiredIds = shortcuts.mapTo(HashSet()) { it.id }
+        val staleIds = runCatching {
+            ShortcutManagerCompat.getShortcuts(
+                    context,
+                    ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or
+                        ShortcutManagerCompat.FLAG_MATCH_CACHED,
+                )
+                .map { it.id }
+                .filter { it !in desiredIds }
+        }
+            .getOrDefault(emptyList())
+        if (staleIds.isNotEmpty()) {
+            runCatching { ShortcutManagerCompat.removeDynamicShortcuts(context, staleIds) }
+            runCatching { ShortcutManagerCompat.removeLongLivedShortcuts(context, staleIds) }
+        }
+        // Push from lowest rank to highest rank so the most recent conversations receive the
+        // freshest push signal for Android's Direct Share ranking engine.
+        for (shortcut in shortcuts.asReversed()) {
+            runCatching { ShortcutManagerCompat.pushDynamicShortcut(context, shortcut) }
+        }
     }
 
     fun clearAllShortcuts(context: Context) {
-        ShortcutManagerCompat.removeAllDynamicShortcuts(context)
+        val existingIds = runCatching {
+            ShortcutManagerCompat.getShortcuts(
+                    context,
+                    ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or
+                        ShortcutManagerCompat.FLAG_MATCH_CACHED,
+                )
+                .map { it.id }
+        }
+            .getOrDefault(emptyList())
+        runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(context) }
+        if (existingIds.isNotEmpty()) {
+            runCatching { ShortcutManagerCompat.removeLongLivedShortcuts(context, existingIds) }
+        }
+        NotificationAvatarIcons.clearCache(context)
     }
 }

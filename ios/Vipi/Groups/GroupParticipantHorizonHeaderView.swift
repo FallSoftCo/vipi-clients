@@ -73,6 +73,14 @@ struct GroupParticipantHorizonHeaderView: View {
                 },
                 onSyncBroadcasts: { store in
                     await CircleBroadcastPublisher.sync(chat: chat, store: store, force: true)
+                },
+                onDownloadVoiceCiphertext: {
+                    CircleBroadcastPublisher.makeVoiceCiphertextDownloader(for: chat)
+                },
+                onPublishRealVoicePostcard: { sourceURL, durationMs, waveform, store in
+                    await CircleBroadcastPublisher.publishVoicePostcardMedia(
+                        sourceURL: sourceURL, durationMs: durationMs, waveform: waveform,
+                        chat: chat, store: store, selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
                 }
             )
         }

@@ -77,6 +77,9 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     var lastEndReason: CallHangupReason?
     var missedCallFollowUpPeer: UUID?
     var lastHealthDecision: CallHealthDecision?
+    var localAudioLevel: Double = 0
+    var remoteAudioLevel: Double = 0
+    var isRingSilencedBySanctuary = false
 
     func clearLastError() {
         lastError = nil
@@ -249,7 +252,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         return pendingPushKitCalls.removeValue(forKey: uuid) != nil
     }
 
-    private func claimPendingPushKitCall(for callID: UUID) -> PendingPushKitCall? {
+    func claimPendingPushKitCall(for callID: UUID) -> PendingPushKitCall? {
         if let exact = pendingPushKitCalls.values.first(where: { $0.callID == callID }) {
             return pendingPushKitCalls.removeValue(forKey: exact.provisionalUUID)
         }
@@ -691,6 +694,10 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         guard glare.proceed else { return }
         guard let chat, let device = chat.core?.device else { return }
 
+        // Check Alone Time Sanctuary gate before touching CallKit, state machine, or ICE warm-up.
+        if handleSanctuarySilencedOffer(callID: callID, peer: peer, nowMs: nowMs, autoAnswer: glare.autoAnswer) {
+            return
+        }
         clearLastError()
         lastEndReason = nil
         missedCallFollowUpPeer = nil
@@ -711,6 +718,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             : callID.uuidString.lowercased()
 
         // Synchronous CallKit incoming call report BEFORE any async work (or adopt provisional PushKit UUID).
+        isRingSilencedBySanctuary = false
         let adoptedPending = claimPendingPushKitCall(for: callID)
         var deferGlareAutoAnswerToReportCallback = false
         if let adoptedPending {
@@ -894,6 +902,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     func setMuted(_ muted: Bool) {
         guard activeCall != nil else { return }
         activeCall?.isMuted = muted
+        if muted { localAudioLevel = 0 }
         if stateMachine.microphoneEnabled { engine.setLocalAudioEnabled(!muted) }
     }
     func toggleSpeaker() {
@@ -1003,6 +1012,9 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         engine.close()
         audioRouter.teardown()
         activeCall = nil
+        localAudioLevel = 0
+        remoteAudioLevel = 0
+        isRingSilencedBySanctuary = false
         pendingRemoteIce.removeAll()
         pendingLocalIceBeforeAnswer.removeAll()
         remoteOfferReady = false

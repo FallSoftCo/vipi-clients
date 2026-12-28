@@ -52,6 +52,82 @@ enum CircleBroadcastPublisher {
         BroadcastsDeviceHeaders(deviceId: core.device.id, deviceSecret: core.device.secret)
     }
 
+    static func makeVoiceCiphertextDownloader(
+        for chat: ChatSession?
+    ) -> (@Sendable (MediaPart, URL) async throws -> Void)? {
+        guard let mediaTransport = chat?.mediaTransport, let device = chat?.core?.device else {
+            return nil
+        }
+        return { part, destination in
+            _ = try await mediaTransport.download(part, destination: destination, device: device)
+        }
+    }
+
+    /// Prepares, E2EE-encrypts, uploads, caches a local playable copy, and publishes a voice
+    /// postcard broadcast. Refuses to publish keyless local-only payloads when eligible peers exist.
+    static func publishVoicePostcardMedia(
+        sourceURL: URL,
+        durationMs: Int64,
+        waveform: [Int],
+        chat: ChatSession?,
+        store: BroadcastsLocalStore,
+        selfId: String? = nil,
+        selfName: String? = nil
+    ) async {
+        defer { try? FileManager.default.removeItem(at: sourceURL) }
+        let clampedMs = min(max(durationMs, 1_000), BroadcastsPolicy.maxVoicePostcardDurationMs)
+        let fallbackWave = waveform.isEmpty ? [24, 48, 36] : waveform
+        let samples = Array(fallbackWave.prefix(BroadcastsPolicy.maxVoiceWaveformSamples))
+        let resolvedSelfId = selfId ?? chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
+        let resolvedSelfName = selfName ?? chat?.profile?.display_name ?? store.selfDisplayName
+        do {
+            var blobId = UUID().uuidString.lowercased()
+            let shaHex: String
+            var mediaKeyB64: String?
+            var mediaAttachmentId: String?
+            var mediaPlaintextBytes: Int64?
+            if let chat,
+                let account = chat.profile?.id,
+                let core = chat.core,
+                let bytes = chat.mediaTransport
+            {
+                let repo = try AttachmentRepository(account: account)
+                let manifest = try await repo.prepare(source: sourceURL, kind: .voice)
+                defer { repo.discardPrepared(manifest) }
+                try await repo.ensureUploaded(manifest, api: chat.api, bytes: bytes, device: core.device)
+                blobId = manifest.original.blobID.lowercased()
+                _ = try BroadcastVoicePostcardPlayer.persistPlayableCopy(from: sourceURL, mediaBlobId: blobId)
+                shaHex = manifest.original.ciphertextSHA256.lowercased()
+                mediaKeyB64 = BroadcastsPolicy.encodeBase64(manifest.key)
+                mediaAttachmentId = manifest.id.lowercased()
+                mediaPlaintextBytes = Int64(manifest.original.plaintextBytes)
+            } else if let chat, !eligiblePeers(for: chat).isEmpty {
+                store.setLastSyncError("broadcast_transport_unavailable")
+                return
+            } else {
+                shaHex = try BroadcastVoicePostcardPlayer.persistPlayableCopy(from: sourceURL, mediaBlobId: blobId)
+            }
+            let content = BroadcastInnerContent.voicePostcard(
+                VoicePostcardPayload(
+                    mediaBlobId: blobId,
+                    mediaSha256: shaHex,
+                    mimeType: "audio/mp4",
+                    durationMs: clampedMs,
+                    waveformSamples: samples,
+                    transcriptHint: nil,
+                    mediaKeyB64: mediaKeyB64,
+                    mediaAttachmentId: mediaAttachmentId,
+                    mediaPlaintextBytes: mediaPlaintextBytes
+                )
+            )
+            await publish(
+                content: content, chat: chat, store: store, selfId: resolvedSelfId, selfName: resolvedSelfName
+            )
+        } catch {
+            store.setLastSyncError("voice_postcard_upload_failed")
+        }
+    }
+
     private static func canUseSession(_ chat: ChatSession) -> Bool {
         chat.ready && !chat.closed && !chat.isGuestAccount
             && !chat.needsReauthentication && !chat.needsDeviceReplacement

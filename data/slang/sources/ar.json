@@ -1,0 +1,3578 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ar",
+  "language_name": "Arabic",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Arabic_idioms",
+    "https://en.wiktionary.org/wiki/Category:Arabic_slang",
+    "https://en.wiktionary.org/wiki/Category:Arabic_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Arabic_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Egyptian_Arabic_idioms",
+    "https://preply.com/en/blog/arabic-slang/",
+    "https://saudidialect.com/arabic-slang/",
+    "https://www.discoverdiscomfort.com/arabic-slang-words-phrases/",
+    "local://vipi-grammar-lab/arabic-grammar-msa-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "يلا",
+      "en": "let's go / come on",
+      "canonical": "هيا بنا",
+      "gloss": "pan-Arab contraction of يا الله (let's go / hurry up)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "يلا بينا",
+      "en": "let's go together",
+      "canonical": "هيا نذهب معاً",
+      "gloss": "lit. come on with us (let's head out)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يلا باي",
+      "en": "alright, bye!",
+      "canonical": "حسناً، إلى اللقاء",
+      "gloss": "casual pan-Arab sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تمام",
+      "en": "all good / sounds good",
+      "canonical": "جيد جداً، موافق",
+      "gloss": "lit. complete (okay / great / agreed)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تمام التمام",
+      "en": "absolutely great",
+      "canonical": "على أحسن حال",
+      "gloss": "lit. complete of the complete (couldn't be better)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عادي",
+      "en": "it's fine / no big deal",
+      "canonical": "الأمر طبيعي ولا بأس به",
+      "gloss": "lit. ordinary (no worries / I don't mind)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ماشي",
+      "en": "okay / deal / sounds good",
+      "canonical": "حسناً، موافق",
+      "gloss": "lit. walking (works for me / alright)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ماشي الحال",
+      "en": "doing alright / so-so",
+      "canonical": "الحال جيد والحمد لله",
+      "gloss": "lit. the state is walking (getting by fine)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طيب",
+      "en": "okay / alright then",
+      "canonical": "حسناً",
+      "gloss": "lit. good (alright / fine / well then)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خلاص",
+      "en": "done / enough / never mind",
+      "canonical": "انتهى الأمر، حسناً",
+      "gloss": "lit. finished (settled / drop it / alright)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "أكيد",
+      "en": "for sure / definitely",
+      "canonical": "بالتأكيد",
+      "gloss": "certainly / of course",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طبعا",
+      "en": "of course",
+      "canonical": "بالطبع",
+      "gloss": "naturally / obviously",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بالضبط",
+      "en": "exactly / spot on",
+      "canonical": "بالتحديد، هذا صحيح",
+      "gloss": "lit. with precision (exactly!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صح",
+      "en": "true / right",
+      "canonical": "صحيح",
+      "gloss": "agreed / that's right",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صح صح",
+      "en": "totally right / spot on",
+      "canonical": "صحيح تماماً",
+      "gloss": "emphatic doubled agreement in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بصراحة",
+      "en": "to be honest",
+      "canonical": "بكل صراحة",
+      "gloss": "honestly / frankly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "يعني",
+      "en": "I mean / sort of",
+      "canonical": "أقصد",
+      "gloss": "pan-Arab conversational filler and clarifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "والله",
+      "en": "honestly / I swear",
+      "canonical": "أقسم بالله، حقاً",
+      "gloss": "lit. by God (truly / no lie)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "والله؟",
+      "en": "for real? / really?",
+      "canonical": "أحقاً؟",
+      "gloss": "rising disbelief/surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ولله",
+      "en": "honestly / seriously",
+      "canonical": "والله، حقاً",
+      "gloss": "common chat variant of والله (seriously / honestly)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "والله العظيم",
+      "en": "I swear / dead serious",
+      "canonical": "أقسم بالله العظيم",
+      "gloss": "emphatic sincerity marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "من جد",
+      "en": "for real / seriously",
+      "canonical": "حقاً، بجدية",
+      "gloss": "Gulf/Hijazi pan-understood 'seriously / no kidding'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "من جدك؟",
+      "en": "are you serious?",
+      "canonical": "هل أنت جاد؟",
+      "gloss": "lit. from your seriousness? (are you kidding me?)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عن جد",
+      "en": "seriously / for real",
+      "canonical": "حقاً، بجدية",
+      "gloss": "Levantine pan-understood 'truly / seriously'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عن جد؟",
+      "en": "really? / for real?",
+      "canonical": "أحقاً؟",
+      "gloss": "Levantine pan-understood surprise question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بجد",
+      "en": "really / seriously",
+      "canonical": "حقاً",
+      "gloss": "Egyptian pan-understood 'for real / seriously'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بجد؟",
+      "en": "for real?",
+      "canonical": "أحقاً؟",
+      "gloss": "Egyptian pan-understood disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مستحيل",
+      "en": "no way / impossible",
+      "canonical": "هذا مستحيل",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مش معقول",
+      "en": "unbelievable / no way",
+      "canonical": "غير معقول",
+      "gloss": "lit. not reasonable (that's wild / no way!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مو معقول",
+      "en": "no way / unbelievable",
+      "canonical": "غير معقول",
+      "gloss": "Levantine/Gulf 'unbelievable!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا سلام",
+      "en": "oh awesome! / how nice!",
+      "canonical": "يا للروعة",
+      "gloss": "lit. oh peace (admiration or playful amazement)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا لطيف",
+      "en": "oh my goodness!",
+      "canonical": "يا لطيف، يا إلهي",
+      "gloss": "lit. oh Gentle One (shock / empathy)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا ساتر",
+      "en": "yikes! / heaven forbid!",
+      "canonical": "اللهم استر",
+      "gloss": "lit. oh Concealer (reaction to a close call or shock)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا ريت",
+      "en": "I wish / if only",
+      "canonical": "ليت ذلك يحدث",
+      "gloss": "warm wishful 'I really hope so'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا عمي",
+      "en": "come on man / forget it",
+      "canonical": "يا صديقي، دعك من هذا",
+      "gloss": "lit. oh my uncle (friendly urging or mild disbelief)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا رجل",
+      "en": "come on man!",
+      "canonical": "يا صديقي",
+      "gloss": "lit. oh man (exasperated or friendly reaction)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا زلمة",
+      "en": "come on dude!",
+      "canonical": "يا صديقي",
+      "gloss": "Levantine pan-understood 'man / dude!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا جماعة",
+      "en": "hey everyone / guys",
+      "canonical": "أيها الأصدقاء",
+      "gloss": "lit. oh group (calling out to friends in chat)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حبيبي",
+      "en": "my friend / thanks bro",
+      "canonical": "يا عزيزي",
+      "gloss": "lit. my beloved (universal warm address among friends)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "حبيبتي",
+      "en": "my dear / sweetie",
+      "canonical": "يا عزيزتي",
+      "gloss": "warm affectionate address for women/friends",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا عيني",
+      "en": "oh wonderful! / oh dear",
+      "canonical": "يا للروعة",
+      "gloss": "lit. oh my eye (admiration or warmth)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا عيني عليك",
+      "en": "nailed it! / bravo!",
+      "canonical": "أحسنت صنعاً",
+      "gloss": "lit. my eye upon you (well played!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يعطيك العافية",
+      "en": "thank you / great work",
+      "canonical": "أعطاك الله الصحة والعافية",
+      "gloss": "lit. may God give you health (said to anyone working or helping)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "الله يعطيك العافية",
+      "en": "God bless your hard work",
+      "canonical": "منحك الله العافية",
+      "gloss": "warm pan-Arab appreciation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الله يعافيك",
+      "en": "you're welcome (reply to يعطيك العافية)",
+      "canonical": "عافاك الله",
+      "gloss": "standard warm reply to يعطيك العافية",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على راسي",
+      "en": "my pleasure / consider it done",
+      "canonical": "بكل سرور وتقدير",
+      "gloss": "lit. on my head (gladly, anything for you)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على عيني وراسي",
+      "en": "gladly / with utmost pleasure",
+      "canonical": "بكل سرور واحترام",
+      "gloss": "lit. on my eye and head (deep willingness to help)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تكرم",
+      "en": "consider it done / you got it",
+      "canonical": "بكل سرور، تكرم عينك",
+      "gloss": "lit. may you be honored (happy to help)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تكرم عينك",
+      "en": "you got it / my pleasure",
+      "canonical": "بكل سرور",
+      "gloss": "lit. may your eye be honored (gladly!)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ولا يهمك",
+      "en": "no worries / don't sweat it",
+      "canonical": "لا تقلق أبداً",
+      "gloss": "lit. may it not concern you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ما يهمك",
+      "en": "don't worry about it",
+      "canonical": "لا تشغل بالك",
+      "gloss": "reassurance after a mistake or favor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الله يسلمك",
+      "en": "thank you / God keep you safe",
+      "canonical": "سلمك الله",
+      "gloss": "warm reply to يسلمو or سلامتك",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يسلمو",
+      "en": "thanks so much!",
+      "canonical": "سلمت يداك، شكراً",
+      "gloss": "clipped Levantine/pan-Arab 'may your hands be blessed' (thanks!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يسلمو إيديك",
+      "en": "thank you so much (for making/doing it)",
+      "canonical": "سلمت يداك",
+      "gloss": "lit. bless your hands",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تسلم",
+      "en": "thanks a ton / bless you",
+      "canonical": "سلمت، شكراً جزيلاً",
+      "gloss": "warm everyday thank-you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تسلم إيدك",
+      "en": "bless your hands / great job",
+      "canonical": "سلمت يداك، أحسنت",
+      "gloss": "said when someone cooks, helps, or hands something",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صحتين",
+      "en": "enjoy your meal! / bon appétit",
+      "canonical": "بالهناء والشفاء",
+      "gloss": "lit. two healths (enjoy your food!)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صحتين وعافية",
+      "en": "enjoy your meal!",
+      "canonical": "بالهناء والشفاء والعافية",
+      "gloss": "lit. two healths and wellness",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بالعافية",
+      "en": "enjoy your meal / hope you enjoy it",
+      "canonical": "بالهناء والعافية",
+      "gloss": "Gulf/pan-Arab 'bon appétit!' or 'enjoy your new purchase!'",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بالهنا والشفا",
+      "en": "enjoy your meal!",
+      "canonical": "بالهناء والشفاء",
+      "gloss": "Egyptian pan-understood 'bon appétit!'",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "إن شاء الله",
+      "en": "hopefully / God willing",
+      "canonical": "بإذن الله",
+      "gloss": "lit. if God wills (ubiquitous future qualifier)",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "الحمد لله",
+      "en": "thank God / doing well",
+      "canonical": "الشكر لله، أنا بخير",
+      "gloss": "lit. praise be to God (also standard reply to 'how are you?')",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ما شاء الله",
+      "en": "wow, wonderful! / well done!",
+      "canonical": "تبارك الله، رائع",
+      "gloss": "lit. what God willed (praise and warding off envy)",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "تبارك الله",
+      "en": "how wonderful / bless it",
+      "canonical": "بارك الله فيه",
+      "gloss": "warm expression of admiration",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بارك الله فيك",
+      "en": "God bless you / thank you kindly",
+      "canonical": "بارك الله فيك",
+      "gloss": "warm heartfelt thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "جزاك الله خيراً",
+      "en": "thank you so much / may God reward you",
+      "canonical": "شكراً جزيلاً، جزاك الله خيراً",
+      "gloss": "deeply grateful pan-Arab thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "سلامتك",
+      "en": "get well soon / glad you're okay",
+      "canonical": "أتمنى لك السلامة والشفاء",
+      "gloss": "lit. your safety (said when someone is sick, tired, or stumbles)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ألف سلامة عليك",
+      "en": "get well very soon!",
+      "canonical": "أتمنى لك الشفاء العاجل",
+      "gloss": "lit. a thousand safeties upon you",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ما تشوف شر",
+      "en": "get well soon / hope nothing bad happens",
+      "canonical": "عافاك الله من كل سوء",
+      "gloss": "lit. may you see no harm (Gulf/pan-Arab get-well wish)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مبروك",
+      "en": "congratulations!",
+      "canonical": "مبارك لك",
+      "gloss": "universal congratulations",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ألف مبروك",
+      "en": "huge congratulations!",
+      "canonical": "ألف مبارك لك",
+      "gloss": "lit. a thousand blessings",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عقبالك",
+      "en": "hope you're next! / wishing the same for you",
+      "canonical": "أتمنى لك مثل هذا الخير",
+      "gloss": "said at weddings, graduations, or milestones",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يرحمك الله",
+      "en": "bless you (after sneezing)",
+      "canonical": "رحمك الله",
+      "gloss": "standard reply when someone sneezes",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كل عام وأنت بخير",
+      "en": "happy birthday / happy holidays!",
+      "canonical": "أتمنى لك عاماً سعيداً",
+      "gloss": "lit. every year may you be well",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "كل سنة وأنت طيب",
+      "en": "happy birthday / happy holidays!",
+      "canonical": "أتمنى لك عاماً سعيداً",
+      "gloss": "Egyptian/pan-Arab birthday & holiday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تفضل",
+      "en": "here you go / go ahead / please come in",
+      "canonical": "تفضل بكل سرور",
+      "gloss": "all-purpose hospitality invitation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "العفو",
+      "en": "you're welcome / don't mention it",
+      "canonical": "لا شكر على واجب",
+      "gloss": "standard gracious reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "لا شكر على واجب",
+      "en": "don't mention it / my pleasure",
+      "canonical": "هذا واجبي، عفواً",
+      "gloss": "lit. no thanks for a duty",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "أهلاً وسهلاً",
+      "en": "you're very welcome!",
+      "canonical": "مرحباً بك",
+      "gloss": "lit. family and easy ground",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "يا هلا",
+      "en": "hey, welcome!",
+      "canonical": "أهلاً ومرحباً",
+      "gloss": "warm Gulf/Levantine greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا هلا والله",
+      "en": "warmest welcome! / hey there!",
+      "canonical": "أهلاً بك بكل ترحاب",
+      "gloss": "enthusiastic friendly welcome",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نورت",
+      "en": "so glad you're here!",
+      "canonical": "أضأت المكان بحضورك",
+      "gloss": "lit. you illuminated [the place]",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "منور",
+      "en": "looking great / glad you're here",
+      "canonical": "أنت تنير المكان",
+      "gloss": "lit. illuminating (warm greeting or compliment)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "وحشتني",
+      "en": "I miss you!",
+      "canonical": "اشتقت إليك كثيراً",
+      "gloss": "lit. you left me lonely (pan-Arab 'miss you')",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اشتقتلك",
+      "en": "I miss you!",
+      "canonical": "اشتقت إليك",
+      "gloss": "Levantine/pan-Arab 'I missed you'",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بحبك",
+      "en": "I love you",
+      "canonical": "أحبك",
+      "gloss": "everyday colloquial 'love you'",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شو أخبارك",
+      "en": "what's up? / what's the news?",
+      "canonical": "ما أخبارك؟",
+      "gloss": "Levantine/pan-Arab check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شو الأخبار",
+      "en": "what's new?",
+      "canonical": "ما الجديد؟",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شو في ما في",
+      "en": "what's going on? / what's new?",
+      "canonical": "ما الجديد لديك؟",
+      "gloss": "lit. what is there, what isn't there?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كيفك",
+      "en": "how are you?",
+      "canonical": "كيف حالك؟",
+      "gloss": "Levantine/pan-Arab friendly greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "كيف الحال",
+      "en": "how's it going?",
+      "canonical": "كيف حالك؟",
+      "gloss": "universal friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عامل إيه",
+      "en": "how are you doing?",
+      "canonical": "كيف حالك وماذا تفعل؟",
+      "gloss": "Egyptian pan-understood 'how's it going?'",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "إزيك",
+      "en": "how are you?",
+      "canonical": "كيف حالك؟",
+      "gloss": "Egyptian pan-understood greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "أخبارك إيه",
+      "en": "what's new with you?",
+      "canonical": "ما أخبارك؟",
+      "gloss": "Egyptian/pan-Arab check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شلونك",
+      "en": "how are you?",
+      "canonical": "كيف حالك؟",
+      "gloss": "Gulf/Iraqi/Levantine lit. 'what is your color?'",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "شحالك",
+      "en": "how are you?",
+      "canonical": "كيف حالك؟",
+      "gloss": "Gulf/Emirati friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "وينك",
+      "en": "where are you? / long time no see!",
+      "canonical": "أين أنت؟",
+      "gloss": "also used playfully when a friend disappears",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "فينك",
+      "en": "where have you been?",
+      "canonical": "أين أنت؟",
+      "gloss": "Egyptian/Moroccan friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عاش من شافك",
+      "en": "long time no see!",
+      "canonical": "سعدت برؤيتك بعد غياب",
+      "gloss": "lit. may he who sees you live long",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زمان عنك",
+      "en": "it's been ages!",
+      "canonical": "لم أرك منذ زمن طويل",
+      "gloss": "lit. a long time since you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صباح الخير",
+      "en": "good morning",
+      "canonical": "صباح الخير",
+      "gloss": "universal morning greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "صباح النور",
+      "en": "good morning (reply)",
+      "canonical": "صباح النور",
+      "gloss": "lit. morning of light",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "صباح الفل",
+      "en": "lovely morning!",
+      "canonical": "صباح جميل ومشرق",
+      "gloss": "lit. morning of jasmine (warm Egyptian/pan-Arab greeting)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صباح الورد",
+      "en": "good morning!",
+      "canonical": "صباح جميل",
+      "gloss": "lit. morning of roses",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مساء الخير",
+      "en": "good evening",
+      "canonical": "مساء الخير",
+      "gloss": "universal evening greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "مساء النور",
+      "en": "good evening (reply)",
+      "canonical": "مساء النور",
+      "gloss": "standard reply to مساء الخير",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "تصبح على خير",
+      "en": "good night",
+      "canonical": "ليلة سعيدة",
+      "gloss": "lit. may you wake up to goodness",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "وأنت من أهله",
+      "en": "good night to you too",
+      "canonical": "وأنت كذلك، ليلة سعيدة",
+      "gloss": "lit. and you are of its people (reply to تصبح على خير)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أحلام سعيدة",
+      "en": "sweet dreams",
+      "canonical": "أتمنى لك أحلاماً سعيدة",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نوم العوافي",
+      "en": "sleep tight!",
+      "canonical": "نوماً هنيئاً ومريحاً",
+      "gloss": "lit. sleep of wellness",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مع السلامة",
+      "en": "goodbye / take care",
+      "canonical": "رافقتك السلامة",
+      "gloss": "lit. with safety",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "في أمان الله",
+      "en": "goodbye / stay safe",
+      "canonical": "أستودعك الله",
+      "gloss": "lit. in God's protection",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بحفظ الله",
+      "en": "safe travels / take care",
+      "canonical": "حفظك الله",
+      "gloss": "warm send-off",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تروح وترجع بالسلامة",
+      "en": "safe travels there and back!",
+      "canonical": "رحلة آمنة وعودة سالمة",
+      "gloss": "lit. go and return in safety",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دير بالك على حالك",
+      "en": "take good care of yourself",
+      "canonical": "اعتن بنفسك جيداً",
+      "gloss": "Levantine/pan-Arab warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خلي بالك من نفسك",
+      "en": "take care of yourself",
+      "canonical": "اعتن بنفسك",
+      "gloss": "Egyptian/pan-Arab warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "انتبه لنفسك",
+      "en": "take care of yourself",
+      "canonical": "اعتن بنفسك جيداً",
+      "gloss": "Gulf/MSA-close warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طمني لما توصل",
+      "en": "text me when you get home",
+      "canonical": "أخبرني عندما تصل بأمان",
+      "gloss": "lit. reassure me when you arrive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "معلش",
+      "en": "no worries / sorry / it's okay",
+      "canonical": "لا بأس، لا تقلق",
+      "gloss": "from ما عليه شيء (it's nothing / chin up / sorry)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "معليش",
+      "en": "never mind / it's alright",
+      "canonical": "لا بأس، عفواً",
+      "gloss": "Gulf/Hijazi spelling of معلش",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حقك علي",
+      "en": "my bad / I owe you an apology",
+      "canonical": "أعتذر منك، الحق معك",
+      "gloss": "lit. your right is upon me (sincere casual apology)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "غلطتي",
+      "en": "my bad / my fault",
+      "canonical": "هذا خطئي، أعتذر",
+      "gloss": "informal admission of mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آسف جداً",
+      "en": "so sorry",
+      "canonical": "أعتذر بشدة",
+      "gloss": "warm apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مو مشكلة",
+      "en": "no problem",
+      "canonical": "لا توجد مشكلة",
+      "gloss": "Levantine/Gulf 'no problem'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مش مشكلة",
+      "en": "no problem",
+      "canonical": "لا توجد مشكلة",
+      "gloss": "Egyptian/Levantine 'no problem'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ما في مشكلة",
+      "en": "no problem at all",
+      "canonical": "لا توجد أي مشكلة",
+      "gloss": "pan-Arab reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بسيطة",
+      "en": "no big deal / easy fix",
+      "canonical": "الأمر بسيط ولا داعي للقلق",
+      "gloss": "lit. simple (don't worry about it!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على مهلك",
+      "en": "take your time / no rush",
+      "canonical": "تمهل، لا داعي للعجلة",
+      "gloss": "lit. at your ease",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خذ راحتك",
+      "en": "take your time / make yourself comfortable",
+      "canonical": "خذ وقتك ولا تستعجل",
+      "gloss": "lit. take your comfort",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خد راحتك",
+      "en": "no rush / feel free",
+      "canonical": "خذ وقتك براحتك",
+      "gloss": "Egyptian/Levantine variant of خذ راحتك",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "لا تستعجل",
+      "en": "don't rush",
+      "canonical": "لا تتعجل",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ثواني",
+      "en": "wait a second",
+      "canonical": "انتظر لحظة من فضلك",
+      "gloss": "lit. seconds (hang on a sec)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "لحظة شوي",
+      "en": "hold on a moment",
+      "canonical": "انتظر لحظة واحدة",
+      "gloss": "casual pause request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "استنى شوي",
+      "en": "wait a second",
+      "canonical": "انتظر قليلاً",
+      "gloss": "pan-Arab spoken 'hold on'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أنا بالطريق",
+      "en": "I'm on my way",
+      "canonical": "أنا في طريقي إليك الآن",
+      "gloss": "chat ETA message",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أنا جاي",
+      "en": "I'm coming / on my way",
+      "canonical": "أنا قادم الآن",
+      "gloss": "everyday chat reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "رايح وجاي",
+      "en": "be right back",
+      "canonical": "سأعود بعد قليل",
+      "gloss": "lit. going and coming (BRB)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دقيقة وبرجع",
+      "en": "be right back",
+      "canonical": "سأعود خلال دقيقة",
+      "gloss": "lit. a minute and I'm back",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على راحتك",
+      "en": "up to you / suit yourself",
+      "canonical": "كما تشاء ويفضل لك",
+      "gloss": "lit. at your comfort (your call)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زي ما بدك",
+      "en": "whatever you prefer / up to you",
+      "canonical": "كما تريد أنت",
+      "gloss": "Levantine/pan-Arab 'up to you'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زي ما تحب",
+      "en": "up to you / as you like",
+      "canonical": "كما تحب وتختار",
+      "gloss": "Egyptian/pan-Arab 'your choice'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اللي يريحك",
+      "en": "whatever works best for you",
+      "canonical": "ما يناسبك ويريحك",
+      "gloss": "lit. that which makes you comfortable",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ما بعرف",
+      "en": "I don't know",
+      "canonical": "لا أعرف",
+      "gloss": "Levantine 'I have no idea'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مش عارف",
+      "en": "I don't know",
+      "canonical": "لا أعرف",
+      "gloss": "Egyptian 'I don't know'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ما أدري",
+      "en": "no idea / beats me",
+      "canonical": "لا أدري",
+      "gloss": "Gulf/MSA-close 'I don't know'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ما عندي فكرة",
+      "en": "I have no idea",
+      "canonical": "ليست لدي أي فكرة",
+      "gloss": "pan-Arab 'no idea'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "العلم عند الله",
+      "en": "beats me / God only knows",
+      "canonical": "الله أعلم، لا أدري",
+      "gloss": "idiomatic 'who knows!'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شو رأيك",
+      "en": "what do you think?",
+      "canonical": "ما رأيك؟",
+      "gloss": "casual suggestion check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "فكرة حلوة",
+      "en": "good call / great idea",
+      "canonical": "فكرة رائعة وموفقة",
+      "gloss": "lit. sweet idea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "معك حق",
+      "en": "fair enough / good point",
+      "canonical": "أنت محق في ذلك",
+      "gloss": "lit. with you is right",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كلامك صح",
+      "en": "good point / you're right",
+      "canonical": "ما تقوله صحيح تماماً",
+      "gloss": "everyday agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أحسنت",
+      "en": "good job / well done!",
+      "canonical": "أحسنت صنعاً",
+      "gloss": "universal warm praise",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "برافو عليك",
+      "en": "way to go! / nailed it!",
+      "canonical": "أحسنت، عمل رائع",
+      "gloss": "pan-Arab enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كفو",
+      "en": "legend! / way to go! / you got this!",
+      "canonical": "أنت جدير بالثقة، أحسنت",
+      "gloss": "Gulf/pan-Arab high praise for stepping up",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قدها وقدود",
+      "en": "you got this! / totally capable",
+      "canonical": "أنت قادر على ذلك تماماً",
+      "gloss": "idiomatic encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شد حيلك",
+      "en": "hang in there / keep pushing!",
+      "canonical": "تحلَّ بالقوة والمثابرة",
+      "gloss": "lit. tighten your strength (stay strong / you got this!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الله يعينك",
+      "en": "hang in there / may God help you",
+      "canonical": "أعانك الله على ذلك",
+      "gloss": "warm empathy for someone working hard or struggling",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "هدي أعصابك",
+      "en": "calm down / take it easy",
+      "canonical": "اهدأ ولا تنفعل",
+      "gloss": "lit. calm your nerves",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "روق",
+      "en": "chill out / relax",
+      "canonical": "اهدأ واسترخِ",
+      "gloss": "lit. become clear/serene (chill out!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طول بالك",
+      "en": "be patient / calm down",
+      "canonical": "تحلَّ بالصبر والهدوء",
+      "gloss": "lit. lengthen your mind (take it easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سيبك من الموضوع",
+      "en": "never mind / drop it",
+      "canonical": "اترك هذا الأمر وتجاوزه",
+      "gloss": "Egyptian/pan-Arab 'forget it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "انسى الموضوع",
+      "en": "forget about it / never mind",
+      "canonical": "تجاوز الأمر ولا تفكر فيه",
+      "gloss": "casual dismissal of a worry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خليها على الله",
+      "en": "it is what it is / leave it to God",
+      "canonical": "الأمر بيد الله، لا تقلق",
+      "gloss": "idiomatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قسمة ونصيب",
+      "en": "it is what it is / fate",
+      "canonical": "كل شيء مقدر ومكتوب",
+      "gloss": "lit. portion and share (meant to be)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بمزح معك",
+      "en": "just kidding!",
+      "canonical": "أنا أمزح معك فقط",
+      "gloss": "Levantine/pan-Arab 'only joking'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بهزر معاك",
+      "en": "just kidding!",
+      "canonical": "أنا أمزح معك فقط",
+      "gloss": "Egyptian pan-understood 'pulling your leg'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أمزح معك",
+      "en": "just kidding",
+      "canonical": "أنا أمزح فقط",
+      "gloss": "clear pan-Arab 'just kidding'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عم تمزح؟",
+      "en": "are you kidding me?",
+      "canonical": "هل تمزح معي؟",
+      "gloss": "Levantine disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بتهزر؟",
+      "en": "you're kidding!",
+      "canonical": "هل تمزح حقاً؟",
+      "gloss": "Egyptian disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على حسابي",
+      "en": "it's on me / my treat",
+      "canonical": "سأدفع الحساب بنفسي",
+      "gloss": "lit. on my tab",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حسابك عندي",
+      "en": "my treat!",
+      "canonical": "الحساب عليَّ أنا",
+      "gloss": "warm hospitality insisting to pay",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بيني وبينك",
+      "en": "between you and me",
+      "canonical": "هذا سر بيننا",
+      "gloss": "confidential aside",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سرك في بير",
+      "en": "my lips are sealed",
+      "canonical": "سرك محفوظ بأمان ولن أخبر أحداً",
+      "gloss": "lit. your secret is in a well",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "احسبني معكم",
+      "en": "count me in!",
+      "canonical": "سأشارك معكم بالتأكيد",
+      "gloss": "lit. count me with you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أنا جاهز",
+      "en": "I'm down / I'm ready",
+      "canonical": "أنا مستعد وموافق",
+      "gloss": "enthusiastic readiness to join",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ميت جوع",
+      "en": "I'm starving",
+      "canonical": "أنا جائع جداً",
+      "gloss": "lit. dead of hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ميت تعب",
+      "en": "I'm exhausted",
+      "canonical": "أنا متعب للغاية",
+      "gloss": "lit. dead of fatigue",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "هلكان",
+      "en": "I'm totally wiped out",
+      "canonical": "أنا مرهق تماماً",
+      "gloss": "colloquial 'exhausted'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على فكرة",
+      "en": "by the way",
+      "canonical": "بالمناسبة",
+      "gloss": "universal conversational pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "بالمختصر المفيد",
+      "en": "long story short / in a nutshell",
+      "canonical": "باختصار شديد",
+      "gloss": "lit. in the useful summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الزبدة",
+      "en": "bottom line / long story short",
+      "canonical": "خلاصة القول",
+      "gloss": "lit. the butter (get to the point / TL;DR)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شو القصة",
+      "en": "spill the tea / what's the story?",
+      "canonical": "ما الذي حدث بالضبط؟",
+      "gloss": "casual 'tell me everything!'",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "إيش السالفة",
+      "en": "what's the deal / spill the tea",
+      "canonical": "ما القصة؟",
+      "gloss": "Gulf 'what happened?'",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كله تمام",
+      "en": "everything's all good / so far so good",
+      "canonical": "كل شيء على ما يرام",
+      "gloss": "upbeat status update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الوقت يطير",
+      "en": "time flies",
+      "canonical": "الوقت يمر بسرعة كبيرة",
+      "gloss": "idiomatic observation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا خسارة",
+      "en": "what a shame / too bad",
+      "canonical": "يا للأسف",
+      "gloss": "lit. oh loss",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "للأسف",
+      "en": "too bad / unfortunately",
+      "canonical": "مع الأسف",
+      "gloss": "everyday regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الحمد لله ارتحت",
+      "en": "what a relief!",
+      "canonical": "شعرت براحة كبيرة الآن",
+      "gloss": "relief after stress passes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على هواك",
+      "en": "suit yourself / as you wish",
+      "canonical": "كما يحلو لك",
+      "gloss": "lit. according to your whim",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زي العسل",
+      "en": "awesome / sweet / goes smoothly",
+      "canonical": "رائع جداً وجميل",
+      "gloss": "lit. like honey",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زي الفل",
+      "en": "all great / awesome",
+      "canonical": "في أفضل حال",
+      "gloss": "lit. like jasmine (Egyptian/pan-Arab 'doing great')",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يا ربي",
+      "en": "oh my God!",
+      "canonical": "يا إلهي",
+      "gloss": "everyday exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سبحان الله",
+      "en": "wow, amazing! / how extraordinary",
+      "canonical": "سبحان الله العظيم",
+      "gloss": "wonder or amazement",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أستغفر الله",
+      "en": "goodness gracious / God forgive me",
+      "canonical": "أستغفر الله العظيم",
+      "gloss": "reaction to shock or exasperation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "لا حول ولا قوة إلا بالله",
+      "en": "oh dear / what a mess / stay strong",
+      "canonical": "لا حول ولا قوة إلا بالله",
+      "gloss": "resignation or shock at bad news",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بالتوفيق",
+      "en": "good luck!",
+      "canonical": "أتمنى لك التوفيق والنجاح",
+      "gloss": "universal warm 'good luck!'",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "الله يوفقك",
+      "en": "good luck! / may God grant you success",
+      "canonical": "وفقك الله في أمرك",
+      "gloss": "warm blessing for success",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "فخور فيك",
+      "en": "so proud of you!",
+      "canonical": "أنا فخور بك جداً",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خليك متفائل",
+      "en": "stay positive / keep your chin up",
+      "canonical": "تفاءل بالخير دائماً",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اسمع مني",
+      "en": "listen to me / trust me",
+      "canonical": "استمع إلى نصيحتي",
+      "gloss": "friendly emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أنا كلي آذان صاغية",
+      "en": "I'm all ears",
+      "canonical": "أنا أستمع إليك بكل اهتمام",
+      "gloss": "idiomatic attentive listening",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طار عقلي",
+      "en": "mind blown!",
+      "canonical": "اندهشت كثيراً",
+      "gloss": "lit. my mind flew away",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الشر برا وبعيد",
+      "en": "knock on wood / heaven forbid",
+      "canonical": "أبعد الله عنا كل سوء",
+      "gloss": "lit. may evil be outside and far away",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "فجأة ومن غير مقدمات",
+      "en": "out of the blue",
+      "canonical": "بشكل مفاجئ تماماً",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بالسنة حسنة",
+      "en": "once in a blue moon",
+      "canonical": "نادراً جداً",
+      "gloss": "lit. once in a year as a favor (very rarely)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ابن حلال",
+      "en": "speak of the devil! / good-hearted person",
+      "canonical": "جاء في وقته، شخص طيب",
+      "gloss": "lit. legitimate/good son (said when someone just mentioned walks in!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جبنا سيرة القط",
+      "en": "speak of the devil",
+      "canonical": "تحدثنا عنه فحضر فوراً",
+      "gloss": "lit. we brought up the cat (classic pan-Arab idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الكلام سهل",
+      "en": "easier said than done",
+      "canonical": "القول أسهل بكثير من الفعل",
+      "gloss": "lit. talk is easy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تعبان شوي",
+      "en": "under the weather",
+      "canonical": "أشعر ببعض التعب اليوم",
+      "gloss": "feeling slightly unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بس يا شيخ",
+      "en": "come on! / give me a break!",
+      "canonical": "كفى مبالغة يا صديقي",
+      "gloss": "playful disbelief or pushback",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كفاية بقى",
+      "en": "cut it out / knock it off",
+      "canonical": "توقف عن ذلك الآن",
+      "gloss": "impatient 'enough already!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خلص عاد",
+      "en": "knock it off / enough already",
+      "canonical": "توقف عن هذا الآن",
+      "gloss": "Levantine/Gulf 'cut it out!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بلاش استهبال",
+      "en": "cut it out / stop messing around",
+      "canonical": "توقف عن المزاح الثقيل",
+      "gloss": "casual 'stop fooling around'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سهل جداً مثل شرب الماء",
+      "en": "piece of cake",
+      "canonical": "سهل للغاية",
+      "gloss": "lit. as easy as drinking water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "غالي نار",
+      "en": "cost an arm and a leg",
+      "canonical": "باهظ الثمن جداً",
+      "gloss": "lit. expensive like fire",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بكرة نتكلم",
+      "en": "talk tomorrow / see you tomorrow",
+      "canonical": "نتحدث غداً إن شاء الله",
+      "gloss": "casual sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أشوفك قريب",
+      "en": "see you soon",
+      "canonical": "أراك قريباً إن شاء الله",
+      "gloss": "friendly farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "أشوفك بكرة",
+      "en": "see you tomorrow",
+      "canonical": "أراك غداً",
+      "gloss": "friendly farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نتكلم قريب",
+      "en": "talk soon",
+      "canonical": "سنتواصل قريباً",
+      "gloss": "casual chat closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خليك على تواصل",
+      "en": "keep me posted / stay in touch",
+      "canonical": "أبقني على اطلاع دائم",
+      "gloss": "friendly closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خبرني شو يصير",
+      "en": "let me know / keep me posted",
+      "canonical": "أخبرني بما يستجد",
+      "gloss": "casual update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بلغني",
+      "en": "let me know",
+      "canonical": "أخبرني من فضلك",
+      "gloss": "concise 'let me know'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "وأنا كمان",
+      "en": "same here / me too",
+      "canonical": "وأنا أيضاً أشعر بالمثل",
+      "gloss": "pan-Arab 'same here'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مثلك تماماً",
+      "en": "same here",
+      "canonical": "أنا مثلك تماماً",
+      "gloss": "clear agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "في الهوا سوا",
+      "en": "in the same boat / on the same page",
+      "canonical": "نحن في الوضع نفسه معاً",
+      "gloss": "lit. together in the air",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "متفقين",
+      "en": "on the same page / agreed",
+      "canonical": "نحن متفقون تماماً",
+      "gloss": "plan confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خطتنا تمام",
+      "en": "sounds like a plan",
+      "canonical": "خطة ممتازة، موافق",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بكفي لليوم",
+      "en": "call it a day",
+      "canonical": "يكفي عملاً لهذا اليوم",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "رايح أنام",
+      "en": "hit the sack / off to sleep",
+      "canonical": "سأذهب للنوم الآن",
+      "gloss": "casual bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "على مضض",
+      "en": "bite the bullet / reluctantly",
+      "canonical": "تحمّل الأمر الصعب بصبر",
+      "gloss": "enduring something tough",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شغل أي كلام",
+      "en": "cut corners / sloppy job",
+      "canonical": "عمل ناقص وغير متقن",
+      "gloss": "lit. any-talk work (half-baked work)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "وين الفخ؟",
+      "en": "what's the catch?",
+      "canonical": "ما المشكلة الخفية في الأمر؟",
+      "gloss": "lit. where is the trap?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بإذن الله خير",
+      "en": "fingers crossed! / hoping for the best",
+      "canonical": "أتمنى أن يكون خيراً بإذن الله",
+      "gloss": "hopeful pan-Arab wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الأيام بيننا",
+      "en": "time will tell / we'll see!",
+      "canonical": "ستثبت الأيام من على حق",
+      "gloss": "Wiktionary-verified idiom: the days are between us",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "إبرة في كومة قش",
+      "en": "needle in a haystack",
+      "canonical": "شيء يصعب العثور عليه للغاية",
+      "gloss": "Wiktionary-verified Arabic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "أهل مكة أدرى بشعابها",
+      "en": "locals know best / know your own turf",
+      "canonical": "أصحاب الشأن أعلم بتفاصيله",
+      "gloss": "Wiktionary-verified classic Arabic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "أكل الدهر عليه وشرب",
+      "en": "outdated / ancient / past its prime",
+      "canonical": "قديم جداً وعفا عليه الزمن",
+      "gloss": "Wiktionary-verified Arabic idiom: time ate and drank upon it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "أسطوانة مشروخة",
+      "en": "broken record / same old excuse",
+      "canonical": "كلام مكرر وممل",
+      "gloss": "Wiktionary-verified Arabic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "أقام الدنيا وأقعدها",
+      "en": "made a huge fuss / raised the roof",
+      "canonical": "أثار ضجة كبيرة جداً",
+      "gloss": "Wiktionary-verified Arabic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "إن غداً لناظره قريب",
+      "en": "tomorrow will come soon enough / wait and see",
+      "canonical": "المستقبل القريب سيكشف كل شيء",
+      "gloss": "Wiktionary-verified classic Arabic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ابتلع الطعم",
+      "en": "took the bait / fell for it",
+      "canonical": "وقع في الفخ بسهولة",
+      "gloss": "Wiktionary-verified Arabic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "انشالله",
+      "canonical": "إن شاء الله",
+      "gloss": "common fused chat spelling of إن شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ان شاء الله",
+      "canonical": "إن شاء الله",
+      "gloss": "hamza-less chat spelling of إن شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ماشالله",
+      "canonical": "ما شاء الله",
+      "gloss": "common fused chat spelling of ما شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الحمدلله",
+      "canonical": "الحمد لله",
+      "gloss": "common fused chat spelling of الحمد لله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سبحانلله",
+      "canonical": "سبحان الله",
+      "gloss": "fused chat spelling of سبحان الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "استغفرالله",
+      "canonical": "أستغفر الله",
+      "gloss": "fused chat spelling of أستغفر الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يعطيك العافيه",
+      "canonical": "يعطيك العافية",
+      "gloss": "taa-marbuta omitted chat spelling",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "الله يعطيك العافيه",
+      "canonical": "الله يعطيك العافية",
+      "gloss": "taa-marbuta omitted chat spelling",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سلام عليكم",
+      "canonical": "السلام عليكم",
+      "gloss": "clipped chat greeting",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شخبارك",
+      "canonical": "شو أخبارك",
+      "gloss": "fused Gulf/Levantine chat spelling of شو أخبارك",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اشخبارك",
+      "canonical": "شو أخبارك",
+      "gloss": "Gulf chat contraction for 'what's your news?'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "وشخبارك",
+      "canonical": "وش أخبارك",
+      "gloss": "Saudi/Gulf fused chat spelling",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شحالك",
+      "canonical": "كيف حالك",
+      "gloss": "Emirati/Omani fused chat greeting",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شلونك",
+      "canonical": "كيف حالك",
+      "gloss": "Gulf/Iraqi/Levantine colloquial greeting",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "وشلونك",
+      "canonical": "كيف حالك",
+      "gloss": "Gulf fused chat greeting",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ازيك",
+      "canonical": "إزيك",
+      "gloss": "hamza-less Egyptian chat greeting",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "تصبح ع خير",
+      "canonical": "تصبح على خير",
+      "gloss": "common chat abbreviation ع for على",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ع راسي",
+      "canonical": "على رأسي",
+      "gloss": "chat abbreviation ع for على",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ع فكرة",
+      "canonical": "على فكرة",
+      "gloss": "chat abbreviation ع for على",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ع فكره",
+      "canonical": "على فكرة",
+      "gloss": "chat abbreviation with haa for taa marbuta",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عالعموم",
+      "canonical": "على العموم",
+      "gloss": "fused colloquial chat preposition ع + ال",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عالسريع",
+      "canonical": "على السريع",
+      "gloss": "fused colloquial chat spelling for 'quickly'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عالوقت",
+      "canonical": "على الوقت",
+      "gloss": "fused chat spelling for 'on time'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ولاشي",
+      "canonical": "ولا شيء",
+      "gloss": "fused chat spelling for 'nothing'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مافيش",
+      "canonical": "لا يوجد",
+      "gloss": "Egyptian colloquial contraction of ما في شيء",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مافي",
+      "canonical": "لا يوجد",
+      "gloss": "pan-Arab chat contraction of ما فيه",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "معلش",
+      "canonical": "لا بأس",
+      "gloss": "colloquial contraction of ما عليه شيء",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "معليش",
+      "canonical": "لا بأس",
+      "gloss": "Gulf/Hijazi colloquial contraction of ما عليه شيء",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عشان",
+      "canonical": "من أجل",
+      "gloss": "pan-Arab colloquial contraction of على شأن",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "علشان",
+      "canonical": "من أجل",
+      "gloss": "Egyptian/Levantine colloquial contraction of على شأن",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "مسا الخير",
+      "canonical": "مساء الخير",
+      "gloss": "hamza-dropped chat spelling of مساء الخير",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صباحو",
+      "canonical": "صباح الخير",
+      "gloss": "playful chat clipping of صباح الخير",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مساؤو",
+      "canonical": "مساء الخير",
+      "gloss": "playful chat clipping of مساء الخير",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جزاك الله خير",
+      "canonical": "جزاك الله خيراً",
+      "gloss": "tanwin-dropped chat spelling",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "مستحيل",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "حقك علي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "تمام، ممتاز",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "كله تمام",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ولا يهمك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "ما في مشكلة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "بسيطة، عادي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "أنا بالطريق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "دقيقة وبرجع",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "من جد",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "والله؟ من جد؟",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "والله بدون مزح",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "انسى الموضوع",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "شد حيلك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "سهل مثل شرب الماء",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "بالتوفيق يا بطل",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "عاش من شافك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "دير بالك على حالك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "شو أخبارك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "شو الأخبار؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "كيف الحال؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "معك حق",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "كلام منطقي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "على راسي",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "لا شكر على واجب",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "بإذن الله خير",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "فكرة حلوة",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "احسبني معكم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "أنا جاهز، يلا",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "أمزح معك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "على راحتك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "خبرني",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "خليني على اطلاع",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "بشوفك بعدين",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "نتكلم قريب",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "نوم العوافي",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "أحلام سعيدة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "وأنا كمان",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "بالتوفيق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "it is what it is",
+      "local": "خليها على الله",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "لحظة شوي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "ثواني بس",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "استنى شوي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "يلا عاد",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "أكيد، تكرم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "العلم عند الله",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ما عندي فكرة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "ميت جوع",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "ميت تعب",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "بصراحة تامة",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "بصراحة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "by the way",
+      "local": "على فكرة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "يسلمو كثير",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "العفو",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "يرحمك الله",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "بصحتك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "يا خسارة",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "للأسف الشديد",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "مش معقول!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "يا سلام، روعة!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "طبعاً، أكيد",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "أكيد، على راسي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "فهمت عليك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "على حسابي",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "الحساب عليّ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "اللي يريحك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "خذ راحتك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "على مهلك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "طمني لما توصل البيت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "توصل بالسلامة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "تروح وترجع بالسلامة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "ألف سلامة عليك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "كل عام وأنت بخير",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "صحتين وعافية",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "صباح الخير",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "تصبح على خير",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you soon",
+      "local": "أشوفك قريب",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "أشوفك بكرة",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "وحشتني",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "بحبك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "فخور فيك جداً",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "كفو، برافو عليك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "يا عيني عليك، أبدعت",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "يعطيك العافية، أحسنت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "نقطة حلوة، معك حق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "أكيد مية بالمية",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "قدها وقدود",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "هدي أعصابك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "طول بالك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "روق شوي",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "سرك في بير",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "احكي لي شو القصة",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "خلص عاد",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "كفاية بقى",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "بس يا شيخ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "أكيد بتمزح",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "من جدك؟ عم تمزح؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "وين الفخ؟",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "بالمختصر المفيد",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "أن تأتي متأخراً خير من ألا تأتي",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "الكلام سهل بس الفعل صعب",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "ابن حلال، جبنا سيرتك",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "تعبان شوي اليوم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "بالسنة حسنة",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "غالي نار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "رايح أنام",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "بكفي لليوم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "نتحمل ونمشيها",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "شغل أي كلام",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "عم بمزح معك بس",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "متفقين على نفس الخط",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "فجأة ومن غير مقدمات",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "لهلأ كله تمام",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "الوقت يطير",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "الحمد لله، ارتحت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "يا رب خير!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "أنا كلي آذان صاغية",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "طار عقلي!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "خطة ممتازة، ماشي",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "الزبدة باختصار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

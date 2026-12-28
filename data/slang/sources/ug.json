@@ -1,0 +1,2207 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ug",
+  "language_name": "Uyghur",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Uyghur_idioms",
+    "https://en.wiktionary.org/wiki/Category:Uyghur_proverbs",
+    "https://en.wikivoyage.org/wiki/Uyghur_phrasebook",
+    "https://www.farwestchina.com/language/uyghur-phrases/",
+    "https://www.idirak.com/uyghur-phrases/",
+    "local://vipi-grammar-lab/uyghur-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ياخشىمۇسىز",
+      "en": "hello! / how are you? (polite)",
+      "canonical": "ياخشىمۇسىز، سالام",
+      "gloss": "universal courteous Uyghur greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ياخشىمۇسەن",
+      "en": "hi! / how are you? (friendly)",
+      "canonical": "ياخشىمۇسەن، سالام",
+      "gloss": "informal singular greeting among peers",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئەسسالامۇ ئەلەيكۇم",
+      "en": "peace be upon you! / hello!",
+      "canonical": "ئەسسالامۇ ئەلەيكۇم",
+      "gloss": "traditional universal Uyghur greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ۋە ئەلەيكۇم ئەسسالام",
+      "en": "and upon you be peace (reply)",
+      "canonical": "ۋە ئەلەيكۇم ئەسسالام",
+      "gloss": "standard reply to ئەسسالامۇ ئەلەيكۇم",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سالام",
+      "en": "hi / hello!",
+      "canonical": "سالام، ياخشىمۇسىز",
+      "gloss": "casual peer greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قانداق ئەھۋالىڭىز؟",
+      "en": "how are you doing?",
+      "canonical": "ئەھۋالىڭىز قانداق؟",
+      "gloss": "warm polite check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ئەھۋالىڭىز قانداق؟",
+      "en": "how are things with you?",
+      "canonical": "تۇرمۇشىڭىز قانداق؟",
+      "gloss": "standard SOV check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "قانداق تۇردۇڭ؟",
+      "en": "how's it going? / what's up?",
+      "canonical": "ئەھۋالىڭ قانداق؟",
+      "gloss": "friendly informal check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نېمە خەۋەر؟",
+      "en": "what's new? / what's up?",
+      "canonical": "قانداق يېڭىلىق بار؟",
+      "gloss": "lit. what news?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بەك ياخشى",
+      "en": "very good! / great!",
+      "canonical": "ناھايىتى ياخشى",
+      "gloss": "everyday cheerful confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ياخشى، رەھمەت",
+      "en": "good, thank you",
+      "canonical": "مەن ياخشى، رەھمەت",
+      "gloss": "standard reply to ياخشىمۇسىز",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھەممىسى ياخشى",
+      "en": "all good / everything's fine",
+      "canonical": "ھەممە ئىش ياخشى",
+      "gloss": "reassuring status update",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زور",
+      "en": "awesome! / delicious! / great!",
+      "canonical": "ناھايىتى ياخشى، قالتىس",
+      "gloss": "everyday Uyghur praise for food or anything great",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قالتىس",
+      "en": "awesome! / incredible!",
+      "canonical": "بەك ئېسىل، قالتىس",
+      "gloss": "enthusiastic colloquial praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئېسىل",
+      "en": "awesome! / top-notch!",
+      "canonical": "بەك ياخشى، ئېسىل",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "رەھمەت",
+      "en": "thank you / thanks",
+      "canonical": "تەشەككۈر",
+      "gloss": "universal Uyghur thanks",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "كۆپ رەھمەت",
+      "en": "thank you very much!",
+      "canonical": "كۆپتىن-كۆپ رەھمەت",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "كۆپتىن-كۆپ رەھمەت",
+      "en": "thanks a ton!",
+      "canonical": "چىن كۆڭلۈمدىن رەھمەت",
+      "gloss": "lit. many from many thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھېچقىسى يوق",
+      "en": "no problem! / no worries! / you're welcome!",
+      "canonical": "ھېچقانداق مەسىلە يوق",
+      "gloss": "Uyghur's #1 reassuring reply to thanks or apology",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ئەرزىمەيدۇ",
+      "en": "you're welcome / don't mention it",
+      "canonical": "ھېچقىسى يوق، ئەرزىمەيدۇ",
+      "gloss": "lit. it is not worth mentioning",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چاتاق يوق",
+      "en": "no problem / all good!",
+      "canonical": "ھېچقانداق مەسىلە يوق",
+      "gloss": "lit. there is no trouble (colloquial reassurance)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مەسىلە يوق",
+      "en": "no problem",
+      "canonical": "ھېچقانداق چاتاق يوق",
+      "gloss": "clear reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خۇش كەپسىز",
+      "en": "welcome!",
+      "canonical": "كەلگىنىڭىزنى قىزغىن قارشى ئالىمىز",
+      "gloss": "famous Uyghur hospitality welcome",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "مەرھەمەت",
+      "en": "please go ahead / here you go / welcome!",
+      "canonical": "مەرھەمەت قىلىڭ",
+      "gloss": "gracious Uyghur hospitality word",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "قېنى",
+      "en": "come on / please go ahead / let's see!",
+      "canonical": "مەرھەمەت، باشلاڭ",
+      "gloss": "inviting conversational opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "خەير خوش",
+      "en": "goodbye! / take care!",
+      "canonical": "خەير-خوش، ئامان بولۇڭ",
+      "gloss": "classic warm Uyghur farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "خوش",
+      "en": "bye! / see ya!",
+      "canonical": "خەير خوش",
+      "gloss": "breezy everyday bye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ئامان بولۇڭ",
+      "en": "stay safe and well! / take care!",
+      "canonical": "سالامەت ۋە ئامان بولۇڭ",
+      "gloss": "heartfelt Uyghur parting wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ياخشى قېلىڭ",
+      "en": "goodbye! (stay well)",
+      "canonical": "ئامان-ئېسەن قېلىڭ",
+      "gloss": "said by the person leaving",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئاق يول بولسۇن",
+      "en": "safe travels!",
+      "canonical": "سەپىرىڭىز بىخەتەر بولسۇن",
+      "gloss": "lit. may the road be white/pure (iconic Uyghur travel blessing!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئۆيگە بارغاندا خەۋەر قىل",
+      "en": "text me when you get home",
+      "canonical": "ئۆيگە بىخەتەر يېتىپ بارغاندا ئۇچۇر يوللا",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كەچۈرۈڭ",
+      "en": "excuse me / I'm sorry",
+      "canonical": "مېنى كەچۈرۈڭ",
+      "gloss": "polite everyday apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "مېنىڭ خاتالىقىم",
+      "en": "my bad / my fault",
+      "canonical": "كەچۈرۈڭ، مېنىڭ سەۋەنلىكىم",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ماقۇل",
+      "en": "okay! / sounds good! / agreed!",
+      "canonical": "بولىدۇ، قوشۇلىمەن",
+      "gloss": "warm everyday confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "بولىدۇ",
+      "en": "okay / that works / sounds good",
+      "canonical": "ماقۇل، ياخشى",
+      "gloss": "lit. it becomes/works",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ھەئە",
+      "en": "yeah / yes",
+      "canonical": "شۇنداق",
+      "gloss": "everyday spoken 'yes'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ياق",
+      "en": "no / nah",
+      "canonical": "ياق، ئۇنداق ئەمەس",
+      "gloss": "universal 'no'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "شۇنداق",
+      "en": "yes, indeed / exactly!",
+      "canonical": "دەل شۇنداق",
+      "gloss": "polite confirming agreement",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "شۇنداقمۇ؟",
+      "en": "really? / is that so?",
+      "canonical": "راستتىنلا شۇنداقمۇ؟",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راستمۇ؟",
+      "en": "for real? / really?",
+      "canonical": "ھەقىقەتەنمۇ؟",
+      "gloss": "everyday disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راست دەۋاتامسەن؟",
+      "en": "are you serious?",
+      "canonical": "چاقچاق قىلماي راست دەۋاتامسەن؟",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چاقچاق قىلىۋاتامسەن؟",
+      "en": "are you kidding me?",
+      "canonical": "مەن بىلەن چاقچاق قىلىۋاتامسەن؟",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چاقچاق قىلدىم",
+      "en": "just kidding!",
+      "canonical": "پەقەت چاقچاق قىلدىم",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مۇمكىن ئەمەس",
+      "en": "no way! / impossible!",
+      "canonical": "بۇ ئەسلا مۇمكىن ئەمەس",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئەلۋەتتە",
+      "en": "of course! / sure thing!",
+      "canonical": "شۈبھىسىز، چوقۇم",
+      "gloss": "confident confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چوقۇم",
+      "en": "for sure / definitely!",
+      "canonical": "ئەلۋەتتە، مۇقەررەر",
+      "gloss": "strong confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "توغرا دەيسەن",
+      "en": "good point / you're right",
+      "canonical": "سۆزۈڭ ناھايىتى توغرا",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئورۇنلۇق",
+      "en": "makes sense / fair enough",
+      "canonical": "ناھايىتى ئەقىلگە مۇۋاپىق",
+      "gloss": "lit. in its right place (logical)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چۈشەندىم",
+      "en": "got it / understood",
+      "canonical": "ئوبدان چۈشەندىم",
+      "gloss": "everyday confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئاداش",
+      "en": "buddy / pal / best friend!",
+      "canonical": "دوستۇم، بۇرادەر",
+      "gloss": "affectionate informal Uyghur 'bro/pal'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ئەمسە",
+      "en": "well then / in that case",
+      "canonical": "ئۇنداقتا",
+      "gloss": "spoken conversational pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "بىر مىنۇت",
+      "en": "hold on / wait a minute",
+      "canonical": "بىر مىنۇت ساقلاپ تۇرۇڭ",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بىر سېكۇنت",
+      "en": "wait a second",
+      "canonical": "بىر دەقىقە ساقلاڭ",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سەل ساقلاپ تۇر",
+      "en": "hang on a bit",
+      "canonical": "ئازراق ساقلاپ تۇرۇڭ",
+      "gloss": "casual pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يولدىمەن",
+      "en": "on my way",
+      "canonical": "ھازىر يولدا كېتىۋاتىمەن",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھازىرلا قايتىپ كېلىمەن",
+      "en": "be right back",
+      "canonical": "بىر دەم ئۆتۈپلا قايتىمەن",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئالدىرىماڭ",
+      "en": "no rush / take your time",
+      "canonical": "ئەسلا ئالدىراش ھاجەتسىز",
+      "gloss": "reassuring 'no rush'",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئۆزىڭىز بىلىڭ",
+      "en": "up to you / suit yourself",
+      "canonical": "قارار ئۆزىڭىزدە",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مەنمۇ بار",
+      "en": "count me in! / I'm down!",
+      "canonical": "مەنمۇ قاتنىشىمەن",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مەن تۆلەيمەن",
+      "en": "it's on me / my treat",
+      "canonical": "بۇ قېتىم مەن مېھمان قىلىمەن",
+      "gloss": "generous treat offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مەنمۇ شۇنداق",
+      "en": "same here!",
+      "canonical": "مەنمۇ دەل شۇنداق",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ماڭا خەۋەر قىل",
+      "en": "let me know",
+      "canonical": "ماڭا ئۇقتۇرۇپ قوي",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يېڭىلىق بولسا خەۋەر قىل",
+      "en": "keep me posted",
+      "canonical": "ئەھۋالنى ماڭا ۋاقتىدا بىلدۈرۈپ تۇر",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بىلمەيمەن",
+      "en": "I don't know / no idea",
+      "canonical": "مېنىڭ خەۋىرىم يوق",
+      "gloss": "honest 'idk'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نېمە بىلەي",
+      "en": "beats me! / how should I know?",
+      "canonical": "زادى بىلمەيمەن",
+      "gloss": "lit. what do I know?",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قورسىقىم بەك ئاچتى",
+      "en": "I'm starving",
+      "canonical": "ئاچلىقتىن ئۆلەي دېدىم",
+      "gloss": "very hungry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بەك ھارغىنلىق ھېس قىلىۋاتىمەن",
+      "en": "I'm exhausted",
+      "canonical": "بەكلا چارچاپ كەتتىم",
+      "gloss": "very tired",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چارچاپ كەتتىم",
+      "en": "I'm wiped out / exhausted",
+      "canonical": "بەك ھاردىم",
+      "gloss": "everyday fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راستىنى دېسەم",
+      "en": "to be honest / not gonna lie",
+      "canonical": "سەمىمىي ئېيتسام",
+      "gloss": "candid framing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئېيتماقچى",
+      "en": "by the way",
+      "canonical": "يول ئۈستىدە ئەسكەرتىپ قوياي",
+      "gloss": "lit. I was meaning to say (classic Uyghur 'by the way!')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خەيرلىك تاڭ",
+      "en": "good morning",
+      "canonical": "سەھەرىڭىز خەيرلىك بولسۇن",
+      "gloss": "warm morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خەيرلىك كەچ",
+      "en": "good evening / good night",
+      "canonical": "كەچلىكىڭىز خەيرلىك بولسۇن",
+      "gloss": "warm evening/night greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ياخشى ئۇخلاڭ",
+      "en": "sleep tight!",
+      "canonical": "خاتىرجەم ۋە تاتلىق ئۇخلاڭ",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تاتلىق چۈشلەر كۆرۈڭ",
+      "en": "sweet dreams!",
+      "canonical": "چىرايلىق چۈشلەر كۆرۈڭ",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پات ئارىدا كۆرۈشىمىز",
+      "en": "see you soon",
+      "canonical": "تېزلا قايتا كۆرۈشىمىز",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئەتە كۆرۈشىمىز",
+      "en": "see you tomorrow",
+      "canonical": "ئەتە يەنە كۆرۈشىمىز",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تېزراق ساقىيىپ كېتىڭ",
+      "en": "get well soon!",
+      "canonical": "سەھەت-سالامەت بولۇپ كېتىڭ",
+      "gloss": "warm recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تۇغۇلغان كۈنىڭىزگە مۇبارەك بولسۇن",
+      "en": "happy birthday!",
+      "canonical": "تۇغۇلغان كۈنىڭىزنى تەبرىكلەيمەن",
+      "gloss": "standard birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئىشتىھا بىلەن يەڭ",
+      "en": "enjoy your meal!",
+      "canonical": "تاماقلىرىڭىز مەززىلىك بولسۇن",
+      "gloss": "warm meal hospitality",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ياخشى ياشاڭ",
+      "en": "bless you! (after sneezing)",
+      "canonical": "ساغلام ۋە ئۇزۇن ياشاڭ",
+      "gloss": "warm sneeze reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مۇبارەك بولسۇن",
+      "en": "congratulations! / cheers!",
+      "canonical": "تەبرىكلەيمەن",
+      "gloss": "universal congratulations",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سېنى سېغىندىم",
+      "en": "miss you!",
+      "canonical": "سېنى بەك سېغىندىم",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سېنى ياخشى كۆرىمەن",
+      "en": "love you",
+      "canonical": "ساڭا چوڭقۇر مۇھەببىتىم بار",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سەندىن پەخىرلىنىمەن",
+      "en": "so proud of you!",
+      "canonical": "سېنىڭدىن ناھايىتى پەخىرلىنىمەن",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يارايسەن",
+      "en": "way to go! / good job! / nailed it!",
+      "canonical": "بەك ياخشى قىلدىڭ، ئاپىرىن",
+      "gloss": "iconic enthusiastic Uyghur praise!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئاپىرىن",
+      "en": "well done! / bravo!",
+      "canonical": "يارايسەن، بەك ياخشى",
+      "gloss": "warm praise",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ئۇتۇق تىلەيمەن",
+      "en": "good luck!",
+      "canonical": "ساڭا ئۇتۇق ۋە ئامەت تىلەيمەن",
+      "gloss": "warm good-luck wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بەرداشلىق بەر",
+      "en": "hang in there!",
+      "canonical": "بوشاشماي داۋاملاشتۇر",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سەن قىلالايسەن",
+      "en": "you got this!",
+      "canonical": "سەن چوقۇم غەلىبە قىلىسەن",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئەپسۇس",
+      "en": "what a shame / too bad",
+      "canonical": "بەك ئەپسۇسلىنارلىق",
+      "gloss": "everyday regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تەمكىن بول",
+      "en": "calm down",
+      "canonical": "ئالدىرىماي تەمكىن بولۇڭ",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئۆزۈڭنى بېسىۋال",
+      "en": "take it easy / chill out",
+      "canonical": "خاتىرجەم بول، جىددىيلەشمە",
+      "gloss": "calming advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بەس قىل",
+      "en": "cut it out / knock it off",
+      "canonical": "ئەمدى توختات",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مېنى ئارام قوي",
+      "en": "give me a break!",
+      "canonical": "ماڭا سەل ئارام بەر",
+      "gloss": "exasperated plea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كۆرۈشمىگىلى ئۇزۇن بولدى",
+      "en": "long time no see!",
+      "canonical": "بەك ئۇزۇن ۋاقىتتىن بۇيان كۆرۈشمىدۇق",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سۇ ئىچكەندەك ئاسان",
+      "en": "piece of cake",
+      "canonical": "بەكلا ئاسان ئىش",
+      "gloss": "lit. easy as drinking water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كۆزۈمنىڭ قارىسى",
+      "en": "apple of my eye / my dearest",
+      "canonical": "مېنىڭ ئەڭ قەدىرلىك كىشىم",
+      "gloss": "lit. black of my eye (classic Uyghur idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يۈرەك تۈۋىنىڭ سۆزى",
+      "en": "words from the bottom of the heart",
+      "canonical": "چىن يۈرەكتىن چىققان سەمىمىي سۆز",
+      "gloss": "sincere truth idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئاغزى ئوچۇق قېلىش",
+      "en": "mind blown / dumbfounded",
+      "canonical": "ھەيرانلىقتىن ئاغزى ئېچىلىپ قېلىش",
+      "gloss": "lit. left open-mouthed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئىچى ئاق",
+      "en": "kind-hearted / pure-intentioned",
+      "canonical": "كۆڭلى پاك، سەمىمىي",
+      "gloss": "lit. white-hearted",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كۆزى توق",
+      "en": "content / generous / not greedy",
+      "canonical": "قانائەتچان ۋە مەرد",
+      "gloss": "lit. full-eyed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سەۋىر تۈۋى سېرىق ئالتۇن",
+      "en": "patience is a virtue / hang in there",
+      "canonical": "سەۋىر قىلغان چوقۇم مۇرادىغا يېتىدۇ",
+      "gloss": "lit. the root of patience is yellow gold (famous Uyghur proverb)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بېشىدا ياغ بار",
+      "en": "guilty / caught in trouble",
+      "canonical": "گۇناھى ياكى ئەيىبى بار",
+      "gloss": "lit. has oil on one's head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "يىلتىزىغا پالتا چاپماق",
+      "en": "root out / cut at the root",
+      "canonical": "تۈپتىن يوقاتماق",
+      "gloss": "Wiktionary-verified Uyghur idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "قىسقىسى",
+      "en": "long story short / in a nutshell",
+      "canonical": "قىسقىچە ئېيتقاندا",
+      "gloss": "brief summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "كېچىككەن بولسىمۇ كەلمىگەندىن ياخشى",
+      "en": "better late than never",
+      "canonical": "كېچىكىپ كېلىش زادى كەلمەسلىكتىن ياخشى",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دېمەك ئاسان، قىلماق تەس",
+      "en": "easier said than done",
+      "canonical": "ئېغىزدا دېيىش ئاسان، ئەمەلىيەتتە قىلىش قىيىن",
+      "gloss": "classic Turkic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "گەپ قىلىپ بولغۇچە كېلىپ قالدى",
+      "en": "speak of the devil!",
+      "canonical": "دەل سېنىڭ گېپىڭنى قىلىۋاتاتتۇق",
+      "gloss": "idiomatic arrival on mention",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بۈگۈن مىجەزىم سەل ياخشى ئەمەس",
+      "en": "under the weather",
+      "canonical": "بۈگۈن ئۆزۈمنى بىئارام ھېس قىلىۋاتىمەن",
+      "gloss": "feeling slightly unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ناھايىتى ئاز ئۇچرايدۇ",
+      "en": "once in a blue moon",
+      "canonical": "بەكمۇ كەم ئۇچرايدىغان ئەھۋال",
+      "gloss": "very rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بەك قىممەت",
+      "en": "cost an arm and a leg",
+      "canonical": "باھاسى ھەددىدىن زىيادە يۇقىرى",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئۇخلىغىلى ماڭدىم",
+      "en": "hit the sack",
+      "canonical": "ئەمدى يېتىپ ئۇخلايمەن",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بۈگۈنلۈككە مۇشۇنچىلىك بولسۇن",
+      "en": "call it a day",
+      "canonical": "بۈگۈنكى ئىشنى مۇشۇ يەردە توختىتايلى",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئورتاق پىكىردىمىز",
+      "en": "on the same page",
+      "canonical": "پىكرىمىز بىردەك",
+      "gloss": "shared understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تۇيۇقسىزلا",
+      "en": "out of the blue",
+      "canonical": "ھېچ ئويلىمىغان يەردىن تۇيۇقسىز",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھازىرغىچە ھەممىسى ياخشى",
+      "en": "so far so good",
+      "canonical": "ھازىرغا قەدەر ھەممە ئىش ئوڭۇشلۇق",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ۋاقىت نېمىدېگەن تېز ئۆتىدۇ",
+      "en": "time flies",
+      "canonical": "ۋاقىت كۆزنى يۇمۇپ ئاچقۇچە ئۆتۈپ كېتىدۇ",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خۇداغا شۈكرى، خاتىرجەم بولدۇم",
+      "en": "what a relief!",
+      "canonical": "كۆڭلۈم ئارام تاپتى",
+      "gloss": "glad a worry passed",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پۈتۈن دىققىتىم بىلەن ئاڭلاۋاتىمەن",
+      "en": "I'm all ears",
+      "canonical": "بارلىق دىققىتىمنى سىزگە قاراتتىم",
+      "gloss": "attentive listening",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ئاغزىم ئوچۇق قالدى",
+      "en": "mind blown!",
+      "canonical": "بەكلا ھەيران قالدىم",
+      "gloss": "lit. my mouth stayed open",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھېچكىمگە دېمەيمەن",
+      "en": "my lips are sealed",
+      "canonical": "بۇ سىرنى مەخپىي ساقلايمەن",
+      "gloss": "promise of secrecy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھەممىنى سۆزلەپ بەر",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "نېمە ئىش بولغانلىقىنى تەپسىلىي ئېيتىپ بەر",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ياخشى پىلان ئىكەن",
+      "en": "sounds like a plan / good call",
+      "canonical": "بەك ئوبدان پىلان، ماقۇل",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خۇدا بۇيرۇسا بولىدۇ",
+      "en": "fingers crossed!",
+      "canonical": "ئۈمىد قىلىمەنكى ئوڭۇشلۇق بولىدۇ",
+      "gloss": "hopeful Uyghur wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ئەسسالامۇئەلەيكۇم",
+      "canonical": "ئەسسالامۇ ئەلەيكۇم",
+      "gloss": "common fused chat spelling of ئەسسالامۇ ئەلەيكۇم",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ۋەئەلەيكۇمەسسالام",
+      "canonical": "ۋە ئەلەيكۇم ئەسسالام",
+      "gloss": "common fused chat spelling of the greeting reply",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ھېچقىسىيوق",
+      "canonical": "ھېچقىسى يوق",
+      "gloss": "fused chat spelling of ھېچقىسى يوق (no problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خەيرخوش",
+      "canonical": "خەير خوش",
+      "gloss": "fused chat spelling of خەير خوش (goodbye)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "رەخمەت",
+      "canonical": "رەھمەت",
+      "gloss": "phonetic colloquial chat spelling of رەھمەت (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ياخشىمسىز",
+      "canonical": "ياخشىمۇسىز",
+      "gloss": "rapid chat typo/elision of ياخشىمۇسىز (hello)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قانداقسىز",
+      "canonical": "قانداق ئەھۋالىڭىز",
+      "gloss": "clipped everyday greeting contraction",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ياخشىكەن",
+      "canonical": "ياخشى ئىكەن",
+      "gloss": "spoken/chat clitic contraction of ياخشى ئىكەن (turns out good)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بولدىغۇ",
+      "canonical": "بولدى",
+      "gloss": "colloquial particle contraction (alright then)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شۇنداققۇ",
+      "canonical": "شۇنداق",
+      "gloss": "colloquial emphatic confirmation contraction",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بەكلا",
+      "canonical": "بەك",
+      "gloss": "emphatic spoken chat form of بەك (very much)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نېمىشقا",
+      "canonical": "نېمە ئۈچۈن",
+      "gloss": "standard colloquial contraction of نېمە ئۈچۈن (why)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "مۇمكىن ئەمەس!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "كەچۈرۈڭ، مېنىڭ خاتالىقىم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "بەك ياخشى، ماقۇل",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "ھەممىسى ياخشى",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ھېچقىسى يوق، ئەنسىرىمەڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "چاتاق يوق، مەسىلە يوق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "چوڭ ئىش ئەمەس، ھېچقىسى يوق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "يولدىمەن، ھازىر بارىمەن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "ھازىرلا قايتىپ كېلىمەن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "راستتىنلا، چاقچاقسىز",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "راستمۇ؟ شۇنداقمۇ؟",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "راست گەپ، يالغان ئەمەس",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "ھېچقىسى يوق، قويۇپ قوي",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "بەرداشلىق بەر، بوشاشما",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "سۇ ئىچكەندەك ئاسان",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "ئۇتۇق تىلەيمەن، يارايسەن!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "كۆرۈشمىگىلى ئۇزۇن بولدى!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ئامان بولۇڭ، ئۆزىڭىزنى ئاسراڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "نېمە خەۋەر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "نېمە خەۋەر؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "ئەھۋالىڭىز قانداق؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "fair enough",
+      "local": "ئورۇنلۇق، توغرا دەيسەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "ئەقىلگە مۇۋاپىق، چۈشىنىشلىك",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "خۇشاللىق بىلەن، ئەرزىمەيدۇ",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ئەرزىمەيدۇ، ھېچقىسى يوق",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "خۇدا بۇيرۇسا ئوڭۇشلۇق بولىدۇ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "ياخشى قارار ئىكەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "مەنمۇ بار، مېنىمۇ قوشۇڭ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ماقۇل، مەنمۇ بار",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "چاقچاق قىلدىم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "ئۆزىڭىز بىلىڭ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "ماڭا خەۋەر قىل",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "يېڭىلىق بولسا ماڭا خەۋەر قىلىپ تۇر",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "كېيىن كۆرۈشىمىز، خوش",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "پات ئارىدا يەنە سۆزلىشىمىز",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "ياخشى ئۇخلاڭ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "تاتلىق چۈشلەر كۆرۈڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "مەنمۇ شۇنداق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "ئۇتۇق تىلەيمەن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ئامال يوق، شۇنداق بولۇپ قالدى",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "بىر مىنۇت ساقلاڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "بىر سېكۇنت ساقلاڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "سەل ساقلاپ تۇرۇڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "قېنى ئەمسە، بولۇڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "ئەلۋەتتە، چوقۇم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "نېمە بىلەي، بىلمەيمەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ھېچقانداق خەۋىرىم يوق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "قورسىقىم بەك ئېچىپ كەتتى",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "بەك چارچاپ كەتتىم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "راستىنى دېسەم، يالغان ئېيتمايمەن",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "راستىنى دېسەم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "ئېيتماقچى",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "كۆپتىن-كۆپ رەھمەت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "ئەرزىمەيدۇ، ھېچقىسى يوق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "ياخشى ياشاڭ!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "مۇبارەك بولسۇن، ساغلاملىق ئۈچۈن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "نېمىدېگەن ئەپسۇس",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "بەك ئەپسۇس",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "ۋاي، ئىشەنگۈسىز!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "زور، قالتىس ئىكەن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "ئەلۋەتتە",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "چوقۇم، ماقۇل",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "چۈشەندىم، بولىدۇ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "بۇ قېتىم مەن مېھمان قىلىمەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "ھېسابى مەندىن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ئۆزىڭىزگە باغلىق",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ئالدىرىماڭ، ۋاقتىڭىز بار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ئەسلا ئالدىرىماڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "ئۆيگە بارغاندا ماڭا خەۋەر قىل",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "ئۆيگە ئامان-ئېسەن يېتىپ بېرىڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "ئاق يول بولسۇن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "تېزراق ساقىيىپ كېتىڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "تۇغۇلغان كۈنىڭىزگە مۇبارەك بولسۇن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "ئىشتىھا بىلەن يەڭ!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "خەيرلىك تاڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "خەيرلىك كەچ، ياخشى ئۇخلاڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "پات ئارىدا كۆرۈشىمىز",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "ئەتە كۆرۈشىمىز",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "سېنى سېغىندىم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "سېنى ياخشى كۆرىمەن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "سەندىن بەك پەخىرلىنىمەن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "يارايسەن، ئاپىرىن!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "قالتىس قىلدىڭ، يارايسەن!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "ئاپىرىن، ياخشى ئىشلىدىڭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "ياخشى پىكىر، توغرا دەيسەن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "چوقۇم، ئەلۋەتتە",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "سەن چوقۇم قىلالايسەن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "تەمكىن بول",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ئۆزۈڭنى بېسىۋال، ئەنسىرىمە",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "خاتىرجەم بول، ئارام ئال",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "ھېچكىمگە دېمەيمەن، سىر ساقلايمەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "ھەممىنى سۆزلەپ بەر، نېمە بولدى؟",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "بەس قىل، توختات",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "ئەمدى بەس قىل",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "مېنى ئارام قويچۇ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "چاقچاق قىلىۋاتىسەن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "مەن بىلەن چاقچاق قىلىۋاتامسەن؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "بۇنىڭدا قانداق يوشۇرۇن شەرت بار؟",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "قىسقىسى، گەپنىڭ قىسقىسى",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "كېچىككەن بولسىمۇ كەلمىگەندىن ياخشى",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "دېمەك ئاسان، قىلماق تەس",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "گەپ قىلىپ بولغۇچە كېلىپ قالدى!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "بۈگۈن مىجەزىم سەل ياخشى ئەمەس",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "ناھايىتى ئاز ئۇچرايدۇ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "ھەددىدىن زىيادە قىممەت",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "ئۇخلىغىلى ماڭدىم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "بۈگۈنلۈككە مۇشۇنچىلىك بولسۇن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "چىشنى چىشلەپ بەرداشلىق بېرىش",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ئىشنى ئىچىدىن ئۆتكۈزۈپ، چالا قىلىش",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "ساڭا پەقەت چاقچاق قىلىۋاتىمەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ئورتاق پىكىردىمىز",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "تۇيۇقسىزلا، ئويلىمىغان يەردىن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "ھازىرغىچە ھەممىسى ياخشى",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "ۋاقىت نېمىدېگەن تېز ئۆتىدۇ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "خۇداغا شۈكرى، كۆڭلۈم ئارام تاپتى!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "خۇدا بۇيرۇسا بولىدۇ!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "پۈتۈن دىققىتىم بىلەن ئاڭلاۋاتىمەن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "ئاغزىم ئوچۇق قالدى، بەك ھەيران قالدىم!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "ياخشى پىلان ئىكەن، ماقۇل",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "قىسقىچە ئېيتقاندا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

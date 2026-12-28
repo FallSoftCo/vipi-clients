@@ -357,3 +357,82 @@ public enum VoiceTranscriptCatalog {
         return normalized.first(where: { canonicalBaseCode($0) == normalizedTarget })
     }
 }
+
+/// Cross-platform sender-side short voice & walkie transcription policy shared between
+/// the main app, Notification Service Extension, and core wire vector checks.
+public enum VoiceNoteTranscriptCore: Sendable {
+    public static let shortNotificationTranscriptMaxDurationMs: Int64 = 30_000
+    public static let senderTranscriptBudgetSeconds: TimeInterval = 1.8
+    public static let maxTranscriptPreviewChars: Int = 220
+
+    private static func isBlockedBiDiOrFormatScalar(_ scalar: UnicodeScalar) -> Bool {
+        let value = scalar.value
+        if (0x202A...0x202E).contains(value)
+            || (0x2066...0x2069).contains(value)
+            || (0x200E...0x200F).contains(value)
+            || value == 0x061C
+        {
+            return true
+        }
+        let category = scalar.properties.generalCategory
+        return category == .control || category == .format
+    }
+
+    /// Strips control, format, and BiDi override/isolate scalars, collapses whitespace/newlines
+    /// into single ASCII spaces, trims, and caps to `maxTranscriptPreviewChars` extended grapheme
+    /// clusters (appending `"…"` if truncated). Returns `nil` if empty.
+    public static func sanitizeTranscriptPreview(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        var normalized = String.UnicodeScalarView()
+        normalized.reserveCapacity(raw.unicodeScalars.count)
+        for scalar in raw.unicodeScalars {
+            if scalar.properties.isWhitespace
+                || scalar.value == 0x0A
+                || scalar.value == 0x0D
+                || scalar.value == 0x09
+                || scalar.value == 0x0B
+                || scalar.value == 0x0C
+                || scalar.value == 0x85
+                || scalar.value == 0x2028
+                || scalar.value == 0x2029
+            {
+                normalized.append(" ")
+            } else if isBlockedBiDiOrFormatScalar(scalar) {
+                continue
+            } else {
+                normalized.append(scalar)
+            }
+        }
+        let collapsed = String(normalized)
+            .split(whereSeparator: { $0 == " " })
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !collapsed.isEmpty else { return nil }
+        if collapsed.count > maxTranscriptPreviewChars {
+            return String(collapsed.prefix(maxTranscriptPreviewChars - 1)) + "…"
+        }
+        return collapsed
+    }
+
+    /// Normalizes an optional BCP-47 transcript language hint (ASCII `[a-z0-9-]{2,16}`).
+    public static func sanitizeTranscriptLanguage(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "_", with: "-")
+            .lowercased()
+        guard (2...16).contains(trimmed.count),
+            trimmed.unicodeScalars.allSatisfy({ scalar in
+                let v = scalar.value
+                return (0x61...0x7A).contains(v) || (0x30...0x39).contains(v) || v == 0x2D
+            })
+        else { return nil }
+        return trimmed
+    }
+
+    /// Formats a decrypted voice/walkie notification body using a sanitized transcript snippet
+    /// when available, falling back to `fallback` otherwise.
+    public static func formatVoiceNotificationBody(transcriptPreview: String?, fallback: String) -> String {
+        guard let clean = sanitizeTranscriptPreview(transcriptPreview) else { return fallback }
+        return "🎤 \"\(clean)\""
+    }
+}

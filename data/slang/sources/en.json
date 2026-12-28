@@ -1,0 +1,3565 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "en",
+  "language_name": "English",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:English_idioms",
+    "https://en.wiktionary.org/wiki/Category:English_slang",
+    "https://en.wiktionary.org/wiki/Category:English_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:English_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:English_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:English_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Appendix:English_internet_slang",
+    "https://www.merriam-webster.com/slang",
+    "https://dictionary.cambridge.org/dictionary/english/",
+    "https://tatoeba.org/en/sentences/search?from=eng"
+  ],
+  "whole_utterances": [
+    {
+      "key": "no cap",
+      "en": "honestly / no lie",
+      "canonical": "honestly, without lying",
+      "gloss": "slang: no lie / completely truthful",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "for real",
+      "en": "seriously / genuinely",
+      "canonical": "seriously, genuinely",
+      "gloss": "slang: truthfully / genuinely",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "for real?",
+      "en": "seriously? / really?",
+      "canonical": "are you being serious?",
+      "gloss": "slang question: really? / are you serious?",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "deadass",
+      "en": "completely serious / honestly",
+      "canonical": "completely seriously",
+      "gloss": "slang: dead serious / no joke",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "deadass?",
+      "en": "are you completely serious?",
+      "canonical": "are you completely serious?",
+      "gloss": "slang question: really? / seriously?",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "my bad",
+      "en": "sorry, my mistake",
+      "canonical": "sorry, that was my mistake",
+      "gloss": "casual apology: my fault",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bet",
+      "en": "sounds good / deal",
+      "canonical": "sounds good, agreed",
+      "gloss": "slang confirmation: agreed / deal / you got it",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "say less",
+      "en": "got it / no need to explain",
+      "canonical": "understood, say no more",
+      "gloss": "slang: I agree completely, no further persuasion needed",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lowkey",
+      "en": "quietly / somewhat / secretly",
+      "canonical": "somewhat, quietly",
+      "gloss": "slang adverb: modestly / subtly / a little bit",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "highkey",
+      "en": "openly / very much / honestly",
+      "canonical": "openly, very much",
+      "gloss": "slang adverb: unmistakably / very much",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "fr fr",
+      "en": "for real, genuinely",
+      "canonical": "genuinely, completely seriously",
+      "gloss": "internet slang: doubled 'for real' for strong agreement",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "on god",
+      "en": "I swear / honestly",
+      "canonical": "I swear it is true",
+      "gloss": "slang oath: honestly / no lie",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "facts",
+      "en": "that is completely true",
+      "canonical": "that is completely true",
+      "gloss": "slang agreement: true / spot on",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "big facts",
+      "en": "that is completely true",
+      "canonical": "that is completely true",
+      "gloss": "slang agreement: absolutely right",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "real talk",
+      "en": "honestly / speaking seriously",
+      "canonical": "speaking honestly and seriously",
+      "gloss": "slang opener: candidly / no joking around",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "spill the tea",
+      "en": "tell me the gossip or news",
+      "canonical": "tell me the gossip and news",
+      "gloss": "slang idiom: share the juicy story or drama",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "i'm down",
+      "en": "I'm up for it / I agree to join",
+      "canonical": "I would like to join",
+      "gloss": "slang agreement: count me in / I am willing",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm game",
+      "en": "I'm willing to join",
+      "canonical": "I am happy to participate",
+      "gloss": "casual idiom: ready and willing to join",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm in",
+      "en": "count me in / I will join",
+      "canonical": "I will join",
+      "gloss": "casual agreement: participating",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm out",
+      "en": "I'm leaving / I won't join",
+      "canonical": "I am leaving / not participating",
+      "gloss": "casual: declining or heading out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm dead",
+      "en": "that is hilarious",
+      "canonical": "that is extremely funny",
+      "gloss": "internet slang: dying of laughter",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm weak",
+      "en": "that is hilarious",
+      "canonical": "that is very funny",
+      "gloss": "slang: laughing too hard to stand",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i can't even",
+      "en": "I am speechless / overwhelmed",
+      "canonical": "I am completely overwhelmed",
+      "gloss": "internet slang: at a loss for words",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "it hits different",
+      "en": "it feels uniquely special",
+      "canonical": "it feels uniquely much better",
+      "gloss": "slang: has a distinctly deeper impact",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hits different",
+      "en": "feels uniquely special",
+      "canonical": "feels uniquely special",
+      "gloss": "slang: uniquely impactful or satisfying",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "that's wild",
+      "en": "that is crazy / unbelievable",
+      "canonical": "that is unbelievable",
+      "gloss": "slang reaction: astonishing / crazy",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's crazy",
+      "en": "that is unbelievable",
+      "canonical": "that is astonishing",
+      "gloss": "casual reaction: surprising / wild",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's fire",
+      "en": "that is awesome / amazing",
+      "canonical": "that is amazing",
+      "gloss": "slang praise: outstanding / awesome",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's lit",
+      "en": "that is exciting / awesome",
+      "canonical": "that is very exciting",
+      "gloss": "slang praise: fun / amazing",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's sick",
+      "en": "that is awesome / impressive",
+      "canonical": "that is very impressive",
+      "gloss": "slang praise: cool / awesome (not ill)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's dope",
+      "en": "that is really cool",
+      "canonical": "that is very cool",
+      "gloss": "slang praise: great / stylish",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's clutch",
+      "en": "that came through at the perfect moment",
+      "canonical": "that was very helpful at a crucial moment",
+      "gloss": "slang: saving the day under pressure",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's valid",
+      "en": "that is reasonable / fair",
+      "canonical": "that is a fair point",
+      "gloss": "slang validation: completely understandable",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that's cap",
+      "en": "that is a lie / untrue",
+      "canonical": "that is not true",
+      "gloss": "slang disbelief: fake / lie",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stop the cap",
+      "en": "stop lying / be honest",
+      "canonical": "stop exaggerating or lying",
+      "gloss": "slang: quit making things up",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "touch grass",
+      "en": "go outside / disconnect from the internet",
+      "canonical": "step away from the internet and go outside",
+      "gloss": "internet slang: get a reality check offline",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "rent free",
+      "en": "constantly on someone's mind",
+      "canonical": "occupying someone's thoughts constantly",
+      "gloss": "internet slang: living in one's head rent-free",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vibe check",
+      "en": "checking the mood or attitude",
+      "canonical": "checking how the mood feels",
+      "gloss": "internet slang: assessing the atmosphere",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bad vibes",
+      "en": "negative or uncomfortable energy",
+      "canonical": "an uncomfortable or negative atmosphere",
+      "gloss": "slang: bad feeling / tense mood",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good vibes",
+      "en": "positive, warm energy",
+      "canonical": "positive and friendly energy",
+      "gloss": "slang: upbeat atmosphere",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "good vibes only",
+      "en": "stay positive",
+      "canonical": "only positive energy here",
+      "gloss": "slang: keeping things upbeat",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "big yikes",
+      "en": "that is really awkward or bad",
+      "canonical": "that is very awkward or unfortunate",
+      "gloss": "internet slang: strong cringe or shock",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "oof",
+      "en": "ouch / that's rough",
+      "canonical": "that is unfortunate",
+      "gloss": "internet exclamation: empathy for a mishap",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "my heart is full",
+      "en": "I feel deeply happy and grateful",
+      "canonical": "I feel very happy and grateful",
+      "gloss": "idiom: deep emotional warmth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mind blown",
+      "en": "completely amazed",
+      "canonical": "I am completely amazed",
+      "gloss": "slang: astonished / stunned",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nailed it",
+      "en": "did it perfectly",
+      "canonical": "succeeded completely",
+      "gloss": "slang praise: executed flawlessly",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "crushed it",
+      "en": "did an amazing job",
+      "canonical": "did an outstanding job",
+      "gloss": "slang praise: excelled at something",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "killed it",
+      "en": "did an amazing job",
+      "canonical": "performed brilliantly",
+      "gloss": "slang praise: succeeded impressively (not literal killing)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "you crushed it",
+      "en": "you did an amazing job",
+      "canonical": "you did a fantastic job",
+      "gloss": "slang praise: huge success",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "you nailed it",
+      "en": "you got it completely right",
+      "canonical": "you did it perfectly",
+      "gloss": "slang praise: spot on",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "you got this",
+      "en": "you can do it",
+      "canonical": "you are capable of doing this",
+      "gloss": "casual encouragement: believe in yourself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "you rock",
+      "en": "you are awesome",
+      "canonical": "you are wonderful, thank you",
+      "gloss": "slang praise: appreciative compliment",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "way to go",
+      "en": "well done / congratulations",
+      "canonical": "well done",
+      "gloss": "idiom praise: great job",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good call",
+      "en": "smart decision",
+      "canonical": "that was a smart decision",
+      "gloss": "idiom: wise choice",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fair play",
+      "en": "well done / reasonable",
+      "canonical": "well done, that is fair",
+      "gloss": "idiom (UK/IE): respect for a good move",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cheers",
+      "en": "thanks / goodbye / to your health",
+      "canonical": "thank you / toast",
+      "gloss": "casual: toast or UK/AU thanks/goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no worries",
+      "en": "don't worry / you're welcome",
+      "canonical": "do not worry, it is fine",
+      "gloss": "casual reassurance: all good / you're welcome",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "no problem",
+      "en": "you're welcome / it's fine",
+      "canonical": "it is not a problem",
+      "gloss": "casual reply to thanks or apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no big deal",
+      "en": "it doesn't matter / minor issue",
+      "canonical": "it is not a big problem",
+      "gloss": "casual: minimizing a mistake or favor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no biggie",
+      "en": "no big deal / don't worry",
+      "canonical": "it is not a big problem",
+      "gloss": "slang: casual 'no big deal'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no sweat",
+      "en": "no problem at all / easy",
+      "canonical": "it is no trouble at all",
+      "gloss": "idiom: effortless / happy to help",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "all good",
+      "en": "everything is fine / no problem",
+      "canonical": "everything is fine",
+      "gloss": "casual reassurance: we're okay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "we're good",
+      "en": "everything is fine between us",
+      "canonical": "everything is fine",
+      "gloss": "casual reassurance: no issue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "it's all good",
+      "en": "don't worry, it's totally fine",
+      "canonical": "everything is completely fine",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sounds good",
+      "en": "I agree / that plan works",
+      "canonical": "that plan sounds good to me",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "sounds like a plan",
+      "en": "agreed on the plan",
+      "canonical": "I agree with that plan",
+      "gloss": "idiom agreement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "works for me",
+      "en": "that suits me / I agree",
+      "canonical": "that schedule or option works for me",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "count me in",
+      "en": "I want to join",
+      "canonical": "include me, I want to participate",
+      "gloss": "idiom: joining an activity",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sign me up",
+      "en": "I definitely want to join",
+      "canonical": "include me eagerly",
+      "gloss": "idiom: enthusiastic agreement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "for sure",
+      "en": "definitely / certainly",
+      "canonical": "definitely, certainly",
+      "gloss": "casual confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "you bet",
+      "en": "definitely / you're welcome",
+      "canonical": "certainly, gladly",
+      "gloss": "idiom: enthusiastic yes or you're welcome",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sure thing",
+      "en": "gladly / yes of course",
+      "canonical": "certainly, gladly",
+      "gloss": "casual confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "of course",
+      "en": "certainly / naturally",
+      "canonical": "certainly",
+      "gloss": "casual/polite confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fair enough",
+      "en": "reasonable point / accepted",
+      "canonical": "that is reasonable, I accept that",
+      "gloss": "idiom: acknowledging a fair argument",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "makes sense",
+      "en": "I understand / that's logical",
+      "canonical": "that is logical and clear",
+      "gloss": "casual acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "good point",
+      "en": "valid observation",
+      "canonical": "that is a valid argument",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "spot on",
+      "en": "completely accurate / exact",
+      "canonical": "completely accurate",
+      "gloss": "idiom: 100% right",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "right on",
+      "en": "agreed / awesome",
+      "canonical": "I agree, that is great",
+      "gloss": "slang approval",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "got it",
+      "en": "understood",
+      "canonical": "I understand",
+      "gloss": "casual acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "copy that",
+      "en": "understood / message received",
+      "canonical": "I understand completely",
+      "gloss": "casual/radio idiom: acknowledged",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "heard",
+      "en": "understood / noted",
+      "canonical": "I heard and understood",
+      "gloss": "casual acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "same here",
+      "en": "me too / I feel the same",
+      "canonical": "I feel the same way",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tell me about it",
+      "en": "I completely relate / I know!",
+      "canonical": "I completely agree from experience",
+      "gloss": "idiom: empathetic agreement (not literally asking to explain)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "you can say that again",
+      "en": "I completely agree",
+      "canonical": "I strongly agree with you",
+      "gloss": "idiom: emphatic agreement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i know right",
+      "en": "I completely agree!",
+      "canonical": "I completely agree with you",
+      "gloss": "casual/slang agreement tag",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i feel you",
+      "en": "I understand and empathize",
+      "canonical": "I understand how you feel",
+      "gloss": "slang empathy",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "feel free",
+      "en": "you are welcome to do so",
+      "canonical": "please do not hesitate to",
+      "gloss": "casual invitation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "be my guest",
+      "en": "please go ahead",
+      "canonical": "please go ahead freely",
+      "gloss": "idiom: polite permission",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "suit yourself",
+      "en": "do as you prefer",
+      "canonical": "do whatever you prefer",
+      "gloss": "idiom: leaving the choice (slightly resigned)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "up to you",
+      "en": "it is your choice",
+      "canonical": "it is your decision",
+      "gloss": "casual: deferring choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "whatever floats your boat",
+      "en": "do whatever makes you happy",
+      "canonical": "do whatever you personally enjoy",
+      "gloss": "idiom: tolerant acceptance of taste",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "each to their own",
+      "en": "everyone has different tastes",
+      "canonical": "everyone has their own preferences",
+      "gloss": "idiom: respecting differing preferences",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what's up",
+      "en": "hello / how is it going",
+      "canonical": "hello, how are you doing",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what's up?",
+      "en": "how is it going? / what is happening?",
+      "canonical": "how are you doing?",
+      "gloss": "casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what's good",
+      "en": "hello / how are things",
+      "canonical": "hello, how are things going",
+      "gloss": "slang greeting",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what's good?",
+      "en": "how are things going?",
+      "canonical": "how are you doing?",
+      "gloss": "slang greeting question",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what's new?",
+      "en": "what has been happening lately?",
+      "canonical": "what has happened recently?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "how's it going?",
+      "en": "how are you doing?",
+      "canonical": "how are you doing?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "how have you been?",
+      "en": "how have things been lately?",
+      "canonical": "how have you been doing?",
+      "gloss": "casual warm check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "long time no see",
+      "en": "it has been a long time since we met",
+      "canonical": "it is great to see you after a long time",
+      "gloss": "idiom greeting after long absence",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "on my way",
+      "en": "heading to the destination right now",
+      "canonical": "I am traveling there now",
+      "gloss": "casual transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "be right back",
+      "en": "stepping away briefly",
+      "canonical": "I will return in a moment",
+      "gloss": "casual pause notice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hold on",
+      "en": "wait a moment",
+      "canonical": "please wait a moment",
+      "gloss": "casual: pause briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hang on",
+      "en": "wait a moment",
+      "canonical": "please wait a moment",
+      "gloss": "casual: pause briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wait a sec",
+      "en": "wait a second",
+      "canonical": "please wait a moment",
+      "gloss": "casual: brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "wait a second",
+      "en": "pause briefly",
+      "canonical": "please wait a moment",
+      "gloss": "casual: brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "just a sec",
+      "en": "just a moment",
+      "canonical": "please wait a moment",
+      "gloss": "casual: brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bear with me",
+      "en": "please be patient with me",
+      "canonical": "please be patient for a moment",
+      "gloss": "idiom: asking for patience",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "take your time",
+      "en": "there is no hurry",
+      "canonical": "do not rush, take as long as you need",
+      "gloss": "idiom: reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no rush",
+      "en": "do not hurry",
+      "canonical": "there is no need to hurry",
+      "gloss": "casual: relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "whenever you're ready",
+      "en": "take your time until ready",
+      "canonical": "let me know when you are ready",
+      "gloss": "casual: flexible timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "let me know",
+      "en": "tell me / update me",
+      "canonical": "please inform me",
+      "gloss": "casual: asking for an update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "keep me posted",
+      "en": "update me as things develop",
+      "canonical": "keep me informed of updates",
+      "gloss": "idiom: ongoing updates",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "keep me in the loop",
+      "en": "keep me informed",
+      "canonical": "keep me informed about developments",
+      "gloss": "idiom: staying updated",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hit me up",
+      "en": "contact or message me",
+      "canonical": "send me a message or call me",
+      "gloss": "slang: get in touch",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "catch you later",
+      "en": "see you later",
+      "canonical": "I will see you later",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "talk soon",
+      "en": "we will chat again soon",
+      "canonical": "we will talk again soon",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "take care",
+      "en": "stay safe and well / goodbye",
+      "canonical": "take good care of yourself, goodbye",
+      "gloss": "casual warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "take it easy",
+      "en": "relax / goodbye",
+      "canonical": "relax and take care",
+      "gloss": "idiom: calm down or warm goodbye",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "get home safe",
+      "en": "have a safe trip home",
+      "canonical": "please travel home safely",
+      "gloss": "casual caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "safe travels",
+      "en": "have a safe journey",
+      "canonical": "I wish you a safe journey",
+      "gloss": "casual travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "text me when you get home",
+      "en": "message me once you arrive home",
+      "canonical": "send me a message when you arrive home safely",
+      "gloss": "casual caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sleep tight",
+      "en": "sleep well",
+      "canonical": "have a restful sleep",
+      "gloss": "idiom: warm goodnight",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sweet dreams",
+      "en": "goodnight wish",
+      "canonical": "have pleasant dreams",
+      "gloss": "casual goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hit the sack",
+      "en": "go to sleep",
+      "canonical": "go to bed and sleep",
+      "gloss": "idiom: going to bed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hit the hay",
+      "en": "go to sleep",
+      "canonical": "go to bed and sleep",
+      "gloss": "idiom: going to bed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "call it a day",
+      "en": "stop working for today",
+      "canonical": "finish working for the day",
+      "gloss": "idiom: wrapping up work",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "call it a night",
+      "en": "end the evening and go home/sleep",
+      "canonical": "finish for the night",
+      "gloss": "idiom: ending the night",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no way",
+      "en": "unbelievable / I don't believe it",
+      "canonical": "that is unbelievable",
+      "gloss": "casual disbelief or refusal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no way!",
+      "en": "that is unbelievable!",
+      "canonical": "that is completely unbelievable!",
+      "gloss": "casual emphatic disbelief",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "get out of here",
+      "en": "no way / you're joking",
+      "canonical": "that is hard to believe",
+      "gloss": "idiom: playful disbelief (not always literal)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "shut up",
+      "en": "no way / stop joking",
+      "canonical": "no way, really?",
+      "gloss": "slang: playful disbelief or blunt quiet",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "you're kidding",
+      "en": "you must be joking",
+      "canonical": "you are joking, right?",
+      "gloss": "casual disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "are you kidding me?",
+      "en": "are you serious? / unbelievable",
+      "canonical": "are you being serious?",
+      "gloss": "casual disbelief or frustration",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "you gotta be kidding me",
+      "en": "that is unbelievable",
+      "canonical": "that is hard to believe",
+      "gloss": "casual frustration/disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "just kidding",
+      "en": "only joking",
+      "canonical": "I am only joking",
+      "gloss": "casual: retracting a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pulling your leg",
+      "en": "teasing or joking with you",
+      "canonical": "just teasing you playfully",
+      "gloss": "idiom: playful teasing",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "come on",
+      "en": "urging or mild disbelief",
+      "canonical": "please / really now",
+      "gloss": "casual urging or disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "give me a break",
+      "en": "stop bothering me / come on",
+      "canonical": "stop exaggerating or bothering me",
+      "gloss": "idiom: exasperation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cut it out",
+      "en": "stop doing that",
+      "canonical": "stop doing that immediately",
+      "gloss": "idiom: telling someone to stop",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "knock it off",
+      "en": "stop it",
+      "canonical": "stop doing that",
+      "gloss": "idiom: telling someone to stop",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "calm down",
+      "en": "relax / stay calm",
+      "canonical": "please relax and calm down",
+      "gloss": "casual: de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chill out",
+      "en": "relax / calm down",
+      "canonical": "please relax",
+      "gloss": "slang: calm down",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "never mind",
+      "en": "forget what I just said",
+      "canonical": "disregard that, it does not matter",
+      "gloss": "casual: dropping a topic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "forget about it",
+      "en": "don't worry about it / impossible",
+      "canonical": "do not worry about it",
+      "gloss": "idiom: dismissing a worry or request",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beats me",
+      "en": "I have no idea",
+      "canonical": "I have no idea at all",
+      "gloss": "idiom: complete uncertainty",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no idea",
+      "en": "I don't know at all",
+      "canonical": "I do not know",
+      "gloss": "casual uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "who knows",
+      "en": "I have no idea either",
+      "canonical": "I do not know either",
+      "gloss": "idiom: shared uncertainty",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "not gonna lie",
+      "en": "to be honest",
+      "canonical": "to be completely honest",
+      "gloss": "slang opener: candid remark",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "to be honest",
+      "en": "frankly speaking",
+      "canonical": "speaking frankly",
+      "gloss": "casual opener: candid opinion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "by the way",
+      "en": "incidentally / side note",
+      "canonical": "incidentally",
+      "gloss": "casual topic pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "long story short",
+      "en": "to summarize briefly",
+      "canonical": "to summarize briefly",
+      "gloss": "idiom: brief summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in a nutshell",
+      "en": "in brief summary",
+      "canonical": "briefly summarized",
+      "gloss": "idiom: concise summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bottom line",
+      "en": "the essential point",
+      "canonical": "the most important conclusion",
+      "gloss": "idiom: main takeaway",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "at the end of the day",
+      "en": "ultimately / when all is considered",
+      "canonical": "ultimately",
+      "gloss": "idiom: final reality",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "it is what it is",
+      "en": "accepting something unchangeable",
+      "canonical": "we have to accept the situation as it is",
+      "gloss": "idiom: pragmatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what's the catch?",
+      "en": "what is the hidden downside?",
+      "canonical": "what is the hidden problem or condition?",
+      "gloss": "idiom question: suspicion of a trap",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what a shame",
+      "en": "that is unfortunate / too bad",
+      "canonical": "that is very unfortunate",
+      "gloss": "idiom: sympathy/regret",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "too bad",
+      "en": "that is a pity",
+      "canonical": "that is unfortunate",
+      "gloss": "casual regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "that sucks",
+      "en": "that is really unfortunate",
+      "canonical": "that is very unfortunate",
+      "gloss": "slang empathy: bad luck",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bummer",
+      "en": "that is disappointing",
+      "canonical": "that is disappointing",
+      "gloss": "slang: mild sympathy",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "what a relief",
+      "en": "I am glad a worry passed",
+      "canonical": "I am very relieved",
+      "gloss": "casual relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thank goodness",
+      "en": "what a relief",
+      "canonical": "fortunately, what a relief",
+      "gloss": "casual relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "piece of cake",
+      "en": "very easy",
+      "canonical": "something very easy to do",
+      "gloss": "idiom: effortless task",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "easy peasy",
+      "en": "super easy",
+      "canonical": "very easy",
+      "gloss": "casual playful: effortless",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "break a leg",
+      "en": "good luck",
+      "canonical": "good luck with your performance",
+      "gloss": "idiom: theatrical good luck wish (never literal)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fingers crossed",
+      "en": "hoping for good luck",
+      "canonical": "I hope everything goes well",
+      "gloss": "idiom: wishing good fortune",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fingers crossed!",
+      "en": "hoping for good luck!",
+      "canonical": "I really hope everything goes well!",
+      "gloss": "idiom exclamation: strong hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "knock on wood",
+      "en": "hoping good luck continues",
+      "canonical": "hopefully nothing goes wrong",
+      "gloss": "idiom: warding off bad luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hang in there",
+      "en": "stay strong / keep going",
+      "canonical": "stay strong and do not give up",
+      "gloss": "idiom encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "under the weather",
+      "en": "feeling slightly sick",
+      "canonical": "feeling slightly unwell",
+      "gloss": "idiom: mildly ill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "once in a blue moon",
+      "en": "very rarely",
+      "canonical": "extremely rarely",
+      "gloss": "idiom: rare occurrence",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cost an arm and a leg",
+      "en": "very expensive",
+      "canonical": "extremely expensive",
+      "gloss": "idiom: huge price",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bite the bullet",
+      "en": "endure something difficult",
+      "canonical": "face a difficult situation bravely",
+      "gloss": "idiom: accepting necessary hardship",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cut corners",
+      "en": "do something cheaply or poorly",
+      "canonical": "save effort by lowering quality",
+      "gloss": "idiom: taking sloppy shortcuts",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "on the same page",
+      "en": "in agreement / shared understanding",
+      "canonical": "sharing the same understanding",
+      "gloss": "idiom: aligned",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "out of the blue",
+      "en": "unexpectedly",
+      "canonical": "suddenly and unexpectedly",
+      "gloss": "idiom: without warning",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "so far so good",
+      "en": "going well up to now",
+      "canonical": "everything has gone well so far",
+      "gloss": "idiom: positive progress",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "time flies",
+      "en": "time passes very quickly",
+      "canonical": "time passes very quickly",
+      "gloss": "idiom: rapid passage of time",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "better late than never",
+      "en": "arriving late is better than not at all",
+      "canonical": "it is better to do it late than never",
+      "gloss": "idiom proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "easier said than done",
+      "en": "harder in practice than in words",
+      "canonical": "harder to do than to talk about",
+      "gloss": "idiom proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "speak of the devil",
+      "en": "the person just mentioned appeared",
+      "canonical": "we were just talking about you",
+      "gloss": "idiom: ironic coincidence when someone arrives",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "my lips are sealed",
+      "en": "I will keep the secret",
+      "canonical": "I promise not to tell anyone",
+      "gloss": "idiom: secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm all ears",
+      "en": "listening intently",
+      "canonical": "I am listening very carefully",
+      "gloss": "idiom: eager attention",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "my treat",
+      "en": "I will pay for this",
+      "canonical": "I am paying for this",
+      "gloss": "idiom: offering to pay",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "it's on me",
+      "en": "I will pay for this",
+      "canonical": "I will pay for everyone",
+      "gloss": "idiom: covering the bill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "don't mention it",
+      "en": "you're welcome",
+      "canonical": "you are welcome, it was no trouble",
+      "gloss": "idiom: gracious reply to thanks",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "my pleasure",
+      "en": "warm reply to thanks",
+      "canonical": "it was my pleasure to help",
+      "gloss": "polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thanks a ton",
+      "en": "thank you so much",
+      "canonical": "thank you very much",
+      "gloss": "casual emphatic thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thanks a bunch",
+      "en": "thank you very much",
+      "canonical": "thank you very much",
+      "gloss": "casual warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bless you",
+      "en": "said after someone sneezes",
+      "canonical": "health wishes after a sneeze",
+      "gloss": "idiom sneeze response",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm starving",
+      "en": "very hungry",
+      "canonical": "I am extremely hungry",
+      "gloss": "casual hyperbole: very hungry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm exhausted",
+      "en": "very tired",
+      "canonical": "I am extremely tired",
+      "gloss": "casual: worn out",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm beat",
+      "en": "I am completely exhausted",
+      "canonical": "I am extremely tired",
+      "gloss": "idiom: worn out",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i'm wiped out",
+      "en": "I am completely exhausted",
+      "canonical": "I am completely tired out",
+      "gloss": "idiom: drained of energy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "on cloud nine",
+      "en": "extremely happy",
+      "canonical": "extremely happy and joyful",
+      "gloss": "idiom: euphoric",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "over the moon",
+      "en": "thrilled / extremely happy",
+      "canonical": "extremely delighted",
+      "gloss": "idiom: ecstatic",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in hot water",
+      "en": "in serious trouble",
+      "canonical": "in trouble",
+      "gloss": "idiom: facing consequences",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "off the hook",
+      "en": "free from blame or obligation",
+      "canonical": "no longer in trouble or obligated",
+      "gloss": "idiom: let off",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "out of hand",
+      "en": "out of control",
+      "canonical": "no longer under control",
+      "gloss": "idiom: escalated",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "on the fence",
+      "en": "undecided",
+      "canonical": "unable to decide yet",
+      "gloss": "idiom: hesitating between options",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "play it by ear",
+      "en": "improvise as things go",
+      "canonical": "decide flexibly as things happen",
+      "gloss": "idiom: no rigid plan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wrap it up",
+      "en": "finish up / conclude",
+      "canonical": "finish what we are doing",
+      "gloss": "idiom: conclude",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "touch base",
+      "en": "check in briefly",
+      "canonical": "contact briefly to update",
+      "gloss": "idiom: quick sync",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rain check",
+      "en": "reschedule for another time",
+      "canonical": "postpone an invitation to another day",
+      "gloss": "idiom: polite deferral",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cold feet",
+      "en": "sudden nervousness before committing",
+      "canonical": "sudden anxiety about a big decision",
+      "gloss": "idiom: last-minute hesitation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "silver lining",
+      "en": "positive side of a bad situation",
+      "canonical": "a hopeful aspect in a difficult situation",
+      "gloss": "idiom: bright side",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a blessing in disguise",
+      "en": "something bad that turns out good",
+      "canonical": "a seeming misfortune that brings benefit",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "burn the midnight oil",
+      "en": "work or study very late",
+      "canonical": "stay up very late working",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "miss the boat",
+      "en": "miss an opportunity",
+      "canonical": "miss a good chance by waiting too long",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "back to square one",
+      "en": "start over from the beginning",
+      "canonical": "start again from the very beginning",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in the same boat",
+      "en": "in the same difficult situation",
+      "canonical": "facing the exact same problem together",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "get the hang of it",
+      "en": "learn how to do something well",
+      "canonical": "learn how something works",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "keep your chin up",
+      "en": "stay optimistic during trouble",
+      "canonical": "stay cheerful and brave",
+      "gloss": "idiom encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good luck",
+      "en": "wishing success",
+      "canonical": "I wish you good luck",
+      "gloss": "casual wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good job",
+      "en": "well done",
+      "canonical": "you did a good job",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "so proud of you",
+      "en": "warm pride and encouragement",
+      "canonical": "I am very proud of you",
+      "gloss": "casual affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "get well soon",
+      "en": "recover quickly",
+      "canonical": "I hope you recover quickly",
+      "gloss": "casual sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "happy birthday",
+      "en": "birthday wish",
+      "canonical": "happy birthday to you",
+      "gloss": "casual celebration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "enjoy your meal",
+      "en": "bon appétit",
+      "canonical": "please enjoy your food",
+      "gloss": "casual mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good morning",
+      "en": "morning greeting",
+      "canonical": "good morning",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good night",
+      "en": "night farewell",
+      "canonical": "good night",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "see you soon",
+      "en": "warm farewell",
+      "canonical": "I will see you soon",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "see you tomorrow",
+      "en": "farewell until tomorrow",
+      "canonical": "I will see you tomorrow",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "miss you",
+      "en": "warm affection",
+      "canonical": "I miss you",
+      "gloss": "casual affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "love you",
+      "en": "warm affection",
+      "canonical": "I love you",
+      "gloss": "casual affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "you're welcome",
+      "en": "standard reply to thanks",
+      "canonical": "you are welcome",
+      "gloss": "casual/polite reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "tbh",
+      "canonical": "to be honest",
+      "gloss": "to be honest",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ngl",
+      "canonical": "not going to lie",
+      "gloss": "not gonna lie (honestly)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "omw",
+      "canonical": "on my way",
+      "gloss": "on my way",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "brb",
+      "canonical": "be right back",
+      "gloss": "be right back",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "lmk",
+      "canonical": "let me know",
+      "gloss": "let me know",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "imo",
+      "canonical": "in my opinion",
+      "gloss": "in my opinion",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "imho",
+      "canonical": "in my humble opinion",
+      "gloss": "in my humble opinion",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "I don't know",
+      "gloss": "I don't know",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "idc",
+      "canonical": "I don't care",
+      "gloss": "I don't care",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ikr",
+      "canonical": "I know, right?",
+      "gloss": "I know, right?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fyi",
+      "canonical": "for your information",
+      "gloss": "for your information",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "by the way",
+      "gloss": "by the way",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "nvm",
+      "canonical": "never mind",
+      "gloss": "never mind",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "rn",
+      "canonical": "right now",
+      "gloss": "right now",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ty",
+      "canonical": "thank you",
+      "gloss": "thank you",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tysm",
+      "canonical": "thank you so much",
+      "gloss": "thank you so much",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tyvm",
+      "canonical": "thank you very much",
+      "gloss": "thank you very much",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thx",
+      "canonical": "thanks",
+      "gloss": "thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "np",
+      "canonical": "no problem",
+      "gloss": "no problem",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yw",
+      "canonical": "you're welcome",
+      "gloss": "you're welcome",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wyd",
+      "canonical": "what are you doing",
+      "gloss": "what are you doing?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wbu",
+      "canonical": "what about you",
+      "gloss": "what about you?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hbu",
+      "canonical": "how about you",
+      "gloss": "how about you?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hmu",
+      "canonical": "hit me up",
+      "gloss": "hit me up (contact me)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "asap",
+      "canonical": "as soon as possible",
+      "gloss": "as soon as possible",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "afaik",
+      "canonical": "as far as I know",
+      "gloss": "as far as I know",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iirc",
+      "canonical": "if I recall correctly",
+      "gloss": "if I recall correctly",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "smh",
+      "canonical": "shaking my head",
+      "gloss": "shaking my head (disbelief/disappointment)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "irl",
+      "canonical": "in real life",
+      "gloss": "in real life",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jk",
+      "canonical": "just kidding",
+      "gloss": "just kidding",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ttyl",
+      "canonical": "talk to you later",
+      "gloss": "talk to you later",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gtg",
+      "canonical": "got to go",
+      "gloss": "got to go",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "g2g",
+      "canonical": "got to go",
+      "gloss": "got to go",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "eta",
+      "canonical": "estimated time of arrival",
+      "gloss": "estimated time of arrival",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pls",
+      "canonical": "please",
+      "gloss": "please",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "plz",
+      "canonical": "please",
+      "gloss": "please",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sry",
+      "canonical": "sorry",
+      "gloss": "sorry",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wfh",
+      "canonical": "working from home",
+      "gloss": "working from home",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ooo",
+      "canonical": "out of office",
+      "gloss": "out of office",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tmi",
+      "canonical": "too much information",
+      "gloss": "too much information",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "diy",
+      "canonical": "do it yourself",
+      "gloss": "do it yourself",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fomo",
+      "canonical": "fear of missing out",
+      "gloss": "fear of missing out",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yolo",
+      "canonical": "you only live once",
+      "gloss": "you only live once",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "not gonna lie",
+      "canonical": "to be honest",
+      "gloss": "clause opener: frankly speaking",
+      "register": "slang",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "long story short",
+      "canonical": "to summarize briefly",
+      "gloss": "clause opener: in summary",
+      "register": "idiom",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fun fact",
+      "canonical": "interesting fact",
+      "gloss": "clause opener: sharing trivia",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "real talk",
+      "canonical": "speaking honestly",
+      "gloss": "clause opener: candidly",
+      "register": "slang",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "no cap",
+      "canonical": "honestly",
+      "gloss": "clause opener: no lie",
+      "register": "slang",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "no way",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "my bad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sounds good",
+      "local": "sounds good",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "all good",
+      "local": "all good",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "no worries",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no problem",
+      "local": "no problem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "no big deal",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "on my way",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "be right back",
+      "local": "be right back",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "for real",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "for real?",
+      "local": "for real?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no cap",
+      "local": "honestly, no lie",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "never mind",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "hang in there",
+      "local": "hang in there",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "piece of cake",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "break a leg",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "long time no see",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "take care",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "what's up",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "what's up?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "how's it going?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "fair enough",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "makes sense",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "my pleasure",
+      "local": "my pleasure",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "don't mention it",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "fingers crossed",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "good call",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "count me in",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "I'm down",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "just kidding",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "suit yourself",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "let me know",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "keep me posted",
+      "local": "keep me posted",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "catch you later",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "talk soon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "sleep tight",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "sweet dreams",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "same here",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "good luck",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "it is what it is",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "hold on",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "wait a second",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "hang on",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "come on",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "you bet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "beats me",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "no idea",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "I'm starving",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "I'm exhausted",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "not gonna lie",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "to be honest",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "by the way",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "thanks a ton",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "you're welcome",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "bless you",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "cheers",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "what a shame",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "too bad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "that's wild",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "that's awesome",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "of course",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "sure thing",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "got it",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "my treat",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "it's on me",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "up to you",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "take your time",
+      "local": "take your time",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "no rush",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "text me when you get home",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "get home safe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "safe travels",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "get well soon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "happy birthday",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "enjoy your meal",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "good morning",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "good night",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "see you soon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "see you tomorrow",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "miss you",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "love you",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "so proud of you",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "way to go",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "nailed it",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good job",
+      "local": "good job",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "good point",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "for sure",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "you got this",
+      "local": "you got this",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "calm down",
+      "local": "calm down",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "take it easy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "chill out",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "my lips are sealed",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "spill the tea",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "cut it out",
+      "local": "cut it out",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "knock it off",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "give me a break",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "you're kidding",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "are you kidding me?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "what's the catch?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "long story short",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "better late than never",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "easier said than done",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "speak of the devil",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "under the weather",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "once in a blue moon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "cost an arm and a leg",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "hit the sack",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "call it a day",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "bite the bullet",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "cut corners",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "pulling your leg",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "on the same page",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "out of the blue",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "so far so good",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "time flies",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "what a relief",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "fingers crossed!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "I'm all ears",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "mind blown",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "sounds like a plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "in a nutshell",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

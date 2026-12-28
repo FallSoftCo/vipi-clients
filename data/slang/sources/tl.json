@@ -1,0 +1,2872 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "tl",
+  "language_name": "Tagalog (Filipino)",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Tagalog_idioms",
+    "https://en.wiktionary.org/wiki/Category:Tagalog_slang",
+    "https://en.wiktionary.org/wiki/Category:Tagalog_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Tagalog_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Tagalog_informal_terms",
+    "https://www.sunstar.com.ph/",
+    "https://lexistry.com/",
+    "local:vipi-grammar-lab/dist/tagalog-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "walang anuman",
+      "en": "you're welcome / don't mention it",
+      "canonical": "walang anuman",
+      "gloss": "classic polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ayos lang",
+      "en": "all good / no worries / it's okay",
+      "canonical": "ayos lang",
+      "gloss": "warm Filipino reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ayos",
+      "en": "sounds good / cool / alright",
+      "canonical": "maayos",
+      "gloss": "everyday ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sige",
+      "en": "okay / sure thing / go ahead",
+      "canonical": "sige po",
+      "gloss": "iconic Filipino go-ahead",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sige na",
+      "en": "come on / alright then",
+      "canonical": "sige na po",
+      "gloss": "warm urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sige lang",
+      "en": "no rush / go ahead",
+      "canonical": "ituloy mo lang",
+      "gloss": "easygoing permission",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tara",
+      "en": "let's go / I'm down",
+      "canonical": "tara na",
+      "gloss": "casual invitation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tara na",
+      "en": "let's go",
+      "canonical": "halika na",
+      "gloss": "warm invitation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "grabe",
+      "en": "whoa / that's wild / intense",
+      "canonical": "sobra",
+      "gloss": "universal Filipino exclamation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "grabe naman",
+      "en": "come on / that's wild",
+      "canonical": "sobra naman",
+      "gloss": "playful disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "charot",
+      "en": "just kidding",
+      "canonical": "biro lang",
+      "gloss": "popular Filipino slang for JK",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "char",
+      "en": "just kidding / jk",
+      "canonical": "biro lang",
+      "gloss": "short for charot",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "eme",
+      "en": "just kidding / whatever / blah",
+      "canonical": "biro lang",
+      "gloss": "playful Gen-Z filler/JK",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lodi",
+      "en": "idol / awesome person",
+      "canonical": "idolo",
+      "gloss": "binaliktad (reversed idol)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "petmalu",
+      "en": "epic / awesome / intense",
+      "canonical": "malupit",
+      "gloss": "binaliktad (reversed malupit)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "werpa",
+      "en": "power / you got this",
+      "canonical": "puwersa / kaya mo yan",
+      "gloss": "binaliktad (reversed power)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sana all",
+      "en": "I wish / lucky you / goals",
+      "canonical": "sana lahat",
+      "gloss": "viral Filipino chat wish",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "naol",
+      "en": "I wish / lucky you",
+      "canonical": "sana lahat",
+      "gloss": "clipped internet form of sana all",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ingat",
+      "en": "take care / get home safe",
+      "canonical": "mag-ingat ka",
+      "gloss": "warm everyday farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ingat ka",
+      "en": "take care / safe travels",
+      "canonical": "mag-ingat ka",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ingat lagi",
+      "en": "take care always",
+      "canonical": "mag-ingat ka palagi",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kaya mo yan",
+      "en": "you got this",
+      "canonical": "kaya mo iyan",
+      "gloss": "warm Filipino encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laban lang",
+      "en": "hang in there / keep fighting",
+      "canonical": "magpatuloy ka lang",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kapit lang",
+      "en": "hang in there",
+      "canonical": "kumapit ka lang",
+      "gloss": "lit. just hold on",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bahala na",
+      "en": "come what may / it is what it is",
+      "canonical": "bahala na ang tadhana",
+      "gloss": "iconic Filipino philosophy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "wait lang",
+      "en": "hold on / wait a second",
+      "canonical": "sandali lang",
+      "gloss": "everyday Taglish pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sandali lang",
+      "en": "wait a second",
+      "canonical": "sandali lamang",
+      "gloss": "polite-casual pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "teka lang",
+      "en": "hold on / wait a sec",
+      "canonical": "sandali lang",
+      "gloss": "contraction of hintay ka lang",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "teka",
+      "en": "wait a second",
+      "canonical": "sandali",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "biro lang",
+      "en": "just kidding",
+      "canonical": "nagbibiro lang ako",
+      "gloss": "standard joke tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "joke lang",
+      "en": "just kidding",
+      "canonical": "nagbibiro lang",
+      "gloss": "Taglish joke tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niloloko lang kita",
+      "en": "just pulling your leg",
+      "canonical": "nagbibiro lang ako sa iyo",
+      "gloss": "playful teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "totoo ba?",
+      "en": "for real?",
+      "canonical": "totoo ba iyon?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "totoo ba",
+      "en": "for real / really?",
+      "canonical": "totoo ba iyon",
+      "gloss": "casual disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seryoso?",
+      "en": "for real? / seriously?",
+      "canonical": "seryoso ka ba?",
+      "gloss": "Taglish disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "seryoso ka?",
+      "en": "are you kidding me? / serious?",
+      "canonical": "seryoso ka ba?",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "weh?",
+      "en": "no way / really?",
+      "canonical": "hindi nga?",
+      "gloss": "classic Filipino skeptical slang",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "weh",
+      "en": "no way / as if",
+      "canonical": "hindi totoo",
+      "gloss": "playful disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hindi nga",
+      "en": "no way / really?",
+      "canonical": "hindi nga ba",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "di nga?",
+      "en": "no way? / for real?",
+      "canonical": "hindi nga?",
+      "gloss": "clipped disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ang galing",
+      "en": "awesome / good job / nailed it",
+      "canonical": "napakagaling",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "galing mo",
+      "en": "way to go / good job",
+      "canonical": "ang galing mo",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "astig",
+      "en": "cool / badass / awesome",
+      "canonical": "astig at magaling",
+      "gloss": "classic binaliktad of tigas",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lupit",
+      "en": "awesome / insane / epic",
+      "canonical": "napakalupit",
+      "gloss": "slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sulit",
+      "en": "worth it / great value",
+      "canonical": "sulit na sulit",
+      "gloss": "signature Filipino approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sayang",
+      "en": "what a shame / too bad / what a waste",
+      "canonical": "nakakapanghinayang",
+      "gloss": "signature Filipino regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kalma lang",
+      "en": "calm down / chill out",
+      "canonical": "kumalma ka lang",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chill lang",
+      "en": "take it easy / chill out",
+      "canonical": "magpahinga ka lang",
+      "gloss": "Taglish reassurance",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pasensya na",
+      "en": "sorry / my bad",
+      "canonical": "paumanhin",
+      "gloss": "warm everyday apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sorry na",
+      "en": "my bad / sorry",
+      "canonical": "paumanhin na",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kasalanan ko",
+      "en": "my bad",
+      "canonical": "ako ang may kasalanan",
+      "gloss": "owning a mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "salamat nang marami",
+      "en": "thanks a ton",
+      "canonical": "maraming salamat",
+      "gloss": "warm thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maraming salamat",
+      "en": "thanks a ton",
+      "canonical": "maraming salamat",
+      "gloss": "standard warm thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "salamat",
+      "en": "thanks",
+      "canonical": "salamat",
+      "gloss": "standard thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tagal nating di nagkita",
+      "en": "long time no see",
+      "canonical": "ang tagal na nating hindi nagkita",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kumusta",
+      "en": "how are you? / what's up?",
+      "canonical": "kumusta ka",
+      "gloss": "classic greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kumusta?",
+      "en": "how's it going?",
+      "canonical": "kumusta ka na?",
+      "gloss": "greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "anong balita?",
+      "en": "what's up? / what's new?",
+      "canonical": "ano ang balita?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anong ganap?",
+      "en": "what's up? / what's happening?",
+      "canonical": "ano ang nangyayari?",
+      "gloss": "modern Filipino chat check-in",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kumain ka na?",
+      "en": "have you eaten yet?",
+      "canonical": "kumain ka na ba?",
+      "gloss": "warm Filipino check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "walang problema",
+      "en": "no problem",
+      "canonical": "walang problema",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "wala yun",
+      "en": "no worries / don't mention it",
+      "canonical": "walang anuman iyon",
+      "gloss": "casual brush-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maliit na bagay",
+      "en": "no big deal / piece of cake",
+      "canonical": "maliit na bagay lamang",
+      "gloss": "lit. small thing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "madali lang yan",
+      "en": "piece of cake",
+      "canonical": "napakadali lang niyan",
+      "gloss": "ease",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mani lang",
+      "en": "piece of cake / easy-peasy",
+      "canonical": "napakadali lang",
+      "gloss": "lit. just peanuts",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ikaw bahala",
+      "en": "up to you / suit yourself",
+      "canonical": "ikaw ang bahala",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bahala ka",
+      "en": "suit yourself / up to you",
+      "canonical": "ikaw ang magpasya",
+      "gloss": "casual choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kahit ano",
+      "en": "anything works",
+      "canonical": "kahit ano ay ayos lang",
+      "gloss": "flexible reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sama ako",
+      "en": "count me in / I'm down",
+      "canonical": "sasama ako",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "game ako",
+      "en": "I'm down / count me in",
+      "canonical": "handa akong sumama",
+      "gloss": "enthusiastic Taglish",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "g ako",
+      "en": "I'm down / let's go",
+      "canonical": "sasama ako",
+      "gloss": "clipped 'game ako'",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "papunta na",
+      "en": "on my way",
+      "canonical": "papunta na ako",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "malapit na",
+      "en": "almost there",
+      "canonical": "malapit na ako",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "babalik agad",
+      "en": "be right back",
+      "canonical": "babalik din ako agad",
+      "gloss": "away msg",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gutom na gutom na ako",
+      "en": "I'm starving",
+      "canonical": "napakagutom ko na",
+      "gloss": "intense hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pagod na pagod ako",
+      "en": "I'm exhausted",
+      "canonical": "napakapagod ko na",
+      "gloss": "intense fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "antok na ako",
+      "en": "I'm sleepy",
+      "canonical": "inaantok na ako",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sa totoo lang",
+      "en": "to be honest / ngl",
+      "canonical": "sa katotohanan",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "prangkahan na",
+      "en": "to be honest / bluntly",
+      "canonical": "maging tapat tayo",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sya nga pala",
+      "en": "by the way",
+      "canonical": "siya nga pala",
+      "gloss": "classic Filipino topic shift",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siya nga pala",
+      "en": "by the way",
+      "canonical": "tungkol nga pala",
+      "gloss": "standard topic shift",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in short",
+      "en": "long story short",
+      "canonical": "sa madaling salita",
+      "gloss": "Taglish summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sa madaling salita",
+      "en": "in a nutshell / long story short",
+      "canonical": "sa maikling salita",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hayaan mo na",
+      "en": "never mind / let it go",
+      "canonical": "hayaan mo na lang",
+      "gloss": "letting go",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ganun talaga",
+      "en": "it is what it is",
+      "canonical": "ganoon talaga",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gano'n talaga",
+      "en": "it is what it is",
+      "canonical": "ganoon talaga ang buhay",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "huwag magmadali",
+      "en": "no rush",
+      "canonical": "huwag kang magmadali",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dahan-dahan lang",
+      "en": "take your time",
+      "canonical": "magdahan-dahan ka lang",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "balitaan mo ako",
+      "en": "let me know / keep me posted",
+      "canonical": "ipaalam mo sa akin",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sabihan mo ako",
+      "en": "let me know",
+      "canonical": "sabihin mo sa akin",
+      "gloss": "casual request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "text mo ako pagkauwi",
+      "en": "text me when you get home",
+      "canonical": "mag-text ka pagdating sa bahay",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "usap tayo ulit",
+      "en": "talk soon",
+      "canonical": "mag-usap tayo muli",
+      "gloss": "warm closing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kita kits",
+      "en": "catch you later / see you soon",
+      "canonical": "magkita tayo",
+      "gloss": "playful Filipino farewell",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kita tayo bukas",
+      "en": "see you tomorrow",
+      "canonical": "magkikita tayo bukas",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "magandang umaga",
+      "en": "good morning",
+      "canonical": "magandang umaga",
+      "gloss": "morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "magandang gabi",
+      "en": "good evening / good night",
+      "canonical": "magandang gabi",
+      "gloss": "night greeting/farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "matulog ka na nang mahimbing",
+      "en": "sleep tight",
+      "canonical": "matulog nang mahimbing",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sweet dreams",
+      "en": "sweet dreams",
+      "canonical": "magagandang panaginip",
+      "gloss": "Taglish bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "magandang panaginip",
+      "en": "sweet dreams",
+      "canonical": "magagandang panaginip",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maligayang kaarawan",
+      "en": "happy birthday",
+      "canonical": "maligayang kaarawan",
+      "gloss": "birthday wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pagaling ka",
+      "en": "get well soon",
+      "canonical": "magpagaling ka agad",
+      "gloss": "warm recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kain na",
+      "en": "enjoy your meal / let's eat",
+      "canonical": "kumain na tayo",
+      "gloss": "classic Filipino meal call",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "enjoy sa pagkain",
+      "en": "enjoy your meal",
+      "canonical": "magandang pagkain",
+      "gloss": "Taglish meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tagay",
+      "en": "cheers",
+      "canonical": "magtagay tayo",
+      "gloss": "Filipino toast",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "kampai",
+      "en": "cheers",
+      "canonical": "kampai / magdiwang",
+      "gloss": "popular loan toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "libre kita",
+      "en": "my treat / it's on me",
+      "canonical": "ako ang magbabayad",
+      "gloss": "classic Filipino treating phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sagot ko na",
+      "en": "it's on me",
+      "canonical": "ako na ang bahala sa bayad",
+      "gloss": "warm paying offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hatiin natin",
+      "en": "split the bill",
+      "canonical": "maghati tayo sa bayad",
+      "gloss": "Dutch treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "miss na kita",
+      "en": "miss you",
+      "canonical": "sabik na ako sa iyo",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mahal kita",
+      "en": "love you",
+      "canonical": "mahal kita",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "proud ako sayo",
+      "en": "so proud of you",
+      "canonical": "ipinagmamalaki kita",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "swerte mo",
+      "en": "lucky you",
+      "canonical": "napakaswerte mo",
+      "gloss": "playful envy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "good luck",
+      "en": "good luck",
+      "canonical": "suwertehin ka sana",
+      "gloss": "ubiquitous Taglish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "suwertehin ka sana",
+      "en": "good luck",
+      "canonical": "hangad ko ang iyong tagumpay",
+      "gloss": "luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "oo naman",
+      "en": "of course / you bet",
+      "canonical": "oo naman",
+      "gloss": "warm strong yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "syempre",
+      "en": "of course / for sure",
+      "canonical": "siyempre naman",
+      "gloss": "casual yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "siyempre",
+      "en": "of course",
+      "canonical": "siyempre",
+      "gloss": "standard yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ako rin",
+      "en": "same here / me too",
+      "canonical": "ako rin",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gets ko",
+      "en": "got it / makes sense",
+      "canonical": "nauunawaan ko",
+      "gloss": "Taglish ack",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nakuha ko",
+      "en": "got it / understood",
+      "canonical": "naunawaan ko",
+      "gloss": "clear ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "may punto ka",
+      "en": "good point / fair enough",
+      "canonical": "may punto ka",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tama nga naman",
+      "en": "fair enough / good point",
+      "canonical": "tama rin naman",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ewan ko",
+      "en": "beats me / no idea",
+      "canonical": "hindi ko alam",
+      "gloss": "classic Filipino shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "walang ideya",
+      "en": "no idea",
+      "canonical": "wala akong ideya",
+      "gloss": "ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "malay ko",
+      "en": "beats me / who knows",
+      "canonical": "hindi ko alam",
+      "gloss": "classic colloquial shrug",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hindi ko sasabihin",
+      "en": "my lips are sealed",
+      "canonical": "itatago ko ang lihim",
+      "gloss": "promise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tsismis na",
+      "en": "spill the tea",
+      "canonical": "ibulgar mo na ang kwento",
+      "gloss": "everyday Filipino word for gossip",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kwento ka na",
+      "en": "spill the tea / tell me",
+      "canonical": "magkwento ka na",
+      "gloss": "curious request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nakikinig ako",
+      "en": "I'm all ears",
+      "canonical": "nakikinig ako nang mabuti",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tigil na",
+      "en": "cut it out / knock it off",
+      "canonical": "tumigil ka na",
+      "gloss": "firm stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tama na",
+      "en": "enough / cut it out",
+      "canonical": "tama na yan",
+      "gloss": "mild stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lubayan mo ako",
+      "en": "give me a break / leave me alone",
+      "canonical": "tantanan mo ako",
+      "gloss": "exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ano ba ang kapalit?",
+      "en": "what's the catch?",
+      "canonical": "ano ang nakatagong kondisyon?",
+      "gloss": "skeptical question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mas mabuti nang huli kaysa wala",
+      "en": "better late than never",
+      "canonical": "mas mabuti ang huli",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "madaling sabihin mahirap gawin",
+      "en": "easier said than done",
+      "canonical": "madaling sabihin",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nagtatagal ang buhay",
+      "en": "speak of the devil (Filipino)",
+      "canonical": "hahaba pa ang buhay mo",
+      "gloss": "lit. your life will be long",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "masama ang pakiramdam",
+      "en": "under the weather",
+      "canonical": "hindi maganda ang pakiramdam",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "minsan lang sa isang taon",
+      "en": "once in a blue moon",
+      "canonical": "napakadalang mangyari",
+      "gloss": "rarity",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "napakamahal",
+      "en": "costs an arm and a leg",
+      "canonical": "sobrang mahal",
+      "gloss": "expense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "matutulog na ako",
+      "en": "hit the sack",
+      "canonical": "matutulog na ako",
+      "gloss": "bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tapos na sa araw na ito",
+      "en": "call it a day",
+      "canonical": "tama na para sa ngayon",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "magtiis na lang",
+      "en": "bite the bullet",
+      "canonical": "haraping matatag",
+      "gloss": "endurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "puchu-puchu",
+      "en": "cut corners / shoddy work",
+      "canonical": "hindi pulido ang gawa",
+      "gloss": "vivid Filipino slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pareho tayo ng iniisip",
+      "en": "on the same page",
+      "canonical": "magkatugma tayo ng isip",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bigla na lang",
+      "en": "out of the blue",
+      "canonical": "hindi inaasahan",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ayos naman so far",
+      "en": "so far so good",
+      "canonical": "maayos naman hanggang ngayon",
+      "gloss": "status update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ang bilis ng oras",
+      "en": "time flies",
+      "canonical": "mabilis lumipas ang oras",
+      "gloss": "reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buti na lang",
+      "en": "what a relief / thankfully",
+      "canonical": "mabuti na lamang",
+      "gloss": "warm relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nakahinga rin nang maluwag",
+      "en": "what a relief",
+      "canonical": "napanatag na rin",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gulat na gulat",
+      "en": "mind blown / stunned",
+      "canonical": "lubhang nagulat",
+      "gloss": "awe",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sus",
+      "en": "oh come on / pshaw",
+      "canonical": "naku naman",
+      "gloss": "classic Filipino interjection (from Jesus)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "naku",
+      "en": "oh dear / goodness",
+      "canonical": "oh diyos ko",
+      "gloss": "classic Filipino exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aray",
+      "en": "ouch",
+      "canonical": "masakit",
+      "gloss": "classic exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kilig",
+      "en": "giddy romantic butterflies",
+      "canonical": "sobrang tuwa sa romansa",
+      "gloss": "iconic untranslatable Filipino word",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gigil",
+      "en": "urge to squeeze something cute / frustrated",
+      "canonical": "matinding damdamin",
+      "gloss": "iconic untranslatable Filipino word",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tampo",
+      "en": "sulking / quiet hurt feelings",
+      "canonical": "pagtatampo",
+      "gloss": "iconic Filipino cultural concept",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "marites",
+      "en": "neighborhood gossip / tea spiller",
+      "canonical": "tsismosa",
+      "gloss": "viral Filipino pop-culture slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dasurv",
+      "en": "deserved",
+      "canonical": "karapat-dapat",
+      "gloss": "Gen-Z PH slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "forda",
+      "en": "for the (playful prefix)",
+      "canonical": "para sa",
+      "gloss": "Gen-Z PH slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pak",
+      "en": "slay / spot on / nailed it",
+      "canonical": "napakahusay",
+      "gloss": "gay lingo gone mainstream",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bongga",
+      "en": "grand / fabulous / awesome",
+      "canonical": "magarbo at kahanga-hanga",
+      "gloss": "mainstream Filipino slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chika",
+      "en": "gossip / chat / news",
+      "canonical": "kuwento o balita",
+      "gloss": "everyday Filipino slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "besh",
+      "en": "bestie / close friend",
+      "canonical": "matalik na kaibigan",
+      "gloss": "warm peer address",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "luto na",
+      "en": "rigged / fixed",
+      "canonical": "niluto na",
+      "gloss": "idiomatic slang (lit. already cooked)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wala sa mood",
+      "en": "not in the mood",
+      "canonical": "walang gana",
+      "gloss": "Taglish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kuhang-kuha",
+      "en": "nailed it / spot on",
+      "canonical": "eksaktong-eksakto",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "slmt",
+      "canonical": "salamat",
+      "gloss": "SMS shorthand: salamat (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ty",
+      "canonical": "salamat",
+      "gloss": "common PH chat shorthand: thank you",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tym",
+      "canonical": "salamat nang marami",
+      "gloss": "PH chat shorthand: thank you much",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wc",
+      "canonical": "walang anuman",
+      "gloss": "PH chat shorthand: welcome",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "np",
+      "canonical": "walang problema",
+      "gloss": "chat shorthand: no problem",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "otw",
+      "canonical": "papunta na",
+      "gloss": "acronym: on the way",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "babalik agad",
+      "gloss": "acronym: be right back",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "siya nga pala",
+      "gloss": "acronym: by the way",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "sa totoo lang",
+      "gloss": "acronym: to be honest",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngl",
+      "canonical": "sa totoo lang",
+      "gloss": "acronym: not gonna lie",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ung",
+      "canonical": "iyong",
+      "gloss": "chat clipping: 'yung / iyong (the / that)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yung",
+      "canonical": "iyong",
+      "gloss": "everyday contraction of iyong (the / that)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lng",
+      "canonical": "lang",
+      "gloss": "SMS shorthand: lang (only / just)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nmn",
+      "canonical": "naman",
+      "gloss": "SMS shorthand: naman (discourse particle)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kc",
+      "canonical": "kasi",
+      "gloss": "SMS shorthand: kasi (because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kse",
+      "canonical": "kasi",
+      "gloss": "chat shorthand: kasi (because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "diba",
+      "canonical": "hindi ba",
+      "gloss": "everyday contraction of hindi ba (right?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dba",
+      "canonical": "hindi ba",
+      "gloss": "SMS shorthand: di ba / hindi ba (right?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pde",
+      "canonical": "puwede",
+      "gloss": "SMS shorthand: pwede / puwede (can / okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pwede",
+      "canonical": "puwede",
+      "gloss": "casual spelling of puwede (can / possible)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hnd",
+      "canonical": "hindi",
+      "gloss": "SMS shorthand: hindi (no / not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aq",
+      "canonical": "ako",
+      "gloss": "SMS shorthand: ako (I / me)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qng",
+      "canonical": "kung",
+      "gloss": "SMS shorthand: kung (if)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wla",
+      "canonical": "wala",
+      "gloss": "SMS shorthand: wala (none / nothing)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tlga",
+      "canonical": "talaga",
+      "gloss": "SMS shorthand: talaga (really / truly)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cge",
+      "canonical": "sige",
+      "gloss": "SMS shorthand: sige (okay / go ahead)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gsto",
+      "canonical": "gusto",
+      "gloss": "SMS shorthand: gusto (want / like)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bkit",
+      "canonical": "bakit",
+      "gloss": "SMS shorthand: bakit (why?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mhl",
+      "canonical": "mahal",
+      "gloss": "SMS shorthand: mahal (love / expensive)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "char",
+      "canonical": "biro lang",
+      "gloss": "slang clipping of charot (just kidding)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "naol",
+      "canonical": "sana lahat",
+      "gloss": "internet clipping of sana all",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "skl",
+      "canonical": "ibabahagi ko lang",
+      "gloss": "PH internet acronym: share ko lang",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sml",
+      "canonical": "ibabahagi ko lang",
+      "gloss": "PH internet acronym: share mo lang (sarcastically or casually)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jgh",
+      "canonical": "kararating lang sa bahay",
+      "gloss": "PH chat acronym: just got home",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tc",
+      "canonical": "ingat ka",
+      "gloss": "PH chat acronym: take care",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gm",
+      "canonical": "magandang umaga",
+      "gloss": "PH SMS acronym: good morning / group message",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gn",
+      "canonical": "magandang gabi",
+      "gloss": "PH chat acronym: good night",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hbd",
+      "canonical": "maligayang kaarawan",
+      "gloss": "PH chat acronym: happy birthday",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gws",
+      "canonical": "pagaling ka",
+      "gloss": "PH chat acronym: get well soon",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "weh, hindi nga",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "pasensya na, kasalanan ko",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "ayos yan, sige",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "ayos lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ayos lang, walang problema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "walang problema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "maliit na bagay lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "papunta na",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "babalik agad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "seryoso, totoo",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "totoo ba?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "totoo talaga, walang biro",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "hayaan mo na",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "laban lang, kapit lang",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "madali lang yan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "galingan mo, kaya mo yan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "tagal nating di nagkita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ingat ka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "kumusta, anong balita",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "anong ganap?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "kumusta ka na?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "may punto ka rin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "gets ko, may punto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "walang anuman, masaya akong tumulong",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "walang anuman, wala yun",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "sana matuloy at maging ayos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "magandang desisyon yan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "sama ako",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "game ako",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "biro lang, charot",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "ikaw bahala",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "sabihan mo ako",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "balitaan mo ako",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "kita kits mamaya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "usap tayo ulit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "matulog ka nang mahimbing",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "magandang panaginip",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "ako rin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "suwertehin ka sana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ganun talaga, bahala na",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "teka lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "sandali lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "teka muna",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "sige na naman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "oo naman",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ewan ko, malay ko",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "wala akong ideya",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "gutom na gutom na ako",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "pagod na pagod na ako",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "sa totoo lang",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "sa totoo lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "siya nga pala",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "salamat nang marami",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "walang anuman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "pagpalain ka",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "tagay",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "sayang naman",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "sayang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "grabe naman yan",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ang galing, astig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "siyempre naman",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "sige lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "gets ko na",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "libre kita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "sagot ko na",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ikaw bahala",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "dahan-dahan lang",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "huwag magmadali",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "mag-text ka pagkauwi mo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "ingat ka pauwi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "ingat sa biyahe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "pagaling ka agad",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "maligayang kaarawan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "kain na, sarap",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "magandang umaga",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "magandang gabi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "kita kits soon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "kita tayo bukas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "miss na kita",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "mahal kita",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "proud na proud ako sayo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "ang galing mo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "kuhang-kuha, pak",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "magaling, ayos yan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "may punto ka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "sigurado yan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "kaya mo yan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "kalma lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "chill lang",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "kalma ka lang",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "hindi ko sasabihin kahit kanino",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "chika mo na yan",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "tigil na",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "tama na yan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "tigilan mo nga ako",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "nagbibiro ka lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "seryoso ka ba?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "ano ba ang kapalit?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "sa madaling salita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "mas mabuti nang huli kaysa wala",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "madaling sabihin, mahirap gawin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "hahaba pa ang buhay mo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "masama ang pakiramdam",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "minsan lang mangyari",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "napakamahal naman",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "matutulog na ako",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "tama na para sa araw na ito",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "magtiis at harapin na lang",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "puchu-puchu na gawa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "niloloko lang kita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "pareho tayo ng iniisip",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "bigla na lang",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "ayos naman hanggang ngayon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "ang bilis ng oras",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "buti na lang",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "sana matuloy!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "nakikinig ako",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "gulat na gulat ako",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "game, tara",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "sa madaling salita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

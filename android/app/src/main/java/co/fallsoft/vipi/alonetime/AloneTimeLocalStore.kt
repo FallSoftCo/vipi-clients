@@ -99,6 +99,7 @@ class AloneTimeLocalStore(
     private var trackedInterruptKind: MicroInterruptKind? = null
     private var trackedShelfItemId: String? = null
     private var accountedSessionStartMs: Long? = null
+    private var shortOverrideEndsAtMs: Long? = null
 
     init {
         registerInstance(this)
@@ -114,7 +115,29 @@ class AloneTimeLocalStore(
         nowMs: Long = clockMs(),
     ): AloneTimeSessionState {
         selectedPreset = preset
-        val durationMs = preset.resolveDurationMs(nowMs, zoneIdProvider())
+        return startSessionWithDuration(
+            durationMs = preset.resolveDurationMs(nowMs, zoneIdProvider()),
+            nowMs = nowMs,
+        )
+    }
+
+    fun startSessionWithDuration(
+        durationMs: Long,
+        nowMs: Long = clockMs(),
+    ): AloneTimeSessionState {
+        val safeRequestedMs =
+            durationMs.coerceIn(60_000L, AloneTimeConstants.MAX_SESSION_DURATION_MS)
+        shortOverrideEndsAtMs =
+            if (safeRequestedMs < AloneTimeConstants.MIN_SESSION_DURATION_MS) {
+                nowMs + safeRequestedMs
+            } else {
+                null
+            }
+        val engineDurationMs =
+            safeRequestedMs.coerceIn(
+                AloneTimeConstants.MIN_SESSION_DURATION_MS,
+                AloneTimeConstants.MAX_SESSION_DURATION_MS,
+            )
         accountedSessionStartMs = null
         activeMicroInterrupt = null
         sessionState =
@@ -123,18 +146,32 @@ class AloneTimeLocalStore(
                 event =
                     AloneTimeSessionEvent.ManualStart(
                         nowMs = nowMs,
-                        durationMs = durationMs,
+                        durationMs = engineDurationMs,
                         zone = VipiTownZone.HOME,
                         vibe = VipiTownVibe.QUIET,
                     ),
             )
         persistVaultKind(KIND_SESSION, serializeSessionJson())
+        publishGateSnapshot()
         return sessionState
+    }
+
+    fun gateSnapshot(): AloneTimeSanctuaryGateSnapshot =
+        AloneTimeSanctuaryGateSnapshot(
+            isActive = sessionState.phase.isSanctuaryActive,
+            vipPeerIds =
+                vipPeerIds.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet(),
+            expiresAtMs = shortOverrideEndsAtMs ?: sessionState.sessionEndsAtMs,
+        )
+
+    private fun publishGateSnapshot() {
+        AloneTimeSanctuaryGate.publish(gateSnapshot(), prefs)
     }
 
     fun earlyExitOneTap(nowMs: Long = clockMs()): AloneTimeSessionState {
         recordMeaningfulWindowIfEligible(nowMs)
         activeMicroInterrupt = null
+        shortOverrideEndsAtMs = null
         sessionState =
             AloneTimeSessionEngine.step(
                 state = sessionState,
@@ -146,6 +183,7 @@ class AloneTimeLocalStore(
             )
         persistVaultKind(KIND_SESSION, serializeSessionJson())
         persistVaultKind(KIND_COOLDOWN, serializeCooldownJson())
+        publishGateSnapshot()
         return sessionState
     }
 
@@ -186,21 +224,34 @@ class AloneTimeLocalStore(
         enableEndWindowReflection: Boolean = true,
     ): AloneTimeSessionState {
         val wasActive = sessionState.phase.isSanctuaryActive
-        val endedTarget = sessionState.sessionEndsAtMs
+        val shortEnd = shortOverrideEndsAtMs
+        val endedTarget = shortEnd ?: sessionState.sessionEndsAtMs
+        val shortExpired = wasActive && shortEnd != null && nowMs >= shortEnd
         if (wasActive && endedTarget != null && nowMs >= endedTarget) {
             recordMeaningfulWindowIfEligible(endedTarget)
         }
+        val engineNowMs =
+            if (shortExpired) {
+                shortOverrideEndsAtMs = null
+                sessionState.sessionEndsAtMs ?: nowMs
+            } else {
+                nowMs
+            }
         sessionState =
             AloneTimeSessionEngine.step(
                 state = sessionState,
                 event =
                     AloneTimeSessionEvent.AdvanceClock(
-                        nowMs = nowMs,
+                        nowMs = engineNowMs,
                         enableEndWindowReflection = enableEndWindowReflection,
                     ),
             )
+        if (!sessionState.phase.isSanctuaryActive) {
+            shortOverrideEndsAtMs = null
+        }
         persistVaultKind(KIND_SESSION, serializeSessionJson())
         persistVaultKind(KIND_COOLDOWN, serializeCooldownJson())
+        publishGateSnapshot()
         return sessionState
     }
 
@@ -220,6 +271,7 @@ class AloneTimeLocalStore(
                     ),
             )
         persistVaultKind(KIND_SESSION, serializeSessionJson())
+        publishGateSnapshot()
         return sessionState
     }
 
@@ -229,6 +281,7 @@ class AloneTimeLocalStore(
         lastVipRejections = validated.rejected
         val json = JSONObject().put("vip_peer_ids", JSONArray(vipPeerIds))
         persistVaultKind(KIND_VIP_PEERS, json)
+        publishGateSnapshot()
         return validated
     }
 
@@ -258,6 +311,7 @@ class AloneTimeLocalStore(
             onForwardNoteToMe(cleaned)
         }
         if (sessionState.phase == AloneTimePhase.RE_ENTRY_REFLECTION) {
+            shortOverrideEndsAtMs = null
             sessionState =
                 AloneTimeSessionEngine.step(
                     state = sessionState,
@@ -266,6 +320,7 @@ class AloneTimeLocalStore(
             persistVaultKind(KIND_SESSION, serializeSessionJson())
         }
         activeMicroInterrupt = null
+        publishGateSnapshot()
     }
 
     fun projectSanctuary(
@@ -287,7 +342,7 @@ class AloneTimeLocalStore(
         )
 
     fun remainingSessionMinutes(nowMs: Long = clockMs()): Int {
-        val endMs = sessionState.sessionEndsAtMs ?: return 0
+        val endMs = shortOverrideEndsAtMs ?: sessionState.sessionEndsAtMs ?: return 0
         val remMs = (endMs - nowMs).coerceAtLeast(0L)
         return ((remMs + 59_999L) / 60_000L).toInt()
     }
@@ -362,6 +417,8 @@ class AloneTimeLocalStore(
         trackedInterruptKind = null
         trackedShelfItemId = null
         accountedSessionStartMs = null
+        shortOverrideEndsAtMs = null
+        AloneTimeSanctuaryGate.clearInMemory()
     }
 
     private fun storeDir(): File = File(noBackupFilesDir, DIR_NAME)
@@ -433,6 +490,7 @@ class AloneTimeLocalStore(
         if (sessionFile.isFile) {
             restoreSessionFromFile(sessionFile)
         }
+        publishGateSnapshot()
     }
 
     private fun restoreShelfFromFile(file: File) {
@@ -465,6 +523,7 @@ class AloneTimeLocalStore(
                 AloneTimeActivationSource.fromWire(obj.optString("source", ""))
                     ?: AloneTimeActivationSource.NONE
             selectedPreset = AloneTimeDurationPreset.fromWire(obj.optString("preset", ""))
+            shortOverrideEndsAtMs = obj.optLong("short_override_ends_ms", -1L).takeIf { it > 0L }
             sessionState =
                 AloneTimeSessionState(
                     phase = phase,
@@ -496,6 +555,7 @@ class AloneTimeLocalStore(
             .put("vibe", sessionState.vibe.wireName)
             .put("started_ms", sessionState.sessionStartedAtMs ?: -1L)
             .put("ends_ms", sessionState.sessionEndsAtMs ?: -1L)
+            .put("short_override_ends_ms", shortOverrideEndsAtMs ?: -1L)
             .put("quick_check_ends_ms", sessionState.quickCheckEndsAtMs ?: -1L)
             .put("quick_checks_used", sessionState.quickChecksUsedInWindow)
             .put("cooldown_ends_ms", sessionState.cooldownEndsAtMs ?: -1L)
@@ -606,6 +666,7 @@ class AloneTimeLocalStore(
                     store.resetInMemoryForErasure()
                 }
             }
+            AloneTimeSanctuaryGate.clearInMemory()
             if (prefs != null) {
                 val editor = prefs.edit()
                 for (key in plan.appGroupKeysToRemove) editor.remove(key)

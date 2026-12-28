@@ -618,7 +618,9 @@ final class AttachmentRepository: Sendable {
         kind: AttachmentKind,
         skipPhotoReencode: Bool = false,
         displayFilename: String? = nil,
-        declaredMime: String? = nil
+        declaredMime: String? = nil,
+        transcriptPreview: String? = nil,
+        transcriptLang: String? = nil
     ) async throws -> AttachmentManifest {
         guard [.photo, .video, .voice, .file].contains(kind) else { throw MediaCryptography.Failure.invalidManifest }
         let scoped = source.startAccessingSecurityScopedResource()
@@ -712,10 +714,18 @@ final class AttachmentRepository: Sendable {
             try Task.checkCancellation()
             pruneDirectory(
                 root, limitBytes: Self.maxCiphertextDiskBytes, keeping: protectedCiphertextURLs(keeping: Set(created)))
+            let cleanTranscriptPreview =
+                kind == .voice ? VoiceNoteTranscriptCore.sanitizeTranscriptPreview(transcriptPreview) : nil
+            let cleanTranscriptLang =
+                cleanTranscriptPreview != nil
+                ? VoiceNoteTranscriptCore.sanitizeTranscriptLanguage(transcriptLang)
+                : nil
             let manifest = AttachmentManifest(
                 version: 1, id: id, kind: kind, key: key, original: original,
                 thumbnail: thumbnail, filename: filename, contentType: contentType, width: width, height: height,
-                durationMillis: duration)
+                durationMillis: duration,
+                transcript_preview: cleanTranscriptPreview,
+                transcript_lang: cleanTranscriptLang)
             try manifest.validate()
             return manifest
         } catch {

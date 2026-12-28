@@ -31,6 +31,7 @@ import VipiCore
     }
 
     init() {
+        AudioBridgeBootstrap.installIfNeeded()
         let bootstrap = QualificationLaunch.prepareBootstrap()
         _state = State(initialValue: bootstrap.state)
         _authentication = State(initialValue: bootstrap.authentication)

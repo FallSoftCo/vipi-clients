@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,12 +57,15 @@ import co.fallsoft.vipi.media.InlineVoicePlayer
 import co.fallsoft.vipi.media.PhotoViewportState
 import co.fallsoft.vipi.media.PrivateMediaPlayback
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
+import co.fallsoft.vipi.media.VoiceWaveformCache
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -205,22 +209,33 @@ private fun VipiVoiceAttachment(
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val voiceDurationMs = attachment.durationMillis ?: 0L
+    val attachmentKey = attachment.id.toString()
     val resumeToken = remember(attachment.id) { VoicePlaybackResumeStore.currentDeletionToken() }
+    val waveformToken = remember(attachment.id) { VoiceWaveformCache.currentDeletionToken() }
     val initialResumeMs = rememberVoiceResumeMs(vault, attachment.id, voiceDurationMs)
+    val waveformScope = rememberCoroutineScope()
+    LaunchedEffect(vault, attachmentKey) {
+        val activeVault = vault ?: return@LaunchedEffect
+        if (VoiceWaveformCache.get(attachmentKey) == null) {
+            withContext(Dispatchers.IO) {
+                VoiceWaveformCache.readFromVault(activeVault, attachmentKey)
+            }
+        }
+    }
     InlineVoicePlayer(
         voiceDurationMs,
         Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp),
         motionEnabled = motionEnabled,
         initialPositionMs = initialResumeMs,
         autoPlayTrigger = data.autoPlayVoiceTrigger,
-        attachmentId = attachment.id.toString(),
+        attachmentId = attachmentKey,
         senderName = data.senderName,
         onSaveResumePosition = { posMs, durMs ->
             vault?.let { activeVault ->
                 runCatching {
                     VoicePlaybackResumeStore.savePosition(
                         vault = activeVault,
-                        attachmentId = attachment.id.toString(),
+                        attachmentId = attachmentKey,
                         positionMs = posMs,
                         durationMs = durMs,
                         startedAtToken = resumeToken,
@@ -233,7 +248,41 @@ private fun VipiVoiceAttachment(
     ) {
         val opened = handlers.openMedia(attachment)
         try {
-            ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
+            val pfd = ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
+            if (VoiceWaveformCache.get(attachmentKey) == null) {
+                // Dup before unlinking temp file so extraction streams real PCM off-main safely.
+                val dup = runCatching { pfd.dup() }.getOrNull()
+                if (dup != null) {
+                    var handedOff = false
+                    try {
+                        waveformScope.launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
+                            try {
+                                VoiceWaveformCache.extractAndCacheFromDupPfd(
+                                    attachmentId = attachmentKey,
+                                    dupPfd = dup,
+                                    vault = vault,
+                                    startedAtToken = waveformToken,
+                                )
+                            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                                throw cancel
+                            } catch (err: Throwable) {
+                                android.util.Log.w(
+                                    "VipiVoice",
+                                    "waveform_extract_failed:${err.javaClass.simpleName}",
+                                )
+                            } finally {
+                                co.fallsoft.vipi.core.suspendRunCatching { dup.close() }
+                            }
+                        }
+                        handedOff = true
+                    } finally {
+                        if (!handedOff) {
+                            runCatching { dup.close() }
+                        }
+                    }
+                }
+            }
+            pfd
         } finally {
             opened.delete()
         }
@@ -386,6 +435,8 @@ internal fun VipiVoiceNoteCaptionHost(
             nativeLanguage = nativeLanguage,
             translation = translation,
             globalShowingMeaning = globalShowingMeaning,
+            instantTranscriptPreview = if (isTrusted()) attachment.transcriptPreview else null,
+            instantTranscriptLang = if (isTrusted()) attachment.transcriptLang else null,
         ) {
             val opened = openMedia()
             try {

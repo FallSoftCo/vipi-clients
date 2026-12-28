@@ -19,7 +19,41 @@ final class NotificationServiceRefuseRedirects: NSObject, URLSessionTaskDelegate
 /// redirect refusal, 800 KB stream cap, grant revocation, wall-clock budget, and expiration handling.
 final class NotificationServiceProcessor: @unchecked Sendable {
     static let replyCategoryIdentifier = "vipi.message.reply"
+    static let sanctuaryGateFileName = "alone-time-sanctuary-gate.json"
+    private static let maxSanctuaryGateBytes = 16_384
     static let maxEnvelopeBytes = 800_000
+
+    struct SanctuaryGateSnapshot: Decodable, Sendable {
+        let isActive: Bool
+        let expiresAtMs: Int64?
+        let vipPeerIds: [String]
+
+        func silences(senderID: String, nowMs: Int64) -> Bool {
+            guard isActive else { return false }
+            if let expiresAtMs, nowMs >= expiresAtMs { return false }
+            let normalized = senderID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !normalized.isEmpty else { return true }
+            return !vipPeerIds.contains {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalized
+            }
+        }
+    }
+
+    static func loadSanctuaryGate(root: URL?) -> SanctuaryGateSnapshot? {
+        guard let root else { return nil }
+        let fileURL = root.appendingPathComponent(sanctuaryGateFileName, isDirectory: false)
+        guard
+            let values = try? fileURL.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]),
+            values.isSymbolicLink != true,
+            values.isRegularFile == true,
+            let fileSize = values.fileSize,
+            fileSize > 0,
+            fileSize <= maxSanctuaryGateBytes,
+            let data = try? Data(contentsOf: fileURL),
+            data.count <= maxSanctuaryGateBytes
+        else { return nil }
+        return try? JSONDecoder().decode(SanctuaryGateSnapshot.self, from: data)
+    }
     static let defaultEndpoint = URL(
         string: "/v1/notifications/envelope",
         relativeTo: URL(string: CellRoutingStore.activeBootstrapBaseURL)!
@@ -50,6 +84,13 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         case group(groupID: UUID)
     }
 
+    private struct CommunicationMetadata: Sendable {
+        let senderID: String
+        let senderName: String
+        let senderAvatarJPEG: Data?
+        let isKnownSender: Bool
+    }
+
     private struct Display: Sendable {
         let account: UUID
         let target: DisplayTarget
@@ -60,6 +101,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let badgeCount: Int?
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
+        let communication: CommunicationMetadata?
     }
 
     private struct PendingInvocation {
@@ -283,6 +325,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             contentHandler(request.content)
             return
         }
+        let isHiddenPreview = NotificationCommunicationAvatar.isHiddenPreview(userInfo: request.content.userInfo)
         let startedAt = uptimeProvider()
         let invocationID = UUID()
         let pending = PendingInvocation(
@@ -298,6 +341,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             defer { Task { await self.serialGate.release() } }
             await self.processSerializedInvocation(
                 invocationID: invocationID, ticket: ticket, hintedMessageID: hintedMessageID,
+                allowTranscriptPreview: !isHiddenPreview,
                 startedAt: startedAt, cancelState: pendingCancel)
         }
         if activeRequests[invocationID] != nil {
@@ -322,6 +366,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         invocationID: UUID,
         ticket: String,
         hintedMessageID: UUID?,
+        allowTranscriptPreview: Bool,
         startedAt: TimeInterval,
         cancelState: OSAllocatedUnfairLock<Bool>
     ) async {
@@ -341,7 +386,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 return
             }
             let resolution = try await resolveNotificationCard(
-                ticket: ticket, hintedMessageID: hintedMessageID, grant: grant, root: root,
+                ticket: ticket, hintedMessageID: hintedMessageID,
+                allowTranscriptPreview: allowTranscriptPreview,
+                grant: grant, root: root,
                 stage: stage, cancelState: cancelState)
             guard let card = resolution.card else {
                 finish(invocationID: invocationID, outcome: .fallback, reason: resolution.reason)
@@ -384,7 +431,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     account: grant.account, target: card.target, message: card.id,
                     title: card.title, body: body, repeated: card.repeated,
                     badgeCount: card.badgeCount, allowReply: card.allowReply,
-                    resolvedSound: card.resolvedSound),
+                    resolvedSound: card.resolvedSound, communication: card.communication),
                 outcome: resolution.outcome,
                 reason: resolution.reason)
         } catch let suppression as CallNotificationSuppression {
@@ -519,6 +566,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let badgeCount: Int?
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
+        let communication: CommunicationMetadata?
     }
 
     private struct CardResolution: Sendable {
@@ -567,7 +615,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     }
 
     private func resolveNotificationCard(
-        ticket: String, hintedMessageID: UUID?, grant: NotificationGrant, root: URL,
+        ticket: String, hintedMessageID: UUID?, allowTranscriptPreview: Bool,
+        grant: NotificationGrant, root: URL,
         stage: StageBox, cancelState: OSAllocatedUnfairLock<Bool>
     ) async throws -> CardResolution {
         // Phase 1: Read registered device credentials and CLOSE MessageVault BEFORE HTTPS!
@@ -600,64 +649,22 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             }
             switch fetched {
             case .direct(let match):
-                if match.already_delivered == true || match.messages.isEmpty {
-                    stage.set("build_card")
-                    let fallback = try resolveDirectLocalFallback(
-                        grant: grant, vault: vault, device: device,
-                        hintedMessageID: match.effectiveMessageID, cancelState: cancelState)
-                    if let card = fallback.card {
-                        return CardResolution(
-                            card: card, outcome: .decryptedDM, reason: "local_fallback_already_delivered")
-                    }
-                    return CardResolution(
-                        card: nil, outcome: .fallback,
-                        reason: "already_delivered:\(fallback.dropReason ?? "fallback_nil")")
-                }
-                let card = try match.previewCardWithPeer(
-                    grant: grant, vault: vault, device: device, trustRoots: trustRoots,
-                    nowMs: nowMs?(), soundDirectories: soundDirectories, onStage: { stage.set($0) }
-                ) {
-                    try Task.checkCancellation()
-                    guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
-                    return try self.grantProvider()
-                }
-                let badge = try? vault.readTransaction {
-                    try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
-                }
-                return CardResolution(
-                    card: ResolvedCard(
-                        id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
-                        title: card.sender, body: card.body, repeated: card.repeated,
-                        immersion: card.immersion, device: device, didCommitNewMessage: true,
-                        badgeCount: badge, allowReply: card.allowReply, resolvedSound: card.resolvedSound),
-                    outcome: .decryptedDM,
-                    reason: "ok")
+                return try resolveDirectMatch(
+                    match, grant: grant, vault: vault, device: device,
+                    allowTranscriptPreview: allowTranscriptPreview,
+                    stage: stage, cancelState: cancelState)
             case .groupV2(let groupMatch):
-                let result = try groupMatch.previewWithDropReason(
-                    grant: grant, vault: vault, device: device, trustRoots: trustRoots,
-                    nowMs: nowMs?(), soundDirectories: soundDirectories, onStage: { stage.set($0) },
-                    checkGrant: {
-                        try Task.checkCancellation()
-                        guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
-                        return try self.grantProvider()
-                    })
-                guard let card = result.card else {
-                    return CardResolution(
-                        card: nil, outcome: .fallback, reason: result.dropReason ?? "group_preview_nil")
-                }
-                return CardResolution(
-                    card: ResolvedCard(
-                        id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
-                        title: card.title, body: card.body, repeated: card.repeated,
-                        immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
-                        badgeCount: card.badgeCount, allowReply: true, resolvedSound: card.resolvedSound),
-                    outcome: .decryptedGroup,
-                    reason: "ok")
+                return try resolveGroupV2Match(
+                    groupMatch, grant: grant, vault: vault, device: device,
+                    allowTranscriptPreview: allowTranscriptPreview,
+                    stage: stage, cancelState: cancelState)
             case .notFound(let responseHintID):
                 stage.set("build_card")
                 let fallback = try resolveDirectLocalFallback(
                     grant: grant, vault: vault, device: device,
-                    hintedMessageID: responseHintID ?? hintedMessageID, cancelState: cancelState)
+                    hintedMessageID: responseHintID ?? hintedMessageID,
+                    allowTranscriptPreview: allowTranscriptPreview,
+                    cancelState: cancelState)
                 if let card = fallback.card {
                     return CardResolution(card: card, outcome: .decryptedDM, reason: "local_fallback_404")
                 }
@@ -668,11 +675,119 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         }
     }
 
+    private func resolveDirectMatch(
+        _ match: NotificationEnvelope,
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        allowTranscriptPreview: Bool,
+        stage: StageBox,
+        cancelState: OSAllocatedUnfairLock<Bool>
+    ) throws -> CardResolution {
+        if match.already_delivered == true || match.messages.isEmpty {
+            stage.set("build_card")
+            let fallback = try resolveDirectLocalFallback(
+                grant: grant, vault: vault, device: device,
+                hintedMessageID: match.effectiveMessageID,
+                allowTranscriptPreview: allowTranscriptPreview,
+                cancelState: cancelState)
+            if let card = fallback.card {
+                return CardResolution(
+                    card: card, outcome: .decryptedDM, reason: "local_fallback_already_delivered")
+            }
+            return CardResolution(
+                card: nil, outcome: .fallback,
+                reason: "already_delivered:\(fallback.dropReason ?? "fallback_nil")")
+        }
+        let card = try match.previewCardWithPeer(
+            grant: grant, vault: vault, device: device, trustRoots: trustRoots,
+            nowMs: nowMs?(), soundDirectories: soundDirectories,
+            allowTranscriptPreview: allowTranscriptPreview, onStage: { stage.set($0) }
+        ) {
+            try Task.checkCancellation()
+            guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
+            return try self.grantProvider()
+        }
+        let badge = try? vault.readTransaction {
+            try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
+        }
+        let directAvatar: Data? =
+            card.allowReply
+            ? (try? vault.readTransaction {
+                NotificationCommunicationAvatar.readVaultAvatarJPEG(vault: vault, account: card.peer)
+            }) ?? nil
+            : nil
+        let directComm: CommunicationMetadata? =
+            card.allowReply
+            ? CommunicationMetadata(
+                senderID: card.peer.uuidString.lowercased(),
+                senderName: card.sender,
+                senderAvatarJPEG: directAvatar,
+                isKnownSender: true
+            )
+            : nil
+        return CardResolution(
+            card: ResolvedCard(
+                id: match.effectiveMessageID, target: .direct(peer: card.peer), acceptedAt: match.accepted_at,
+                title: card.sender, body: card.body, repeated: card.repeated,
+                immersion: card.immersion, device: device, didCommitNewMessage: true,
+                badgeCount: badge, allowReply: card.allowReply, resolvedSound: card.resolvedSound,
+                communication: directComm),
+            outcome: .decryptedDM,
+            reason: "ok")
+    }
+
+    private func resolveGroupV2Match(
+        _ groupMatch: NotificationGroupV2Envelope,
+        grant: NotificationGrant,
+        vault: MessageVault,
+        device: DeviceCredential,
+        allowTranscriptPreview: Bool,
+        stage: StageBox,
+        cancelState: OSAllocatedUnfairLock<Bool>
+    ) throws -> CardResolution {
+        let result = try groupMatch.previewWithDropReason(
+            grant: grant, vault: vault, device: device, trustRoots: trustRoots,
+            nowMs: nowMs?(), soundDirectories: soundDirectories,
+            allowTranscriptPreview: allowTranscriptPreview, onStage: { stage.set($0) },
+            checkGrant: {
+                try Task.checkCancellation()
+                guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
+                return try self.grantProvider()
+            })
+        guard let card = result.card else {
+            return CardResolution(
+                card: nil, outcome: .fallback, reason: result.dropReason ?? "group_preview_nil")
+        }
+        let groupComm = Self.readGroupCommunicationMetadata(
+            vault: vault,
+            groupID: card.groupID,
+            messageID: card.messageID,
+            serverSenderNameByID: Dictionary(
+                groupMatch.messages.compactMap { item in
+                    guard let name = item.sender_display_name, !name.isEmpty else { return nil }
+                    return (item.sender_id, name)
+                },
+                uniquingKeysWith: { _, latest in latest }
+            )
+        )
+        return CardResolution(
+            card: ResolvedCard(
+                id: card.messageID, target: .group(groupID: card.groupID), acceptedAt: groupMatch.accepted_at,
+                title: card.title, body: card.body, repeated: card.repeated,
+                immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
+                badgeCount: card.badgeCount, allowReply: true, resolvedSound: card.resolvedSound,
+                communication: groupComm),
+            outcome: .decryptedGroup,
+            reason: "ok")
+    }
+
     private func resolveDirectLocalFallback(
         grant: NotificationGrant,
         vault: MessageVault,
         device: DeviceCredential,
         hintedMessageID: UUID?,
+        allowTranscriptPreview: Bool,
         cancelState: OSAllocatedUnfairLock<Bool>
     ) throws -> (card: ResolvedCard?, dropReason: String?) {
         let result = try NotificationEnvelope.localVaultFallbackPreviewWithReason(
@@ -682,6 +797,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             hintedMessageID: hintedMessageID,
             nowMs: nowMs?(),
             soundDirectories: soundDirectories,
+            allowTranscriptPreview: allowTranscriptPreview,
             checkGrant: {
                 try Task.checkCancellation()
                 guard !cancelState.withLock({ $0 }) else { throw CancellationError() }
@@ -692,14 +808,61 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let badge = try? vault.readTransaction {
             try NotificationGroupV2Envelope.totalUnreadCountInTransaction(vault, account: grant.account)
         }
+        let fallbackAvatar: Data? =
+            fallback.allowReply
+            ? (try? vault.readTransaction {
+                NotificationCommunicationAvatar.readVaultAvatarJPEG(vault: vault, account: fallback.peer)
+            }) ?? nil
+            : nil
+        let fallbackComm: CommunicationMetadata? =
+            fallback.allowReply
+            ? CommunicationMetadata(
+                senderID: fallback.peer.uuidString.lowercased(),
+                senderName: fallback.sender,
+                senderAvatarJPEG: fallbackAvatar,
+                isKnownSender: true
+            )
+            : nil
         return (
             ResolvedCard(
                 id: fallback.id, target: .direct(peer: fallback.peer), acceptedAt: fallback.acceptedAt,
                 title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
                 immersion: fallback.immersion, device: device, didCommitNewMessage: false,
-                badgeCount: badge, allowReply: fallback.allowReply, resolvedSound: fallback.resolvedSound),
+                badgeCount: badge, allowReply: fallback.allowReply, resolvedSound: fallback.resolvedSound,
+                communication: fallbackComm),
             nil
         )
+    }
+
+    private static func readGroupCommunicationMetadata(
+        vault: MessageVault,
+        groupID: UUID,
+        messageID: UUID,
+        serverSenderNameByID: [UUID: String]
+    ) -> CommunicationMetadata? {
+        let groupKey = groupID.uuidString.lowercased()
+        let msgKey = messageID.uuidString.lowercased()
+        return
+            (try? vault.readTransaction {
+                guard let msgBytes = try vault.get("group-message", groupKey + "/" + msgKey),
+                    let saved = try? JSONDecoder().decode(
+                        NotificationGroupV2Envelope.StoredGroupMessage.self, from: msgBytes)
+                else { return nil }
+                let senderKey = saved.sender.uuidString.lowercased()
+                let senderName = try NotificationGroupV2Envelope.resolveGroupSenderNameInTransaction(
+                    vault: vault,
+                    groupKey: groupKey,
+                    senderKey: senderKey,
+                    serverDisplayName: serverSenderNameByID[saved.sender]
+                )
+                let avatar = NotificationCommunicationAvatar.readVaultAvatarJPEG(vault: vault, account: saved.sender)
+                return CommunicationMetadata(
+                    senderID: senderKey,
+                    senderName: senderName,
+                    senderAvatarJPEG: avatar,
+                    isKnownSender: true
+                )
+            }) ?? nil
     }
 
     private func applyBoundedImmersion(
@@ -742,6 +905,27 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         onFinish?(outcome, reason, decrypted, repeated)
     }
 
+    private func applySanctuaryGateIfNeeded(
+        to display: UNMutableNotificationContent,
+        target: DisplayTarget,
+        communication: CommunicationMetadata?
+    ) {
+        let sanctuarySenderID: String
+        switch target {
+        case .direct(let peer):
+            sanctuarySenderID = peer.uuidString.lowercased()
+        case .group:
+            sanctuarySenderID = communication?.senderID.lowercased() ?? ""
+        }
+        let effectiveNowMs = nowMs?() ?? Int64(Date().timeIntervalSince1970 * 1_000)
+        if let gate = Self.loadSanctuaryGate(root: rootProvider()),
+            gate.silences(senderID: sanctuarySenderID, nowMs: effectiveNowMs)
+        {
+            display.sound = nil
+            display.interruptionLevel = .passive
+        }
+    }
+
     private func finish(
         invocationID: UUID,
         card: Display? = nil,
@@ -773,6 +957,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     display.sound = nil
                 }
             }
+            applySanctuaryGateIfNeeded(to: display, target: card.target, communication: card.communication)
             if let badge = card.badgeCount, badge >= 0 {
                 display.badge = NSNumber(value: badge)
             }
@@ -790,7 +975,35 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     "vipi_group_id": groupID.uuidString.lowercased(), "local_message": card.message.uuidString
                 ]
             }
-            result = display
+            let allowPreview = !NotificationCommunicationAvatar.isHiddenPreview(userInfo: pending.original.userInfo)
+            if allowPreview, let comm = card.communication, comm.isKnownSender {
+                let isGroup: Bool
+                let conversationID: String
+                switch card.target {
+                case .direct(let peer):
+                    isGroup = false
+                    conversationID = peer.uuidString.lowercased()
+                case .group(let groupID):
+                    isGroup = true
+                    conversationID = groupID.uuidString.lowercased()
+                }
+                if let intent = NotificationCommunicationAvatar.buildCommunicationIntent(
+                    conversationID: conversationID,
+                    isGroup: isGroup,
+                    threadTitle: card.title,
+                    senderID: comm.senderID,
+                    senderName: comm.senderName,
+                    senderPhotoData: comm.senderAvatarJPEG,
+                    isKnownSender: comm.isKnownSender,
+                    allowPreview: allowPreview
+                ) {
+                    result = NotificationCommunicationAvatar.applyCommunicationIntent(to: display, intent: intent)
+                } else {
+                    result = display
+                }
+            } else {
+                result = display
+            }
         } else if suppressedMuted,
             let display = pending.original.mutableCopy() as? UNMutableNotificationContent
         {

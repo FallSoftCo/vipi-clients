@@ -1,0 +1,2477 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "da",
+  "language_name": "Danish",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Danish_idioms",
+    "https://en.wiktionary.org/wiki/Category:Danish_slang",
+    "https://en.wiktionary.org/wiki/Category:Danish_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Danish_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Danish_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Danish_text_messaging_slang",
+    "https://ordnet.dk/ddo",
+    "https://da.wiktionary.org/",
+    "https://sproget.dk/",
+    "https://tatoeba.org/en/sentences/search?from=dan"
+  ],
+  "whole_utterances": [
+    {
+      "key": "bare rolig",
+      "en": "no worries / don't worry",
+      "canonical": "tag det roligt",
+      "gloss": "lit. just calm (ubiquitous Danish reassurance!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "intet problem",
+      "en": "no problem",
+      "canonical": "der er intet problem",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ingen problem",
+      "en": "no problem",
+      "canonical": "intet problem",
+      "gloss": "colloquial reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ingen årsag",
+      "en": "don't mention it / you're welcome",
+      "canonical": "det var så lidt",
+      "gloss": "lit. no cause",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det var så lidt",
+      "en": "you're welcome / don't mention it",
+      "canonical": "velbekomme, ingen årsag",
+      "gloss": "lit. that was so little",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "selv tak",
+      "en": "you're welcome / thank you too!",
+      "canonical": "tak i lige måde",
+      "gloss": "iconic warm Danish reciprocal thanks!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "det er helt fint",
+      "en": "all good / sounds good / no big deal",
+      "canonical": "alt er i orden",
+      "gloss": "universal Danish reassurance/agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det går nok",
+      "en": "it'll be fine / no big deal",
+      "canonical": "det skal nok gå",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alt er godt",
+      "en": "all good",
+      "canonical": "alt er fint",
+      "gloss": "check-in reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i orden",
+      "en": "sounds good / okay / deal",
+      "canonical": "det er i orden",
+      "gloss": "lit. in order",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "det lyder godt",
+      "en": "sounds good",
+      "canonical": "det lyder som en god idé",
+      "gloss": "agreement to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "det lyder som en plan",
+      "en": "sounds like a plan",
+      "canonical": "det er en aftale",
+      "gloss": "agreed on plan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det er en aftale",
+      "en": "it's a deal",
+      "canonical": "aftalt",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg er på",
+      "en": "I'm down / count me in",
+      "canonical": "jeg vil gerne være med",
+      "gloss": "lit. I am on (slang: I'm in!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "regn med mig",
+      "en": "count me in / count on me",
+      "canonical": "du kan regne med mig",
+      "gloss": "joining / support",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "selvfølgelig",
+      "en": "of course",
+      "canonical": "naturligvis",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sagtens",
+      "en": "easily / sure thing / no problem",
+      "canonical": "uden problemer",
+      "gloss": "beloved Danish reassuring adverb!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "helt sikkert",
+      "en": "for sure / definitely",
+      "canonical": "uden tvivl",
+      "gloss": "emphatic confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det kan du tro",
+      "en": "you bet",
+      "canonical": "ja, helt sikkert",
+      "gloss": "lit. you can believe that",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det giver mening",
+      "en": "makes sense",
+      "canonical": "det er logisk",
+      "gloss": "understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "god pointe",
+      "en": "good point",
+      "canonical": "det er en god pointe",
+      "gloss": "valid observation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fair nok",
+      "en": "fair enough",
+      "canonical": "det er rimeligt nok",
+      "gloss": "very common Danish acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "god beslutning",
+      "en": "good call",
+      "canonical": "det var et klogt valg",
+      "gloss": "praising a decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "forstået",
+      "en": "got it / understood",
+      "canonical": "jeg har forstået det",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "modtaget",
+      "en": "got it / copy that",
+      "canonical": "det er forstået",
+      "gloss": "crisp acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "i lige måde",
+      "en": "same here / likewise",
+      "canonical": "det samme til dig",
+      "gloss": "reciprocal wish/agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det samme her",
+      "en": "same here",
+      "canonical": "jeg har det på samme måde",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "min fejl",
+      "en": "my bad",
+      "canonical": "undskyld, det var min fejl",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "undskyld, min fejl",
+      "en": "sorry, my bad",
+      "canonical": "beklager, det var min skyld",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tusind tak",
+      "en": "thanks a ton",
+      "canonical": "mange tusind tak",
+      "gloss": "lit. a thousand thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mange tak",
+      "en": "thank you very much",
+      "canonical": "mange tak",
+      "gloss": "warm polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "med glæde",
+      "en": "my pleasure",
+      "canonical": "det var så lidt, med glæde",
+      "gloss": "warm polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det er på min regning",
+      "en": "it's on me / my treat",
+      "canonical": "jeg betaler for det",
+      "gloss": "covering the bill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg giver",
+      "en": "my treat / it's on me",
+      "canonical": "jeg betaler",
+      "gloss": "lit. I give (idiomatic Danish for treating!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det er op til dig",
+      "en": "up to you",
+      "canonical": "du bestemmer selv",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "som du vil",
+      "en": "suit yourself / up to you",
+      "canonical": "gør som du foretrækker",
+      "gloss": "choice deferral",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "er det rigtigt?",
+      "en": "for real? / really?",
+      "canonical": "mener du det alvorligt?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seriøst?",
+      "en": "for real? / seriously?",
+      "canonical": "mener du det seriøst?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "seriøst",
+      "en": "for real / seriously",
+      "canonical": "helt alvorligt",
+      "gloss": "genuinely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "uden pis",
+      "en": "no cap / honestly",
+      "canonical": "helt ærligt, uden løgn",
+      "gloss": "colloquial Danish: no BS / honestly",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helt ærligt",
+      "en": "honestly / to be honest",
+      "canonical": "ærligt talt",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aldrig i livet",
+      "en": "no way / never in my life",
+      "canonical": "under ingen omstændigheder",
+      "gloss": "emphatic refusal",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "det passer ikke",
+      "en": "no way / that can't be true",
+      "canonical": "det tror jeg ikke på",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ej, vel?",
+      "en": "no way, right?",
+      "canonical": "det mener du ikke?",
+      "gloss": "iconic Danish 'ej' disbelief!",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laver du sjov?",
+      "en": "are you kidding me?",
+      "canonical": "taler du alvorligt?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du laver sjov",
+      "en": "you're kidding",
+      "canonical": "du joker bare",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bare for sjov",
+      "en": "just kidding",
+      "canonical": "jeg lavede bare sjov",
+      "gloss": "joke retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg laver bare sjov",
+      "en": "I'm just kidding",
+      "canonical": "det var kun en spøg",
+      "gloss": "retracting a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tage gas på",
+      "en": "pull someone's leg / tease",
+      "canonical": "drille eller lave sjov med nogen",
+      "gloss": "lit. take gas on (classic Danish idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tager du gas på mig?",
+      "en": "are you pulling my leg?",
+      "canonical": "laver du sjov med mig?",
+      "gloss": "teasing check",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "for vildt",
+      "en": "that's wild / awesome",
+      "canonical": "helt utroligt",
+      "gloss": "very common Danish slang amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mega fedt",
+      "en": "that's awesome / super cool",
+      "canonical": "virkelig fantastisk",
+      "gloss": "modern Danish youth praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvor fedt",
+      "en": "that's awesome",
+      "canonical": "hvor fantastisk",
+      "gloss": "enthusiastic approval",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvor er det ærgerligt",
+      "en": "what a shame",
+      "canonical": "det er virkelig synd",
+      "gloss": "pity / regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvor synd",
+      "en": "what a shame / too bad",
+      "canonical": "det er en skam",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ærgerligt",
+      "en": "too bad / bummer",
+      "canonical": "det var synd",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sikken en lettelse",
+      "en": "what a relief",
+      "canonical": "heldigvis",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "heldigvis",
+      "en": "thank goodness / luckily",
+      "canonical": "sikken et held",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kom nu",
+      "en": "come on",
+      "canonical": "kom så",
+      "gloss": "urging or mild disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "slap af",
+      "en": "chill out / calm down / no way!",
+      "canonical": "tag det roligt",
+      "gloss": "very flexible Danish: relax! or whoa!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tag det roligt",
+      "en": "take it easy / calm down",
+      "canonical": "slap af, ingen stress",
+      "gloss": "relax / de-escalate",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hold nu op",
+      "en": "cut it out / come on / no way!",
+      "canonical": "stop med det",
+      "gloss": "stop it or playful disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lad være",
+      "en": "knock it off / don't do that",
+      "canonical": "stop med det",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "giv mig lige en pause",
+      "en": "give me a break",
+      "canonical": "lad mig lige være i fred",
+      "gloss": "exasperation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvordan går det?",
+      "en": "how's it going?",
+      "canonical": "hvordan har du det?",
+      "gloss": "universal Danish check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "hvad så?",
+      "en": "what's up?",
+      "canonical": "hvad sker der?",
+      "gloss": "lit. what then? (classic Danish casual greeting!)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvad sker der?",
+      "en": "what's up / what's happening?",
+      "canonical": "hvad er nyt?",
+      "gloss": "casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "længe siden!",
+      "en": "long time no see!",
+      "canonical": "det er lang tid siden!",
+      "gloss": "warm reunion greeting",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "god morgen",
+      "en": "good morning",
+      "canonical": "godmorgen",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "god nat",
+      "en": "good night",
+      "canonical": "godnat",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi ses",
+      "en": "see you later",
+      "canonical": "på gensyn",
+      "gloss": "universal Danish farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "vi ses snart",
+      "en": "see you soon",
+      "canonical": "på snarligt gensyn",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi ses i morgen",
+      "en": "see you tomorrow",
+      "canonical": "ses i morgen",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi tales ved",
+      "en": "talk soon",
+      "canonical": "vi snakkes ved snart",
+      "gloss": "lit. we talk by (classic Danish sign-off)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi snakkes ved",
+      "en": "talk soon / catch you later",
+      "canonical": "vi tales ved snart",
+      "gloss": "casual chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pas på dig selv",
+      "en": "take care",
+      "canonical": "pas godt på dig selv",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "god tur",
+      "en": "safe travels / have a nice trip",
+      "canonical": "god rejse",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kom godt hjem",
+      "en": "get home safe",
+      "canonical": "pas på på vejen hjem",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skriv når du er hjemme",
+      "en": "text me when you get home",
+      "canonical": "send en besked når du er kommet hjem",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sov godt",
+      "en": "sleep tight",
+      "canonical": "sov rigtig godt",
+      "gloss": "warm goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "drøm sødt",
+      "en": "sweet dreams",
+      "canonical": "sov godt og drøm sødt",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "velbekomme",
+      "en": "enjoy your meal / you're welcome",
+      "canonical": "nyd din mad",
+      "gloss": "mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "god bedring",
+      "en": "get well soon",
+      "canonical": "bliv hurtigt rask",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tillykke med fødselsdagen",
+      "en": "happy birthday",
+      "canonical": "hjertelig tillykke med fødselsdagen",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prosit",
+      "en": "bless you",
+      "canonical": "prosit",
+      "gloss": "traditional Danish sneeze response",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skål",
+      "en": "cheers",
+      "canonical": "skål",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "savner dig",
+      "en": "miss you",
+      "canonical": "jeg savner dig",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg elsker dig",
+      "en": "love you",
+      "canonical": "jeg elsker dig højt",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "så stolt af dig",
+      "en": "so proud of you",
+      "canonical": "jeg er meget stolt af dig",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "er på vej",
+      "en": "on my way",
+      "canonical": "jeg er på vej nu",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "er straks tilbage",
+      "en": "be right back",
+      "canonical": "jeg kommer tilbage om et øjeblik",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vent lige lidt",
+      "en": "hold on / hang on",
+      "canonical": "vent et øjeblik",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "et øjeblik",
+      "en": "wait a second / hold on",
+      "canonical": "vent et sekund",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tag dig god tid",
+      "en": "take your time",
+      "canonical": "der er ingen hast",
+      "gloss": "reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ingen hast",
+      "en": "no rush",
+      "canonical": "du behøver ikke skynde dig",
+      "gloss": "relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "giv mig besked",
+      "en": "let me know",
+      "canonical": "sig til når du ved det",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sig til",
+      "en": "let me know / speak up",
+      "canonical": "giv besked",
+      "gloss": "ubiquitous crisp Danish phrase!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hold mig opdateret",
+      "en": "keep me posted",
+      "canonical": "hold mig orienteret",
+      "gloss": "ongoing updates",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lige meget",
+      "en": "never mind / doesn't matter",
+      "canonical": "det er lige meget",
+      "gloss": "dropping a topic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "glem det",
+      "en": "never mind / forget it",
+      "canonical": "lad det ligge",
+      "gloss": "canceling an earlier remark",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ingen anelse",
+      "en": "no idea / beats me",
+      "canonical": "jeg ved det overhovedet ikke",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det ved jeg ikke",
+      "en": "I don't know",
+      "canonical": "ingen anelse",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvem ved",
+      "en": "beats me / who knows",
+      "canonical": "ingen ved det",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "forresten",
+      "en": "by the way",
+      "canonical": "apropos",
+      "gloss": "topic pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ærligt talt",
+      "en": "to be honest",
+      "canonical": "for at være helt ærlig",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg vil ikke lyve",
+      "en": "not gonna lie",
+      "canonical": "ærligt talt",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "det er hvad det er",
+      "en": "it is what it is",
+      "canonical": "sådan er det bare",
+      "gloss": "pragmatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sådan er det bare",
+      "en": "it is what it is",
+      "canonical": "man kan ikke ændre det",
+      "gloss": "pragmatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kort sagt",
+      "en": "in a nutshell / long story short",
+      "canonical": "for at gøre en lang historie kort",
+      "gloss": "concise summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lang historie kort",
+      "en": "long story short",
+      "canonical": "kort fortalt",
+      "gloss": "brief summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "i en nøddeskal",
+      "en": "in a nutshell",
+      "canonical": "kort opsummeret",
+      "gloss": "concise summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "slå koldt vand i blodet",
+      "en": "keep your cool / chill out",
+      "canonical": "bevar roen og overreager ikke",
+      "gloss": "lit. pour cold water in the blood!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "have is i maven",
+      "en": "keep calm under pressure",
+      "canonical": "bevare roen i en presset situation",
+      "gloss": "lit. have ice in the stomach!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en leg",
+      "en": "piece of cake",
+      "canonical": "meget nemt",
+      "gloss": "lit. a game / child's play",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nemt som ingenting",
+      "en": "piece of cake",
+      "canonical": "utrolig let",
+      "gloss": "super easy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "held og lykke",
+      "en": "good luck",
+      "canonical": "jeg ønsker dig held og lykke",
+      "gloss": "standard good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "knæk og bræk",
+      "en": "break a leg",
+      "canonical": "held og lykke med det!",
+      "gloss": "lit. crack and break (traditional Danish theatrical good luck!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg krydser fingre",
+      "en": "fingers crossed",
+      "canonical": "jeg håber virkelig det lykkes",
+      "gloss": "hoping for luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "krydser fingre!",
+      "en": "fingers crossed!",
+      "canonical": "jeg håber så meget det går godt!",
+      "gloss": "emphatic hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "syv ni tretten",
+      "en": "knock on wood",
+      "canonical": "lad os håbe heldet varer ved",
+      "gloss": "lit. seven nine thirteen (Danish knock on wood!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hold ud",
+      "en": "hang in there",
+      "canonical": "bliv ved, giv ikke op",
+      "gloss": "encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du klarer den",
+      "en": "you got this",
+      "canonical": "det skal du nok klare",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "godt gået",
+      "en": "way to go / good job",
+      "canonical": "virkelig godt klaret",
+      "gloss": "classic Danish praise!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "godt klaret",
+      "en": "good job / nailed it",
+      "canonical": "du gjorde det fantastisk",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lige i øjet",
+      "en": "nailed it / spot on",
+      "canonical": "ramte helt plet",
+      "gloss": "lit. right in the eye (bullseye!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg er skrubsulten",
+      "en": "I'm starving",
+      "canonical": "jeg er ekstremt sulten",
+      "gloss": "lit. scrub-hungry (very hungry!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg er helt færdig",
+      "en": "I'm exhausted",
+      "canonical": "jeg er totalt udmattet",
+      "gloss": "lit. completely finished",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg er smadret",
+      "en": "I'm exhausted",
+      "canonical": "jeg er meget træt",
+      "gloss": "lit. smashed (worn out)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lukket med syv segl",
+      "en": "my lips are sealed",
+      "canonical": "jeg siger ikke et ord til nogen",
+      "gloss": "lit. sealed with seven seals",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ud med sproget",
+      "en": "spill the tea / spit it out",
+      "canonical": "fortæl mig det hele",
+      "gloss": "lit. out with the language!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvad er hagen?",
+      "en": "what's the catch?",
+      "canonical": "hvad er den skjulte ulempe?",
+      "gloss": "lit. what's the hook?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bedre sent end aldrig",
+      "en": "better late than never",
+      "canonical": "hellere sent end slet ikke",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lettere sagt end gjort",
+      "en": "easier said than done",
+      "canonical": "nemmere i ord end i handling",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "når man taler om solen",
+      "en": "speak of the devil",
+      "canonical": "vi talte lige om dig",
+      "gloss": "lit. when you speak of the sun (Danish version!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lidt sløj",
+      "en": "under the weather",
+      "canonical": "føler mig lidt småsyg",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en sjælden gang imellem",
+      "en": "once in a blue moon",
+      "canonical": "ekstremt sjældent",
+      "gloss": "very rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "koster det hvide ud af øjnene",
+      "en": "cost an arm and a leg",
+      "canonical": "være enormt dyrt",
+      "gloss": "lit. cost the white out of the eyes!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gå i seng",
+      "en": "hit the sack",
+      "canonical": "lægge sig til at sove",
+      "gloss": "going to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sige stop for i dag",
+      "en": "call it a day",
+      "canonical": "holde fyraften for i dag",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bide i det sure æble",
+      "en": "bite the bullet",
+      "canonical": "acceptere noget ubehageligt",
+      "gloss": "lit. bite into the sour apple",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "springe over hvor gærdet er lavest",
+      "en": "cut corners",
+      "canonical": "vælge den nemmeste og dårligere løsning",
+      "gloss": "lit. jump where the fence is lowest",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "på samme bølgelængde",
+      "en": "on the same page",
+      "canonical": "helt enige og afstemte",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ud af det blå",
+      "en": "out of the blue",
+      "canonical": "pludselig og uventet",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "indtil videre går det godt",
+      "en": "so far so good",
+      "canonical": "so far er alt fint",
+      "gloss": "positive progress",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiden flyver",
+      "en": "time flies",
+      "canonical": "tiden går utrolig hurtigt",
+      "gloss": "rapid time",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jeg er lutter ører",
+      "en": "I'm all ears",
+      "canonical": "jeg lytter meget opmærksomt",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helt blæst bagover",
+      "en": "mind blown / blown away",
+      "canonical": "fuldstændig forbløffet",
+      "gloss": "lit. blown backwards",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "kh",
+      "canonical": "kærlig hilsen",
+      "gloss": "kærlig hilsen (warm regards / love)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mvh",
+      "canonical": "med venlig hilsen",
+      "gloss": "med venlig hilsen (kind regards)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vh",
+      "canonical": "venlig hilsen",
+      "gloss": "venlig hilsen (kind regards)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "osv",
+      "canonical": "og så videre",
+      "gloss": "og så videre (etc.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pga",
+      "canonical": "på grund af",
+      "gloss": "på grund af (because of)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fx",
+      "canonical": "for eksempel",
+      "gloss": "for eksempel (for example)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dvs",
+      "canonical": "det vil sige",
+      "gloss": "det vil sige (that is to say / i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bl.a.",
+      "canonical": "blandt andet",
+      "gloss": "blandt andet (among others)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mht",
+      "canonical": "med hensyn til",
+      "gloss": "med hensyn til (regarding)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ca.",
+      "canonical": "cirka",
+      "gloss": "cirka (approximately)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ikk",
+      "canonical": "ikke",
+      "gloss": "ikke (not / right?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sq",
+      "canonical": "sgu",
+      "gloss": "sgu (really / darn — intensifier)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "self",
+      "canonical": "selvfølgelig",
+      "gloss": "selvfølgelig (of course)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "forresten",
+      "canonical": "forresten",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ærligt talt",
+      "canonical": "ærligt talt",
+      "gloss": "clause opener: to be honest",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kort sagt",
+      "canonical": "kort sagt",
+      "gloss": "clause opener: long story short",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "det passer ikke",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "undskyld, min fejl",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "det lyder godt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "all good",
+      "local": "det er helt fint",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "bare rolig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no problem",
+      "local": "intet problem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no big deal",
+      "local": "det gør ingenting",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "er på vej",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "er straks tilbage",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "seriøst",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "for real?",
+      "local": "seriøst?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no cap",
+      "local": "helt ærligt, uden at lyve",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "lige meget, glem det",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "hold ud",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "en leg",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "knæk og bræk!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "længe siden!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "pas på dig selv",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "hvad så",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "hvad så?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "hvordan går det?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "fair enough",
+      "local": "fair nok",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "det giver mening",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "med glæde",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "det var så lidt",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "jeg krydser fingre",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "god beslutning",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "regn med mig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "jeg er på",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "bare for sjov",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "som du vil",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "giv mig besked",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "hold mig opdateret",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "vi ses senere",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "vi snakkes ved snart",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "sov godt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "drøm sødt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "det samme her",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "held og lykke",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "sådan er det bare",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "vent lige lidt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "et øjeblik",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "vent lige et sekund",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "kom nu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "det kan du tro",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ingen anelse",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ingen anelse",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "jeg er skrubsulten",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "jeg er helt udmattet",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "jeg vil ikke lyve",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "ærligt talt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "forresten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "tusind tak",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you're welcome",
+      "local": "selv tak",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "bless you",
+      "local": "prosit!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "skål!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "what a shame",
+      "local": "hvor er det ærgerligt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "hvor synd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "for vildt",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "hvor fedt",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "selvfølgelig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sure thing",
+      "local": "sagtens, helt sikkert",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "forstået",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "my treat",
+      "local": "jeg giver",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "det er på min regning",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "det er op til dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "tag dig god tid",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ingen hast",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "skriv når du er hjemme",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "kom godt hjem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "god tur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "god bedring",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "happy birthday",
+      "local": "tillykke med fødselsdagen!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "velbekomme!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "god morgen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "god nat",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "vi ses snart",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "vi ses i morgen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "savner dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "jeg elsker dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so proud of you",
+      "local": "jeg er så stolt af dig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "godt gået!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "lige i øjet!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "godt klaret",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "god pointe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "helt sikkert",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you got this",
+      "local": "du klarer den",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "tag det roligt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "slap af og tag det roligt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "slap af",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "min mund er lukket med syv segl",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "ud med sproget, fortæl alt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "hold nu op",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "lad være med det",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "giv mig lige en pause",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "du laver sjov",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "laver du sjov med mig?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "hvad er hagen?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "lang historie kort",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "bedre sent end aldrig",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "lettere sagt end gjort",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "når man taler om solen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "lidt sløj",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "en sjælden gang imellem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "koster det hvide ud af øjnene",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "gå i seng",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "sige stop for i dag",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "bide i det sure æble",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "springe over hvor gærdet er lavest",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "ved at tage gas på dig",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "på samme bølgelængde",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "ud af det blå",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "indtil videre går det godt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "tiden flyver",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "sikken en lettelse",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "krydser fingre!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "jeg er lutter ører",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "helt blæst bagover",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "det lyder som en plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "i en nøddeskal",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -46,4 +46,27 @@ final class FriendInvitationLinkCoreTests: XCTestCase {
             XCTAssertNil(FriendInvitationLink.username(in: url), raw)
         }
     }
+
+    func testActiveRitualWindowFollowsMorningAndGoodnightBoundaries() {
+        let utc = "UTC"
+        let baseDayMs: Int64 = 1_767_225_600_000  // 2026-01-01 00:00:00 UTC
+        let minuteMs: Int64 = 60_000
+
+        XCTAssertEqual(
+            DailyRitualMomentPolicy.activeRitualWindow(nowMs: baseDayMs + 10 * minuteMs, localZoneId: utc),
+            .goodnight
+        )
+        XCTAssertEqual(
+            DailyRitualMomentPolicy.activeRitualWindow(nowMs: baseDayMs + 300 * minuteMs, localZoneId: utc),
+            .morning
+        )
+        XCTAssertEqual(
+            DailyRitualMomentPolicy.activeRitualWindow(nowMs: baseDayMs + 780 * minuteMs, localZoneId: utc),
+            .dissolved
+        )
+        XCTAssertEqual(
+            DailyRitualMomentPolicy.activeRitualWindow(nowMs: baseDayMs + 1_200 * minuteMs, localZoneId: utc),
+            .goodnight
+        )
+    }
 }

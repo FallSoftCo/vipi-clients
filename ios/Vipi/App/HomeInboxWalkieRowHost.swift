@@ -7,6 +7,7 @@ import VipiCore
 @Observable
 final class HomeInboxWalkieControllerStore {
     let coordinator = WalkieFlowSessionCoordinator()
+    let audioPipeline = WalkieAudioPipeline()
     private var controllers: [String: WalkieSwipeRowController] = [:]
 
     func controller(for threadId: String) -> WalkieSwipeRowController {
@@ -63,6 +64,16 @@ struct HomeInboxWalkieRowView<RowContent: View>: View {
             case .group(let group, _): return group.title
             }
         }()
+        let dispatchTarget: WalkieDispatchTarget? = {
+            switch conversation {
+            case .friend(let thread): return .direct(thread.peer)
+            case .group(let group, _): return .group(group.id)
+            }
+        }()
+        let liveLevel =
+            walkieStore.audioPipeline.isActive(for: rowKey)
+            ? CGFloat(max(0.12, walkieStore.audioPipeline.liveLevel))
+            : 0.14
         let rowState = WalkieSwipeRowUiState(
             threadId: rowKey,
             displayName: displayName,
@@ -73,12 +84,27 @@ struct HomeInboxWalkieRowView<RowContent: View>: View {
             isMuted: prefs.muted,
             isArchived: prefs.archived,
             isUnread: showsUnread,
+            liveAudioLevel: liveLevel,
             selectionMode: selectionMode,
             supportsCallMe: !conversation.isGroup && isTrusted && !isGuestRow
         )
         let rowActions = WalkieSwipeRowActions(
             onOpenThread: { if selectionMode { onToggleSelect() } else { onOpen() } },
             onCallMeTap: { if let directPeer { onCallMe(directPeer) } },
+            onExpressStarted: { _ in
+                guard let dispatchTarget, !isGuestRow, isTrusted else { return }
+                walkieStore.audioPipeline.begin(target: dispatchTarget, threadKey: rowKey)
+            },
+            onExpressCommitted: { _ in
+                walkieStore.audioPipeline.commitAndSend(
+                    chat: chat,
+                    groups: chat.groups,
+                    fallbackTarget: dispatchTarget
+                )
+            },
+            onExpressCancelled: {
+                walkieStore.audioPipeline.cancel()
+            },
             onTriageAction: { kind in
                 switch kind {
                 case .pin:

@@ -271,6 +271,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             StudioVoiceStore.shared.resetForAccountDeletion()
             StudioPhrasesStore.shared.resetForAccountDeletion()
             await GrammarPackStore.shared.resetForAccountDeletion()
+            SlangPackStore.shared.resetForAccountDeletion()
             UserDefaults.standard.removeObject(forKey: NativePronunciationStore.offlineOnlyDefaultsKey)
         } else {
             await GrammarEngine.shared.closeAll()
@@ -284,6 +285,9 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         UserDefaults.standard.removeObject(forKey: "immersionMode")
         UserDefaults.standard.removeObject(forKey: "guestMode")
         UserDefaults.standard.removeObject(forKey: "full-message-gestures-v1-seen")
+        DeepImmersionTooltipStore.reset()
+        GestureDiscoveryCoachStore.reset()
+        VoiceWaveformStore.clearMemoryCache()
         UserDefaults.standard.set(true, forKey: AuthenticationManager.ephemeralNextSignInKey)
         CellRoutingStore.clearPinnedHomeCellURL()
         ServerClock.shared.reset()

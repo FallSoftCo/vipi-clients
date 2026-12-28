@@ -71,9 +71,6 @@ internal class SpatialShellCoordinator(
     var pendingAuxiliaryDestination by mutableStateOf<SpatialAuxiliaryDestination?>(null)
         private set
 
-    var pendingWayfinderQuery by mutableStateOf<String?>(null)
-        private set
-
     var focusedBroadcastSenderId by mutableStateOf<String?>(null)
         private set
 
@@ -470,7 +467,7 @@ internal class SpatialShellCoordinator(
             HorizonAtlasDestination.ETIQUETTE ->
                 routeFullAccountDestination(SpatialAuxiliaryDestination.ETIQUETTE)
             HorizonAtlasDestination.SHARE_TARGET ->
-                routeFullAccountDestination(SpatialAuxiliaryDestination.SHARE_TARGET)
+                routeFullAccountDestination(SpatialAuxiliaryDestination.PLACE_RITUALS)
         }
     }
 
@@ -529,9 +526,13 @@ internal class SpatialShellCoordinator(
     }
 
     fun openOmnibarWayfinder(rawQuery: String) {
+        val trimmed = rawQuery.trim()
         clearOmnibarQuery()
-        pendingWayfinderQuery = rawQuery.trim()
-        pendingAuxiliaryDestination = SpatialAuxiliaryDestination.WAYFINDER
+        if (trimmed.isNotEmpty()) {
+            saveOmnibarNoteToMe(trimmed)
+        } else {
+            pendingAuxiliaryDestination = SpatialAuxiliaryDestination.PLACE_RITUALS
+        }
     }
 
     private fun clearOmnibarQuery() {
@@ -615,7 +616,6 @@ internal class SpatialShellCoordinator(
         parcelSession = HorizonParcelSessionState()
         pendingOpenPeerId = null
         pendingAuxiliaryDestination = null
-        pendingWayfinderQuery = null
         focusedBroadcastSenderId = null
         dismissedRitualMomentKeys = emptySet()
         completedRitualMomentKeys = emptySet()

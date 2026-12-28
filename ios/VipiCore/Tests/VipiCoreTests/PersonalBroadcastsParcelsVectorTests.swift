@@ -1335,4 +1335,94 @@ final class PersonalBroadcastsParcelsVectorTests: XCTestCase {
             XCTFail("Expected validateStatusNote to succeed after trimming whitespace")
         }
     }
+
+    func testVoicePostcardOptionalE2eeKeyFieldsRoundTripAndOmitWhenNil() {
+        let validSha = String(repeating: "a", count: 64)
+        let blobId = "11111111-1111-4111-8111-111111111111"
+        let attachmentId = "22222222-2222-4222-8222-222222222222"
+        let keyB64 = BroadcastsPolicy.encodeBase64(Data(repeating: 0x42, count: 32))
+        let sentAtMs: Int64 = 1_760_000_000_000
+        let expiresAtMs = sentAtMs + Int64(BroadcastsPolicy.defaultTtlSeconds) * 1_000
+
+        let legacyEnvelope = BroadcastInnerEnvelope(
+            broadcastId: "33333333-3333-4333-8333-333333333333",
+            sentAtMs: sentAtMs,
+            expiresAtMs: expiresAtMs,
+            audienceSubsetId: "circle.close",
+            keyEpoch: 1,
+            content: .voicePostcard(
+                VoicePostcardPayload(
+                    mediaBlobId: blobId,
+                    mediaSha256: validSha,
+                    mimeType: "audio/mp4",
+                    durationMs: 4_000,
+                    waveformSamples: [12, 48, 72],
+                    transcriptHint: nil
+                )
+            )
+        )
+        let legacyJson = BroadcastsInnerCodec.encodeInnerEnvelopeJson(legacyEnvelope)
+        XCTAssertFalse(legacyJson.contains("media_key_b64"))
+        XCTAssertFalse(legacyJson.contains("media_attachment_id"))
+        XCTAssertFalse(legacyJson.contains("media_plaintext_bytes"))
+        if case .ok(let decodedLegacy) = BroadcastsInnerCodec.decodeInnerEnvelopeJson(legacyJson) {
+            XCTAssertEqual(decodedLegacy, legacyEnvelope)
+        } else {
+            XCTFail("Expected legacy voice postcard JSON to decode cleanly")
+        }
+
+        let keyedEnvelope = BroadcastInnerEnvelope(
+            broadcastId: "44444444-4444-4444-8444-444444444444",
+            sentAtMs: sentAtMs,
+            expiresAtMs: expiresAtMs,
+            audienceSubsetId: "circle.close",
+            keyEpoch: 1,
+            content: .voicePostcard(
+                VoicePostcardPayload(
+                    mediaBlobId: blobId,
+                    mediaSha256: validSha,
+                    mimeType: "audio/mp4",
+                    durationMs: 4_000,
+                    waveformSamples: [12, 48, 72],
+                    transcriptHint: "hello",
+                    mediaKeyB64: keyB64,
+                    mediaAttachmentId: attachmentId,
+                    mediaPlaintextBytes: 12_345
+                )
+            )
+        )
+        let keyedJson = BroadcastsInnerCodec.encodeInnerEnvelopeJson(keyedEnvelope)
+        XCTAssertTrue(keyedJson.contains("\"media_key_b64\":\"\(keyB64)\""))
+        XCTAssertTrue(keyedJson.contains("\"media_attachment_id\":\"\(attachmentId)\""))
+        XCTAssertTrue(keyedJson.contains("\"media_plaintext_bytes\":12345"))
+        if case .ok(let decodedKeyed) = BroadcastsInnerCodec.decodeInnerEnvelopeJson(keyedJson) {
+            XCTAssertEqual(decodedKeyed, keyedEnvelope)
+        } else {
+            XCTFail("Expected keyed voice postcard JSON to round-trip cleanly")
+        }
+
+        let badKey = BroadcastInnerEnvelope(
+            broadcastId: "55555555-5555-4555-8555-555555555555",
+            sentAtMs: sentAtMs,
+            expiresAtMs: expiresAtMs,
+            audienceSubsetId: "circle.close",
+            keyEpoch: 1,
+            content: .voicePostcard(
+                VoicePostcardPayload(
+                    mediaBlobId: blobId,
+                    mediaSha256: validSha,
+                    mimeType: "audio/mp4",
+                    durationMs: 4_000,
+                    waveformSamples: [20, 40],
+                    transcriptHint: nil,
+                    mediaKeyB64: BroadcastsPolicy.encodeBase64(Data(repeating: 1, count: 16))
+                )
+            )
+        )
+        if case .err(let code) = BroadcastsInnerCodec.validateEnvelope(badKey) {
+            XCTAssertEqual(code, "invalid_media_key")
+        } else {
+            XCTFail("Expected invalid_media_key for 16-byte key")
+        }
+    }
 }

@@ -1,0 +1,2947 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "vi",
+  "language_name": "Vietnamese",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Vietnamese_idioms",
+    "https://en.wiktionary.org/wiki/Category:Vietnamese_slang",
+    "https://en.wiktionary.org/wiki/Category:Vietnamese_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Vietnamese_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Vietnamese_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Vietnamese_informal_terms",
+    "local:vipi-grammar-lab/dist/vietnamese-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "không sao",
+      "en": "no worries / it's okay",
+      "canonical": "không có vấn đề gì",
+      "gloss": "lit. no star/why",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "không sao đâu",
+      "en": "no worries at all",
+      "canonical": "không có vấn đề gì đâu",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "không có gì",
+      "en": "you're welcome / it's nothing",
+      "canonical": "không có gì đâu",
+      "gloss": "standard reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "không có chi",
+      "en": "you're welcome",
+      "canonical": "không có gì đâu",
+      "gloss": "Southern/Central warm reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "không vấn đề gì",
+      "en": "no problem",
+      "canonical": "không có vấn đề gì",
+      "gloss": "clear reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ok luôn",
+      "en": "sounds good / absolutely",
+      "canonical": "đồng ý ngay",
+      "gloss": "enthusiastic chat agreement",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "được luôn",
+      "en": "sure thing / I'm down",
+      "canonical": "đồng ý luôn",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chốt đơn",
+      "en": "deal / it's locked in",
+      "canonical": "đồng ý chốt kế hoạch",
+      "gloss": "livestream slang: close the order",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chốt kèo",
+      "en": "sounds like a plan / locked in",
+      "canonical": "đồng ý hẹn gặp",
+      "gloss": "youth slang: lock the plan",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trời ơi",
+      "en": "oh my goodness / no way",
+      "canonical": "ôi trời ơi",
+      "gloss": "universal exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "trời đất ơi",
+      "en": "good heavens / OMG",
+      "canonical": "ôi trời ơi",
+      "gloss": "emphatic exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "thiệt hả",
+      "en": "for real?",
+      "canonical": "thật vậy sao?",
+      "gloss": "Southern colloquial disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thiệt hả?",
+      "en": "for real?",
+      "canonical": "thật vậy sao?",
+      "gloss": "Southern disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thật à",
+      "en": "really?",
+      "canonical": "thật vậy sao?",
+      "gloss": "Northern colloquial disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thật à?",
+      "en": "for real?",
+      "canonical": "thật vậy sao?",
+      "gloss": "Northern disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thật luôn",
+      "en": "for real / seriously",
+      "canonical": "thật sự luôn",
+      "gloss": "emphatic chat confirmation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "không thể tin được",
+      "en": "no way / unbelievable",
+      "canonical": "không thể tin nổi",
+      "gloss": "surprise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "làm gì có",
+      "en": "no way / as if",
+      "canonical": "không hề có chuyện đó",
+      "gloss": "disbelief brush-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xạo quá",
+      "en": "stop kidding / bluffing",
+      "canonical": "nói đùa thôi",
+      "gloss": "Southern playful disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đỉnh quá",
+      "en": "awesome / top-tier",
+      "canonical": "quá xuất sắc",
+      "gloss": "lit. peak (praise)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đỉnh của chóp",
+      "en": "absolute best / GOAT",
+      "canonical": "xuất sắc nhất",
+      "gloss": "Gen-Z praise idiom",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xịn xò",
+      "en": "fancy / cool / top-notch",
+      "canonical": "rất chất lượng và đẹp",
+      "gloss": "youth slang praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "chất quá",
+      "en": "so cool / dope",
+      "canonical": "rất tuyệt vời",
+      "gloss": "youth slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tuyệt vời",
+      "en": "that's awesome",
+      "canonical": "rất tuyệt vời",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "quá đỉnh",
+      "en": "nailed it / awesome",
+      "canonical": "quá xuất sắc",
+      "gloss": "strong praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xuất sắc",
+      "en": "nailed it / outstanding",
+      "canonical": "rất xuất sắc",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cố lên",
+      "en": "hang in there / you got this",
+      "canonical": "cố gắng lên nhé",
+      "gloss": "universal encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bạn làm được mà",
+      "en": "you got this",
+      "canonical": "bạn có thể làm được",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đừng lo",
+      "en": "don't worry / no worries",
+      "canonical": "đừng lo lắng",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ngủ ngon",
+      "en": "good night / sleep tight",
+      "canonical": "chúc ngủ ngon",
+      "gloss": "casual night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "chúc ngủ ngon",
+      "en": "good night / sleep well",
+      "canonical": "chúc bạn ngủ ngon",
+      "gloss": "warm night wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mơ đẹp nhé",
+      "en": "sweet dreams",
+      "canonical": "chúc bạn mơ đẹp",
+      "gloss": "warm night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lâu rồi không gặp",
+      "en": "long time no see",
+      "canonical": "đã lâu lắm rồi không gặp",
+      "gloss": "classic greeting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dạo này sao rồi",
+      "en": "how's it going?",
+      "canonical": "dạo này bạn thế nào?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dạo này sao rồi?",
+      "en": "how's it going?",
+      "canonical": "dạo này bạn thế nào?",
+      "gloss": "friendly check-in question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "có chuyện gì thế",
+      "en": "what's up?",
+      "canonical": "có chuyện gì vậy?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "có chuyện gì thế?",
+      "en": "what's up?",
+      "canonical": "có chuyện gì vậy?",
+      "gloss": "casual check-in question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tùy bạn",
+      "en": "up to you / suit yourself",
+      "canonical": "tùy bạn quyết định",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tùy bạn thôi",
+      "en": "whatever works for you",
+      "canonical": "tùy bạn quyết định thôi",
+      "gloss": "casual choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sao cũng được",
+      "en": "anything works / whatever",
+      "canonical": "thế nào cũng được",
+      "gloss": "easygoing reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đùa thôi",
+      "en": "just kidding",
+      "canonical": "tôi chỉ đùa thôi",
+      "gloss": "clarifying a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nói đùa thôi",
+      "en": "just kidding",
+      "canonical": "chỉ nói đùa thôi",
+      "gloss": "clarifying a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chọc bạn thôi",
+      "en": "just pulling your leg",
+      "canonical": "chỉ trêu bạn thôi",
+      "gloss": "playful teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bạn đùa à?",
+      "en": "are you kidding me?",
+      "canonical": "bạn đang đùa phải không?",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chuyện nhỏ",
+      "en": "piece of cake / no big deal",
+      "canonical": "chuyện rất nhỏ thôi",
+      "gloss": "lit. small matter",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dễ ợt",
+      "en": "piece of cake / super easy",
+      "canonical": "rất dễ dàng",
+      "gloss": "casual idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dễ như ăn kẹo",
+      "en": "piece of cake",
+      "canonical": "dễ như ăn kẹo",
+      "gloss": "lit. easy as eating candy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dễ như trở bàn tay",
+      "en": "piece of cake",
+      "canonical": "rất dễ dàng",
+      "gloss": "lit. easy as turning a palm",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bó tay",
+      "en": "I give up / beats me / speechless",
+      "canonical": "không biết làm sao nữa",
+      "gloss": "lit. tied hands",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bó tay luôn",
+      "en": "totally speechless / beats me",
+      "canonical": "không còn cách nào",
+      "gloss": "emphatic bó tay",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kệ đi",
+      "en": "never mind / let it be",
+      "canonical": "mặc kệ đi",
+      "gloss": "dismissing worry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kệ nó đi",
+      "en": "forget about it",
+      "canonical": "bỏ qua chuyện đó đi",
+      "gloss": "dismissing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đi cẩn thận nhé",
+      "en": "get home safe / safe travels",
+      "canonical": "bạn đi cẩn thận nhé",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "về nhà an toàn nhé",
+      "en": "get home safe",
+      "canonical": "về nhà an toàn nhé",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tới nơi nhắn mình nhé",
+      "en": "text me when you get home",
+      "canonical": "khi đến nơi hãy nhắn cho tôi",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chúc thượng lộ bình an",
+      "en": "safe travels",
+      "canonical": "chúc bạn đi đường bình an",
+      "gloss": "formal/idiomatic wish",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "giữ gìn sức khỏe nhé",
+      "en": "take care of yourself",
+      "canonical": "hãy giữ gìn sức khỏe",
+      "gloss": "warm wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mau khỏe nhé",
+      "en": "get well soon",
+      "canonical": "chúc bạn mau khỏe lại",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chào buổi sáng",
+      "en": "good morning",
+      "canonical": "chào buổi sáng",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hẹn gặp lại",
+      "en": "see you again / catch you later",
+      "canonical": "hẹn gặp lại bạn",
+      "gloss": "standard farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mai gặp lại",
+      "en": "see you tomorrow",
+      "canonical": "ngày mai gặp lại nhé",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gặp lại sau nhé",
+      "en": "catch you later",
+      "canonical": "hẹn gặp lại sau nhé",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nói chuyện sau nhé",
+      "en": "talk soon",
+      "canonical": "lát nữa nói chuyện tiếp nhé",
+      "gloss": "chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mình đang tới",
+      "en": "on my way",
+      "canonical": "tôi đang trên đường đến",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đợi xíu nhé",
+      "en": "hold on / wait a second",
+      "canonical": "xin đợi một chút nhé",
+      "gloss": "casual pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chờ chút",
+      "en": "wait a second",
+      "canonical": "chờ một chút",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xíu quay lại",
+      "en": "be right back",
+      "canonical": "một lát nữa sẽ quay lại",
+      "gloss": "away message",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mình đói muốn xỉu",
+      "en": "I'm starving",
+      "canonical": "tôi rất đói",
+      "gloss": "lit. hungry to fainting",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đói meo",
+      "en": "I'm starving",
+      "canonical": "đói lắm rồi",
+      "gloss": "casual hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mệt xỉu",
+      "en": "I'm exhausted",
+      "canonical": "rất mệt mỏi",
+      "gloss": "lit. tired to fainting",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đuối quá",
+      "en": "I'm wiped out / exhausted",
+      "canonical": "quá mệt rồi",
+      "gloss": "colloquial exhaustion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hóng biến",
+      "en": "waiting for the drama / spill the tea",
+      "canonical": "chờ nghe chuyện nóng",
+      "gloss": "internet slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kể nghe với",
+      "en": "spill the tea / tell me",
+      "canonical": "hãy kể cho tôi nghe đi",
+      "gloss": "curious request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ăn dưa",
+      "en": "watching gossip unfold",
+      "canonical": "xem chuyện thị phi",
+      "gloss": "social media slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bể kèo",
+      "en": "plans fell through",
+      "canonical": "kế hoạch bị hủy",
+      "gloss": "slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quay xe",
+      "en": "sudden U-turn / plot twist",
+      "canonical": "thay đổi ý định đột ngột",
+      "gloss": "Gen-Z slang: U-turn",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "gắt quá",
+      "en": "that's savage / intense",
+      "canonical": "quá gay gắt",
+      "gloss": "youth slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cháy quá",
+      "en": "so fire / lit",
+      "canonical": "rất tuyệt vời",
+      "gloss": "youth praise slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mlem",
+      "en": "looks delicious / yummy",
+      "canonical": "rất ngon",
+      "gloss": "onomatopoeic chat slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "chầm zn",
+      "en": "feeling depressed / down",
+      "canonical": "rất buồn chán",
+      "gloss": "teencode slang (chầm cảm)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "u là trời",
+      "en": "oh my goodness / OMG",
+      "canonical": "ôi trời ơi",
+      "gloss": "Gen-Z playful exclamation",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hết nước chấm",
+      "en": "absolute perfection / 10/10",
+      "canonical": "không còn gì để chê",
+      "gloss": "lit. out of dipping sauce",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mãi keo",
+      "en": "besties forever",
+      "canonical": "mãi gắn bó bên nhau",
+      "gloss": "youth slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tới công chuyện",
+      "en": "it's about to go down / trouble",
+      "canonical": "có chuyện lớn rồi",
+      "gloss": "TikTok VN slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chúng ta là một",
+      "en": "on the same page",
+      "canonical": "chúng ta cùng quan điểm",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ăn ý",
+      "en": "on the same page / in sync",
+      "canonical": "rất hiểu nhau",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lỗi của mình",
+      "en": "my bad",
+      "canonical": "là lỗi của tôi",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xin lỗi nhé",
+      "en": "sorry / my bad",
+      "canonical": "xin lỗi bạn nhé",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cảm ơn nhiều nhé",
+      "en": "thanks a ton",
+      "canonical": "cảm ơn bạn rất nhiều",
+      "gloss": "warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cảm ơn",
+      "en": "thank you",
+      "canonical": "cảm ơn",
+      "gloss": "standard thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mình bao",
+      "en": "my treat / it's on me",
+      "canonical": "tôi sẽ trả tiền",
+      "gloss": "Southern/pan-VN casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hôm nay mình khao",
+      "en": "it's on me today",
+      "canonical": "hôm nay tôi đãi",
+      "gloss": "warm offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chia tiền",
+      "en": "split the bill",
+      "canonical": "mỗi người tự trả phần mình",
+      "gloss": "Dutch treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cứ từ từ",
+      "en": "take your time / no rush",
+      "canonical": "hãy cứ từ từ thôi",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "không vội đâu",
+      "en": "no rush",
+      "canonical": "không cần vội vàng đâu",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bình tĩnh nào",
+      "en": "calm down",
+      "canonical": "hãy bình tĩnh lại nào",
+      "gloss": "soothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thư giãn đi",
+      "en": "chill out / take it easy",
+      "canonical": "hãy thư giãn đi",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thôi đi",
+      "en": "cut it out / knock it off",
+      "canonical": "dừng lại đi",
+      "gloss": "mild annoyance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dẹp đi",
+      "en": "knock it off / drop it",
+      "canonical": "dừng ngay đi",
+      "gloss": "firm stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cho mình xin đi",
+      "en": "give me a break",
+      "canonical": "làm ơn tha cho tôi đi",
+      "gloss": "exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nói thật nhé",
+      "en": "to be honest / ngl",
+      "canonical": "thành thật mà nói",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thú thật",
+      "en": "to be honest",
+      "canonical": "thú thật là",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nhân tiện",
+      "en": "by the way",
+      "canonical": "nhân tiện đây",
+      "gloss": "topic shift",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nói gọn lại",
+      "en": "long story short / in a nutshell",
+      "canonical": "tóm lại ngắn gọn",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tóm lại",
+      "en": "in a nutshell",
+      "canonical": "tóm tắt lại là",
+      "gloss": "summary marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "muộn còn hơn không",
+      "en": "better late than never",
+      "canonical": "đến muộn còn hơn không đến",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nói dễ làm khó",
+      "en": "easier said than done",
+      "canonical": "nói thì dễ nhưng làm rất khó",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vừa nhắc đã tới",
+      "en": "speak of the devil",
+      "canonical": "vừa nói đến thì đã xuất hiện",
+      "gloss": "proverbial",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nhắc Tào Tháo Tào Tháo đến",
+      "en": "speak of the devil",
+      "canonical": "vừa nhắc tới đã xuất hiện",
+      "gloss": "classic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đắt cắt cổ",
+      "en": "costs an arm and a leg",
+      "canonical": "giá rất đắt đỏ",
+      "gloss": "lit. cut-throat expensive",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chát quá",
+      "en": "so pricey / costs a fortune",
+      "canonical": "quá đắt",
+      "gloss": "slang for expensive",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "làm ẩu",
+      "en": "cut corners",
+      "canonical": "làm qua loa cẩu thả",
+      "gloss": "casual criticism",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cắn răng chịu đựng",
+      "en": "bite the bullet",
+      "canonical": "cố gắng chịu đựng khó khăn",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thời gian trôi nhanh quá",
+      "en": "time flies",
+      "canonical": "thời gian qua rất nhanh",
+      "gloss": "reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đột nhiên",
+      "en": "out of the blue",
+      "canonical": "bất ngờ không báo trước",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hiếm lắm mới có",
+      "en": "once in a blue moon",
+      "canonical": "rất hiếm khi xảy ra",
+      "gloss": "rarity",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hơi mệt trong người",
+      "en": "under the weather",
+      "canonical": "cảm thấy không khỏe lắm",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đi ngủ đây",
+      "en": "hit the sack",
+      "canonical": "tôi đi ngủ đây",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nghỉ thôi",
+      "en": "call it a day",
+      "canonical": "kết thúc công việc hôm nay thôi",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mình giữ bí mật mà",
+      "en": "my lips are sealed",
+      "canonical": "tôi sẽ giữ kín bí mật",
+      "gloss": "promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mình đang lắng nghe đây",
+      "en": "I'm all ears",
+      "canonical": "tôi đang chăm chú lắng nghe",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tới giờ vẫn ổn",
+      "en": "so far so good",
+      "canonical": "cho đến nay mọi thứ vẫn ổn",
+      "gloss": "status update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nhẹ cả người",
+      "en": "what a relief",
+      "canonical": "cảm thấy rất nhẹ nhõm",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "may quá",
+      "en": "what a relief / thankfully",
+      "canonical": "thật may mắn quá",
+      "gloss": "warm relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiếc quá",
+      "en": "what a shame / too bad",
+      "canonical": "thật đáng tiếc",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chúc may mắn",
+      "en": "good luck",
+      "canonical": "chúc bạn may mắn",
+      "gloss": "luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chúc mừng sinh nhật",
+      "en": "happy birthday",
+      "canonical": "chúc mừng sinh nhật bạn",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ăn ngon miệng nhé",
+      "en": "enjoy your meal",
+      "canonical": "chúc bạn ngon miệng",
+      "gloss": "meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chúc ngon miệng",
+      "en": "enjoy your meal",
+      "canonical": "chúc bạn ăn ngon miệng",
+      "gloss": "meal wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cạn ly",
+      "en": "cheers",
+      "canonical": "chúc mừng và nâng ly",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dô",
+      "en": "cheers",
+      "canonical": "nâng ly chúc mừng",
+      "gloss": "Southern lively toast",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tất nhiên rồi",
+      "en": "of course",
+      "canonical": "dĩ nhiên rồi",
+      "gloss": "strong affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chắc chắn rồi",
+      "en": "for sure / you bet",
+      "canonical": "chắc chắn rồi",
+      "gloss": "strong affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chuẩn luôn",
+      "en": "exactly / spot on / nailed it",
+      "canonical": "hoàn toàn chính xác",
+      "gloss": "casual agreement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chuẩn không cần chỉnh",
+      "en": "nailed it / 100% accurate",
+      "canonical": "rất chính xác",
+      "gloss": "popular slang idiom",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hợp lý đấy",
+      "en": "makes sense / fair enough",
+      "canonical": "rất hợp lý",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nói hay lắm",
+      "en": "good point",
+      "canonical": "nói rất đúng",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "giỏi quá",
+      "en": "good job / way to go",
+      "canonical": "bạn rất giỏi",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tự hào về bạn",
+      "en": "so proud of you",
+      "canonical": "rất tự hào về bạn",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nhớ bạn quá",
+      "en": "miss you",
+      "canonical": "tôi rất nhớ bạn",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yêu bạn",
+      "en": "love you",
+      "canonical": "tôi yêu bạn",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mình cũng vậy",
+      "en": "same here",
+      "canonical": "tôi cũng như thế",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ai mà biết",
+      "en": "beats me / no idea",
+      "canonical": "không ai biết được",
+      "gloss": "shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chịu thôi",
+      "en": "beats me / can't help it",
+      "canonical": "đành chịu thôi",
+      "gloss": "shrug/acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đành chịu",
+      "en": "it is what it is",
+      "canonical": "đành chấp nhận thôi",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "số phận rồi",
+      "en": "it is what it is",
+      "canonical": "đành chấp nhận vậy",
+      "gloss": "idiomatic resignation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thì cứ kệ vậy",
+      "en": "it is what it is",
+      "canonical": "đành để vậy thôi",
+      "gloss": "casual acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cho mình đi với",
+      "en": "count me in",
+      "canonical": "cho tôi tham gia với",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mình tham gia",
+      "en": "I'm down",
+      "canonical": "tôi đồng ý tham gia",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "báo mình biết nhé",
+      "en": "let me know / keep me posted",
+      "canonical": "hãy thông báo cho tôi biết",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hiểu rồi",
+      "en": "got it",
+      "canonical": "tôi hiểu rồi",
+      "gloss": "ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "biết rồi",
+      "en": "got it / I know",
+      "canonical": "tôi biết rồi",
+      "gloss": "casual ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "đi thôi",
+      "en": "let's go",
+      "canonical": "chúng ta đi thôi",
+      "gloss": "casual invitation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "thế là sao",
+      "en": "what's the catch / what do you mean",
+      "canonical": "như vậy nghĩa là gì",
+      "gloss": "probing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "có bẫy gì không?",
+      "en": "what's the catch?",
+      "canonical": "có điều kiện bất lợi nào không?",
+      "gloss": "skeptical question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "điên rồ thật",
+      "en": "that's wild",
+      "canonical": "thật khó tin",
+      "gloss": "surprise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "há hốc mồm",
+      "en": "mind blown / jaw-dropping",
+      "canonical": "vô cùng kinh ngạc",
+      "gloss": "vivid idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "choáng luôn",
+      "en": "mind blown / stunned",
+      "canonical": "rất bất ngờ",
+      "gloss": "slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cười xỉu",
+      "en": "dying laughing",
+      "canonical": "cười rất nhiều",
+      "gloss": "internet slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "thả tim",
+      "en": "sending love / liking",
+      "canonical": "yêu thích",
+      "gloss": "social media slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trà sữa",
+      "en": "bubble tea",
+      "canonical": "trà sữa trân châu",
+      "gloss": "staple cultural chat term",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chạy deadline",
+      "en": "cramming for a deadline",
+      "canonical": "làm việc gấp kịp hạn",
+      "gloss": "Vinglish office slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quá trời",
+      "en": "so much / super",
+      "canonical": "rất nhiều",
+      "gloss": "Southern intensifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngon lành",
+      "en": "awesome / smooth / tasty",
+      "canonical": "rất tốt",
+      "gloss": "Southern praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ổn áp",
+      "en": "solid / good enough / all good",
+      "canonical": "khá ổn và tốt",
+      "gloss": "youth slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "căng quá",
+      "en": "too intense / stressful",
+      "canonical": "rất căng thẳng",
+      "gloss": "slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngầu quá",
+      "en": "so cool / badass",
+      "canonical": "rất phong cách",
+      "gloss": "youth slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xui quá",
+      "en": "so unlucky / tough break",
+      "canonical": "thật không may",
+      "gloss": "casual sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hên quá",
+      "en": "so lucky",
+      "canonical": "may mắn quá",
+      "gloss": "casual relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lẹ lên",
+      "en": "hurry up",
+      "canonical": "nhanh lên",
+      "gloss": "Southern casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ko",
+      "canonical": "không",
+      "gloss": "chat shorthand for không (no / not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "hok",
+      "canonical": "không",
+      "gloss": "Southern playful teencode for không (no / not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dc",
+      "canonical": "được",
+      "gloss": "diacritic-free chat shorthand for được (okay / can)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "đc",
+      "canonical": "được",
+      "gloss": "chat shorthand for được (okay / can)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "cx",
+      "canonical": "cũng",
+      "gloss": "Gen-Z chat shorthand for cũng (also)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mik",
+      "canonical": "mình",
+      "gloss": "friendly teencode for mình (I / me)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mk",
+      "canonical": "mình",
+      "gloss": "chat shorthand for mình (I / me)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bt",
+      "canonical": "bình thường",
+      "gloss": "chat shorthand for bình thường (normal / usual)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bth",
+      "canonical": "bình thường",
+      "gloss": "chat shorthand for bình thường (normal)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ntn",
+      "canonical": "như thế nào",
+      "gloss": "chat acronym for như thế nào (how?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sao v",
+      "canonical": "sao vậy",
+      "gloss": "chat clipping of sao vậy (why / what's up?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ks",
+      "canonical": "không sao",
+      "gloss": "chat acronym for không sao (no worries)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ksao",
+      "canonical": "không sao",
+      "gloss": "chat shorthand for không sao (no worries)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "camon",
+      "canonical": "cảm ơn",
+      "gloss": "unaccented chat spelling of cảm ơn (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ngta",
+      "canonical": "người ta",
+      "gloss": "chat shorthand for người ta (people / they)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mn",
+      "canonical": "mọi người",
+      "gloss": "chat acronym for mọi người (everyone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ae",
+      "canonical": "anh em",
+      "gloss": "chat acronym for anh em (bros / friends)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ace",
+      "canonical": "anh chị em",
+      "gloss": "chat acronym for anh chị em (guys / everyone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nt",
+      "canonical": "nhắn tin",
+      "gloss": "chat acronym for nhắn tin (text / DM)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ib",
+      "canonical": "nhắn tin riêng",
+      "gloss": "Vietnam social shorthand for inbox (DM me)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rep",
+      "canonical": "trả lời",
+      "gloss": "chat loan shorthand for reply",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cmt",
+      "canonical": "bình luận",
+      "gloss": "social media shorthand for comment",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "stt",
+      "canonical": "trạng thái",
+      "gloss": "social media shorthand for status post",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avt",
+      "canonical": "ảnh đại diện",
+      "gloss": "social media shorthand for avatar",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gato",
+      "canonical": "ghen tị",
+      "gloss": "slang acronym: ghen ăn tức ở (jealous)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hnay",
+      "canonical": "hôm nay",
+      "gloss": "chat shorthand for hôm nay (today)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hqua",
+      "canonical": "hôm qua",
+      "gloss": "chat shorthand for hôm qua (yesterday)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trl",
+      "canonical": "trả lời",
+      "gloss": "chat shorthand for trả lời (reply)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bđ",
+      "canonical": "bắt đầu",
+      "gloss": "chat shorthand for bắt đầu (start)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cg",
+      "canonical": "cũng",
+      "gloss": "chat shorthand for cũng (also)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j v",
+      "canonical": "gì vậy",
+      "gloss": "chat shorthand for gì vậy (what's that?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zậy",
+      "canonical": "vậy",
+      "gloss": "Southern playful chat spelling of vậy",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hong",
+      "canonical": "không",
+      "gloss": "cute chat spelling of không (no)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hông",
+      "canonical": "không",
+      "gloss": "cute accented chat spelling of không",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iu",
+      "canonical": "yêu",
+      "gloss": "cute chat spelling of yêu (love)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chx",
+      "canonical": "chưa",
+      "gloss": "Gen-Z chat shorthand for chưa (not yet)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nhm",
+      "canonical": "nhưng mà",
+      "gloss": "chat shorthand for nhưng mà (but)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tgian",
+      "canonical": "thời gian",
+      "gloss": "chat shorthand for thời gian (time)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kcg",
+      "canonical": "không có gì",
+      "gloss": "chat acronym for không có gì (you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sdt",
+      "canonical": "số điện thoại",
+      "gloss": "chat acronym for số điện thoại (phone number)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nx",
+      "canonical": "nữa",
+      "gloss": "chat shorthand for nữa (more / again)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "đt",
+      "canonical": "điện thoại",
+      "gloss": "chat shorthand for điện thoại (phone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ck",
+      "canonical": "chuyển khoản",
+      "gloss": "Vietnamese e-commerce shorthand for bank transfer",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "không thể nào",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "lỗi của mình",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "nghe ổn đấy",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "ổn cả mà",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "không sao đâu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "không vấn đề gì",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "chuyện nhỏ thôi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "mình đang tới",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "xíu quay lại",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "thật luôn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "thật à?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "không đùa đâu, thật đấy",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "thôi kệ đi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "cố lên nhé",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "dễ ợt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "chúc thành công nhé",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "lâu rồi không gặp",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "giữ gìn sức khỏe nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "có chuyện gì thế",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "có chuyện gì thế?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "dạo này sao rồi?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "hợp lý đấy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "nghe có lý đấy",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "rất sẵn lòng",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "không có gì đâu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "mong mọi chuyện suôn sẻ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "quyết định hay đấy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "cho mình đi với",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ok luôn, mình tham gia",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "đùa thôi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "tùy bạn thôi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "nhắn mình biết nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "có gì báo mình nhé",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "gặp lại sau nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "nói chuyện sau nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "ngủ ngon nhé",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "mơ đẹp nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "mình cũng vậy",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "chúc may mắn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "đành chịu vậy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "đợi xíu nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "chờ chút",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "đợi mình một chút",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "thôi nào",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "chắc chắn rồi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "bó tay, mình chịu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "chẳng biết luôn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "mình đói muốn xỉu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "mình mệt xỉu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "nói thật nhé",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "thú thật là",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "nhân tiện",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "cảm ơn nhiều nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "không có gì",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "chúc bình an nhé",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "cạn ly",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "tiếc quá",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "đáng tiếc thật",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "điên rồ thật",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "đỉnh quá",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "tất nhiên rồi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "được luôn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "hiểu rồi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "mình bao",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "hôm nay mình khao",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "tùy bạn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "cứ từ từ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "không vội đâu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "về tới nhà nhắn mình nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "đi cẩn thận nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "thượng lộ bình an",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "mau khỏe nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "chúc mừng sinh nhật",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "ăn ngon miệng nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "chào buổi sáng",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "chúc ngủ ngon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "sớm gặp lại nhé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "mai gặp lại",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "nhớ bạn quá",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "yêu bạn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "tự hào về bạn lắm",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "giỏi quá",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "chuẩn không cần chỉnh",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "làm tốt lắm",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "nói hay lắm",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "chắc chắn rồi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "bạn làm được mà",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "bình tĩnh nào",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "thư giãn đi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "thoải mái đi",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "mình giữ bí mật mà",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "kể nghe với",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "thôi đi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "dẹp đi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "cho mình xin đi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "bạn đùa thôi đúng không",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "bạn đùa à?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "có bẫy gì không?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "nói gọn lại",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "muộn còn hơn không",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "nói dễ làm khó",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "vừa nhắc đã tới",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "hơi mệt trong người",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "hiếm lắm mới có",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "đắt cắt cổ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "đi ngủ đây",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "hôm nay nghỉ thôi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "cắn răng chịu đựng",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "làm ẩu cho xong",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "chọc bạn thôi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ăn ý đấy",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "đột nhiên",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "tới giờ vẫn ổn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "thời gian trôi nhanh quá",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "nhẹ cả người",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "mong mọi chuyện suôn sẻ!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "mình đang lắng nghe đây",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "choáng luôn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "chốt kèo nhé",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "tóm lại",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

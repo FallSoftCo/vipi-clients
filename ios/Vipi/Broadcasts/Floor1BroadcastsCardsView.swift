@@ -1,5 +1,240 @@
+import AVFoundation
+import CryptoKit
 import SwiftUI
 import VipiCore
+
+/// Real local `AVAudioPlayer`-backed player and encrypted-blob cache helper for Floor `+1`
+/// voice postcards. Uses `NonCallAudioSessionBridge` so live WebRTC calls always take priority.
+@MainActor
+@Observable
+final class BroadcastVoicePostcardPlayer: NSObject, AVAudioPlayerDelegate {
+    private(set) var playingBroadcastId: String?
+    private(set) var lastError: String?
+
+    private final class PlayerBox: @unchecked Sendable {
+        var player: AVAudioPlayer?
+        var ownsSession = false
+        var sessionGeneration: UInt64?
+
+        func teardown() {
+            player?.delegate = nil
+            player?.stop()
+            player = nil
+            if ownsSession {
+                NonCallAudioSessionBridge.deactivateFromAnyThread(
+                    expectedGeneration: sessionGeneration
+                )
+                ownsSession = false
+                sessionGeneration = nil
+            }
+        }
+
+        deinit {
+            teardown()
+        }
+    }
+
+    @ObservationIgnored private let box = PlayerBox()
+    @ObservationIgnored private var downloadTask: Task<Void, Never>?
+    private(set) var downloadingBroadcastId: String?
+
+    deinit {
+        downloadTask?.cancel()
+        box.teardown()
+    }
+
+    static func cacheDirectory(baseDirectory: URL = URL.applicationSupportDirectory) -> URL {
+        baseDirectory
+            .appendingPathComponent(BroadcastsLocalStore.directoryName, isDirectory: true)
+            .appendingPathComponent("voice", isDirectory: true)
+    }
+
+    static func cachedAudioURL(
+        forMediaBlobId blobId: String, baseDirectory: URL = URL.applicationSupportDirectory
+    ) -> URL? {
+        guard let canonical = BroadcastsPolicy.canonicalUuid(blobId) else { return nil }
+        return cacheDirectory(baseDirectory: baseDirectory).appendingPathComponent("\(canonical).m4a")
+    }
+
+    static func persistPlayableCopy(
+        from sourceURL: URL,
+        mediaBlobId: String,
+        baseDirectory: URL = URL.applicationSupportDirectory
+    ) throws -> String {
+        let data = try Data(contentsOf: sourceURL)
+        guard !data.isEmpty else { throw MediaCryptography.Failure.invalidFile }
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        if let dest = cachedAudioURL(forMediaBlobId: mediaBlobId, baseDirectory: baseDirectory) {
+            let dir = dest.deletingLastPathComponent()
+            if !FileManager.default.fileExists(atPath: dir.path) {
+                try FileManager.default.createDirectory(
+                    at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+                )
+            }
+            var dirMut = dir
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? dirMut.setResourceValues(values)
+            var fileMut = dest
+            try data.write(to: dest, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try? fileMut.setResourceValues(values)
+        }
+        return digest
+    }
+
+    func toggle(broadcastId: String, mediaBlobId: String) {
+        if playingBroadcastId == broadcastId {
+            stop()
+            return
+        }
+        stop()
+        lastError = nil
+        guard let url = Self.cachedAudioURL(forMediaBlobId: mediaBlobId),
+            FileManager.default.fileExists(atPath: url.path)
+        else {
+            lastError = String(localized: "Voice postcard audio isn’t available on this device yet.")
+            return
+        }
+        guard NonCallAudioSessionBridge.canStartNonCallAudio() else {
+            lastError = String(localized: "Finish your active call to play voice postcards.")
+            return
+        }
+        NonCallAudioSessionBridge.stopActiveVoicePlayback()
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default)
+            box.sessionGeneration = NonCallAudioSessionBridge.markNonCallAudioActivated()
+            try session.setActive(true)
+            box.ownsSession = true
+            let audioPlayer = try AVAudioPlayer(contentsOf: url)
+            audioPlayer.delegate = self
+            audioPlayer.prepareToPlay()
+            guard audioPlayer.play() else {
+                stop()
+                lastError = String(localized: "Couldn’t play this voice postcard.")
+                return
+            }
+            box.player = audioPlayer
+            playingBroadcastId = broadcastId
+        } catch {
+            stop()
+            lastError = String(localized: "Couldn’t play this voice postcard.")
+        }
+    }
+
+    /// Shared voice postcard playback entrypoint: plays from local cache if available, or downloads
+    /// ciphertext via `mediaTransport`, verifies SHA-256 + AES-GCM tag via `MediaCryptography.open`,
+    /// writes the decrypted `.m4a` into `Broadcasts/voice/<blobId>.m4a`, and plays it.
+    func toggleOrDownloadAndPlay(
+        broadcastId: String,
+        postcard: VoicePostcardPayload,
+        downloadCiphertext: (@Sendable (MediaPart, URL) async throws -> Void)?
+    ) {
+        if playingBroadcastId == broadcastId || downloadingBroadcastId == broadcastId {
+            stop()
+            return
+        }
+        if let cached = Self.cachedAudioURL(forMediaBlobId: postcard.mediaBlobId),
+            FileManager.default.fileExists(atPath: cached.path)
+        {
+            toggle(broadcastId: broadcastId, mediaBlobId: postcard.mediaBlobId)
+            return
+        }
+        stop()
+        lastError = nil
+        guard let downloadCiphertext,
+            let keyB64 = postcard.mediaKeyB64,
+            let keyData = BroadcastsPolicy.decodeStrictBase64(keyB64),
+            keyData.count == 32,
+            let attachmentId = postcard.mediaAttachmentId.flatMap({ BroadcastsPolicy.canonicalUuid($0) }),
+            let blobId = BroadcastsPolicy.canonicalUuid(postcard.mediaBlobId),
+            let plaintextBytes64 = postcard.mediaPlaintextBytes,
+            plaintextBytes64 >= 1,
+            plaintextBytes64 <= Int64(MediaCryptography.maxBytes),
+            let destURL = Self.cachedAudioURL(forMediaBlobId: blobId)
+        else {
+            lastError = String(localized: "Voice postcard audio isn’t available on this device yet.")
+            return
+        }
+        let plaintextBytes = Int(plaintextBytes64)
+        let part = MediaPart(
+            blobID: blobId,
+            role: "original",
+            plaintextBytes: plaintextBytes,
+            ciphertextBytes: plaintextBytes + 28,
+            ciphertextSHA256: postcard.mediaSha256.lowercased()
+        )
+        downloadingBroadcastId = broadcastId
+        downloadTask = Task { @MainActor [weak self] in
+            let tempCipher = FileManager.default.temporaryDirectory
+                .appendingPathComponent("vipi-postcard-\(UUID().uuidString).ciphertext")
+            defer { try? FileManager.default.removeItem(at: tempCipher) }
+            do {
+                try await downloadCiphertext(part, tempCipher)
+                try Task.checkCancellation()
+                let dir = destURL.deletingLastPathComponent()
+                if !FileManager.default.fileExists(atPath: dir.path) {
+                    try FileManager.default.createDirectory(
+                        at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+                    )
+                }
+                _ = try await MediaCryptography.shared.open(
+                    source: tempCipher,
+                    destination: destURL,
+                    key: keyData,
+                    attachment: attachmentId,
+                    part: part
+                )
+                try FileManager.default.setAttributes(
+                    [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                    ofItemAtPath: destURL.path
+                )
+                var mutableDest = destURL
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try? mutableDest.setResourceValues(values)
+                var mutableDir = dir
+                try? mutableDir.setResourceValues(values)
+                try Task.checkCancellation()
+                guard let self, self.downloadingBroadcastId == broadcastId else { return }
+                self.downloadingBroadcastId = nil
+                self.downloadTask = nil
+                self.toggle(broadcastId: broadcastId, mediaBlobId: blobId)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard let self, self.downloadingBroadcastId == broadcastId else { return }
+                self.downloadingBroadcastId = nil
+                self.downloadTask = nil
+                self.lastError = String(localized: "Couldn’t download this voice postcard right now.")
+            }
+        }
+    }
+
+    func stop() {
+        downloadTask?.cancel()
+        downloadTask = nil
+        downloadingBroadcastId = nil
+        box.player?.delegate = nil
+        box.player?.stop()
+        box.player = nil
+        playingBroadcastId = nil
+        if box.ownsSession {
+            NonCallAudioSessionBridge.deactivateIfSafe(expectedGeneration: box.sessionGeneration)
+            box.ownsSession = false
+            box.sessionGeneration = nil
+        }
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finishedID = ObjectIdentifier(player)
+        Task { @MainActor [weak self] in
+            if let current = self?.box.player, ObjectIdentifier(current) == finishedID {
+                self?.stop()
+            }
+        }
+    }
+}
 
 /// Composer tab modes inside Floor `+1` Broadcasts (Daily Rituals live contextually on Floor `0`).
 public enum BroadcastComposerTab: String, CaseIterable, Sendable {
@@ -438,15 +673,19 @@ struct SundayDigestEditorialCardView: View {
 struct BroadcastComposerCardView: View {
     let onPublishStatusNote: (String, String?) -> Void
     let onPublishVoicePostcard: (Int64, [Int]) -> Void
+    var onPublishVoicePostcardMedia: ((URL, Int64, [Int]) -> Void)? = nil
     let onDismiss: () -> Void
 
     @State private var selectedTab: BroadcastComposerTab = .statusNote
     @State private var noteDraft: String = ""
     @State private var selectedEmoji: String? = "☕"
-    @State private var isRecordingVoice: Bool = false
-    @State private var recordedVoiceSeconds: Int64 = 0
-
-    private let previewWaveform = [22, 46, 68, 54, 82, 74, 38, 62, 88, 64, 42, 76, 58, 35, 66, 48]
+    @State private var recorder: any BroadcastVoiceRecording = BroadcastVoiceRecorderBridge.makeRecorder()
+    @State private var liveElapsedMs: Int64 = 0
+    @State private var liveWaveform: [Int] = []
+    @State private var recordedMedia: BroadcastRecordedVoiceClip?
+    @State private var recordedDurationMs: Int64 = 0
+    @State private var voiceError: String?
+    @State private var meterTask: Task<Void, Never>?
 
     var body: some View {
         AtmosphericPostcardShellView(minuteOfDay: 1050) {
@@ -454,7 +693,10 @@ struct BroadcastComposerCardView: View {
                 tabPill(.statusNote, label: String(localized: "Postcard Note"))
                 tabPill(.voicePostcard, label: String(localized: "Voice Postcard"))
                 Spacer()
-                Button(action: onDismiss) {
+                Button {
+                    cleanupVoiceCapture()
+                    onDismiss()
+                } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(warmPlumSubColor)
@@ -469,6 +711,9 @@ struct BroadcastComposerCardView: View {
             case .voicePostcard:
                 voiceComposerBody
             }
+        }
+        .onDisappear {
+            cleanupVoiceCapture()
         }
     }
 
@@ -573,28 +818,50 @@ struct BroadcastComposerCardView: View {
     }
 
     private var voiceComposerBody: some View {
-        let ready = !isRecordingVoice && (1...60).contains(recordedVoiceSeconds)
-        return VStack(spacing: 14) {
-            VoiceWaveformCanvasView(
-                samples: previewWaveform,
-                activeFraction: (isRecordingVoice || recordedVoiceSeconds > 0) ? 1.0 : 0.25
-            )
-            .frame(height: 40)
+        let isRecording = recorder.phase == .recording
+        let ready = !isRecording && recordedMedia != nil && recordedDurationMs >= 400
+        let displaySamples = liveWaveform.isEmpty ? Array(repeating: 14, count: 24) : liveWaveform
+        let activeFraction = isRecording ? 1.0 : (ready ? 1.0 : 0.20)
+        let activeMs = isRecording ? liveElapsedMs : recordedDurationMs
+        let secondsLabel = String(format: "0:%02lld", min(60, max(0, activeMs / 1_000)))
+
+        return VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                VoiceWaveformCanvasView(
+                    samples: displaySamples,
+                    activeFraction: activeFraction
+                )
+                .frame(height: 40)
+
+                Text(verbatim: secondsLabel)
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(isRecording ? terracottaActionColor : warmPlumSubColor)
+            }
+
+            if let voiceError, !voiceError.isEmpty {
+                Text(voiceError)
+                    .font(.caption)
+                    .foregroundStyle(terracottaActionColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             HStack {
                 Button {
-                    if !isRecordingVoice {
-                        isRecordingVoice = true
-                        recordedVoiceSeconds = 12
+                    if isRecording {
+                        stopRealVoiceRecording()
                     } else {
-                        isRecordingVoice = false
+                        startRealVoiceRecording()
                     }
                 } label: {
-                    Text(
-                        isRecordingVoice
-                            ? String(localized: "Finish recording")
-                            : String(localized: "Record up to 60s")
-                    )
+                    HStack(spacing: 6) {
+                        Image(systemName: isRecording ? "stop.fill" : "mic.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text(
+                            isRecording
+                                ? String(localized: "Stop recording")
+                                : (ready ? String(localized: "Re-record") : String(localized: "Record up to 60s"))
+                        )
+                    }
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(espressoInkColor)
                     .padding(.horizontal, 16)
@@ -606,8 +873,7 @@ struct BroadcastComposerCardView: View {
                 Spacer()
 
                 Button {
-                    onPublishVoicePostcard(recordedVoiceSeconds * 1_000, previewWaveform)
-                    recordedVoiceSeconds = 0
+                    publishCapturedVoicePostcard()
                 } label: {
                     Text(String(localized: "Share Voice Postcard"))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -623,5 +889,106 @@ struct BroadcastComposerCardView: View {
                 .disabled(!ready)
             }
         }
+    }
+
+    private func startRealVoiceRecording() {
+        cleanupVoiceCapture()
+        voiceError = nil
+        VipiHaptics.voiceRecordStart()
+        Task { @MainActor in
+            await recorder.begin()
+            switch recorder.phase {
+            case .recording:
+                startVoiceMetering()
+            case .denied:
+                voiceError = String(localized: "Microphone access is required to record a Voice Postcard.")
+                VipiHaptics.validationFailed()
+            case .permissionReady:
+                voiceError = String(localized: "Tap Record again to start recording.")
+            case .failed:
+                voiceError = String(localized: "Couldn’t start microphone recording.")
+                VipiHaptics.validationFailed()
+            default:
+                break
+            }
+        }
+    }
+
+    private func startVoiceMetering() {
+        meterTask?.cancel()
+        meterTask = Task { @MainActor in
+            while !Task.isCancelled && recorder.phase == .recording {
+                let elapsedMs = Int64((max(0, recorder.currentTime) * 1_000).rounded())
+                liveElapsedMs = min(BroadcastsPolicy.maxVoicePostcardDurationMs, elapsedMs)
+                let amp = Int((min(1.0, max(0.0, recorder.level)) * 86.0 + 14.0).rounded())
+                liveWaveform.append(amp)
+                if liveWaveform.count > 48 {
+                    liveWaveform.removeFirst(liveWaveform.count - 48)
+                }
+                if elapsedMs >= BroadcastsPolicy.maxVoicePostcardDurationMs {
+                    stopRealVoiceRecording()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(80))
+            }
+        }
+    }
+
+    private func stopRealVoiceRecording() {
+        meterTask?.cancel()
+        meterTask = nil
+        recorder.stop()
+        Task { @MainActor in
+            var tries = 0
+            while recorder.phase == .recording && tries < 6 {
+                try? await Task.sleep(for: .milliseconds(50))
+                tries += 1
+            }
+            if let media = recorder.take() {
+                recordedMedia = media
+                let clamped = max(liveElapsedMs, Int64((recorder.seconds * 1_000).rounded()))
+                recordedDurationMs = max(1_000, min(BroadcastsPolicy.maxVoicePostcardDurationMs, clamped))
+                let realBins = recorder.capturedWaveform.map { Int((min(1.0, max(0.0, $0)) * 86.0 + 14.0).rounded()) }
+                if !realBins.isEmpty {
+                    liveWaveform = Array(realBins.prefix(BroadcastsPolicy.maxVoiceWaveformSamples))
+                } else if liveWaveform.isEmpty {
+                    liveWaveform = [22, 42, 34, 52, 28]
+                }
+                VipiHaptics.selectionChanged()
+            } else {
+                voiceError = String(localized: "Recording was too short. Try again.")
+                VipiHaptics.validationFailed()
+            }
+        }
+    }
+
+    private func publishCapturedVoicePostcard() {
+        guard let media = recordedMedia else { return }
+        let fallbackSamples = liveWaveform.isEmpty ? [24, 48, 36] : liveWaveform
+        let samples = Array(fallbackSamples.prefix(BroadcastsPolicy.maxVoiceWaveformSamples))
+        let durMs = max(1_000, min(BroadcastsPolicy.maxVoicePostcardDurationMs, recordedDurationMs))
+        if let onPublishVoicePostcardMedia {
+            onPublishVoicePostcardMedia(media.url, durMs, samples)
+            // Caller takes ownership of copying/uploading and cleaning up the URL.
+            recordedMedia = nil
+        } else {
+            onPublishVoicePostcard(durMs, samples)
+            media.discard()
+            recordedMedia = nil
+        }
+        recordedDurationMs = 0
+        liveElapsedMs = 0
+        liveWaveform = []
+    }
+
+    private func cleanupVoiceCapture() {
+        meterTask?.cancel()
+        meterTask = nil
+        recorder.cancel()
+        recordedMedia?.discard()
+        recordedMedia = nil
+        recordedDurationMs = 0
+        liveElapsedMs = 0
+        liveWaveform = []
     }
 }

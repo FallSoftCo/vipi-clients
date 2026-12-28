@@ -286,6 +286,11 @@ private fun VipiComposerTrailingMorph(
                         rotationZ = if (motionEnabled && !config.voiceActive) morphRotation else 0f
                     }
                 ) {
+                    val transcriptLanguages =
+                        remember(config.targetLanguage, config.translation?.source) {
+                            listOfNotNull(config.targetLanguage, config.translation?.source)
+                                .filter { it.isNotBlank() }
+                        }
                     VoiceComposer(
                         media.voiceDrafts,
                         media.voiceKey,
@@ -299,6 +304,7 @@ private fun VipiComposerTrailingMorph(
                         motionEnabled = motionEnabled,
                         motionSpecs = vipiMediaMotionSpecs(motionEnabled),
                         haptics = remember { vipiVoiceRecorderHaptics() },
+                        transcriptLanguages = transcriptLanguages,
                     )
                 }
             }

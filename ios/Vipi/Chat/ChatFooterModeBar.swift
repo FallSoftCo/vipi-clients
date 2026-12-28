@@ -364,6 +364,12 @@ extension FriendConversationView {
             allowArtifactPages: canOpenMediaDrawer
         ) {
             timeline
+                .overlay(alignment: .top) {
+                    LongPressDisambiguationTooltip(coach: state.gestureCoach, reading: state.chatReading)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 10)
+                        .frame(maxWidth: VipiDesign.conversationWidth)
+                }
                 .overlay {
                     ConversationFloatingNavigationOverlay(
                         showJumpToLatest: !ui.followingLatest && !ui.messages.isEmpty,
@@ -468,6 +474,12 @@ extension GroupConversationView {
             allowArtifactPages: isActiveMember
         ) {
             conversationScroll
+                .overlay(alignment: .top) {
+                    LongPressDisambiguationTooltip(coach: state.gestureCoach, reading: state.chatReading)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 10)
+                        .frame(maxWidth: VipiDesign.conversationWidth)
+                }
                 .overlay {
                     ConversationFloatingNavigationOverlay(
                         showJumpToLatest: !ui.followingLatest && !messages.isEmpty,

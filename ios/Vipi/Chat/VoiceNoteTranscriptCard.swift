@@ -94,25 +94,37 @@ struct VoiceNoteTranscriptRow: View {
         return monitor.isPlaying && monitor.activeAttachmentID == manifest.id
     }
 
+    private var instantCaptionPreview: String? {
+        guard isTrusted, captionsEnabled else { return nil }
+        if case .ready = controller.uiState { return nil }
+        return VoiceNoteTranscriptCore.sanitizeTranscriptPreview(manifest.transcript_preview)
+    }
+
     var body: some View {
+        let preview = instantCaptionPreview
         Group {
-            if controller.canOfferCaptions {
+            if controller.canOfferCaptions || preview != nil {
                 HStack(spacing: 0) {
                     if outgoing { Spacer(minLength: 38) }
                     VStack(alignment: outgoing ? .trailing : .leading, spacing: 6) {
-                        captionTriggerButton
-                        if controller.expanded {
-                            collapsibleCard
-                                .transition(
-                                    reduceMotion
-                                        ? .opacity
-                                        : .opacity.combined(
-                                            with: .scale(
-                                                scale: 0.96,
-                                                anchor: outgoing ? .topTrailing : .topLeading
+                        if let preview {
+                            instantCaptionChip(preview)
+                        }
+                        if controller.canOfferCaptions {
+                            captionTriggerButton
+                            if controller.expanded {
+                                collapsibleCard
+                                    .transition(
+                                        reduceMotion
+                                            ? .opacity
+                                            : .opacity.combined(
+                                                with: .scale(
+                                                    scale: 0.96,
+                                                    anchor: outgoing ? .topTrailing : .topLeading
+                                                )
                                             )
-                                        )
-                                )
+                                    )
+                            }
                         }
                     }
                     .animation(
@@ -138,6 +150,31 @@ struct VoiceNoteTranscriptRow: View {
         .onDisappear {
             controller.cancel()
         }
+    }
+
+    private func instantCaptionChip(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "quote.opening")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(VipiDesign.secondary)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+            Text(verbatim: text)
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: 304, alignment: .leading)
+        .background(VipiDesign.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
+        )
+        .accessibilityLabel(Text("Caption preview: \(text)"))
+        .accessibilityIdentifier("voice-instant-caption-" + manifest.id)
     }
 
     private var captionTriggerButton: some View {

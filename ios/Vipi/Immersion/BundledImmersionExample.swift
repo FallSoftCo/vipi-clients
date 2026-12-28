@@ -60,7 +60,45 @@ struct BundledImmersionPreview: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(VipiDesign.secondary)
             .accessibilityIdentifier("immersion-example-pair")
-            if let example = BundledImmersionExample.presentation(for: pair) {
+            if let exchange = OnboardingFriendPreview.exchange(for: pair) {
+                VStack(spacing: 10) {
+                    MessageBubbleRow(outgoing: false) {
+                        ImmersionBubble(
+                            result: exchange.incoming, speech: speech, sourceLanguage: pair.source,
+                            targetLanguage: pair.target, messageID: messageID + "-in", embedded: true,
+                            incremental: shallow)
+                    }
+                    .accessibilityHint("Tap to hear it spoken aloud.")
+                    .accessibilityIdentifier("mambo-message-bubble")
+
+                    MessageBubbleRow(outgoing: true) {
+                        ImmersionBubble(
+                            result: exchange.outgoing, speech: speech, sourceLanguage: pair.source,
+                            targetLanguage: pair.target, messageID: messageID + "-out", embedded: true,
+                            incremental: shallow)
+                    }
+                    .accessibilityHint("Tap to hear it spoken aloud.")
+                    .accessibilityIdentifier("mambo-message-bubble-reply")
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Hold any bubble to peek in your language", systemImage: "hand.tap")
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.secondary)
+                    if speech.state != .preparing && speech.state != .unavailable {
+                        Label("Tap a message to hear it", systemImage: "speaker.wave.2")
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .accessibilityIdentifier("immersion-example-tap-cue")
+                    }
+                    if ArabicTypography.isNonLatinLanguage(pair.target) {
+                        Label("Double-tap a message to show its reading guide.", systemImage: "character.bubble")
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .accessibilityIdentifier("mambo-reading-guide-cue")
+                    }
+                }
+            } else if let example = BundledImmersionExample.presentation(for: pair) {
                 MessageBubbleRow(outgoing: false) {
                     ImmersionBubble(
                         result: example, speech: speech, sourceLanguage: pair.source, targetLanguage: pair.target,
@@ -91,7 +129,10 @@ struct BundledImmersionPreview: View {
             }
         }
         .task(id: pair.target) {
-            if let example = BundledImmersionExample.languages[pair.target] {
+            if let exchange = OnboardingFriendPreview.exchange(for: pair) {
+                speech.prepare(
+                    source: pair.target, target: pair.target, warmups: [pair.target: exchange.speechSample])
+            } else if let example = BundledImmersionExample.languages[pair.target] {
                 speech.prepare(source: pair.target, target: pair.target, warmups: [pair.target: example.coffee])
             }
         }

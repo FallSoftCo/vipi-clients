@@ -11,6 +11,7 @@ struct LocalMediaPlayer: View {
     @State private var ownsSession = false
     @State private var failed = false
     @State private var duration = 0.0
+    @State private var waveformPeaks: [Float] = []
     @State private var audioToken = LocalMediaAudioToken()
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
@@ -41,14 +42,31 @@ struct LocalMediaPlayer: View {
                             systemImage: playing ? "pause.circle.fill" : "play.circle.fill")
                     }
                     if duration > 0 {
-                        TimelineView(.animation(minimumInterval: 0.25, paused: !playing)) { _ in
+                        TimelineView(.animation(minimumInterval: playing ? 1.0 / 20.0 : 0.25, paused: !playing)) {
+                            context in
                             let elapsed = player.currentTime().seconds
                             let position = elapsed.isFinite ? min(max(0, elapsed), duration) : 0
-                            Text(
-                                verbatim:
-                                    "\(Duration.seconds(position).formatted(.time(pattern: .minuteSecond))) / \(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))"
-                            )
-                            .monospacedDigit().accessibilityIdentifier("voice-playback-position")
+                            let progress = min(max(position / duration, 0), 1)
+                            VStack(spacing: 8) {
+                                VoiceWaveformBarsView(
+                                    peaks: waveformPeaks.isEmpty
+                                        ? VoiceWaveformExtractor.fallbackEnvelope(
+                                            attachmentID: url.lastPathComponent,
+                                            durationMillis: Int64(duration * 1000)
+                                        )
+                                        : waveformPeaks,
+                                    progress: progress,
+                                    isPlaying: playing,
+                                    barCount: VoiceWaveformExtractor.defaultBarCount,
+                                    animationPhase: context.date.timeIntervalSinceReferenceDate
+                                )
+                                .frame(maxWidth: 260, minHeight: 36, maxHeight: 36)
+                                Text(
+                                    verbatim:
+                                        "\(Duration.seconds(position).formatted(.time(pattern: .minuteSecond))) / \(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))"
+                                )
+                                .monospacedDigit().accessibilityIdentifier("voice-playback-position")
+                            }
                         }
                     }
                 }
@@ -63,7 +81,11 @@ struct LocalMediaPlayer: View {
                 guard try await asset.load(.isPlayable) else { throw MediaCryptography.Failure.invalidFile }
                 duration = try await asset.load(.duration).seconds
                 try Task.checkCancellation()
-                if video { try activate() }
+                if video {
+                    try activate()
+                } else {
+                    waveformPeaks = await VoiceWaveformExtractor.extractPeaksAsync(from: url) ?? []
+                }
                 player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
             } catch { if !Task.isCancelled { failed = true } }
         }

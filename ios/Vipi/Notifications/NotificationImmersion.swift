@@ -303,9 +303,32 @@ struct NotificationImmersion: Sendable {
     }
 
     func installedPrediction(
-        availableMemoryBytes: () -> Int = currentAvailableMemoryBytes
+        availableMemoryBytes: () -> Int = currentAvailableMemoryBytes,
+        packProvider: ((String) -> Vsl1PackReader?)? = nil
     ) async -> String? {
-        guard #available(iOS 26, *), let request,
+        guard let request else { return nil }
+        let effectiveRequest: String
+        if language.full {
+            let resolvePack: (String) -> Vsl1PackReader? =
+                packProvider ?? { SlangPackLookupProvider.notificationExtension.reader(for: $0) }
+            let augmented = SlangTranslationAugmenter.augment(
+                sourceLang: input,
+                targetLang: language.target,
+                text: request,
+                packProvider: resolvePack
+            )
+            switch augmented {
+            case .directBypass(let translated, _):
+                return translated
+            case .canonicalizedForNMT(let rewritten):
+                effectiveRequest = rewritten
+            case .passthrough:
+                effectiveRequest = request
+            }
+        } else {
+            effectiveRequest = request
+        }
+        guard #available(iOS 26, *),
             Self.hasSufficientHeadroom(
                 requiredBytes: Self.minimumTranslationHeadroomBytes,
                 availableMemoryBytes: availableMemoryBytes
@@ -320,7 +343,7 @@ struct NotificationImmersion: Sendable {
         guard !session.canRequestDownloads else { return nil }
         let isFull = language.full
         return await withTaskCancellationHandler {
-            try? await Self.translatePredictionText(request, full: isFull) {
+            try? await Self.translatePredictionText(effectiveRequest, full: isFull) {
                 try await session.translate($0).targetText
             }
         } onCancel: {

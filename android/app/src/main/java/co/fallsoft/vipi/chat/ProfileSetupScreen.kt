@@ -650,7 +650,7 @@ private fun ProfileNameSupportingText(
 private fun ProfileSetupAccountFooter(model: VipiModel, chat: ChatSession) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(
@@ -659,15 +659,6 @@ private fun ProfileSetupAccountFooter(model: VipiModel, chat: ChatSession) {
             modifier = Modifier.testTag("profile-sign-out"),
         ) {
             Text(stringResource(R.string.auth_sign_out_action))
-        }
-        TextButton(
-            onClick = { model.navigate(Screen.DELETE_ACCOUNT) },
-            enabled = !chat.busy && !model.signingOut,
-        ) {
-            Text(
-                stringResource(R.string.deletion_action),
-                color = MaterialTheme.colorScheme.error,
-            )
         }
     }
 }

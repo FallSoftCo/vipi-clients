@@ -1,0 +1,2412 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "mr",
+  "language_name": "Marathi",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Marathi_idioms",
+    "https://en.wiktionary.org/wiki/Category:Marathi_slang",
+    "https://en.wiktionary.org/wiki/Category:Marathi_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Marathi_phrasebook",
+    "https://speakmarathi.com/marathi-phrases/",
+    "https://learnmarathiwithkaushik.com/marathi-idioms/",
+    "local://vipi-grammar-lab/marathi-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "काय चाललंय?",
+      "en": "what's up? / what's going on?",
+      "canonical": "काय चालले आहे?",
+      "gloss": "iconic everyday Marathi greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "काय मग?",
+      "en": "so, what's up? / then what?",
+      "canonical": "काय नवीन घडत आहे?",
+      "gloss": "classic casual opener among friends",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कसे आहात?",
+      "en": "how are you? (polite)",
+      "canonical": "तुम्ही कसे आहात?",
+      "gloss": "standard courteous Marathi greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "कसा आहेस?",
+      "en": "how are you? (friendly, m.)",
+      "canonical": "तू कसा आहेस?",
+      "gloss": "friendly informal greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कशी आहेस?",
+      "en": "how are you? (friendly, f.)",
+      "canonical": "तू कशी आहेस?",
+      "gloss": "friendly informal greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जेवण झाले का?",
+      "en": "have you eaten? (classic Marathi check-in!)",
+      "canonical": "तुम्ही जेवलात का?",
+      "gloss": "Maharashtra's warmest everyday caring greeting",
+      "register": "warm",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "काही हरकत नाही",
+      "en": "no problem at all / don't mention it",
+      "canonical": "काहीच अडचण नाही",
+      "gloss": "polite idiomatic Marathi reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "काही विषय नाही",
+      "en": "no problem! / no worries!",
+      "canonical": "काहीच प्रश्न नाही",
+      "gloss": "popular Pune/Mumbai casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "काळजी करू नका",
+      "en": "please don't worry!",
+      "canonical": "चिंता करू नका",
+      "gloss": "warm polite reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "काळजी करू नकोस",
+      "en": "don't worry / no worries",
+      "canonical": "काळजी करू नको, सगळं ठीक होईल",
+      "gloss": "friendly reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "काळजी घ्या",
+      "en": "take care!",
+      "canonical": "स्वतःची काळजी घ्या",
+      "gloss": "warm parting phrase",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "काळजी घे",
+      "en": "take care! (friendly)",
+      "canonical": "स्वतःची काळजी घे",
+      "gloss": "warm informal farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खूप छान",
+      "en": "wonderful! / very nice!",
+      "canonical": "अतिशय सुंदर",
+      "gloss": "enthusiastic everyday praise",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "छान",
+      "en": "lovely / nice / great",
+      "canonical": "सुंदर, उत्तम",
+      "gloss": "Marathi's signature praise word",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "मस्त",
+      "en": "awesome! / feeling great!",
+      "canonical": "उत्तम, खूप छान",
+      "gloss": "upbeat everyday praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "भारी",
+      "en": "epic! / awesome! / top-class!",
+      "canonical": "अप्रतिम, जबरदस्त",
+      "gloss": "iconic Maharashtra slang for 'awesome!'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "लय भारी",
+      "en": "super awesome! / totally epic!",
+      "canonical": "अतिशय अप्रतिम",
+      "gloss": "beloved Maharashtra intensifier + भारी",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कडक",
+      "en": "killer! / top-notch! / epic!",
+      "canonical": "उत्कृष्ट, जबरदस्त",
+      "gloss": "lit. crisp/hard (popular Marathi youth praise)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "बरं",
+      "en": "okay / alright / fine",
+      "canonical": "बरे, ठीक आहे",
+      "gloss": "quintessential spoken Marathi 'okay'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ठीक आहे",
+      "en": "okay / sounds good / alright",
+      "canonical": "योग्य आहे, चालेल",
+      "gloss": "universal everyday confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "चालेल",
+      "en": "sounds good / works for me",
+      "canonical": "ते चालेल, मान्य आहे",
+      "gloss": "ubiquitous casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "सगळं ठीक आहे",
+      "en": "all good / everything's fine",
+      "canonical": "सर्व काही सुरळीत आहे",
+      "gloss": "reassuring status update",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "हो का?",
+      "en": "is it? / really?",
+      "canonical": "खरोखरच का?",
+      "gloss": "everyday mild surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खरंच का?",
+      "en": "for real? / really?",
+      "canonical": "हे खरंच आहे का?",
+      "gloss": "rising disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खरंच",
+      "en": "for real / seriously",
+      "canonical": "खरोखरच, मस्करी नाही",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "अरे वा!",
+      "en": "wow! / awesome!",
+      "canonical": "वाह, किती छान!",
+      "gloss": "delighted exclamation",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "बापरे!",
+      "en": "whoa! / oh my goodness!",
+      "canonical": "अरे देवा, केवढं हे!",
+      "gloss": "expressive surprise",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "आई गं!",
+      "en": "oh my goodness! / ouch!",
+      "canonical": "अरे बापरे!",
+      "gloss": "classic heartfelt Marathi exclamation",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "नक्की",
+      "en": "for sure! / definitely! / 100%!",
+      "canonical": "निश्चितपणे",
+      "gloss": "crisp chat confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "नक्कीच",
+      "en": "of course! / sure thing!",
+      "canonical": "निश्चितच, यात शंका नाही",
+      "gloss": "strong confident agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "हो",
+      "en": "yes / yeah",
+      "canonical": "होय",
+      "gloss": "everyday Marathi 'yes'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "नको",
+      "en": "no thanks / don't want it",
+      "canonical": "नको आहे",
+      "gloss": "soft everyday refusal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "जाऊ दे ना",
+      "en": "never mind / let it go!",
+      "canonical": "सोडून दे, काळजी नको",
+      "gloss": "iconic everyday Marathi 'forget about it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "डोक्याला ताप नको",
+      "en": "don't give me a headache / no drama",
+      "canonical": "मला उगाच त्रास नको",
+      "gloss": "classic Pune/Mumbai conversational phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कटकट",
+      "en": "hassle / nagging / irritation",
+      "canonical": "उगाचचा त्रास",
+      "gloss": "everyday colloquial for annoyance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "टाईमपास",
+      "en": "hanging out / passing time",
+      "canonical": "वेळ घालवण्यासाठी केलेली गंमत",
+      "gloss": "ubiquitous Maharashtra slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "बघूया",
+      "en": "let's see",
+      "canonical": "पुढे काय होते ते पाहूया",
+      "gloss": "everyday non-committal reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "चला जाऊया",
+      "en": "come on, let's go!",
+      "canonical": "या, आता निघूया",
+      "gloss": "upbeat prompt to head out",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "पुन्हा भेटूया",
+      "en": "see you again! / catch you later!",
+      "canonical": "लवकरच पुन्हा भेटू",
+      "gloss": "friendly Marathi farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "चला येतो",
+      "en": "alright, heading out (lit. I'll come back!)",
+      "canonical": "आता निघतो, पुन्हा भेटू",
+      "gloss": "classic cultural Maharashtra farewell (never say 'I'm going'!)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खूप आभारी आहे",
+      "en": "thank you very much / much obliged",
+      "canonical": "मनःपूर्वक धन्यवाद",
+      "gloss": "heartfelt gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "धन्यवाद",
+      "en": "thank you",
+      "canonical": "आभार",
+      "gloss": "standard polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "मला माहीत नाही",
+      "en": "I don't know / no idea",
+      "canonical": "मला याची कल्पना नाही",
+      "gloss": "standard 'idk'",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "देवास ठाऊक",
+      "en": "beats me! / God only knows!",
+      "canonical": "फक्त देवच जाणे, मला माहीत नाही",
+      "gloss": "idiomatic 'who knows!'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "शक्यच नाही",
+      "en": "no way! / impossible!",
+      "canonical": "हे अजिबात शक्य नाही",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मस्करी करतोयस का?",
+      "en": "are you kidding me?",
+      "canonical": "तू माझ्याशी थट्टा करत आहेस का?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मस्करी करतोय",
+      "en": "just kidding!",
+      "canonical": "फक्त गंमत करत होतो",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माझी चूक झाली",
+      "en": "my bad / my fault",
+      "canonical": "माफ करा, माझ्याकडून चूक झाली",
+      "gloss": "honest apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माफ करा",
+      "en": "sorry / excuse me",
+      "canonical": "क्षमा करा",
+      "gloss": "polite apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "त्यात काय एवढं",
+      "en": "don't mention it / no big deal",
+      "canonical": "त्यात आभार मानण्यासारखे काही नाही",
+      "gloss": "warm reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माझं भाग्य",
+      "en": "my pleasure!",
+      "canonical": "माझ्यासाठी ही आनंदाची गोष्ट आहे",
+      "gloss": "warm polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "स्वागत आहे",
+      "en": "you're welcome / welcome!",
+      "canonical": "तुमचे मनःपूर्वक स्वागत आहे",
+      "gloss": "polite welcome",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "बरोबर आहे",
+      "en": "good point / fair enough",
+      "canonical": "तुम्ही अगदी बरोबर बोललात",
+      "gloss": "validating a point",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "पटलं",
+      "en": "makes sense! / I'm convinced!",
+      "canonical": "तुमचं म्हणणं अगदी पटलं",
+      "gloss": "lit. it clicked/convinced",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "समजलं",
+      "en": "got it / understood",
+      "canonical": "मला नीट समजले आहे",
+      "gloss": "clear confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "एक मिनिट",
+      "en": "hold on / wait a minute",
+      "canonical": "कृपया एक मिनिट थांबा",
+      "gloss": "everyday pause marker",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "एक सेकंद",
+      "en": "wait a second",
+      "canonical": "फक्त एक क्षण थांब",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जरा थांब",
+      "en": "hang on a bit",
+      "canonical": "थोडा वेळ थांब",
+      "gloss": "friendly pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मी वाटेवर आहे",
+      "en": "on my way",
+      "canonical": "मी निघालो आहे, लवकरच पोहोचतो",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "लगेच येतोय",
+      "en": "on my way / be right back",
+      "canonical": "मी अगदी लगेच परत येतो आहे",
+      "gloss": "quick chat reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "निवांत",
+      "en": "take it easy / chill / no rush",
+      "canonical": "शांतपणे, घाई न करता",
+      "gloss": "beloved Pune/Maharashtra word for 'relaxed/no rush!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "घाई नाही",
+      "en": "no rush",
+      "canonical": "अजिबात घाई करण्याची गरज नाही",
+      "gloss": "patient reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तुझी मर्जी",
+      "en": "up to you / suit yourself",
+      "canonical": "तुला जसे योग्य वाटेल तसे कर",
+      "gloss": "friendly flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तुझ्यावर आहे",
+      "en": "it's up to you",
+      "canonical": "निर्णय तुझा आहे",
+      "gloss": "flexible choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मी पण येतोय",
+      "en": "count me in! / I'm down!",
+      "canonical": "माझीही तयारी आहे, मी सहभागी होतोय",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माझ्याकडून पार्टी",
+      "en": "my treat! / it's on me!",
+      "canonical": "आजचा खर्च माझ्याकडून",
+      "gloss": "warm hospitality insisting to pay",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "बिल मी देतो",
+      "en": "it's on me!",
+      "canonical": "आजचे बिल मीच भरणार",
+      "gloss": "insisting to pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माझं पण असंच आहे",
+      "en": "same here!",
+      "canonical": "माझीही परिस्थिती अगदी अशीच आहे",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मला कळव",
+      "en": "let me know",
+      "canonical": "ठरल्यावर मला नक्की कळव",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "अपडेट देत राहा",
+      "en": "keep me posted",
+      "canonical": "पुढील माहिती मला देत राहा",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कडकडून भूक लागलीये",
+      "en": "I'm starving!",
+      "canonical": "मला खूप जोरात भूक लागली आहे",
+      "gloss": "very hungry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खूप दमलोय",
+      "en": "I'm exhausted",
+      "canonical": "मी खूप थकून गेलो आहे",
+      "gloss": "everyday fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खरं सांगायचं तर",
+      "en": "to be honest",
+      "canonical": "खरे बोलायचे तर",
+      "gloss": "candid framing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खोटं नाही बोलणार",
+      "en": "not gonna lie",
+      "canonical": "मी खरंच सांगतोय",
+      "gloss": "conversational candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तसं पाहिलं तर",
+      "en": "by the way / come to think of it",
+      "canonical": "आणखी एक गोष्ट म्हणजे",
+      "gloss": "conversational pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "अरे हो, एक गोष्ट",
+      "en": "oh by the way!",
+      "canonical": "आताच आठवलं, एक सांगायचं होतं",
+      "gloss": "casual aside",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "चल ना यार",
+      "en": "come on!",
+      "canonical": "अरे मान ना, चल",
+      "gloss": "friendly urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "पुरे झालं आता",
+      "en": "cut it out / knock it off!",
+      "canonical": "आता हे थांबव",
+      "gloss": "firm 'enough!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मला जरा शांती दे",
+      "en": "give me a break!",
+      "canonical": "उगाच त्रास देऊ नकोस",
+      "gloss": "exasperated plea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "शांत हो",
+      "en": "calm down",
+      "canonical": "राग शांत कर, निवांत हो",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "शुभ सकाळ",
+      "en": "good morning",
+      "canonical": "सुप्रभात",
+      "gloss": "standard morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "शुभ रात्री",
+      "en": "good night",
+      "canonical": "शुभ रात्री, छान झोप",
+      "gloss": "standard night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "गोड स्वप्नं बघ",
+      "en": "sweet dreams!",
+      "canonical": "चांगली स्वप्ने पडोत",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "छान झोप",
+      "en": "sleep tight!",
+      "canonical": "शांत आणि गाढ झोप लागो",
+      "gloss": "warm goodnight",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "लवकरच भेटू",
+      "en": "see you soon",
+      "canonical": "पुन्हा लवकरच भेट होईल",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "उद्या भेटूया",
+      "en": "see you tomorrow",
+      "canonical": "उद्या नक्की भेटू",
+      "gloss": "everyday farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "लवकरच बोलूया",
+      "en": "talk soon",
+      "canonical": "आपण लवकरच पुन्हा बोलू",
+      "gloss": "chat closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "घरी पोहोचल्यावर मेसेज कर",
+      "en": "text me when you get home",
+      "canonical": "घरी सुरक्षित पोहोचल्यावर मला कळव",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "नीट घरी जा",
+      "en": "get home safe!",
+      "canonical": "सुरक्षितपणे घरी पोहोच",
+      "gloss": "warm send-off",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "प्रवास सुखाचा होवो",
+      "en": "safe travels!",
+      "canonical": "तुमचा प्रवास सुरक्षित आणि आनंददायी होवो",
+      "gloss": "warm travel wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "लवकर बरे व्हा",
+      "en": "get well soon!",
+      "canonical": "तुमची तब्येत लवकर सुधारावी",
+      "gloss": "warm recovery wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "वाढदिवसाच्या हार्दिक शुभेच्छा",
+      "en": "happy birthday!",
+      "canonical": "तुम्हाला वाढदिवसाच्या खूप खूप शुभेच्छा",
+      "gloss": "standard birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जेवणाचा आनंद घ्या",
+      "en": "enjoy your meal!",
+      "canonical": "जेवण चविष्ट आणि आनंददायी होवो",
+      "gloss": "warm meal wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "सत्य आहे",
+      "en": "bless you! (after sneezing)",
+      "canonical": "तब्येत चांगली राहो",
+      "gloss": "traditional Marathi sneeze reply ('it's true!')",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "चिअर्स",
+      "en": "cheers!",
+      "canonical": "आनंदाच्या क्षणासाठी शुभेच्छा",
+      "gloss": "casual toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "किती वाईट झालं",
+      "en": "what a shame / too bad",
+      "canonical": "ऐकून खूप वाईट वाटलं",
+      "gloss": "sympathy/regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तुझी खूप आठवण येतेय",
+      "en": "miss you!",
+      "canonical": "मला तुझी खूप आठवण येत आहे",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माझं तुझ्यावर प्रेम आहे",
+      "en": "love you",
+      "canonical": "मी तुझ्यावर खूप प्रेम करतो",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तुझा खूप अभिमान वाटतो",
+      "en": "so proud of you!",
+      "canonical": "तुझ्या यशाचा मला मनापासून अभिमान आहे",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "शाब्बास",
+      "en": "way to go! / good job!",
+      "canonical": "खूप छान कामगिरी केलीस",
+      "gloss": "universal enthusiastic praise",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जबरदस्त केलंस",
+      "en": "nailed it! / you crushed it!",
+      "canonical": "तू कमाल करून दाखवलीस",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तू करू शकतोस",
+      "en": "you got this!",
+      "canonical": "मला खात्री आहे तू नक्की जिंकशील",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "धीर सोडू नकोस",
+      "en": "hang in there!",
+      "canonical": "हिंमत ठेव, सगळं नीट होईल",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खूप खूप शुभेच्छा",
+      "en": "good luck! / best wishes!",
+      "canonical": "यशासाठी मनःपूर्वक शुभेच्छा",
+      "gloss": "universal good-luck wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "डाव्या हाताचा मळ",
+      "en": "piece of cake",
+      "canonical": "अतिशय सोपे काम",
+      "gloss": "lit. dirt on the left hand (classic Marathi idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खूप दिवसांनी भेटलो",
+      "en": "long time no see!",
+      "canonical": "बऱ्याच काळानंतर आपली भेट झाली",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "डोक्यात प्रकाश पडणे",
+      "en": "have an aha moment / finally understand",
+      "canonical": "अचानक सत्य किंवा अर्थ उलगडणे",
+      "gloss": "lit. light falling in the head (classic vakyapchar)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "पाणी मुरणे",
+      "en": "something's fishy / hidden plot",
+      "canonical": "काहीतरी गुपित किंवा गडबड असणे",
+      "gloss": "lit. water seeping through (classic vakyapchar)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "घरोघरी मातीच्या चुली",
+      "en": "every household has its own problems",
+      "canonical": "सगळीकडे सारखीच परिस्थिती असते",
+      "gloss": "Wiktionary-verified classic Marathi proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "एका हाताने टाळी वाजत नाही",
+      "en": "it takes two to tango / quarrel",
+      "canonical": "भांडणाला दोन्ही बाजू जबाबदार असतात",
+      "gloss": "Wiktionary-verified classic Marathi proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "आपलेच दात आपलेच ओठ",
+      "en": "awkward when one's own people err",
+      "canonical": "आपल्याच माणसाने चूक केल्यावर पेच निर्माण होणे",
+      "gloss": "Wiktionary-verified classic Marathi proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "हात पाय गाळणे",
+      "en": "lose hope / give up completely",
+      "canonical": "धीर सुटणे, निराश होणे",
+      "gloss": "classic Marathi vakyapchar",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कान उघडणी करणे",
+      "en": "give someone a talking-to / reprimand",
+      "canonical": "चूक दाखवून देऊन समज देणे",
+      "gloss": "lit. open someone's ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कुणालाही सांगणार नाही",
+      "en": "my lips are sealed",
+      "canonical": "ही गोष्ट माझ्याकडेच गुपित राहील",
+      "gloss": "promise of secrecy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "सगळं सांग ना",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "नेमकं काय झालं ते सविस्तर सांग",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "यात काही मेख आहे का?",
+      "en": "what's the catch?",
+      "canonical": "यामागे काही छुपे कारण किंवा अट आहे का?",
+      "gloss": "lit. is there a peg/twist in this?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "थोडक्यात सांगायचं तर",
+      "en": "long story short / in a nutshell",
+      "canonical": "संक्षेपात बोलायचे तर",
+      "gloss": "brief summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "उशिरा का होईना, पण झालं",
+      "en": "better late than never",
+      "canonical": "कधीच न होण्यापेक्षा उशिरा झालेले बरे",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "बोलायला सोपं, करायला कठीण",
+      "en": "easier said than done",
+      "canonical": "सांगणे सोपे पण प्रत्यक्ष करणे अवघड",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "नाव काढलं आणि हजर",
+      "en": "speak of the devil!",
+      "canonical": "आत्ताच तुझी आठवण काढली आणि तू आलास",
+      "gloss": "classic Marathi idiom: mention the name and present!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "आज तब्येत जरा बरी नाही",
+      "en": "under the weather",
+      "canonical": "आज मला थोडं अस्वस्थ वाटत आहे",
+      "gloss": "feeling slightly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कधीतरीच एकदा",
+      "en": "once in a blue moon",
+      "canonical": "खूपच क्वचित प्रसंगी",
+      "gloss": "very rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "खूपच महागडं आहे",
+      "en": "cost an arm and a leg",
+      "canonical": "याची किंमत आवाक्याबाहेर आहे",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "झोपायला जातोय",
+      "en": "hit the sack",
+      "canonical": "आता झोपण्यासाठी जातो आहे",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "आजच्यापुरतं बस",
+      "en": "call it a day",
+      "canonical": "आजचं काम इथेच थांबवूया",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कडू घोट गिळणे",
+      "en": "bite the bullet",
+      "canonical": "अवघड प्रसंगाला धैर्याने तोंड देणे",
+      "gloss": "lit. swallow a bitter gulp",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कामचुकारपणा करणे",
+      "en": "cut corners",
+      "canonical": "कष्ट वाचवण्यासाठी निष्काळजीपणे काम करणे",
+      "gloss": "sloppy shortcutting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "तुझी गंमत करतोय",
+      "en": "pulling your leg",
+      "canonical": "तुझी फक्त चेष्टा करत आहे",
+      "gloss": "playful teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "आपलं मत एकच आहे",
+      "en": "on the same page",
+      "canonical": "आपण दोघे एकाच विचारावर आहोत",
+      "gloss": "shared understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "अगदी अचानकपणे",
+      "en": "out of the blue",
+      "canonical": "कोणत्याही कल्पनेशिवाय एकाएकी",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "आतापर्यंत सगळं छान चाललंय",
+      "en": "so far so good",
+      "canonical": "आतापर्यंत सर्व काही सुरळीत आहे",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "वेळ कसा भुर्रकन उडून जातो",
+      "en": "time flies",
+      "canonical": "काळ अतिशय वेगाने निघून जातो",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जीव भांड्यात पडला",
+      "en": "what a relief!",
+      "canonical": "मनावरचे मोठे ओझे उतरले, खूप हायसे वाटले",
+      "gloss": "lit. life fell back into the pot (iconic Marathi idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "मी लक्ष देऊन ऐकतोय",
+      "en": "I'm all ears",
+      "canonical": "तुझे प्रत्येक शब्द मी कान देऊन ऐकत आहे",
+      "gloss": "attentive listening",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "डोकं चक्रावलं",
+      "en": "mind blown!",
+      "canonical": "अतिशय आश्चर्यचकित झालो",
+      "gloss": "lit. my head spun",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "छान प्लान आहे",
+      "en": "sounds like a plan",
+      "canonical": "मस्त योजना आहे, ठरलं मग!",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "चांगला निर्णय",
+      "en": "good call",
+      "canonical": "अतिशय योग्य निर्णय घेतला",
+      "gloss": "approving a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जे आहे ते आहे",
+      "en": "it is what it is",
+      "canonical": "परिस्थिती जशी आहे तशी स्वीकारावी लागेल",
+      "gloss": "philosophical acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "देवाच्या कृपेने होईल",
+      "en": "fingers crossed!",
+      "canonical": "सगळं चांगलं व्हावं हीच आशा",
+      "gloss": "hopeful chat wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ठीकय",
+      "canonical": "ठीक आहे",
+      "gloss": "spoken Pune/Mumbai contraction of ठीक आहे (okay)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ठीकाय",
+      "canonical": "ठीक आहे",
+      "gloss": "colloquial chat contraction of ठीक आहे (okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "चाललंय",
+      "canonical": "चालले आहे",
+      "gloss": "spoken contraction of चालले आहे (is going on)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "झालंय",
+      "canonical": "झाले आहे",
+      "gloss": "spoken contraction of झाले आहे (has happened)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "आलंय",
+      "canonical": "आले आहे",
+      "gloss": "spoken contraction of आले आहे (has arrived)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "गेलंय",
+      "canonical": "गेले आहे",
+      "gloss": "spoken contraction of गेले आहे (has gone)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "करतोय",
+      "canonical": "करत आहे",
+      "gloss": "spoken masculine contraction of करत आहे (am doing)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "करतेय",
+      "canonical": "करत आहे",
+      "gloss": "spoken feminine contraction of करत आहे (am doing)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "येतोय",
+      "canonical": "येत आहे",
+      "gloss": "spoken contraction of येत आहे (am coming)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "येतेय",
+      "canonical": "येत आहे",
+      "gloss": "spoken feminine contraction of येत आहे (am coming)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "जातोय",
+      "canonical": "जात आहे",
+      "gloss": "spoken contraction of जात आहे (am going)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "माहितीय",
+      "canonical": "माहीत आहे",
+      "gloss": "spoken contraction of माहीत आहे (know)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "नाहीये",
+      "canonical": "नाही आहे",
+      "gloss": "spoken emphatic chat spelling of नाही (is not)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "कसंय",
+      "canonical": "कसे आहे",
+      "gloss": "spoken contraction of कसे आहे (how is it)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "बरंय",
+      "canonical": "बरे आहे",
+      "gloss": "spoken contraction of बरे आहे (is fine)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ओके",
+      "canonical": "ठीक आहे",
+      "gloss": "ubiquitous Devanagari chat spelling of OK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "सॉरी",
+      "canonical": "माफ करा",
+      "gloss": "ubiquitous Devanagari chat spelling of sorry",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "थँक्स",
+      "canonical": "धन्यवाद",
+      "gloss": "common Marathi chat loanword for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "शक्यच नाही! अरे नाही!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "सॉरी, माझी चूक झाली",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "छान आहे, चालेल",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "सगळं ठीक आहे, मस्त",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "काळजी करू नकोस, काही विषय नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "काही हरकत नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no big deal",
+      "local": "त्यात काय एवढं, काही विषय नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "मी वाटेवर आहे, येतोय",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "लगेच परत येतोय, एक मिनिट",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "खरंच, नक्कीच",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "खरंच का? हो का?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "खरं सांगतोय, मस्करी नाही",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "जाऊ दे ना, काही हरकत नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "धीर सोडू नकोस, हिंमत ठेव",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "डाव्या हाताचा मळ!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "खूप शुभेच्छा, धमाल करून ये!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "खूप दिवसांनी भेटलो!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "काळजी घे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "काय चाललंय, काय मग",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "काय चाललंय?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "how's it going?",
+      "local": "कसं चाललंय सगळं?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "बरोबर आहे, पटलं",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "पटलं, अगदी बरोबर आहे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "माझं भाग्य, आनंदच आहे",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "त्यात काय एवढं, आभार नकोत",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "देवाच्या कृपेने सगळं चांगलं होईल",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "चांगला निर्णय घेतला",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "मी पण येतोय, माझं नाव धर",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "मी तयार आहे, चल!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "फक्त मस्करी करतोय",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "तुझी मर्जी, तुला आवडेल तसं",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "मला कळव",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "मला अपडेट देत राहा",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "पुन्हा भेटूया, चला येतो",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "लवकरच बोलूया",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "छान आणि शांत झोप",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "गोड स्वप्नं बघ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "माझं पण असंच आहे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "खूप खूप शुभेच्छा!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "जे आहे ते आहे, काय करणार",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "एक मिनिट थांब",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "एक सेकंद थांब",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "जरा थांब ना",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "चल ना यार, मान ना",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "नक्कीच, यात काय शंका!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "देवास ठाऊक, मला माहीत नाही",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "मला काहीच कल्पना नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "मला कडकडून भूक लागलीये",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "मी खूप दमलोय",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "खोटं नाही बोलणार",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "खरं सांगायचं तर",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "अरे हो, एक गोष्ट सांगायची होती",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "खूप खूप धन्यवाद, आभारी आहे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "स्वागत आहे, काही हरकत नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "सत्य आहे, चांगली तब्येत राहो!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "चिअर्स!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "किती वाईट झालं!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "फार वाईट झालं",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "बापरे, कडकच आहे की!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "लय भारी, खूप छान!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "नक्कीच, अर्थातच",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "नक्की, चालेल!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "समजलं, ठीकय",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "आज माझ्याकडून पार्टी",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "बिल मी देतो, माझ्याकडून",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "तुझ्यावर आहे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "निवांत कर, घाई नाही",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "अजिबात घाई नाही",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "घरी पोहोचल्यावर मेसेज कर",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "नीट आणि सुरक्षित घरी जा",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "प्रवास सुखाचा होवो!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "लवकर बरे व्हा",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "वाढदिवसाच्या हार्दिक शुभेच्छा!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "जेवणाचा आनंद घ्या",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "शुभ सकाळ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "शुभ रात्री",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "लवकरच भेटू",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "उद्या भेटूया",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "तुझी खूप आठवण येतेय",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "माझं तुझ्यावर प्रेम आहे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "तुझा खूप अभिमान वाटतो",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "शाब्बास, लय भारी!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "जबरदस्त केलंस, कडक!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "शाब्बास, खूप छान काम केलंस",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "छान मुद्दा मांडलास, बरोबर आहे",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "नक्कीच, शंभर टक्के",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "तू करू शकतोस!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "शांत हो",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "निवांत राहा, काळजी नको",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "निवांत हो यार, डोक्याला ताप नको",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "कुणालाही सांगणार नाही, गुपित राहील",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "सगळं सांग ना, काय घडलं?",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "पुरे झालं आता, बंद कर",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "आता थांबव हे सगळं",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "मला जरा शांती दे यार",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "मस्करी करतोयस!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "मस्करी करतोयस का?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "यात काही मेख आहे का? पाणी मुरतंय का?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "थोडक्यात सांगायचं तर",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "उशिरा का होईना, पण झालं",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "बोलायला सोपं, करायला कठीण",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "नाव काढलं आणि हजर!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "आज तब्येत जरा बरी नाही",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "कधीतरीच एकदा, अगदी क्वचित",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "खूपच महागडं आहे",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "आता झोपायला जातोय",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "आजच्यापुरतं बस करूया",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "कडू घोट गिळून सहन करणे",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "कामचुकारपणा करणे",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "तुझी फक्त गंमत करतोय",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "आपलं मत एकच आहे",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "अगदी अचानकपणे",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "आतापर्यंत सगळं छान चाललंय",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "वेळ कसा भुर्रकन उडून जातो",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "जीव भांड्यात पडला!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "देवाच्या कृपेने होईलच!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "मी कान देऊन ऐकतोय, सांग",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "डोकं चक्रावलं, अद्भुत!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "छान प्लान आहे, ठरलं मग!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "थोडक्यात सांगायचं तर",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -21,8 +21,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -35,26 +33,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -101,6 +89,7 @@ internal class NotePlayback(
 
         fun stopAndClearCurrent() {
             sharedAutoAdvanceSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
+            VoiceWaveformCache.clearAll()
             val target = active ?: return
             active = null
             val mainLooper = runCatching { android.os.Looper.getMainLooper() }.getOrNull()
@@ -490,11 +479,13 @@ internal fun InlineVoicePlayer(
         }
     }
     val total = if (note.actualDuration > 0) note.actualDuration else duration.coerceAtLeast(0)
+    val waveformBars = rememberVoiceWaveformBars(attachmentId, total, motionEnabled)
     InlineVoicePlayerContent(
         state = note.state,
         position = note.position,
         total = total,
         speed = note.speed,
+        waveformBars = waveformBars,
         motionEnabled = motionEnabled,
         motionSpecs = motionSpecs,
         modifier = modifier,
@@ -580,11 +571,13 @@ private fun HoistedInlineVoicePlayer(
             VoiceNotePlayState.FINISHED -> NoteState.FINISHED
             VoiceNotePlayState.FAILED -> NoteState.FAILED
         }
+    val waveformBars = rememberVoiceWaveformBars(attachmentId, total, motionEnabled)
     InlineVoicePlayerContent(
         state = mappedState,
         position = position,
         total = total,
         speed = speed,
+        waveformBars = waveformBars,
         motionEnabled = motionEnabled,
         motionSpecs = motionSpecs,
         modifier = modifier,
@@ -613,6 +606,7 @@ private fun InlineVoicePlayerContent(
     position: Long,
     total: Long,
     speed: Float,
+    waveformBars: List<Float>,
     motionEnabled: Boolean,
     motionSpecs: MediaMotionSpecs,
     modifier: Modifier,
@@ -655,11 +649,14 @@ private fun InlineVoicePlayerContent(
                     )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                VoiceNoteScrubTrack(
+                VoiceNoteWaveformTrack(
+                    bars = waveformBars,
                     progress = if (total > 0) (position.toFloat() / total).coerceIn(0f, 1f) else 0f,
                     positionMs = position,
                     totalMs = total,
                     enabled = total > 0L,
+                    isPlaying = state == NoteState.PLAYING,
+                    motionEnabled = motionEnabled,
                     onSeekFraction = onSeekFraction,
                 )
                 FlowRow(
@@ -754,81 +751,5 @@ private fun InlineVoicePlayerContent(
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelSmall,
             )
-    }
-}
-
-internal fun clampScrubFraction(raw: Float): Float =
-    if (raw.isFinite()) raw.coerceIn(0f, 1f) else 0f
-
-internal fun scrubFractionFromPointerX(pointerX: Float, widthPx: Float, rtl: Boolean): Float {
-    if (!widthPx.isFinite() || widthPx <= 0f || !pointerX.isFinite()) return 0f
-    val raw = (pointerX / widthPx).coerceIn(0f, 1f)
-    return if (rtl) 1f - raw else raw
-}
-
-@Composable
-private fun VoiceNoteScrubTrack(
-    progress: Float,
-    enabled: Boolean,
-    onSeekFraction: (Float) -> Boolean,
-    positionMs: Long = 0L,
-    totalMs: Long = 0L,
-) {
-    val exclusions = LocalSwipeExclusionRegistry.current
-    val exclusionKey = remember { Any() }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val latestSeek by rememberUpdatedState(onSeekFraction)
-    val clampedProgress = clampScrubFraction(progress)
-    val scrubLabel = stringResource(R.string.voice_playback_scrub_label)
-    val scrubState =
-        if (totalMs > 0L) {
-            "${DateUtils.formatElapsedTime(positionMs.coerceAtLeast(0L) / 1000)} / " +
-                DateUtils.formatElapsedTime(totalMs / 1000)
-        } else {
-            "${(clampedProgress * 100f).toInt()}%"
-        }
-    DisposableEffect(exclusions, exclusionKey) {
-        onDispose { exclusions?.unregister(exclusionKey) }
-    }
-    Box(
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(24.dp)
-                .semantics {
-                    contentDescription = scrubLabel
-                    stateDescription = scrubState
-                    progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f)
-                    if (enabled) {
-                        setProgress { target -> latestSeek(clampScrubFraction(target)) }
-                    }
-                }
-                .onGloballyPositioned { coords ->
-                    if (coords.isAttached) {
-                        exclusions?.register(exclusionKey, coords.boundsInWindow())
-                    }
-                }
-                .pointerInput(enabled, rtl) {
-                    if (!enabled) return@pointerInput
-                    detectTapGestures { offset ->
-                        latestSeek(scrubFractionFromPointerX(offset.x, size.width.toFloat(), rtl))
-                    }
-                }
-                .pointerInput(enabled, rtl) {
-                    if (!enabled) return@pointerInput
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        latestSeek(
-                            scrubFractionFromPointerX(change.position.x, size.width.toFloat(), rtl)
-                        )
-                    }
-                }
-                .testTag("voice-playback-track"),
-        contentAlignment = Alignment.Center,
-    ) {
-        LinearProgressIndicator(
-            progress = { clampedProgress },
-            modifier = Modifier.fillMaxWidth(),
-            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .18f),
-        )
     }
 }

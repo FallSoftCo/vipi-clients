@@ -330,6 +330,7 @@ internal class VoiceCallController(
             }
             return false
         }
+        if (VoiceCallSanctuaryGate.isIncomingCallSilenced(bridge, peer, nowMs)) return false
         val autoAnswerGlare = glare.autoAnswer
         val preserveMuted = glare.preserveMuted
         val preOfferIce = signalBuffer.drainPreOfferIce(peer, signal.callId, monoNow)
@@ -366,7 +367,6 @@ internal class VoiceCallController(
                     CallSessionEvent.IncomingOffer(preRingWarm = true),
                 )
             }
-        // Pre-Ring ICE Warm-Up: initialize PeerConnection while ringing with mic strictly disabled.
         val remoteDtlsFingerprint = SdpAudioPolicy.normalizedDtlsFingerprint(sdp)
         activeCall =
             ActiveVoiceCallState(
@@ -599,6 +599,7 @@ internal class VoiceCallController(
         updateCallState {
             it.copy(
                 muted = nextMuted,
+                localAudioLevel = if (nextMuted) 0f else it.localAudioLevel,
                 micEnabledOnEngine =
                     if (engineMutedBlocked) false else activeEngine?.isMicEnabled ?: !nextMuted,
             )
@@ -681,11 +682,14 @@ internal class VoiceCallController(
                 networkTransition = networkTransition,
                 onRequestIceRestart = { triggerIceRestartWithTurnRefresh() },
             )
+        val webrtc = engine as? WebRtcVoiceEngine
         updateCallState {
             it.copy(
                 healthState = tick.healthState,
                 missedSpeechDurationMs = tick.missedSpeechDurationMs,
                 signalRecoveredInClipsMode = tick.signalRecoveredInClipsMode,
+                localAudioLevel = if (it.muted) 0f else (webrtc?.localAudioLevel ?: 0f),
+                remoteAudioLevel = webrtc?.remoteAudioLevel ?: 0f,
             )
         }
     }
@@ -1048,6 +1052,8 @@ internal class VoiceCallController(
                 sessionState = CallSessionState.ENDED,
                 healthState = CallHealthState.CALM,
                 micEnabledOnEngine = false,
+                localAudioLevel = 0f,
+                remoteAudioLevel = 0f,
                 recordingInstantClip = false,
                 playingClipId = null,
                 showLeaveCallMeOffer = offerLeaveCallMe,

@@ -1,0 +1,2119 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ta",
+  "language_name": "Tamil",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Tamil_idioms",
+    "https://en.wiktionary.org/wiki/Category:Tamil_slang",
+    "https://en.wiktionary.org/wiki/Category:Tamil_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Tamil_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Tamil_proverbs",
+    "https://talkpal.ai/",
+    "https://lbb.in/",
+    "local:vipi-grammar-lab/dist/tamil-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "பரவாயில்லை",
+      "en": "no worries / it's okay / no problem",
+      "canonical": "பரவாயில்லை",
+      "gloss": "essential Tamil reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "பரவாயில்லை விடுங்க",
+      "en": "no worries, leave it",
+      "canonical": "பரவாயில்லை, விட்டுவிடுங்கள்",
+      "gloss": "warm spoken reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சூப்பர்",
+      "en": "super / awesome",
+      "canonical": "மிகவும் நன்றாக உள்ளது",
+      "gloss": "universal spoken Tamil praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "செம",
+      "en": "awesome / super / epic",
+      "canonical": "மிகவும் அருமை",
+      "gloss": "signature Chennai/TN slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "செம மாஸ்",
+      "en": "total boss / epic",
+      "canonical": "மிகவும் பிரம்மாண்டமாக உள்ளது",
+      "gloss": "TN pop-culture slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கலக்கல்",
+      "en": "rocking / awesome / nailed it",
+      "canonical": "மிகவும் சிறப்பாகச் செய்தீர்கள்",
+      "gloss": "warm TN slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வெறித்தனம்",
+      "en": "fierce / wild / intense",
+      "canonical": "அதீத ஆற்றல் கொண்டது",
+      "gloss": "TN slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சரி",
+      "en": "okay / alright",
+      "canonical": "சரி",
+      "gloss": "standard confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "சரிங்க",
+      "en": "okay (respectful)",
+      "canonical": "சரி",
+      "gloss": "polite spoken ack",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "சரி விடு",
+      "en": "never mind / alright leave it",
+      "canonical": "சரி, விட்டுவிடு",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சரி ஓகே",
+      "en": "sounds good / okay",
+      "canonical": "சரி, ஒப்புக்கொள்கிறேன்",
+      "gloss": "common spoken combo",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நன்றி",
+      "en": "thank you",
+      "canonical": "நன்றி",
+      "gloss": "standard thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ரொம்ப நன்றி",
+      "en": "thanks a ton",
+      "canonical": "மிக்க நன்றி",
+      "gloss": "warm spoken thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "கவலைப்படாதே",
+      "en": "don't worry / no worries",
+      "canonical": "கவலைப்பட வேண்டாம்",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கவலைப்படாத",
+      "en": "don't worry",
+      "canonical": "கவலைப்பட வேண்டாம்",
+      "gloss": "spoken casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கவலைப்படாதீங்க",
+      "en": "please don't worry",
+      "canonical": "கவலைப்படாதீர்கள்",
+      "gloss": "polite reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "வாழ்த்துக்கள்",
+      "en": "congratulations / best wishes",
+      "canonical": "வாழ்த்துகள்",
+      "gloss": "standard wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "நல்லா இரு",
+      "en": "take care / be well",
+      "canonical": "நன்றாக இரு",
+      "gloss": "classic warm TN blessing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பார்த்துப் போ",
+      "en": "safe travels / get home safe",
+      "canonical": "கவனமாகச் செல்",
+      "gloss": "warm parting wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கவனமா இரு",
+      "en": "take care",
+      "canonical": "கவனமாக இருங்கள்",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "போயிட்டு வரேன்",
+      "en": "goodbye / see you soon",
+      "canonical": "சென்று வருகிறேன்",
+      "gloss": "lit. I'll go and come (never say 'I go')",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அப்புறம் பார்க்கலாம்",
+      "en": "catch you later / see you soon",
+      "canonical": "பின்னர் பார்ப்போம்",
+      "gloss": "spoken farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "நாளைக்கு பார்க்கலாம்",
+      "en": "see you tomorrow",
+      "canonical": "நாளை பார்ப்போம்",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "எப்படி இருக்கீங்க?",
+      "en": "how are you? (polite)",
+      "canonical": "எப்படி இருக்கிறீர்கள்?",
+      "gloss": "standard greeting",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "எப்படி இருக்க?",
+      "en": "how's it going?",
+      "canonical": "எப்படி இருக்கிறாய்?",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "என்ன விஷயம்?",
+      "en": "what's up? / what's the news?",
+      "canonical": "என்ன செய்தி?",
+      "gloss": "classic check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "என்னாச்சு?",
+      "en": "what happened? / what's up?",
+      "canonical": "என்ன ஆயிற்று?",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சாப்பிட்டாச்சா?",
+      "en": "have you eaten yet?",
+      "canonical": "சாப்பிட்டுவிட்டீர்களா?",
+      "gloss": "classic warm TN greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "நல்லா இருக்கேன்",
+      "en": "I'm doing great",
+      "canonical": "நன்றாக இருக்கிறேன்",
+      "gloss": "warm reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ரொம்ப நாளாச்சு",
+      "en": "long time no see",
+      "canonical": "மிகவும் நாட்கள் ஆகிவிட்டன",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "மச்சி",
+      "en": "bro / dude / close friend",
+      "canonical": "நண்பா",
+      "gloss": "iconic TN peer slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "நண்பா",
+      "en": "friend / buddy",
+      "canonical": "நண்பனே",
+      "gloss": "warm friendly address",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கடுப்பேத்தாத",
+      "en": "don't irritate me",
+      "canonical": "என்னை எரிச்சலூட்ட வேண்டாம்",
+      "gloss": "TN slang from kaduppu",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கடுப்பு",
+      "en": "annoyed / irritated",
+      "canonical": "எரிச்சல்",
+      "gloss": "everyday TN slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "அசத்தல்",
+      "en": "awesome / stunning",
+      "canonical": "மிகவும் அருமை",
+      "gloss": "praise slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வேற லெவல்",
+      "en": "next level / mind-blowing",
+      "canonical": "மிக உயர்ந்த தரம்",
+      "gloss": "popular TN Tanglish praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "தூள்",
+      "en": "awesome / smashing",
+      "canonical": "மிகவும் சிறப்பாக உள்ளது",
+      "gloss": "lit. dust/powder (slang praise)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "அருமை",
+      "en": "wonderful / awesome",
+      "canonical": "மிகவும் அருமை",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "அப்படியா?",
+      "en": "for real? / really?",
+      "canonical": "அப்படியா?",
+      "gloss": "disbelief/curiosity",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நிஜமாவா?",
+      "en": "for real?",
+      "canonical": "உண்மையாகவா?",
+      "gloss": "surprise question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "உண்மையாவா?",
+      "en": "seriously?",
+      "canonical": "உண்மையாகவா?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நம்ப முடியல",
+      "en": "no way / can't believe it",
+      "canonical": "நம்ப முடியவில்லை",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சான்ஸே இல்ல",
+      "en": "no way / no chance",
+      "canonical": "வாய்ப்பே இல்லை",
+      "gloss": "popular TN Tanglish",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சும்மா சொன்னேன்",
+      "en": "just kidding",
+      "canonical": "சாதாரணமாகச் சொன்னேன்",
+      "gloss": "lit. just said it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "விளையாட்டா சொன்னேன்",
+      "en": "just pulling your leg",
+      "canonical": "வேடிக்கையாகச் சொன்னேன்",
+      "gloss": "joke tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கிண்டல் பண்ணாத",
+      "en": "stop pulling my leg",
+      "canonical": "கேலி செய்யாதே",
+      "gloss": "teasing protest",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அவசரம் இல்ல",
+      "en": "no rush",
+      "canonical": "அவசரம் இல்லை",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பொறுமையா செய்",
+      "en": "take your time",
+      "canonical": "பொறுமையாகச் செய்யுங்கள்",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கொஞ்சம் வெயிட் பண்ணு",
+      "en": "wait a second / hold on",
+      "canonical": "சற்றுக் காத்திருங்கள்",
+      "gloss": "spoken Tanglish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ஒரு நிமிஷம்",
+      "en": "one second / hold on",
+      "canonical": "ஒரு நிமிடம்",
+      "gloss": "pause request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "இதோ வரேன்",
+      "en": "on my way / coming right now",
+      "canonical": "இதோ வருகிறேன்",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வந்துகிட்டே இருக்கேன்",
+      "en": "on my way",
+      "canonical": "வந்துகொண்டிருக்கிறேன்",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "உடனே வரேன்",
+      "en": "be right back",
+      "canonical": "உடனே வருகிறேன்",
+      "gloss": "away msg",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பசிக்குது",
+      "en": "I'm hungry / starving",
+      "canonical": "பசிக்கிறது",
+      "gloss": "everyday spoken",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ரொம்ப பசிக்குது",
+      "en": "I'm starving",
+      "canonical": "மிகவும் பசிக்கிறது",
+      "gloss": "strong hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ரொம்ப சோர்வா இருக்கு",
+      "en": "I'm exhausted",
+      "canonical": "மிகவும் சோர்வாக இருக்கிறது",
+      "gloss": "fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கஷ்டம் இல்ல",
+      "en": "no problem / piece of cake",
+      "canonical": "கடினம் இல்லை",
+      "gloss": "ease",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ஈஸி தான்",
+      "en": "piece of cake",
+      "canonical": "மிகவும் எளிது",
+      "gloss": "casual Tanglish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அசால்ட்டா",
+      "en": "effortlessly / piece of cake",
+      "canonical": "மிக எளிதாக",
+      "gloss": "classic TN slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "உன் இஷ்டம்",
+      "en": "up to you / suit yourself",
+      "canonical": "உங்கள் விருப்பம்",
+      "gloss": "choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பரவாயில்லை விடு",
+      "en": "never mind / let it go",
+      "canonical": "பரவாயில்லை விட்டுவிடு",
+      "gloss": "dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "மறந்துடு",
+      "en": "never mind / forget it",
+      "canonical": "மறந்துவிடுங்கள்",
+      "gloss": "dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "தெரியல",
+      "en": "no idea / don't know",
+      "canonical": "தெரியவில்லை",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "சுத்தமா தெரியல",
+      "en": "beats me / no idea",
+      "canonical": "முற்றிலும் தெரியவில்லை",
+      "gloss": "ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "உண்மையைச் சொல்லணும்னா",
+      "en": "to be honest / ngl",
+      "canonical": "உண்மையைச் சொன்னால்",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சரி விடுங்க, பார்த்துக்கலாம்",
+      "en": "it is what it is / we'll see",
+      "canonical": "பரவாயில்லை, சமாளித்துக் கொள்ளலாம்",
+      "gloss": "resilience",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நான் கொடுக்கிறேன்",
+      "en": "my treat / it's on me",
+      "canonical": "நான் பணம் செலுத்துகிறேன்",
+      "gloss": "paying offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "என் ட்ரீட்",
+      "en": "my treat",
+      "canonical": "என் விருந்து",
+      "gloss": "casual Tanglish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வீட்டுக்குப் போயிட்டு மெசேஜ் பண்ணு",
+      "en": "text me when you get home",
+      "canonical": "வீடு சேர்ந்ததும் தகவல் அனுப்புங்கள்",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "எனக்குச் சொல்லு",
+      "en": "let me know",
+      "canonical": "எனக்குத் தெரிவியுங்கள்",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அப்டேட் பண்ணு",
+      "en": "keep me posted",
+      "canonical": "தொடர்ந்து தகவல் தெரிவியுங்கள்",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சீக்கிரம் குணமாகு",
+      "en": "get well soon",
+      "canonical": "விரைவில் குணமடையுங்கள்",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பிறந்தநாள் வாழ்த்துக்கள்",
+      "en": "happy birthday",
+      "canonical": "பிறந்தநாள் வாழ்த்துகள்",
+      "gloss": "birthday wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "காலை வணக்கம்",
+      "en": "good morning",
+      "canonical": "காலை வணக்கம்",
+      "gloss": "morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "இனிய இரவு",
+      "en": "good night",
+      "canonical": "இனிய இரவு",
+      "gloss": "night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "நல்லா தூங்கு",
+      "en": "sleep tight / sweet dreams",
+      "canonical": "நன்றாகத் தூங்குங்கள்",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "மிஸ் பண்றேன்",
+      "en": "miss you",
+      "canonical": "உன்னை மிகவும் நினைக்கிறேன்",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ரொம்ப பிடிக்கும்",
+      "en": "love you / really like it",
+      "canonical": "மிகவும் பிடிக்கும்",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பெருமையா இருக்கு",
+      "en": "so proud of you",
+      "canonical": "பெருமையாக இருக்கிறது",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சூப்பரா பண்ண",
+      "en": "good job / nailed it",
+      "canonical": "சிறப்பாகச் செய்தீர்கள்",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "முடியும் உன்னால",
+      "en": "you got this",
+      "canonical": "உன்னால் முடியும்",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அமைதியா இரு",
+      "en": "calm down",
+      "canonical": "அமைதியாக இருங்கள்",
+      "gloss": "soothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "டென்ஷன் ஆகாத",
+      "en": "chill out / don't stress",
+      "canonical": "பதற்றம் அடைய வேண்டாம்",
+      "gloss": "TN reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "பேசலாம் அப்புறம்",
+      "en": "talk soon",
+      "canonical": "பின்னர் பேசுவோம்",
+      "gloss": "closing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ஆமா கண்டிப்பா",
+      "en": "for sure / of course",
+      "canonical": "ஆம், நிச்சயமாக",
+      "gloss": "affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "கண்டிப்பா",
+      "en": "definitely / for sure",
+      "canonical": "நிச்சயமாக",
+      "gloss": "strong yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "புரிஞ்சுது",
+      "en": "got it / understood",
+      "canonical": "புரிந்தது",
+      "gloss": "spoken ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சரியா சொன்ன",
+      "en": "good point / fair enough",
+      "canonical": "சரியாகச் சொன்னீர்கள்",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நானும் தான்",
+      "en": "same here",
+      "canonical": "நானும் அதேதான்",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நானும் வரேன்",
+      "en": "count me in / I'm down",
+      "canonical": "நானும் வருகிறேன்",
+      "gloss": "joining",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "மன்னிச்சிடு",
+      "en": "my bad / sorry",
+      "canonical": "மன்னித்துவிடுங்கள்",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "என் தப்பு தான்",
+      "en": "my bad",
+      "canonical": "அது என் தவறுதான்",
+      "gloss": "owning mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சே, என்ன இது",
+      "en": "what a shame / too bad",
+      "canonical": "என்ன வருத்தமான விஷயம்",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ரொம்ப பாவம்",
+      "en": "too bad / poor thing",
+      "canonical": "பரிதாபமாக இருக்கிறது",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நூறு வருஷம் ஆயுசு",
+      "en": "speak of the devil",
+      "canonical": "நினைத்ததும் வந்துவிட்டீர்கள்",
+      "gloss": "lit. 100 years lifespan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "உடம்பு சரியில்ல",
+      "en": "under the weather",
+      "canonical": "உடல்நலம் சரியில்லை",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "எப்பவாவது தான்",
+      "en": "once in a blue moon",
+      "canonical": "எப்போதாவதுதான் நடக்கும்",
+      "gloss": "rarity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "தூங்கப் போறேன்",
+      "en": "hit the sack",
+      "canonical": "தூங்கச் செல்கிறேன்",
+      "gloss": "bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "இன்னிக்கு இது போதும்",
+      "en": "call it a day",
+      "canonical": "இன்றைக்கு இது போதும்",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "யார்கிட்டயும் சொல்ல மாட்டேன்",
+      "en": "my lips are sealed",
+      "canonical": "யாரிடமும் கூறமாட்டேன்",
+      "gloss": "promise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "என்ன விஷயம் சொல்லு",
+      "en": "spill the tea / tell me",
+      "canonical": "விஷயத்தைச் சொல்லுங்கள்",
+      "gloss": "curious",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சொல்லு, கேட்கிறேன்",
+      "en": "I'm all ears",
+      "canonical": "சொல்லுங்கள், கேட்கிறேன்",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "போதும் நிறுத்து",
+      "en": "cut it out / knock it off",
+      "canonical": "போதும், நிறுத்துங்கள்",
+      "gloss": "stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சும்மா இரு",
+      "en": "give me a break / stay quiet",
+      "canonical": "அமைதியாக இருங்கள்",
+      "gloss": "classic TN expression",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சுருக்கமா சொன்னா",
+      "en": "long story short / in a nutshell",
+      "canonical": "சுருக்கமாகச் சொன்னால்",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அப்பாடா",
+      "en": "what a relief",
+      "canonical": "மிகவும் நிம்மதியாக உள்ளது",
+      "gloss": "classic Tamil sigh of relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "நேரம் ஓடுது",
+      "en": "time flies",
+      "canonical": "நேரம் வேகமாகச் செல்கிறது",
+      "gloss": "reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "திடீர்னு",
+      "en": "out of the blue",
+      "canonical": "திடீரென்று",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "இதுவரைக்கும் நல்லா போகுது",
+      "en": "so far so good",
+      "canonical": "இதுவரை நன்றாக உள்ளது",
+      "gloss": "status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ரொம்ப விலை அதிகம்",
+      "en": "costs an arm and a leg",
+      "canonical": "விலை மிகவும் அதிகம்",
+      "gloss": "expense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "சொல்லறது சுலபம்",
+      "en": "easier said than done",
+      "canonical": "சொல்வது எளிது, செய்வது கடினம்",
+      "gloss": "proverbial",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "லேட்டா வந்தாலும் பரவாயில்லை",
+      "en": "better late than never",
+      "canonical": "தாமதமானாலும் வருவதே நல்லது",
+      "gloss": "proverbial",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "என்னடா இது",
+      "en": "come on / what's this",
+      "canonical": "என்ன இது",
+      "gloss": "casual reaction",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வேணாம்",
+      "en": "no thanks / don't want",
+      "canonical": "வேண்டாம்",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வாங்க",
+      "en": "welcome / come on",
+      "canonical": "வாருங்கள்",
+      "gloss": "polite welcome",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "கண்டிப்பா!",
+      "canonical": "நிச்சயமாக!",
+      "gloss": "emphatic casual confirmation",
+      "register": "slang",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "அப்றம்",
+      "canonical": "அப்புறம்",
+      "gloss": "chat shortening of அப்புறம் (then / later)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "இல்ல",
+      "canonical": "இல்லை",
+      "gloss": "spoken/chat clipping of இல்லை (no / not)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ஆமா",
+      "canonical": "ஆம்",
+      "gloss": "spoken/chat form of ஆம் (yes)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "நன்றிங்க",
+      "canonical": "மிக்க நன்றி",
+      "gloss": "warm polite chat thanks",
+      "register": "polite",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "செம்ம",
+      "canonical": "மிகவும் அருமை",
+      "gloss": "elongated emphatic chat spelling of செம",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வேறலெவல்",
+      "canonical": "மிக உயர்ந்த தரம்",
+      "gloss": "joined hashtag slang: next level",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ஓகே",
+      "canonical": "சரி",
+      "gloss": "Tamil-script chat shorthand for OK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "டேய்",
+      "canonical": "நண்பா",
+      "gloss": "very close peer attention opener",
+      "register": "slang",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "மச்சா",
+      "canonical": "நண்பா",
+      "gloss": "chat variant of மச்சி (bro/dude)",
+      "register": "slang",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "புரிஞ்சுது",
+      "canonical": "புரிந்தது",
+      "gloss": "spoken/chat contraction of புரிந்தது (got it)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "வேணாம்",
+      "canonical": "வேண்டாம்",
+      "gloss": "spoken/chat contraction of வேண்டாம் (don't want)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "சான்ஸே இல்ல",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "என் தப்பு தான், மன்னிச்சிடு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "சூப்பர், சரி",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "எல்லாம் நல்லா இருக்கு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "பரவாயில்லை விடுங்க",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "பரவாயில்லை",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "அது ஒரு பெரிய விஷயம் இல்ல",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "வந்துகிட்டே இருக்கேன்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "உடனே வரேன்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "நிஜமா தான்",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "நிஜமாவா?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "உண்மையாவே சொல்றேன்",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "சரி விடு, மறந்துடு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "தைரியமா இரு, சமாளிச்சுடலாம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "அசால்ட்டா பண்ணிடலாம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "நல்லா பண்ணு, வாழ்த்துக்கள்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ரொம்ப நாளாச்சு பார்த்து",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "கவனமா இரு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "என்ன விஷயம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "என்னாச்சு?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "எப்படி இருக்கீங்க?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "சரி தான், நியாயம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "சரியாத் தான் இருக்கு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "எனக்கு ரொம்ப சந்தோஷம்",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "பரவாயில்லை, ஒண்ணுமில்ல",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "எல்லாம் நல்லபடியா நடக்கணும்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "நல்ல முடிவு",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "நானும் வரேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "நான் ரெடி, நானும் வரேன்",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "சும்மா சொன்னேன்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "உன் இஷ்டம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "எனக்குச் சொல்லு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "அப்டேட் பண்ணிக்கிட்டே இரு",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "அப்புறம் பார்க்கலாம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "சீக்கிரம் பேசலாம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "நல்லா தூங்கு",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "நல்ல கனவுகள் காணுங்க",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "நானும் தான்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "நல்லா நடக்கட்டும், வாழ்த்துக்கள்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "சரி விடு, என்ன பண்ண முடியும்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "ஒரு நிமிஷம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "கொஞ்சம் வெயிட் பண்ணு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "கொஞ்சம் இருங்க",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "வாப்பா, போப்பா",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "கண்டிப்பா",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "சுத்தமா தெரியல",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "எனக்குத் தெரியல",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "ரொம்ப பசிக்குது",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "ரொம்ப சோர்வா இருக்கு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "உண்மையைச் சொல்லணும்னா",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "நேர்மையா சொன்னா",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "அது சரி, சொல்ல மறந்தேன்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "ரொம்ப நன்றி",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "பரவாயில்லை",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "நல்லா இருங்க",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "வாழ்த்துக்கள்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "என்ன வருத்தமான விஷயம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "ரொம்ப பாவம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "வேற லெவல்",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "செம சூப்பர்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "ஆமா கண்டிப்பா",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "கண்டிப்பா, சரி",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "புரிஞ்சுது",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "என் ட்ரீட், நான் கொடுக்கிறேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "இன்னிக்கு நான் பார்த்துக்கிறேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "உன் இஷ்டம் தான்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "பொறுமையா செய்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "அவசரம் இல்ல",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "வீட்டுக்குப் போயிட்டு மெசேஜ் பண்ணு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "பத்திரமா வீட்டுக்குப் போ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "பார்த்துப் போயிட்டு வா",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "சீக்கிரம் குணமாகு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "பிறந்தநாள் வாழ்த்துக்கள்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "நல்லா சாப்பிடு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "காலை வணக்கம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "இனிய இரவு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "சீக்கிரம் பார்க்கலாம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "நாளைக்கு பார்க்கலாம்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "உன்னை ரொம்ப மிஸ் பண்றேன்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "உன்னை ரொம்ப பிடிக்கும்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "உன்னை நினைச்சு பெருமையா இருக்கு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "கலக்கல், சபாஷ்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "அசத்திட்ட",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "சூப்பரா பண்ண",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "சரியா சொன்ன",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "கண்டிப்பா",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "உன்னால முடியும்",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "அமைதியா இரு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ரிலாக்ஸா இரு",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "டென்ஷன் ஆகாத",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "யார்கிட்டயும் சொல்ல மாட்டேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "என்ன விஷயம்னு சொல்லு",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "போதும் நிறுத்து",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "அதை நிறுத்து",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "சும்மா விடுப்பா",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "விளையாடுற தான",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "விளையாடுறியா?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "இதுல என்ன சிக்கல் இருக்கு?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "சுருக்கமா சொன்னா",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "லேட்டா வந்தாலும் பரவாயில்லை",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "சொல்றது சுலபம், செய்யறது கஷ்டம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "நூறு வருஷம் ஆயுசு",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "உடம்பு கொஞ்சம் சரியில்ல",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "எப்பவாவது தான் நடக்கும்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "விலை ரொம்ப அதிகம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "தூங்கப் போறேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "இன்னிக்கு இது போதும்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "கஷ்டமா இருந்தாலும் சமாளிக்கலாம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "வேலையில குறுக்குவழி போடாத",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "சும்மா கிண்டல் பண்ணேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "நாம ஒரே மாதிரி தான் நினைக்கிறோம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "திடீர்னு",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "இதுவரைக்கும் நல்லா போகுது",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "நேரம் போனதே தெரியல",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "அப்பாடா, நிம்மதியா இருக்கு",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "நல்லபடியா நடக்கட்டும்!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "சொல்லு, கேட்கிறேன்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "அசந்து போயிட்டேன்",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "செம பிளான், அப்படியே பண்ணலாம்",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "சுருக்கமா சொல்லணும்னா",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

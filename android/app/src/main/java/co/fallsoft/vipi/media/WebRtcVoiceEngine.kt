@@ -23,6 +23,35 @@ import org.webrtc.SessionDescription
 import org.webrtc.audio.JavaAudioDeviceModule
 
 /**
+ * Exponential moving-average smoother for live WebRTC `media-source` / `inbound-rtp` `audioLevel`
+ * values (`0f..1f`), snapping cleanly to `0f` whenever muted or ended.
+ */
+internal class CallAudioLevelSmoother(
+    private val attackAlpha: Float = 0.55f,
+    private val releaseAlpha: Float = 0.22f,
+) {
+    private var current = 0f
+
+    @Synchronized
+    fun update(rawLevel: Float, mutedOrInactive: Boolean): Float {
+        if (mutedOrInactive) {
+            current = 0f
+            return 0f
+        }
+        val target = rawLevel.coerceIn(0f, 1f)
+        val alpha = if (target > current) attackAlpha else releaseAlpha
+        current += (target - current) * alpha
+        if (current < 0.005f) current = 0f
+        return current.coerceIn(0f, 1f)
+    }
+
+    @Synchronized
+    fun reset() {
+        current = 0f
+    }
+}
+
+/**
  * Real Android WebRTC 1:1 DTLS-SRTP voice engine (`io.getstream:stream-webrtc-android`).
  *
  * Enforces Opus In-Band FEC (`useinbandfec=1`, `ptime=20`), dynamic RFC 2198 RED (`audio/red`) when
@@ -56,6 +85,16 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     @Volatile private var closed = false
 
     private val statsTracker = InboundAudioStatsTracker()
+    private val localLevelSmoother = CallAudioLevelSmoother()
+    private val remoteLevelSmoother = CallAudioLevelSmoother()
+
+    @Volatile
+    var localAudioLevel: Float = 0f
+        private set
+
+    @Volatile
+    var remoteAudioLevel: Float = 0f
+        private set
 
     @Volatile
     override var isMicEnabled: Boolean = false
@@ -376,11 +415,14 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             val pc = peerConnection ?: return@execute
             val nowMs = SystemClock.elapsedRealtime()
             pc.getStats { report ->
+                if (closed) return@getStats
                 var packetsRx = 0L
                 var packetsLost = 0L
                 var concealedSamples = 0L
                 var hasInboundAudio = false
                 var rttMs = 40
+                var rawLocalLevel = 0f
+                var rawRemoteLevel = 0f
                 for (stat in report.statsMap.values) {
                     val m = stat.members
                     if (
@@ -392,6 +434,13 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                         packetsLost = (m["packetsLost"] as? Number)?.toLong() ?: packetsLost
                         concealedSamples =
                             (m["concealedSamples"] as? Number)?.toLong() ?: concealedSamples
+                        rawRemoteLevel =
+                            (m["audioLevel"] as? Number)?.toFloat()?.coerceIn(0f, 1f)
+                                ?: rawRemoteLevel
+                    } else if (stat.type == "media-source" && m["kind"] == "audio") {
+                        rawLocalLevel =
+                            (m["audioLevel"] as? Number)?.toFloat()?.coerceIn(0f, 1f)
+                                ?: rawLocalLevel
                     } else if (
                         stat.type == "candidate-pair" &&
                             (m["state"] == "succeeded" || m["nominated"] == true)
@@ -402,6 +451,16 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                         }
                     }
                 }
+                localAudioLevel =
+                    localLevelSmoother.update(
+                        rawLevel = rawLocalLevel,
+                        mutedOrInactive = closed || !isMicEnabled,
+                    )
+                remoteAudioLevel =
+                    remoteLevelSmoother.update(
+                        rawLevel = rawRemoteLevel,
+                        mutedOrInactive = closed || isRemotePlayoutMuted,
+                    )
                 onStats(
                     statsTracker.compute(
                         hasInboundAudio = hasInboundAudio,
@@ -514,6 +573,10 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             muteState.reset(answeredOrOutgoing = false)
             isMicEnabled = false
             isRemotePlayoutMuted = true
+            localAudioLevel = 0f
+            remoteAudioLevel = 0f
+            localLevelSmoother.reset()
+            remoteLevelSmoother.reset()
             remoteOfferApplying = false
             pendingAnswerAfterOffer = false
             listener = null
@@ -865,6 +928,14 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         val allowMic = muteState.isMicEnabled
         isMicEnabled = allowMic
         isRemotePlayoutMuted = muteState.isRemotePlayoutMuted
+        if (!allowMic) {
+            localLevelSmoother.reset()
+            localAudioLevel = 0f
+        }
+        if (isRemotePlayoutMuted) {
+            remoteLevelSmoother.reset()
+            remoteAudioLevel = 0f
+        }
         runCatching { localAudioTrack?.setEnabled(allowMic) }
         runCatching { audioDeviceModule?.setMicrophoneMute(!allowMic) }
         runCatching { audioDeviceModule?.setSpeakerMute(isRemotePlayoutMuted) }
@@ -879,6 +950,10 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
 
     private fun resetStatsCounters() {
         statsTracker.reset(SystemClock.elapsedRealtime())
+        localLevelSmoother.reset()
+        remoteLevelSmoother.reset()
+        localAudioLevel = 0f
+        remoteAudioLevel = 0f
     }
 
     private fun audioOnlyConstraints(iceRestart: Boolean): MediaConstraints =

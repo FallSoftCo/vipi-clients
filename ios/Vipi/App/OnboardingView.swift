@@ -47,7 +47,7 @@ struct OnboardingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var page = MamboPage.name.rawValue
-    @State private var previewMode: ImmersionMode = .incremental
+    @State private var previewMode: ImmersionMode = .fullMessages
     @State private var picker: MamboLanguagePicker?
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
@@ -70,6 +70,17 @@ struct OnboardingView: View {
     }
     private var hasPendingInvitation: Bool {
         !isReplay && (state.invitationUsername != nil || state.invitations.pending != nil)
+    }
+    private var resolvedInviterName: String? {
+        InvitationContinuation.sanitizeInviterName(state.invitations.pending?.inviterName)
+            ?? InvitationContinuation.sanitizeInviterName(state.invitationUsername)
+    }
+
+    static func invitePrimaryButtonTitle(inviterName: String?) -> String {
+        if let name = InvitationContinuation.sanitizeInviterName(inviterName) {
+            return String(localized: "Join to chat with \(name)")
+        }
+        return String(localized: "Join to chat")
     }
 
     static func shouldAdvanceOnAccountSheetSkip(pageRawValue: Int) -> Bool {
@@ -285,7 +296,10 @@ struct OnboardingView: View {
                     PrimaryButton(title: "Sign in") { accountSheet = true }
                         .accessibilityIdentifier("mambo-invitation-sign-in")
                 } else {
-                    PrimaryButton(title: "Start chatting", busy: authentication.busy) {
+                    PrimaryButton(
+                        verbatimTitle: Self.invitePrimaryButtonTitle(inviterName: resolvedInviterName),
+                        busy: authentication.busy
+                    ) {
                         Task {
                             _ = await authentication.startGuestSession(
                                 pendingInvitation: state.invitations.pending,
@@ -324,7 +338,7 @@ struct OnboardingView: View {
                         .accessibilityIdentifier("mambo-guest-error")
                 }
                 if !isReplay && authentication.session?.userID == nil {
-                    PrimaryButton(title: "Try it now", busy: authentication.busy) {
+                    PrimaryButton(title: "Start chatting", busy: authentication.busy) {
                         Task {
                             _ = await authentication.startGuestSession(
                                 pendingInvitation: nil,
@@ -921,45 +935,56 @@ struct OnboardingView: View {
 
 struct OnboardingHeroChatCard: View {
     var compact = false
+    @State private var peekOriginal = false
 
-    private var mayaAttributed: AttributedString {
-        let message = String(localized: "Café tomorrow?")
-        let word = String(localized: "Café")
-        var result = AttributedString(message)
-        result.foregroundColor = VipiDesign.ink
-        if !word.isEmpty, let range = result.range(of: word) {
-            result[range].foregroundColor = VipiDesign.practiceInk
-            result[range].backgroundColor = VipiDesign.practiceFill
-            result[range].font = .subheadline.weight(.semibold)
+    private var mayaMessage: String {
+        if peekOriginal {
+            return String(
+                localized:
+                    "Wait — did you actually make it onto the last train? I saved you some warm dinner."
+            )
         }
-        return result
+        return String(
+            localized:
+                "Espera, ¿de verdad alcanzaste el último tren? Te guardé cena caliente."
+        )
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Maya")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(VipiDesign.secondary)
-                    .padding(.leading, 4)
-                Text(mayaAttributed)
+                HStack(spacing: 6) {
+                    Text(verbatim: "Maya")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(VipiDesign.secondary)
+                    Text(peekOriginal ? "Original" : "Deep · Spanish")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(VipiDesign.highlight)
+                }
+                .padding(.leading, 4)
+                Text(mayaMessage)
                     .font(.subheadline)
+                    .foregroundStyle(VipiDesign.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(VipiDesign.incomingBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { peekOriginal.toggle() }
 
-            Text("Sounds good! See you at 6")
+            Text("Barely made it! Still catching my breath — see you in ten minutes.")
                 .font(.subheadline)
                 .foregroundStyle(VipiDesign.messageInk(true))
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(VipiDesign.outgoingBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             Label {
-                Text("End-to-end encrypted chats, voice notes & calls")
+                Text("Tap Maya’s message to peek · End-to-end encrypted")
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "lock.fill")
@@ -977,6 +1002,10 @@ struct OnboardingHeroChatCard: View {
                 .strokeBorder(VipiDesign.outline.opacity(0.28), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: peekOriginal ? "Show target language" : "Peek original") {
+            peekOriginal.toggle()
+        }
         .accessibilityIdentifier("mambo-hero-chat")
     }
 }

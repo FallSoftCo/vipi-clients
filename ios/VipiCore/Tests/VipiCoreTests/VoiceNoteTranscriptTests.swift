@@ -216,4 +216,68 @@ final class VoiceNoteTranscriptTests: XCTestCase {
         XCTAssertTrue(VoiceTranscriptCatalog.usesSpacesBetweenSegments(languageCode: "es"))
         XCTAssertTrue(VoiceTranscriptCatalog.usesSpacesBetweenSegments(languageCode: "ko"))
     }
+
+    func testSanitizeTranscriptPreviewStripsBiDiControlCollapsesWhitespaceAndCaps() {
+        XCTAssertEqual(VoiceNoteTranscriptCore.shortNotificationTranscriptMaxDurationMs, 30_000)
+        XCTAssertEqual(VoiceNoteTranscriptCore.senderTranscriptBudgetSeconds, 1.8, accuracy: 0.001)
+        XCTAssertEqual(VoiceNoteTranscriptCore.maxTranscriptPreviewChars, 220)
+
+        XCTAssertNil(VoiceNoteTranscriptCore.sanitizeTranscriptPreview(nil))
+        XCTAssertNil(VoiceNoteTranscriptCore.sanitizeTranscriptPreview(""))
+        XCTAssertNil(VoiceNoteTranscriptCore.sanitizeTranscriptPreview("  \n\t\r\n  "))
+        XCTAssertNil(
+            VoiceNoteTranscriptCore.sanitizeTranscriptPreview(
+                "\u{202E}\u{2066}\u{2067}\u{2068}\u{2069}\u{200E}\u{200F}\u{061C}\u{0000}\u{0007}\u{001B}"
+            )
+        )
+
+        let dirty = "  Meet\u{202E} at\n\n\tthe\u{2066} cafe\u{2069}\u{0000} \u{061C}\u{200E}at\u{200F} 5pm!  "
+        XCTAssertEqual(
+            VoiceNoteTranscriptCore.sanitizeTranscriptPreview(dirty),
+            "Meet at the cafe at 5pm!"
+        )
+
+        // Exact 220-char boundary is preserved without ellipsis.
+        let exact220 = String(repeating: "a", count: 220)
+        XCTAssertEqual(VoiceNoteTranscriptCore.sanitizeTranscriptPreview(exact220), exact220)
+
+        // Over 220 grapheme clusters truncates to 219 + ellipsis (220 total).
+        let over220 = String(repeating: "b", count: 250)
+        let capped = VoiceNoteTranscriptCore.sanitizeTranscriptPreview(over220)
+        XCTAssertEqual(capped?.count, 220)
+        XCTAssertEqual(capped, String(repeating: "b", count: 219) + "…")
+
+        // Extended grapheme clusters (combining accents) are never split mid-cluster.
+        let accented = String(repeating: "e\u{0301}", count: 225)
+        let cappedAccented = VoiceNoteTranscriptCore.sanitizeTranscriptPreview(accented)
+        XCTAssertEqual(cappedAccented?.count, 220)
+        XCTAssertTrue(cappedAccented?.hasSuffix("…") == true)
+    }
+
+    func testFormatVoiceNotificationBodyUsesSanitizedSnippetOrFallback() {
+        XCTAssertEqual(
+            VoiceNoteTranscriptCore.formatVoiceNotificationBody(
+                transcriptPreview: "On\nmy\u{202E} way!",
+                fallback: "Voice message"
+            ),
+            "🎤 \"On my way!\""
+        )
+        XCTAssertEqual(
+            VoiceNoteTranscriptCore.formatVoiceNotificationBody(
+                transcriptPreview: "   \u{202E}\u{0000}  ",
+                fallback: "Voice message"
+            ),
+            "Voice message"
+        )
+        XCTAssertEqual(
+            VoiceNoteTranscriptCore.formatVoiceNotificationBody(
+                transcriptPreview: nil,
+                fallback: "Voice message"
+            ),
+            "Voice message"
+        )
+        XCTAssertEqual(VoiceNoteTranscriptCore.sanitizeTranscriptLanguage(" ES_es "), "es-es")
+        XCTAssertNil(VoiceNoteTranscriptCore.sanitizeTranscriptLanguage("x"))
+        XCTAssertNil(VoiceNoteTranscriptCore.sanitizeTranscriptLanguage("en;drop table"))
+    }
 }

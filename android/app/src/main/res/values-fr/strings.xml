@@ -1342,9 +1342,9 @@
     <string name="chat_tap_to_retry" formatted="false">Appuyer pour réessayer</string>
     <string name="mambo_hero_headline" formatted="false">Discutez avec vos amis. Apprenez une langue.</string>
     <string name="mambo_hero_subtitle" formatted="false">Messages et appels privés chiffrés de bout en bout : vos échanges quotidiens deviennent une immersion linguistique sur votre appareil.</string>
-    <string name="mambo_hero_maya_message" formatted="false">Un coffee demain ?</string>
-    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
-    <string name="mambo_hero_you_reply" formatted="false">Parfait ! À 18 h</string>
+    <string name="mambo_hero_maya_message" formatted="false">Attends — t\'as vraiment attrapé le last train ? Raconte-moi tout en rentrant, je t\'ai gardé un dîner chaud.</string>
+    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_you_reply" formatted="false">De justesse ! Je reprends mon souffle — à dans dix minutes.</string>
     <string name="mambo_hero_encryption_caption" formatted="false">Discussions, notes vocales et appels chiffrés de bout en bout</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">Touchez deux fois un message pour afficher le guide de lecture.</string>
     <string name="inbox_find_by_username" formatted="false">Trouver par nom d’utilisateur</string>
@@ -1456,7 +1456,7 @@
     <string name="battery_guidance_body" formatted="false">Les restrictions de batterie d’Android ont retardé la vérification des messages en arrière-plan. Autorisez une utilisation sans restriction de la batterie pour Vipi afin de recevoir les réponses rapidement.</string>
     <string name="battery_guidance_action" formatted="false">Paramètres de batterie</string>
     <string name="battery_guidance_dismiss" formatted="false">Fermer</string>
-    <string name="guest_try_it_now" formatted="false">Essayer maintenant</string>
+    <string name="guest_try_it_now" formatted="false">Commencer à discuter</string>
     <string name="guest_start_chatting" formatted="false">Commencer à discuter</string>
     <string name="guest_save_account" formatted="false">Enregistrer votre compte</string>
     <string name="guest_save_account_short" formatted="false">Enregistrer</string>
@@ -1874,7 +1874,7 @@
     <string name="atlas_sheet_subtitle">Accédez partout dans Vipi en un geste — toutes les fonctions sont gratuites.</string>
     <string name="atlas_dest_grammar">Grammaire</string>
     <string name="atlas_dest_etiquette">Étiquette</string>
-    <string name="atlas_dest_share_target">Partage rapide</string>
+    <string name="atlas_dest_share_target">Lieu et rituels</string>
     <string name="atlas_parcels_title">Colis archivés</string>
     <string name="atlas_parcels_subtitle">Nouveautés mensuelles du premier vendredi à revisiter à tout moment.</string>
 
@@ -2208,4 +2208,52 @@
     <string name="reaction_label_clap">Applaudissements</string>
     <string name="reaction_label_sparkles">Étincelles</string>
     <string name="reaction_label_hundred">Cent</string>
+    <string name="guest_join_to_chat" formatted="false">Rejoindre la discussion</string>
+    <string name="guest_join_to_chat_with_friend">Rejoindre %1$s pour discuter</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">Immersion profonde activée</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">Les messages s\'affichent d\'abord dans la langue de votre ami. Maintenez pour voir la traduction — ou passez en Légère pour un affichage côte à côte.</string>
+    <string name="deep_immersion_tooltip_switch_shallow" formatted="false">Passer en Légère</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Garder Profonde</string>
+    <string name="horizon_sun_ritual_a11y">Rituel du matin actif, %1$s. Touchez pour ouvrir ou glissez pour ajuster l\'heure.</string>
+    <string name="horizon_moon_ritual_a11y">Lanterne du soir active, %1$s. Touchez pour ouvrir ou glissez pour ajuster l\'heure.</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">Ouvrir le rituel</string>
+    <string name="home_place_pill_a11y">%1$s. Ouvrir Lieu et rituels. %2$s</string>
+    <string name="place_studio_title" formatted="false">Lieu et rituels</string>
+    <string name="place_studio_vibe_section" formatted="false">Ambiance actuelle</string>
+    <string name="place_vibe_home" formatted="false">Maison</string>
+    <string name="place_vibe_cafe" formatted="false">Café</string>
+    <string name="place_vibe_walking" formatted="false">Balade</string>
+    <string name="place_vibe_studio" formatted="false">Studio</string>
+    <string name="place_vibe_traveling" formatted="false">En voyage</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">Arc Soleil &amp; Lune</string>
+    <string name="place_studio_dawn_label" formatted="false">Aube</string>
+    <string name="place_studio_moon_label" formatted="false">Lune du soir</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">Ouvrir le rituel du matin</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">Ouvrir le rituel du soir</string>
+    <string name="gesture_tooltip_tap_headline" formatted="false">Appuyer pour écouter</string>
+    <string name="gesture_tooltip_tap_body" formatted="false">Touchez une bulle pour écouter la prononciation naturelle.</string>
+    <string name="gesture_tooltip_hold_headline">Maintenir partout pour voir en %1$s</string>
+    <string name="gesture_tooltip_hold_body" formatted="false">Maintenez appuyé n\'importe où à l\'écran, sans viser.</string>
+    <string name="gesture_tooltip_pinch_headline" formatted="false">Pincer à 2 doigts pour la grammaire</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">Zoomez sur la grammaire mot à mot (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_your_language" formatted="false">votre langue</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">Tous les gestes</string>
+    <string name="gesture_disambiguation_headline">Aperçu en %1$s — relâchez quand vous avez fini</string>
+    <string name="gesture_legend_tap_hear" formatted="false">Appuyer → Écouter</string>
+    <string name="gesture_legend_tap_react" formatted="false">Appuyer + → Réagir</string>
+    <string name="gesture_legend_pinch_grammar" formatted="false">Pincer → Grammaire</string>
+    <string name="gesture_guide_title" formatted="false">Gestes des messages</string>
+    <string name="gesture_guide_tile_tap_gesture" formatted="false">Appuyer</string>
+    <string name="gesture_guide_tile_tap_outcome" formatted="false">Écouter</string>
+    <string name="gesture_guide_tile_tap_detail" formatted="false">Touchez un message pour l\'écouter.</string>
+    <string name="gesture_guide_tile_hold_gesture" formatted="false">Maintenir</string>
+    <string name="gesture_guide_tile_hold_outcome" formatted="false">Aperçu</string>
+    <string name="gesture_guide_tile_hold_detail" formatted="false">Maintenez partout pour révéler la traduction.</string>
+    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pincer à 2 doigts</string>
+    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammaire</string>
+    <string name="gesture_guide_tile_pinch_detail" formatted="false">Zoomez sur les notes en ligne.</string>
+    <string name="gesture_guide_tile_react_gesture" formatted="false">Appuyer +</string>
+    <string name="gesture_guide_tile_react_outcome" formatted="false">Réagir</string>
+    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Appuyez sur + pour réagir · Glissez à droite pour répondre.</string>
+    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Appuyez sur + pour réagir · Glissez à gauche pour répondre.</string>
 </resources>

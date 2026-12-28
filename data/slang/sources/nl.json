@@ -1,0 +1,2971 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "nl",
+  "language_name": "Dutch",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Dutch_idioms",
+    "https://en.wiktionary.org/wiki/Category:Dutch_slang",
+    "https://en.wiktionary.org/wiki/Category:Dutch_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Dutch_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Dutch_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Dutch_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Appendix:Dutch_internet_slang",
+    "https://www.vandale.nl/",
+    "https://woordenlijst.org/",
+    "https://www.learndutch.org/",
+    "https://tatoeba.org/en/sentences/search?from=nld"
+  ],
+  "whole_utterances": [
+    {
+      "key": "geen probleem",
+      "en": "no problem",
+      "canonical": "geen probleem",
+      "gloss": "universal reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "geen zorgen",
+      "en": "no worries",
+      "canonical": "maak je geen zorgen",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maak je geen zorgen",
+      "en": "don't worry / no worries",
+      "canonical": "geen zorgen",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "komt goed",
+      "en": "all good / it'll work out",
+      "canonical": "het komt helemaal goed",
+      "gloss": "iconic Dutch reassurance!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "het komt goed",
+      "en": "it'll be fine / all good",
+      "canonical": "alles komt goed",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geeft niks",
+      "en": "no big deal / doesn't matter",
+      "canonical": "het maakt niet uit",
+      "gloss": "lit. gives nothing (don't worry about it!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "maakt niet uit",
+      "en": "no big deal / never mind",
+      "canonical": "het geeft niets",
+      "gloss": "minimizing a mistake or choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "niks aan de hand",
+      "en": "all good / nothing wrong",
+      "canonical": "er is niets aan de hand",
+      "gloss": "lit. nothing on the hand",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alles goed",
+      "en": "all good",
+      "canonical": "het gaat goed",
+      "gloss": "check-in reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "alles goed?",
+      "en": "how's it going? / all good?",
+      "canonical": "gaat alles goed?",
+      "gloss": "casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "hoe gaat het?",
+      "en": "how's it going?",
+      "canonical": "hoe gaat het met je?",
+      "gloss": "standard check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "hoe is het?",
+      "en": "how's it going? / what's up?",
+      "canonical": "hoe gaat het?",
+      "gloss": "very common casual greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "alles lekker?",
+      "en": "everything going great?",
+      "canonical": "gaat alles goed?",
+      "gloss": "friendly NL greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "klinkt goed",
+      "en": "sounds good",
+      "canonical": "dat klinkt als een goed plan",
+      "gloss": "agreement to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "is goed",
+      "en": "sounds good / okay",
+      "canonical": "dat is goed",
+      "gloss": "ubiquitous Dutch chat confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "helemaal goed",
+      "en": "sounds great / all good",
+      "canonical": "dat is helemaal in orde",
+      "gloss": "enthusiastic confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prima",
+      "en": "sounds good / works for me",
+      "canonical": "uitstekend, akkoord",
+      "gloss": "everyday Dutch agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "top",
+      "en": "awesome / sounds good",
+      "canonical": "uitstekend",
+      "gloss": "crisp Dutch approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "helemáál top",
+      "en": "totally awesome",
+      "canonical": "fantastisch",
+      "gloss": "enthusiastic approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "afgesproken",
+      "en": "deal / agreed",
+      "canonical": "we hebben een afspraak",
+      "gloss": "lit. agreed upon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ik doe mee",
+      "en": "count me in / I'm down",
+      "canonical": "ik wil graag meedoen",
+      "gloss": "joining an activity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "reken maar op mij",
+      "en": "count me in / count on me",
+      "canonical": "je kunt op mij rekenen",
+      "gloss": "joining / support",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik heb er zin in",
+      "en": "I'm down / looking forward to it",
+      "canonical": "ik kijk ernaar uit",
+      "gloss": "lit. I have appetite in it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "natuurlijk",
+      "en": "of course",
+      "canonical": "uiteraard",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tuurlijk",
+      "en": "of course / sure thing",
+      "canonical": "natuurlijk",
+      "gloss": "spoken clipping of natuurlijk",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "zeker weten",
+      "en": "for sure / you bet",
+      "canonical": "absoluut zeker",
+      "gloss": "emphatic confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "absoluut",
+      "en": "for sure / definitely",
+      "canonical": "zeker weten",
+      "gloss": "confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sowieso",
+      "en": "definitely / anyway",
+      "canonical": "in ieder geval",
+      "gloss": "ubiquitous Dutch confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "klinkt logisch",
+      "en": "makes sense",
+      "canonical": "dat is heel logisch",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dat slaat ergens op",
+      "en": "that makes sense",
+      "canonical": "dat is logisch",
+      "gloss": "understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dat slaat nergens op",
+      "en": "that makes no sense / nonsense",
+      "canonical": "dat is onzin",
+      "gloss": "lit. that hits nowhere (nonsense!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goed punt",
+      "en": "good point",
+      "canonical": "daar heb je een goed punt",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eerlijk is eerlijk",
+      "en": "fair enough / to be fair",
+      "canonical": "dat is een redelijk punt",
+      "gloss": "lit. fair is fair",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goed bedacht",
+      "en": "good call / smart thinking",
+      "canonical": "een slimme keuze",
+      "gloss": "praising a decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goede keuze",
+      "en": "good call",
+      "canonical": "een verstandige beslissing",
+      "gloss": "approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "begrepen",
+      "en": "got it / understood",
+      "canonical": "ik begrijp het",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "duidelijk",
+      "en": "got it / clear",
+      "canonical": "dat is helemaal duidelijk",
+      "gloss": "crisp acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ik ook",
+      "en": "same here / me too",
+      "canonical": "voor mij geldt hetzelfde",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hier ook",
+      "en": "same here",
+      "canonical": "bij mij precies zo",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mijn fout",
+      "en": "my bad",
+      "canonical": "sorry, dat was mijn fout",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sorry, mijn fout",
+      "en": "sorry, my bad",
+      "canonical": "het spijt me, mijn fout",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "het spijt me",
+      "en": "I'm sorry",
+      "canonical": "sorry",
+      "gloss": "standard apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "graag gedaan",
+      "en": "you're welcome / my pleasure",
+      "canonical": "geen dank",
+      "gloss": "lit. gladly done",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "geen dank",
+      "en": "don't mention it",
+      "canonical": "graag gedaan",
+      "gloss": "lit. no thanks (you're welcome)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "met alle plezier",
+      "en": "my pleasure",
+      "canonical": "heel graag gedaan",
+      "gloss": "warm polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "super bedankt",
+      "en": "thanks a ton",
+      "canonical": "ontzettend bedankt",
+      "gloss": "enthusiastic casual thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ontzettend bedankt",
+      "en": "thanks a ton",
+      "canonical": "heel erg bedankt",
+      "gloss": "warm thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dank je wel",
+      "en": "thank you very much",
+      "canonical": "bedankt",
+      "gloss": "standard warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "op mijn kosten",
+      "en": "it's on me / my treat",
+      "canonical": "ik betaal dit",
+      "gloss": "covering the bill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik trakteer",
+      "en": "my treat",
+      "canonical": "ik betaal voor ons",
+      "gloss": "lit. I treat (offering to pay)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jij mag kiezen",
+      "en": "up to you",
+      "canonical": "het is jouw keuze",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wat jij wilt",
+      "en": "up to you / suit yourself",
+      "canonical": "zoals jij het wilt",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je ziet maar",
+      "en": "suit yourself",
+      "canonical": "doe maar wat je wilt",
+      "gloss": "slightly resigned choice deferral",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "echt waar?",
+      "en": "for real? / really?",
+      "canonical": "meen je dat echt?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "serieus?",
+      "en": "for real? / seriously?",
+      "canonical": "meen je dat serieus?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "echt waar",
+      "en": "for real / honestly",
+      "canonical": "serieus, echt",
+      "gloss": "genuinely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zonder gekheid",
+      "en": "no cap / seriously",
+      "canonical": "serieus, zonder te liegen",
+      "gloss": "lit. without silliness (honestly!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nooit van mijn leven",
+      "en": "no way / never",
+      "canonical": "absoluut niet",
+      "gloss": "emphatic refusal",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dat meen je niet",
+      "en": "no way / you're kidding",
+      "canonical": "dat kan niet waar zijn",
+      "gloss": "lit. you don't mean that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dat meen je niet?",
+      "en": "are you kidding me?",
+      "canonical": "meen je dat nu echt?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je maakt een grapje",
+      "en": "you're kidding",
+      "canonical": "je bent aan het dollen",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grapje",
+      "en": "just kidding",
+      "canonical": "ik maakte maar een grapje",
+      "gloss": "crisp joke retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "was een grapje",
+      "en": "I was just kidding",
+      "canonical": "het was maar een grap",
+      "gloss": "retracting a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "voor de gek houden",
+      "en": "pull someone's leg",
+      "canonical": "iemand plagen of foppen",
+      "gloss": "lit. hold for the fool (tease!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hou je me voor de gek?",
+      "en": "are you pulling my leg?",
+      "canonical": "maak je een grapje met me?",
+      "gloss": "teasing check",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wat bizar",
+      "en": "that's wild",
+      "canonical": "wat ongelooflijk",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wat gaaf",
+      "en": "that's awesome",
+      "canonical": "wat geweldig",
+      "gloss": "very common Dutch praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vet gaaf",
+      "en": "super awesome",
+      "canonical": "heel erg gaaf",
+      "gloss": "NL youth slang: vet = cool/awesome",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hartstikke leuk",
+      "en": "really awesome / super fun",
+      "canonical": "heel erg leuk",
+      "gloss": "enthusiastic Dutch praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "super gezellig",
+      "en": "super cozy and fun",
+      "canonical": "heel gezellig",
+      "gloss": "iconic Dutch conviviality",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lekker bezig",
+      "en": "way to go / crushing it",
+      "canonical": "goed bezig",
+      "gloss": "lit. tasty busy (classic Dutch praise!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goed bezig",
+      "en": "way to go / good job",
+      "canonical": "je doet het geweldig",
+      "gloss": "lit. well busy (nice work!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wat jammer",
+      "en": "what a shame",
+      "canonical": "dat is echt jammer",
+      "gloss": "pity / regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jammer joh",
+      "en": "too bad",
+      "canonical": "helaas, wat jammer",
+      "gloss": "casual sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "balen",
+      "en": "that sucks / bummer",
+      "canonical": "wat vervelend",
+      "gloss": "ubiquitous Dutch slang: bummer!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "echt balen",
+      "en": "that really sucks",
+      "canonical": "heel erg jammer",
+      "gloss": "sympathy",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wat een opluchting",
+      "en": "what a relief",
+      "canonical": "gelukkig maar",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gelukkig maar",
+      "en": "thank goodness / what a relief",
+      "canonical": "wat een geluk",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doe normaal",
+      "en": "come on / act normal / cut it out",
+      "canonical": "stop met overdrijven",
+      "gloss": "iconic Dutch phrase: be reasonable!",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doe even normaal",
+      "en": "come on / give me a break",
+      "canonical": "overdrijf niet zo",
+      "gloss": "colloquial disbelief/exasperation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kom op",
+      "en": "come on",
+      "canonical": "vooruit dan",
+      "gloss": "urging or mild disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hou op",
+      "en": "cut it out / stop it",
+      "canonical": "stop daarmee",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kap daarmee",
+      "en": "knock it off / cut it out",
+      "canonical": "stop ermee",
+      "gloss": "colloquial: quit it!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rustig aan",
+      "en": "take it easy / calm down",
+      "canonical": "doe het rustig aan",
+      "gloss": "relax / take care",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kalmeer even",
+      "en": "calm down",
+      "canonical": "blijf rustig",
+      "gloss": "de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doe rustig",
+      "en": "chill out / calm down",
+      "canonical": "ontspan je even",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laat maar",
+      "en": "never mind / forget it",
+      "canonical": "laat maar zitten",
+      "gloss": "lit. let just (drop it!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "laat maar zitten",
+      "en": "never mind / forget it",
+      "canonical": "het hoeft al niet meer",
+      "gloss": "dropping a topic",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lange tijd niet gezien",
+      "en": "long time no see",
+      "canonical": "we hebben elkaar lang niet gezien",
+      "gloss": "reunion greeting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lang geleden",
+      "en": "long time no see",
+      "canonical": "dat is lang geleden",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik ben onderweg",
+      "en": "on my way",
+      "canonical": "ik kom eraan",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kom eraan",
+      "en": "on my way / coming",
+      "canonical": "ik ben onderweg",
+      "gloss": "heading there right now",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ben zo terug",
+      "en": "be right back",
+      "canonical": "ik ben over een moment terug",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "wacht even",
+      "en": "hold on / wait a second",
+      "canonical": "een momentje",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "momentje",
+      "en": "hold on / hang on",
+      "canonical": "wacht even een seconde",
+      "gloss": "polite/casual pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "een seconde",
+      "en": "wait a second",
+      "canonical": "wacht een seconde",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neem je tijd",
+      "en": "take your time",
+      "canonical": "doe maar rustig aan",
+      "gloss": "reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geen haast",
+      "en": "no rush",
+      "canonical": "er is geen haast bij",
+      "gloss": "relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laat maar weten",
+      "en": "let me know",
+      "canonical": "geef me een seintje",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geef een seintje",
+      "en": "let me know / hit me up",
+      "canonical": "laat iets van je horen",
+      "gloss": "lit. give a signal",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "houd me op de hoogte",
+      "en": "keep me posted",
+      "canonical": "informeer me als er nieuws is",
+      "gloss": "lit. keep me on the height",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tot later",
+      "en": "catch you later",
+      "canonical": "we zien elkaar later",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tot zo",
+      "en": "see you in a bit",
+      "canonical": "tot heel snel",
+      "gloss": "same-day short farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tot snel",
+      "en": "see you soon",
+      "canonical": "tot gauw",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tot morgen",
+      "en": "see you tomorrow",
+      "canonical": "we zien elkaar morgen",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "spreek je snel",
+      "en": "talk soon",
+      "canonical": "we spreken elkaar gauw",
+      "gloss": "warm chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "doei",
+      "en": "bye",
+      "canonical": "tot ziens",
+      "gloss": "friendly informal farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "pas goed op jezelf",
+      "en": "take care",
+      "canonical": "zorg goed voor jezelf",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goede reis",
+      "en": "safe travels",
+      "canonical": "ik wens je een goede reis",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kom veilig thuis",
+      "en": "get home safe",
+      "canonical": "reis veilig naar huis",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "app me als je thuis bent",
+      "en": "text me when you get home",
+      "canonical": "stuur een berichtje als je veilig thuis bent",
+      "gloss": "very natural Dutch check-in (appen = WhatsApp)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "slaap lekker",
+      "en": "sleep tight",
+      "canonical": "slaap goed",
+      "gloss": "iconic warm Dutch goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zoete dromen",
+      "en": "sweet dreams",
+      "canonical": "droom zacht",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "welterusten",
+      "en": "good night",
+      "canonical": "slaap lekker",
+      "gloss": "standard Dutch goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goedemorgen",
+      "en": "good morning",
+      "canonical": "goedemorgen",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "eet smakelijk",
+      "en": "enjoy your meal",
+      "canonical": "smakelijk eten",
+      "gloss": "mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beterschap",
+      "en": "get well soon",
+      "canonical": "word snel beter",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gefeliciteerd",
+      "en": "happy birthday / congratulations",
+      "canonical": "van harte gefeliciteerd",
+      "gloss": "celebration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gezondheid",
+      "en": "bless you",
+      "canonical": "gezondheid",
+      "gloss": "after a sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "proost",
+      "en": "cheers",
+      "canonical": "op je gezondheid",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik mis je",
+      "en": "miss you",
+      "canonical": "ik mis je heel erg",
+      "gloss": "affectionate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik hou van je",
+      "en": "love you",
+      "canonical": "ik houd van jou",
+      "gloss": "affectionate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zo trots op je",
+      "en": "so proud of you",
+      "canonical": "ik ben heel trots op jou",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geen idee",
+      "en": "no idea / beats me",
+      "canonical": "ik weet het echt niet",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "joost mag het weten",
+      "en": "beats me / goodness knows",
+      "canonical": "niemand weet het",
+      "gloss": "lit. Joost may know it (classic Dutch idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trouwens",
+      "en": "by the way",
+      "canonical": "overigens",
+      "gloss": "topic pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eerlijk gezegd",
+      "en": "to be honest",
+      "canonical": "om eerlijk te zijn",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "om eerlijk te zijn",
+      "en": "to be honest",
+      "canonical": "eerlijk gezegd",
+      "gloss": "frankly speaking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik ga niet liegen",
+      "en": "not gonna lie",
+      "canonical": "eerlijk gezegd",
+      "gloss": "casual candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zeg maar",
+      "en": "like / so to speak",
+      "canonical": "als het ware",
+      "gloss": "ubiquitous Dutch conversational hedge",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "het is wat het is",
+      "en": "it is what it is",
+      "canonical": "we kunnen het niet veranderen",
+      "gloss": "pragmatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kort samengevat",
+      "en": "in a nutshell / long story short",
+      "canonical": "in het kort",
+      "gloss": "concise summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lang verhaal kort",
+      "en": "long story short",
+      "canonical": "om het kort te houden",
+      "gloss": "brief summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in een notendop",
+      "en": "in a nutshell",
+      "canonical": "kort samengevat",
+      "gloss": "concise summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik rammel van de honger",
+      "en": "I'm starving",
+      "canonical": "ik heb ontzettend veel honger",
+      "gloss": "lit. rattling from hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik ben kapot",
+      "en": "I'm exhausted",
+      "canonical": "ik ben helemaal uitgeput",
+      "gloss": "lit. broken (worn out)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik ben bekaf",
+      "en": "I'm exhausted",
+      "canonical": "ik ben doodmoe",
+      "gloss": "idiom: totally drained",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fluitje van een cent",
+      "en": "piece of cake",
+      "canonical": "heel erg makkelijk",
+      "gloss": "lit. whistle of a cent (super easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "makkie",
+      "en": "piece of cake / easy",
+      "canonical": "heel makkelijk",
+      "gloss": "casual clipping of makkelijk",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "succes",
+      "en": "good luck",
+      "canonical": "veel succes",
+      "gloss": "standard Dutch good luck",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "veel succes",
+      "en": "good luck",
+      "canonical": "ik wens je veel succes",
+      "gloss": "wishing success",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "toi toi toi",
+      "en": "break a leg",
+      "canonical": "veel succes bij je optreden",
+      "gloss": "theatrical good luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik duim voor je",
+      "en": "fingers crossed",
+      "canonical": "ik hoop dat het lukt",
+      "gloss": "lit. I thumb for you (hoping for luck!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "duimen maar!",
+      "en": "fingers crossed!",
+      "canonical": "ik hoop heel erg dat het goed gaat!",
+      "gloss": "emphatic hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "even afkloppen",
+      "en": "knock on wood",
+      "canonical": "hopelijk blijft het goed gaan",
+      "gloss": "warding off bad luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hou vol",
+      "en": "hang in there",
+      "canonical": "geef niet op, blijf sterk",
+      "gloss": "encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je kunt het",
+      "en": "you got this",
+      "canonical": "het gaat je lukken",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "goed gedaan",
+      "en": "good job / well done",
+      "canonical": "je hebt het uitstekend gedaan",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "precies goed",
+      "en": "nailed it / spot on",
+      "canonical": "helemaal perfect gedaan",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "spijker op zijn kop",
+      "en": "nailed it / hit the nail on the head",
+      "canonical": "precies raak",
+      "gloss": "exact accuracy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mijn lippen zijn verzegeld",
+      "en": "my lips are sealed",
+      "canonical": "ik vertel het aan niemand",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik ben een en al oor",
+      "en": "I'm all ears",
+      "canonical": "ik luister heel aandachtig",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vertel op",
+      "en": "spill the tea / tell me",
+      "canonical": "vertel me alles",
+      "gloss": "eager to hear gossip/news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "waar zit het addertje?",
+      "en": "what's the catch?",
+      "canonical": "wat is het verborgen nadeel?",
+      "gloss": "lit. where's the viper? (short for addertje onder het gras)",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "beter laat dan nooit",
+      "en": "better late than never",
+      "canonical": "liever laat dan helemaal niet",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "makkelijker gezegd dan gedaan",
+      "en": "easier said than done",
+      "canonical": "eenvoudiger om te zeggen dan om te doen",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "over de duivel gesproken",
+      "en": "speak of the devil",
+      "canonical": "we hadden het net over jou",
+      "gloss": "proverb: speaking of the devil",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "niet helemaal lekker",
+      "en": "under the weather",
+      "canonical": "me een beetje ziek voelen",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eens in de blauwe maan",
+      "en": "once in a blue moon",
+      "canonical": "heel zelden",
+      "gloss": "very rarely",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "handen vol geld kosten",
+      "en": "cost an arm and a leg",
+      "canonical": "extreem duur zijn",
+      "gloss": "lit. cost hands full of money",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "voor een appel en een ei",
+      "en": "dirt cheap / for next to nothing",
+      "canonical": "heel erg goedkoop",
+      "gloss": "lit. for an apple and an egg",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "met de deur in huis vallen",
+      "en": "get straight to the point",
+      "canonical": "meteen ter zake komen",
+      "gloss": "lit. fall into the house with the door",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "naar bed gaan",
+      "en": "hit the sack",
+      "canonical": "gaan slapen",
+      "gloss": "going to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "onder de wol kruipen",
+      "en": "hit the sack",
+      "canonical": "lekker gaan slapen",
+      "gloss": "lit. crawl under the wool",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "er een punt achter zetten",
+      "en": "call it a day",
+      "canonical": "ermee stoppen voor vandaag",
+      "gloss": "lit. put a period behind it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "door de zure appel heen bijten",
+      "en": "bite the bullet",
+      "canonical": "iets moeilijks doorstaan",
+      "gloss": "lit. bite through the sour apple",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de kantjes eraf lopen",
+      "en": "cut corners",
+      "canonical": "slordig werken om moeite te besparen",
+      "gloss": "lit. walk off the edges",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "op dezelfde golflengte",
+      "en": "on the same page",
+      "canonical": "het helemaal eens zijn",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uit het niets",
+      "en": "out of the blue",
+      "canonical": "plotseling, onverwacht",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tot nu toe gaat het goed",
+      "en": "so far so good",
+      "canonical": "tot dusver verloopt alles prima",
+      "gloss": "positive progress",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de tijd vliegt",
+      "en": "time flies",
+      "canonical": "de tijd gaat ontzettend snel",
+      "gloss": "rapid time",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ik sta versteld",
+      "en": "mind blown / amazed",
+      "canonical": "ik ben compleet verbaasd",
+      "gloss": "amazed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mijn mond valt open",
+      "en": "mind blown / jaw dropped",
+      "canonical": "ik ben sprakeloos van verbazing",
+      "gloss": "amazed",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "klinkt als een plan",
+      "en": "sounds like a plan",
+      "canonical": "dat lijkt me een goed plan",
+      "gloss": "agreed on plan",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de aap uit de mouw",
+      "en": "the truth comes out",
+      "canonical": "nu wordt de ware aard duidelijk",
+      "gloss": "lit. the monkey out of the sleeve",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "het bos niet meer zien",
+      "en": "can't see the forest for trees",
+      "canonical": "het overzicht kwijtraken",
+      "gloss": "overwhelmed by details",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iemand een hak zetten",
+      "en": "trip someone up / sabotage",
+      "canonical": "iemand dwarsbomen",
+      "gloss": "lit. set someone a heel",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "met twee maten meten",
+      "en": "have double standards",
+      "canonical": "ongelijk oordelen",
+      "gloss": "lit. measure with two measures",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "een gat in de lucht springen",
+      "en": "jump for joy",
+      "canonical": "dolblij zijn",
+      "gloss": "lit. jump a hole in the air",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "van een mug een olifant maken",
+      "en": "make a mountain out of a molehill",
+      "canonical": "enorm overdrijven",
+      "gloss": "lit. make an elephant from a mosquito",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "uit je dak gaan",
+      "en": "go wild / have a blast",
+      "canonical": "helemaal losgaan van plezier",
+      "gloss": "lit. go out of your roof",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "mss",
+      "canonical": "misschien",
+      "gloss": "misschien (maybe)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "msch",
+      "canonical": "misschien",
+      "gloss": "misschien (maybe)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idd",
+      "canonical": "inderdaad",
+      "gloss": "inderdaad (indeed / exactly)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ff",
+      "canonical": "even",
+      "gloss": "even (just a moment / real quick)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "effe",
+      "canonical": "even",
+      "gloss": "even (just a moment)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sws",
+      "canonical": "sowieso",
+      "gloss": "sowieso (definitely / anyway)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "iig",
+      "canonical": "in ieder geval",
+      "gloss": "in ieder geval (in any case)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "wrs",
+      "canonical": "waarschijnlijk",
+      "gloss": "waarschijnlijk (probably)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "waarsch",
+      "canonical": "waarschijnlijk",
+      "gloss": "waarschijnlijk (probably)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ajb",
+      "canonical": "alsjeblieft",
+      "gloss": "alsjeblieft (please, informal)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "aub",
+      "canonical": "alstublieft",
+      "gloss": "alstublieft (please, formal)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "bvb",
+      "canonical": "bijvoorbeeld",
+      "gloss": "bijvoorbeeld (for example)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bijv",
+      "canonical": "bijvoorbeeld",
+      "gloss": "bijvoorbeeld (for example)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gwn",
+      "canonical": "gewoon",
+      "gloss": "gewoon (just / simply)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "eig",
+      "canonical": "eigenlijk",
+      "gloss": "eigenlijk (actually)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ipv",
+      "canonical": "in plaats van",
+      "gloss": "in plaats van (instead of)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ivm",
+      "canonical": "in verband met",
+      "gloss": "in verband met (due to / regarding)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tzt",
+      "canonical": "te zijner tijd",
+      "gloss": "te zijner tijd (in due course)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "enz",
+      "canonical": "enzovoort",
+      "gloss": "enzovoort (etc.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "w8",
+      "canonical": "wacht",
+      "gloss": "wacht (wait)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hvj",
+      "canonical": "hou van je",
+      "gloss": "hou van je (love you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hgh",
+      "canonical": "hoe gaat het",
+      "gloss": "hoe gaat het (how are you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "isg",
+      "canonical": "is goed",
+      "gloss": "is goed (sounds good)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hvl",
+      "canonical": "hoeveel",
+      "gloss": "hoeveel (how much)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jwt",
+      "canonical": "je weet toch",
+      "gloss": "je weet toch (you know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "jwz",
+      "canonical": "je weet zelf",
+      "gloss": "je weet zelf (you know it)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "hz",
+      "canonical": "hoezo",
+      "gloss": "hoezo (why / how come)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lm",
+      "canonical": "laat maar",
+      "gloss": "laat maar (never mind)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pb",
+      "canonical": "privébericht",
+      "gloss": "privébericht (direct message)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "zometeen",
+      "canonical": "zo meteen",
+      "gloss": "zo meteen (in a moment)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "eerlijk gezegd",
+      "canonical": "eerlijk gezegd",
+      "gloss": "clause opener: to be honest",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trouwens",
+      "canonical": "trouwens",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lang verhaal kort",
+      "canonical": "kort samengevat",
+      "gloss": "clause opener: long story short",
+      "register": "idiom",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "dat meen je niet",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "sorry, mijn fout",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "klinkt goed",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "alles goed",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "no worries",
+      "local": "geen zorgen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "geen probleem",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "no big deal",
+      "local": "geeft niks",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "ik ben onderweg",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "ben zo terug",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "echt waar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "echt waar?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "echt, zonder gekheid",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "laat maar zitten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "hou vol",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "fluitje van een cent",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "toi toi toi, veel succes!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "lang geleden!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "pas goed op jezelf",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "hoe is het",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "what's up?",
+      "local": "hoe is het?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "how's it going?",
+      "local": "hoe gaat het?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "fair enough",
+      "local": "eerlijk is eerlijk",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "klinkt logisch",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "met alle plezier",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "geen dank",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "ik duim voor je",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "goede keuze",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "ik doe mee",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ik doe mee",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "grapje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "wat jij wilt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "laat maar weten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "houd me op de hoogte",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "tot later",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "spreek je snel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "slaap lekker",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "zoete dromen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "hier ook",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "veel succes",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "het is wat het is",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "wacht even",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "een seconde",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "momentje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "kom op",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "zeker weten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "beats me",
+      "local": "geen idee",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no idea",
+      "local": "geen idee",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "i'm starving",
+      "local": "ik rammel van de honger",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "ik ben bekaf",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "ik ga niet liegen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "eerlijk gezegd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "trouwens",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "ontzettend bedankt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "graag gedaan",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "bless you",
+      "local": "gezondheid!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "proost!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "wat jammer",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "jammer joh",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "wat bizar",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "wat gaaf",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "natuurlijk",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sure thing",
+      "local": "tuurlijk, komt goed",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "begrepen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "my treat",
+      "local": "ik trakteer",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "op mijn kosten",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "jij mag kiezen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "neem je tijd",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "geen haast",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "app me als je thuis bent",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "kom veilig thuis",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "goede reis",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "beterschap",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "gefeliciteerd met je verjaardag!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "eet smakelijk!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "goedemorgen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "welterusten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "tot snel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "tot morgen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "miss you",
+      "local": "ik mis je",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "ik hou van je",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "ik ben zo trots op je",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "lekker bezig!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "precies raak!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "goed gedaan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "goed punt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "zeker weten",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you got this",
+      "local": "je kunt het",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "kalmeer even",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "rustig aan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "doe rustig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "mijn lippen zijn verzegeld",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "vertel op, wat is het nieuws?",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "hou op",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "kap daarmee",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "doe even normaal",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "je maakt een grapje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "dat meen je niet?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "waar zit het addertje onder het gras?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "lang verhaal kort",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "beter laat dan nooit",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "makkelijker gezegd dan gedaan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "als je het over de duivel hebt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "niet helemaal lekker",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "eens in de blauwe maan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "handen vol geld kosten",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "onder de wol kruipen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "er een punt achter zetten",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "door de zure appel heen bijten",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "de kantjes eraf lopen",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "je voor de gek aan het houden",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "op dezelfde golflengte",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "uit het niets",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "tot nu toe gaat het goed",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "de tijd vliegt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "wat een opluchting",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "duimen maar!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "ik ben een en al oor",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "ik sta versteld",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "klinkt als een plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "in een notendop",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

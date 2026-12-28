@@ -88,7 +88,7 @@ private enum class OnboardingPage {
 internal fun MamboOnboarding(model: VipiModel) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var accountSheet by rememberSaveable { mutableStateOf(false) }
-    var previewMode by rememberSaveable { mutableStateOf(ImmersionMode.NEW_WORD) }
+    var previewMode by rememberSaveable { mutableStateOf(ImmersionMode.FULL_MESSAGES) }
     val pages = OnboardingPage.entries
     val current = pages[page.coerceIn(pages.indices)]
     val waterClock = rememberWaterClock()
@@ -256,6 +256,12 @@ private fun MamboNamePage(
 ) {
     val scope = rememberCoroutineScope()
     val invitedUsername = model.invitationUsername
+    val resolvedInviterName =
+        (model.pendingInvitation?.inviterName
+                ?: model.pendingInvitation?.inviter?.displayName
+                ?: invitedUsername)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
     val isGroupInvite = model.pendingInvitation?.isGroup == true
     val hasInvitation = invitedUsername != null || model.pendingInvitation != null
     val compactLandscape = LocalConfiguration.current.screenHeightDp < 500
@@ -355,6 +361,7 @@ private fun MamboNamePage(
                     model = model,
                     hasInvitation = hasInvitation,
                     isGroupInvite = isGroupInvite,
+                    inviterName = resolvedInviterName,
                     compact = true,
                     motionEnabled = motionEnabled,
                     onContinue = onContinue,
@@ -370,6 +377,7 @@ private fun MamboNamePage(
                 model = model,
                 hasInvitation = hasInvitation,
                 isGroupInvite = isGroupInvite,
+                inviterName = resolvedInviterName,
                 compact = false,
                 motionEnabled = motionEnabled,
                 onContinue = onContinue,
@@ -386,6 +394,7 @@ private fun MamboNameActions(
     model: VipiModel,
     hasInvitation: Boolean,
     isGroupInvite: Boolean,
+    inviterName: String?,
     compact: Boolean,
     motionEnabled: Boolean,
     onContinue: () -> Unit,
@@ -423,10 +432,12 @@ private fun MamboNameActions(
         ) {
             PrimaryButton(
                 title =
-                    stringResource(
-                        if (hasInvitation) R.string.guest_start_chatting
-                        else R.string.guest_try_it_now
-                    ),
+                    when {
+                        hasInvitation && !inviterName.isNullOrBlank() ->
+                            stringResource(R.string.guest_join_to_chat_with_friend, inviterName)
+                        hasInvitation -> stringResource(R.string.guest_join_to_chat)
+                        else -> stringResource(R.string.guest_try_it_now)
+                    },
                 busy = model.guestStarting,
                 onClick = onStartGuest,
             )

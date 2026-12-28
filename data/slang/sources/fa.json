@@ -1,0 +1,2840 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "fa",
+  "language_name": "Persian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Persian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Persian_slang",
+    "https://en.wiktionary.org/wiki/Category:Persian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Persian_phrasebook",
+    "https://www.chaiandconversation.com/persian-idioms/",
+    "https://www.learnpersianonline.com/persian-slang-idioms/",
+    "https://persianwithel.com/persian-slang/",
+    "local://vipi-grammar-lab/persian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "دمت گرم",
+      "en": "awesome job! / thanks legend!",
+      "canonical": "آفرین، بسیار سپاسگزارم",
+      "gloss": "lit. may your breath be warm (beloved Iranian praise & thanks)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "فدات",
+      "en": "much love / thanks a ton",
+      "canonical": "بسیار سپاسگزارم، عزیز من",
+      "gloss": "short for فدایت شوم (may I be your sacrifice)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "فدات شم",
+      "en": "bless you / love ya / thanks!",
+      "canonical": "بسیار ممنونم، فدای تو شوم",
+      "gloss": "affectionate spoken Iranian warmth",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "قربونت",
+      "en": "thanks a million / much love",
+      "canonical": "قربان تو بروم، ممنونم",
+      "gloss": "spoken form of قربانت (warm sign-off or gratitude)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "قربانت",
+      "en": "warm regards / much love",
+      "canonical": "ارادتمندم، سپاسگزارم",
+      "gloss": "classic affectionate ta'arof gratitude/bye",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "قربونت برم",
+      "en": "you're the sweetest / love you",
+      "canonical": "بسیار دوستت دارم و سپاسگزارم",
+      "gloss": "lit. may I go as your sacrifice",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چاکرم",
+      "en": "at your service / anytime, bro!",
+      "canonical": "در خدمت شما هستم",
+      "gloss": "lit. I'm your servant (warm friendly reply)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نوکرتم",
+      "en": "anytime man / you're the best",
+      "canonical": "در خدمتت هستم رفیق",
+      "gloss": "warm Tehrani buddy expression",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مخلصم",
+      "en": "much respect / always here for you",
+      "canonical": "ارادتمند شما هستم",
+      "gloss": "friendly respectful reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خواهش می‌کنم",
+      "en": "you're welcome / please, go ahead",
+      "canonical": "خواهش می‌کنم، قابلی ندارد",
+      "gloss": "core ta'arof courtesy phrase",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "قابلی نداره",
+      "en": "don't mention it / it's on me",
+      "canonical": "ارزشی ندارد، پیشکش شما",
+      "gloss": "lit. it has no worth (classic ta'arof reply to thanks or paying)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بی‌خیال",
+      "en": "never mind / forget it / chill out",
+      "canonical": "رها کن، مهم نیست",
+      "gloss": "lit. without thought (let it go / whatever!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چشم",
+      "en": "gladly! / right away! / you got it",
+      "canonical": "با کمال میل انجام می‌دهم",
+      "gloss": "lit. [upon my] eye (warm respectful compliance)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "روی چشمم",
+      "en": "with pleasure! / consider it done",
+      "canonical": "با کمال میل و احترام",
+      "gloss": "lit. upon my eye",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "باشه",
+      "en": "okay / sounds good",
+      "canonical": "باشد، موافقم",
+      "gloss": "spoken subjunctive 'let it be' (universal 'okay')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "حله",
+      "en": "deal! / sorted! / sounds good!",
+      "canonical": "حل است، موافقم",
+      "gloss": "lit. it is solved (everyday Iranian 'all set / deal!')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ردیفه",
+      "en": "all set! / sorted! / awesome",
+      "canonical": "همه‌چیز مرتب و آماده است",
+      "gloss": "lit. it's lined up (Tehrani 'all good / locked in')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ایول",
+      "en": "bravo! / awesome! / nice one!",
+      "canonical": "آفرین، عالی است",
+      "gloss": "from eyvallah (upbeat Iranian approval)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ایولا",
+      "en": "awesome! / way to go!",
+      "canonical": "آفرین، بسیار عالی",
+      "gloss": "emphatic form of ایول",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "باحال",
+      "en": "cool / fun / awesome",
+      "canonical": "بسیار جالب و خوشایند",
+      "gloss": "lit. with-mood (classic Persian 'cool')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خفن",
+      "en": "epic / mind-blowing / super cool",
+      "canonical": "بسیار فوق‌العاده و چشمگیر",
+      "gloss": "modern youth slang for 'badass / amazing'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "عالیه",
+      "en": "that's awesome!",
+      "canonical": "بسیار عالی است",
+      "gloss": "spoken 'excellent!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "معرکه است",
+      "en": "fantastic! / phenomenal!",
+      "canonical": "فوق‌العاده عالی است",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چه خبر",
+      "en": "what's up? / what's new?",
+      "canonical": "چه خبرهای تازه‌ای هست؟",
+      "gloss": "classic conversational opener",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "سلامتی",
+      "en": "all good / nothing much (reply to چه خبر)",
+      "canonical": "همه‌چیز خوب و به سلامت است",
+      "gloss": "lit. health! (classic reply to چه خبر؟)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چطوری",
+      "en": "how are you?",
+      "canonical": "حال شما چطور است؟",
+      "gloss": "everyday friendly greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "حالت چطوره",
+      "en": "how are you doing?",
+      "canonical": "حال تو چطور است؟",
+      "gloss": "Wiktionary-verified friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "اوضاع چطوره",
+      "en": "how's it going?",
+      "canonical": "اوضاع و احوال چطور است؟",
+      "gloss": "lit. how is the situation?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چه عجب",
+      "en": "long time no see! / well look who's here!",
+      "canonical": "چه شگفتا، خیلی وقت است ندیدمت",
+      "gloss": "lit. what a wonder! (playful reunion greeting)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "پارسال دوست امسال آشنا",
+      "en": "long time no see! (stranger!)",
+      "canonical": "مدت زیادی است که از هم بی‌خبریم",
+      "gloss": "lit. last year friend, this year acquaintance (playful tease)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خسته نباشید",
+      "en": "thank you for your hard work! / well done",
+      "canonical": "خدا قوت، دستتان درد نکند",
+      "gloss": "lit. may you not be tired (ubiquitous Iranian greeting)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خسته نباشی",
+      "en": "good job! / hope you're not too tired",
+      "canonical": "خدا قوت دوست من",
+      "gloss": "informal singular of خسته نباشید",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "سلامت باشی",
+      "en": "thank you / wishing you health",
+      "canonical": "تندرست و سلامت باشید",
+      "gloss": "warm reply to خسته نباشی or thanks",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خدا قوت",
+      "en": "keep up the good work! / strength to you",
+      "canonical": "خدا به شما توان بدهد",
+      "gloss": "lit. God give strength",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نوش جان",
+      "en": "enjoy your meal! / bon appétit!",
+      "canonical": "گوارای وجودتان باشد",
+      "gloss": "lit. sweet-drink to the soul",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "دستت درد نکنه",
+      "en": "thank you so much! (for doing/making it)",
+      "canonical": "بسیار سپاسگزارم از زحمتت",
+      "gloss": "lit. may your hand not hurt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "دست شما درد نکنه",
+      "en": "thank you very much!",
+      "canonical": "از لطف شما بسیار سپاسگزارم",
+      "gloss": "Wiktionary-verified polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "سرت درد نکنه",
+      "en": "you're welcome (reply to دستت درد نکنه)",
+      "canonical": "خواهش می‌کنم، کاری نکردم",
+      "gloss": "lit. may your head not hurt",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دست مریزاد",
+      "en": "bravo! / well done!",
+      "canonical": "آفرین بر این هنر و تلاش",
+      "gloss": "Wiktionary-verified praise for skilled work",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ای بابا",
+      "en": "oh come on! / oh man!",
+      "canonical": "اوه، چه دردسری",
+      "gloss": "lit. oh father (exasperation or sympathy)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "وای نه",
+      "en": "oh no!",
+      "canonical": "اوه، نه!",
+      "gloss": "everyday dismay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جدی؟",
+      "en": "for real? / seriously?",
+      "canonical": "آیا واقعاً جدی می‌گویی؟",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جدی میگی؟",
+      "en": "are you serious?",
+      "canonical": "واقعاً این را می‌گویی؟",
+      "gloss": "spoken 'for real?!'",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راست میگی؟",
+      "en": "really? / no way!",
+      "canonical": "آیا راست می‌گویی؟",
+      "gloss": "lit. are you telling the truth?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شوخی می‌کنی",
+      "en": "you're kidding!",
+      "canonical": "حتماً شوخی می‌کنی",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شوخی می‌کنی؟",
+      "en": "are you kidding me?",
+      "canonical": "آیا با من شوخی می‌کنی؟",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شوخی کردم",
+      "en": "just kidding!",
+      "canonical": "فقط شوخی کردم",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عمراً",
+      "en": "no way! / never in a million years!",
+      "canonical": "هرگز، به هیچ وجه",
+      "gloss": "lit. in [my] lifetime! (strong 'no way!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "امکان نداره",
+      "en": "no way / impossible",
+      "canonical": "اصلاً ممکن نیست",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "باورم نمیشه",
+      "en": "I can't believe it! / that's wild!",
+      "canonical": "باورکردنی نیست",
+      "gloss": "astonishment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پَ نَه پَ",
+      "en": "duh! / obviously!",
+      "canonical": "معلوم است که بله",
+      "gloss": "iconic sarcastic Tehrani 'well duh!'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "معلومه",
+      "en": "of course / obviously",
+      "canonical": "البته، کاملاً مشخص است",
+      "gloss": "casual confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حتماً",
+      "en": "for sure / definitely",
+      "canonical": "به طور قطع و یقین",
+      "gloss": "strong agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صد در صد",
+      "en": "100% / for sure",
+      "canonical": "کاملاً، بی‌تردید",
+      "gloss": "lit. hundred percent",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دقیقاً",
+      "en": "exactly / spot on",
+      "canonical": "درست همین‌طور است",
+      "gloss": "crisp agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حق با توئه",
+      "en": "good point / you're right",
+      "canonical": "حق با تو است",
+      "gloss": "everyday agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "منطقیه",
+      "en": "makes sense / fair enough",
+      "canonical": "منطقی و معقول است",
+      "gloss": "casual validation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عیبی نداره",
+      "en": "no worries / it's totally fine",
+      "canonical": "اشکالی ندارد، مهم نیست",
+      "gloss": "lit. it has no fault",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "اشکالی نداره",
+      "en": "no problem at all",
+      "canonical": "هیچ اشکالی ندارد",
+      "gloss": "warm everyday reassurance",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "مهم نیست",
+      "en": "no big deal / never mind",
+      "canonical": "اهمیتی ندارد",
+      "gloss": "brushing off a small mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "فدای سرت",
+      "en": "no worries! / don't sweat it!",
+      "canonical": "مهم نیست، خودت را ناراحت نکن",
+      "gloss": "lit. [let it be] sacrificed for your head (warmest Iranian reassurance when something breaks or goes wrong!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بفرمایید",
+      "en": "here you go / go ahead / please come in",
+      "canonical": "بفرمایید، در خدمتم",
+      "gloss": "ultimate Persian ta'arof hospitality verb",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "خداحافظ",
+      "en": "goodbye",
+      "canonical": "به امید دیدار، خداحافظ",
+      "gloss": "standard universal goodbye",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "فعلاً",
+      "en": "catch you later / bye for now",
+      "canonical": "فعلاً خداحافظ",
+      "gloss": "lit. for now (ubiquitous chat goodbye)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "به امید دیدار",
+      "en": "hope to see you soon",
+      "canonical": "به امید ملاقات دوباره",
+      "gloss": "graceful farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "مراقب خودت باش",
+      "en": "take care of yourself",
+      "canonical": "مواظب سلامتی خودت باش",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مواظب خودت باش",
+      "en": "take care!",
+      "canonical": "مراقب خودت باش",
+      "gloss": "everyday warm goodbye",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سفر بخیر",
+      "en": "safe travels!",
+      "canonical": "سفر خوش و ایمنی داشته باشید",
+      "gloss": "lit. journey to goodness",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "به سلامت برسی",
+      "en": "get home safe!",
+      "canonical": "به سلامتی به مقصد برسی",
+      "gloss": "warm travel wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "رسیدی خبر بده",
+      "en": "text me when you get home",
+      "canonical": "وقتی به خانه رسیدی به من اطلاع بده",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بلا به دور",
+      "en": "get well soon / hope all stays well",
+      "canonical": "امیدوارم همیشه در امان باشی",
+      "gloss": "lit. may calamity stay far away",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "انشاءالله زود خوب میشی",
+      "en": "get well soon!",
+      "canonical": "امیدوارم هرچه زودتر بهبود یابی",
+      "gloss": "warm recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تولدت مبارک",
+      "en": "happy birthday!",
+      "canonical": "زادروزت خجسته باد",
+      "gloss": "universal birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مبارکه",
+      "en": "congratulations! / enjoy it!",
+      "canonical": "مبارک باشد",
+      "gloss": "spoken 'congrats!' (also said for new clothes/items)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عافیت باشه",
+      "en": "bless you! (after sneezing or shower)",
+      "canonical": "تندرست باشید",
+      "gloss": "lit. may it be wellness",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "به سلامتی",
+      "en": "cheers! / to your health!",
+      "canonical": "به سلامتی شما",
+      "gloss": "classic toast or glad news reaction",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صبح بخیر",
+      "en": "good morning",
+      "canonical": "صبح شما بخیر",
+      "gloss": "standard morning greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "شب بخیر",
+      "en": "good night",
+      "canonical": "شب شما بخیر",
+      "gloss": "standard goodnight",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "خوب بخوابی",
+      "en": "sleep tight!",
+      "canonical": "خواب آرام و خوشی داشته باشی",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خوابای خوب ببینی",
+      "en": "sweet dreams!",
+      "canonical": "خواب‌های شیرین ببینی",
+      "gloss": "spoken 'have sweet dreams'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "می‌بینمت",
+      "en": "see you soon!",
+      "canonical": "به‌زودی تو را خواهم دید",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "فردا می‌بینمت",
+      "en": "see you tomorrow",
+      "canonical": "فردا همدیگر را می‌بینیم",
+      "gloss": "casual parting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زود باهم حرف می‌زنیم",
+      "en": "talk soon",
+      "canonical": "به‌زودی دوباره صحبت می‌کنیم",
+      "gloss": "chat closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دلم برات تنگ شده",
+      "en": "I miss you!",
+      "canonical": "دلتنگ تو هستم",
+      "gloss": "lit. my heart has grown tight for you",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دوستت دارم",
+      "en": "I love you",
+      "canonical": "دوستت دارم",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بهت افتخار می‌کنم",
+      "en": "so proud of you!",
+      "canonical": "به تو بسیار افتخار می‌کنم",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آفرین",
+      "en": "good job! / well done!",
+      "canonical": "آفرین بر تو",
+      "gloss": "universal praise",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "باریکلا",
+      "en": "way to go! / bravo!",
+      "canonical": "بارک الله، آفرین",
+      "gloss": "spoken 'well played!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ترکوندی",
+      "en": "nailed it! / you crushed it!",
+      "canonical": "فوق‌العاده عمل کردی",
+      "gloss": "lit. you blew it up! (enthusiastic Iranian slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "از پسش برمیای",
+      "en": "you got this!",
+      "canonical": "تو حتماً موفق می‌شوی",
+      "gloss": "lit. you'll come out on top of it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کارت درسته",
+      "en": "you're awesome / nailed it",
+      "canonical": "کار تو بی‌نقص و عالی است",
+      "gloss": "lit. your work is right",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "موفق باشی",
+      "en": "good luck!",
+      "canonical": "آرزوی موفقیت برایت دارم",
+      "gloss": "universal good-luck wish",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کم نیار",
+      "en": "hang in there / don't give up!",
+      "canonical": "تسلیم نشو و ادامه بده",
+      "gloss": "lit. don't come up short",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طاقت بیار",
+      "en": "hang in there!",
+      "canonical": "تحمل کن و قوی باش",
+      "gloss": "encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آروم باش",
+      "en": "calm down",
+      "canonical": "آرامش خودت را حفظ کن",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سخت نگیر",
+      "en": "take it easy / don't stress",
+      "canonical": "آسان بگیر و نگران نباش",
+      "gloss": "lit. don't take it hard",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ریلکس باش",
+      "en": "chill out / relax",
+      "canonical": "آرام و آسوده باش",
+      "gloss": "modern casual 'chill out'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "یه لحظه",
+      "en": "hold on / wait a second",
+      "canonical": "یک لحظه صبر کن",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "یه ثانیه صبر کن",
+      "en": "wait a second",
+      "canonical": "لطفاً یک ثانیه صبر کن",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الان میام",
+      "en": "on my way / coming right now",
+      "canonical": "همین الان می‌آیم",
+      "gloss": "chat ETA",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تو راهم",
+      "en": "on my way",
+      "canonical": "در راه هستم",
+      "gloss": "spoken 'I'm on the way'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "الان برمی‌گردم",
+      "en": "be right back",
+      "canonical": "به‌زودی بازمی‌گردم",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عجله نکن",
+      "en": "no rush / take your time",
+      "canonical": "اصلاً عجله‌ای نیست",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سر فرصت",
+      "en": "take your time / whenever you have time",
+      "canonical": "با آرامش و در زمان مناسب",
+      "gloss": "lit. at leisure",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "هر جور راحتی",
+      "en": "up to you / suit yourself",
+      "canonical": "هر طور که خودت مایل هستی",
+      "gloss": "lit. whichever way you're comfortable",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بستگی به خودت داره",
+      "en": "it's up to you",
+      "canonical": "تصمیم با خودت است",
+      "gloss": "your choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "من پایه‌ام",
+      "en": "I'm down! / count me in!",
+      "canonical": "من حتماً همراه شما هستم",
+      "gloss": "lit. I'm a pillar/base (iconic Iranian slang for 'I'm in!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "روی من حساب کن",
+      "en": "count me in!",
+      "canonical": "می‌توانی روی حضور من حساب کنی",
+      "gloss": "lit. count on me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مهمون من",
+      "en": "my treat! / it's on me",
+      "canonical": "این بار من حساب می‌کنم",
+      "gloss": "lit. my guest (I'm paying!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حسابش با من",
+      "en": "it's on me",
+      "canonical": "پرداخت هزینه با من است",
+      "gloss": "insisting to treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "منم همینطور",
+      "en": "same here!",
+      "canonical": "من نیز همین احساس را دارم",
+      "gloss": "spoken 'me too!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تقسیر من بود",
+      "en": "my bad",
+      "canonical": "اشتباه از من بود، ببخشید",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ببخشید اشتباه از من بود",
+      "en": "my bad, sorry",
+      "canonical": "عذر می‌خواهم، خطای من بود",
+      "gloss": "polite apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خبرم کن",
+      "en": "let me know",
+      "canonical": "به من اطلاع بده",
+      "gloss": "casual update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "منو در جریان بذار",
+      "en": "keep me posted",
+      "canonical": "مرا از روند کار مطلع نگه دار",
+      "gloss": "lit. put me in the flow",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چه می‌دونم",
+      "en": "beats me! / how should I know?",
+      "canonical": "اصلاً اطلاعی ندارم",
+      "gloss": "lit. what do I know?",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اصلاً نمی‌دونم",
+      "en": "no idea",
+      "canonical": "هیچ اطلاعی ندارم",
+      "gloss": "casual 'no idea'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دارم از گشنگی می‌میرم",
+      "en": "I'm starving",
+      "canonical": "بسیار گرسنه هستم",
+      "gloss": "lit. I'm dying of hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "هلاک شدم از خستگی",
+      "en": "I'm exhausted",
+      "canonical": "بسیار خسته و فرسوده شدم",
+      "gloss": "dramatic spoken fatigue",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جنازه‌ام",
+      "en": "I'm completely wiped out",
+      "canonical": "به شدت خسته هستم",
+      "gloss": "lit. I'm a corpse (colloquial Iranian slang for exhausted)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راستش",
+      "en": "to be honest",
+      "canonical": "در حقیقت",
+      "gloss": "spoken 'honestly...'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دروغ چرا",
+      "en": "not gonna lie",
+      "canonical": "راستش را بگویم",
+      "gloss": "lit. why lie?",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راستی",
+      "en": "by the way",
+      "canonical": "به راستی، در ضمن",
+      "gloss": "universal Iranian 'by the way!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خیلی ممنون",
+      "en": "thanks a ton!",
+      "canonical": "بسیار سپاسگزارم",
+      "gloss": "warm gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مرسی عزیزم",
+      "en": "thanks so much, dear!",
+      "canonical": "سپاسگزارم دوست عزیز",
+      "gloss": "everyday warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حیف شد",
+      "en": "what a shame / too bad",
+      "canonical": "افسوس که این‌طور شد",
+      "gloss": "everyday sympathy/regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چه بد شد",
+      "en": "too bad",
+      "canonical": "متأسفانه بد شد",
+      "gloss": "casual regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "گرفتم",
+      "en": "got it!",
+      "canonical": "کاملاً متوجه شدم",
+      "gloss": "lit. I caught [it]",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "فهمیدم",
+      "en": "got it / understood",
+      "canonical": "متوجه شدم",
+      "gloss": "standard understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مثل آب خوردن",
+      "en": "piece of cake",
+      "canonical": "بسیار آسان و بی‌دردسر",
+      "gloss": "lit. like drinking water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سر کار گذاشتن",
+      "en": "pulling someone's leg",
+      "canonical": "شوخی کردن و دست انداختن",
+      "gloss": "lit. putting someone at work",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سرم کلاه نذار",
+      "en": "don't pull my leg / don't trick me",
+      "canonical": "مرا فریب نده",
+      "gloss": "lit. don't put a hat on my head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جو نگیرتت",
+      "en": "don't get carried away!",
+      "canonical": "هیجان‌زده و مغرور نشو",
+      "gloss": "lit. don't let the vibe take you",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دل به دریا زدن",
+      "en": "take the plunge / bite the bullet",
+      "canonical": "خطر کردن و دل را قوی کردن",
+      "gloss": "Wiktionary-verified idiom: cast heart to the sea",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "بی‌گدار به آب زدن",
+      "en": "leap before looking / act rashly",
+      "canonical": "بدون سنجش اقدام کردن",
+      "gloss": "Wiktionary-verified classic Persian idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کارد و پنیر",
+      "en": "like cat and dog (sworn rivals)",
+      "canonical": "به شدت ناسازگار با یکدیگر",
+      "gloss": "lit. knife and cheese (Wiktionary-verified idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "بازار شام",
+      "en": "chaotic / packed crowd",
+      "canonical": "جای بسیار شلوغ و پرهیاهو",
+      "gloss": "Wiktionary-verified idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "به سیم آخر زدن",
+      "en": "lose one's cool / go all out",
+      "canonical": "کنترل خود را از دست دادن یا بی‌محابا عمل کردن",
+      "gloss": "Wiktionary-verified idiom: hit the last string",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "حلال‌زاده",
+      "en": "speak of the devil!",
+      "canonical": "همین الان صحبت تو بود",
+      "gloss": "lit. legitimately born (said when someone just mentioned walks in!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عمرش دراز باشه",
+      "en": "speak of the devil!",
+      "canonical": "صحبتش بود و پیدایش شد",
+      "gloss": "lit. may their life be long (classic Iranian reaction)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دیر رسیدن بهتر از هرگز نرسیدنه",
+      "en": "better late than never",
+      "canonical": "دیر آمدن بهتر از نیامدن است",
+      "gloss": "classic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "به گفتن آسونه",
+      "en": "easier said than done",
+      "canonical": "گفتنش آسان اما انجامش دشوار است",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سالم و سلامت",
+      "en": "safe and sound",
+      "canonical": "کاملاً سالم و تندرست",
+      "gloss": "warm reassurance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حالم زیاد خوب نیست",
+      "en": "under the weather",
+      "canonical": "امروز کمی ناخوش‌احوال هستم",
+      "gloss": "feeling slightly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سالی یه بار",
+      "en": "once in a blue moon",
+      "canonical": "بسیار به ندرت",
+      "gloss": "lit. once a year",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خیلی گرون درمیاد",
+      "en": "cost an arm and a leg",
+      "canonical": "هزینه بسیار سنگینی دارد",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "برم لالا",
+      "en": "hit the sack (playful)",
+      "canonical": "بروم بخوابم",
+      "gloss": "playful everyday 'off to bed'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "برای امروز کافیه",
+      "en": "call it a day",
+      "canonical": "کار امروز دیگر بس است",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ماست‌مالی کردن",
+      "en": "cut corners / cover up sloppily",
+      "canonical": "کار را سرسری و ناقص انجام دادن",
+      "gloss": "lit. smearing yogurt over it (iconic Persian idiom!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حرفمون یکیه",
+      "en": "on the same page",
+      "canonical": "کاملاً هم‌نظر و موافق هستیم",
+      "gloss": "lit. our word is one",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "یهویی و بی‌خبر",
+      "en": "out of the blue",
+      "canonical": "به طور کاملاً ناگهانی",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تا اینجا که خوب بوده",
+      "en": "so far so good",
+      "canonical": "تاکنون همه‌چیز به خوبی پیش رفته است",
+      "gloss": "progress check",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زمان چقدر زود می‌گذره",
+      "en": "time flies",
+      "canonical": "وقت به سرعت برق می‌گذرد",
+      "gloss": "everyday reflection",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آخیش",
+      "en": "what a relief! / ahh feels good!",
+      "canonical": "چه آرامش و رهایی خوبی",
+      "gloss": "iconic Iranian sigh of relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سراپا گوشم",
+      "en": "I'm all ears",
+      "canonical": "با تمام وجود به حرف‌هایت گوش می‌دهم",
+      "gloss": "lit. I am ears from head to toe",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مغزم سوت کشید",
+      "en": "mind blown!",
+      "canonical": "به شدت شگفت‌زده شدم",
+      "gloss": "lit. my brain whistled (classic Iranian slang!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دهنم بسته است",
+      "en": "my lips are sealed",
+      "canonical": "این راز را پیش خود نگه می‌دارم",
+      "gloss": "lit. my mouth is shut",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تعریف کن ببینم چه خبره",
+      "en": "spill the tea!",
+      "canonical": "ماجرا را کامل برایم تعریف کن",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تمومش کن",
+      "en": "cut it out / knock it off",
+      "canonical": "دیگر بس است، ادامه نده",
+      "gloss": "direct 'stop it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بی‌خیال بابا",
+      "en": "give me a break!",
+      "canonical": "دست بردار، اذیت نکن",
+      "gloss": "playful exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کاسه‌ای زیر نیم‌کاسه است",
+      "en": "what's the catch? / something's fishy",
+      "canonical": "حتماً نکته پنهانی در کار است",
+      "gloss": "lit. there is a bowl under the half-bowl",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خلاصه کلام",
+      "en": "long story short / in a nutshell",
+      "canonical": "در یک کلام و به اختصار",
+      "gloss": "wrapping up a story",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خلاصه بگم",
+      "en": "in a nutshell",
+      "canonical": "به طور خلاصه بگویم",
+      "gloss": "brief summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "از این حرفا نزن",
+      "en": "come on, don't say that!",
+      "canonical": "این حرف را نزن، اصلاً این‌طور نیست",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چه میشه کرد",
+      "en": "it is what it is",
+      "canonical": "چاره‌ای نیست، همین است که هست",
+      "gloss": "lit. what can be done?",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خدا کنه",
+      "en": "fingers crossed! / hope so!",
+      "canonical": "امیدوارم این‌طور بشود",
+      "gloss": "lit. may God make it happen",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ایشالله که بشه",
+      "en": "fingers crossed!",
+      "canonical": "امیدوارم به خیر انجام شود",
+      "gloss": "hopeful chat wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آره دیگه",
+      "en": "yeah, totally / obviously",
+      "canonical": "بله دقیقاً همین‌طور است",
+      "gloss": "Tehrani stance confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "برنامه عالیه",
+      "en": "sounds like a plan",
+      "canonical": "برنامه بسیار خوبی است، موافقم",
+      "gloss": "agreeing to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "انتخاب خوبی بود",
+      "en": "good call",
+      "canonical": "تصمیم بسیار درستی گرفتی",
+      "gloss": "approving a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "میتونم",
+      "canonical": "می‌توانم",
+      "gloss": "spoken Tehrani contraction of می‌توانم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "نمیتونم",
+      "canonical": "نمی‌توانم",
+      "gloss": "spoken Tehrani contraction of نمی‌توانم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میخوام",
+      "canonical": "می‌خواهم",
+      "gloss": "spoken Tehrani contraction of می‌خواهم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "نمیخوام",
+      "canonical": "نمی‌خواهم",
+      "gloss": "spoken Tehrani contraction of نمی‌خواهم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میدونم",
+      "canonical": "می‌دانم",
+      "gloss": "spoken Tehrani contraction of می‌دانم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نمیدونم",
+      "canonical": "نمی‌دانم",
+      "gloss": "spoken Tehrani contraction of نمی‌دانم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "میگم",
+      "canonical": "می‌گویم",
+      "gloss": "spoken Tehrani contraction of می‌گویم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "نمیگم",
+      "canonical": "نمی‌گویم",
+      "gloss": "spoken Tehrani contraction of نمی‌گویم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "برام",
+      "canonical": "برای من",
+      "gloss": "spoken contraction of برای من",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "برات",
+      "canonical": "برای تو",
+      "gloss": "spoken contraction of برای تو",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "براش",
+      "canonical": "برای او",
+      "gloss": "spoken contraction of برای او",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "برامون",
+      "canonical": "برای ما",
+      "gloss": "spoken contraction of برای ما",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چخبر",
+      "canonical": "چه خبر",
+      "gloss": "fused chat spelling of چه خبر",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چخبرا",
+      "canonical": "چه خبرها",
+      "gloss": "fused chat spelling of چه خبرها",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خدافظ",
+      "canonical": "خداحافظ",
+      "gloss": "common spoken/chat spelling of خداحافظ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "خداافظ",
+      "canonical": "خداحافظ",
+      "gloss": "common chat spelling of خداحافظ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "انشالله",
+      "canonical": "ان شاء الله",
+      "gloss": "common chat spelling of ان شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ایشالا",
+      "canonical": "ان شاء الله",
+      "gloss": "spoken Iranian chat spelling of ان شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ایشالله",
+      "canonical": "ان شاء الله",
+      "gloss": "spoken chat spelling of ان شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ماشالا",
+      "canonical": "ما شاء الله",
+      "gloss": "spoken chat spelling of ما شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ماشالله",
+      "canonical": "ما شاء الله",
+      "gloss": "fused chat spelling of ما شاء الله",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چیکار",
+      "canonical": "چه کار",
+      "gloss": "standard colloquial contraction of چه کار",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چکار",
+      "canonical": "چه کار",
+      "gloss": "fused spelling of چه کار",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نمیشه",
+      "canonical": "نمی‌شود",
+      "gloss": "spoken Tehrani contraction of نمی‌شود",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میشه",
+      "canonical": "می‌شود",
+      "gloss": "spoken Tehrani contraction of می‌شود",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میام",
+      "canonical": "می‌آیم",
+      "gloss": "spoken contraction of می‌آیم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میرم",
+      "canonical": "می‌روم",
+      "gloss": "spoken contraction of می‌روم",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مرس",
+      "canonical": "مرسی",
+      "gloss": "clipped chat spelling of مرسی",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ببخشین",
+      "canonical": "ببخشید",
+      "gloss": "spoken Tehrani polite 'excuse me / sorry'",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اوکیه",
+      "canonical": "خوب است",
+      "gloss": "colloquial Iranian chat 'it's okay'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حالت چطوره",
+      "canonical": "حال تو چطور است",
+      "gloss": "spoken Tehrani contraction of است to ه",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "عمراً! امکان نداره",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "ببخشید، اشتباه از من بود",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "باشه، عالیه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "همه‌چیز ردیفه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "فدای سرت، عیبی نداره",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "اشکالی نداره",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no big deal",
+      "local": "مهم نیست، بی‌خیال",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "تو راهم، الان میام",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "الان برمی‌گردم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "جدی میگم",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "جدی؟ راست میگی؟",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "خدایی، بدون شوخی",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "بی‌خیال، مهم نیست",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "کم نیار، طاقت بیار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "مثل آب خوردن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "بترکونی، موفق باشی!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "چه عجب! خیلی وقته ندیدمت",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "مراقب خودت باش",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "چه خبر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what's up?",
+      "local": "چه خبر؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "how's it going?",
+      "local": "اوضاع چطوره؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "حرف منطقیه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "کاملاً منطقیه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "خواهش می‌کنم، باعث افتخاره",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "قابلی نداره",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "خدا کنه بشه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "انتخاب خوبی بود",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "روی من حساب کن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "من پایه‌ام",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "شوخی کردم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "هر جور راحتی",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "خبرم کن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "منو در جریان بذار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "فعلاً، بعداً می‌بینمت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "زود باهم حرف می‌زنیم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "خوب بخوابی",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "خوابای خوب ببینی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "منم همینطور",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "موفق باشی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "چه میشه کرد، همینه که هست",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "یه لحظه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "یه ثانیه صبر کن",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "دست نگه دار، الان میام",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ای بابا، بیخیال",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "حتماً، روی چشمم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "چه می‌دونم والا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "اصلاً نمی‌دونم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "دارم از گشنگی می‌میرم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "هلاک شدم از خستگی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "دروغ چرا",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "راستش رو بخوای",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "راستی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "دمت گرم، خیلی ممنون",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "خواهش می‌کنم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "bless you",
+      "local": "عافیت باشه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "به سلامتی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "حیف شد",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "چه بد شد",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "عجب چیزی، باورم نمیشه!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "ایول، خیلی باحاله!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "البته، معلومه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "چشم، حتماً",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "گرفتم، حله",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "مهمون من",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "حسابش با من",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "بستگی به خودت داره",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "سر فرصت، عجله نکن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "عجله نکن، وقت هست",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "رسیدی خونه خبر بده",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "به سلامت برسی خونه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "سفر بخیر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "انشاءالله زود خوب میشی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "تولدت مبارک",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "نوش جان",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good morning",
+      "local": "صبح بخیر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "شب بخیر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you soon",
+      "local": "به‌زودی می‌بینمت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "فردا می‌بینمت",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "دلم برات تنگ شده",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "دوستت دارم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "بهت افتخار می‌کنم",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "باریکلا، دمت گرم!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "ترکوندی!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "خسته نباشی، آفرین",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "نکته خوبی بود، حق با توئه",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "صد در صد، حتماً",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "از پسش برمیای!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "آروم باش",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "سخت نگیر",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "ریلکس باش، بی‌خیال",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "دهنم بسته است، پیش خودم می‌مونه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "تعریف کن ببینم چه خبره",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "تمومش کن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "بس کن دیگه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "بی‌خیال بابا، اذیت نکن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "حتماً شوخی می‌کنی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "شوخی می‌کنی؟ جدی میگی؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "کاسه‌ای زیر نیم‌کاسه است؟ قضیه چیه؟",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "خلاصه کلام",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "دیر رسیدن بهتر از هرگز نرسیدنه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "به گفتن آسونه ولی به عمل سخته",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "حلال‌زاده! همین الان حرف تو بود",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "امروز حالم زیاد خوب نیست",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "سالی یه بار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "خیلی گرون درمیاد، خون پدرش رو می‌خواد",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "برم بخوابم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "برای امروز دیگه کافیه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "دل به دریا زدن و تحمل کردن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ماست‌مالی کردن",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "دارم سرت رو کار می‌ذارم، شوخیه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "حرفمون یکیه، هم‌نظریم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "یهویی و بی‌خبر",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "تا اینجا که خوب بوده",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "زمان چقدر زود می‌گذره",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "آخیش، خیالم راحت شد",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "ایشالله که بشه!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "سراپا گوشم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "مغزم سوت کشید!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "حله، برنامه عالیه",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "خلاصه بگم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

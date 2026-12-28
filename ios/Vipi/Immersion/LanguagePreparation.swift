@@ -97,7 +97,12 @@ enum LocalTranslationProvider: Equatable { case apple, bergamot, unsupported }
         guard !Task.isCancelled else { return }
         if selected != pair { invalidate() }
         await refresh(selected)
-        guard !Task.isCancelled, pair == selected, availability == .downloadable else { return }
+        guard !Task.isCancelled, pair == selected else { return }
+        SlangPackStore.shared.prefetchBestEffort(
+            languages: [selected.source, selected.target, "en"],
+            allowCellular: CellularDownloadPreference.isAllowed()
+        )
+        guard availability == .downloadable else { return }
         prepare()
     }
 
@@ -124,6 +129,10 @@ enum LocalTranslationProvider: Equatable { case apple, bergamot, unsupported }
         busy = true
         let active = Request(pair: pair, provider: provider)
         request = active
+        SlangPackStore.shared.prefetchBestEffort(
+            languages: [pair.source, pair.target, "en"],
+            allowCellular: CellularDownloadPreference.isAllowed()
+        )
         if let nativePrepare {
             preparationTask = Task { @MainActor [weak self] in
                 do {

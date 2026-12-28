@@ -1,0 +1,2397 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "eo",
+  "language_name": "Esperanto",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Esperanto_idioms",
+    "https://en.wiktionary.org/wiki/Category:Esperanto_slang",
+    "https://en.wiktionary.org/wiki/Category:Esperanto_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Esperanto_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Esperanto_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Esperanto_proverbs",
+    "https://en.wiktionary.org/wiki/Category:Esperanto_interjections",
+    "https://en.wikibooks.org/",
+    "https://kilolingo.com/",
+    "https://mylittlewordland.com/",
+    "https://esperanto.stackexchange.com/",
+    "local:esperanto-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "mojosa",
+      "en": "cool / awesome / trendy",
+      "canonical": "bonega",
+      "gloss": "from modern-jun-stila",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "mojose",
+      "en": "cool / awesomely",
+      "canonical": "bonege",
+      "gloss": "adverb form of mojosa",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "krokodili",
+      "en": "speak one's native language at an Esperanto event",
+      "canonical": "paroli nacian lingvon",
+      "gloss": "community slang verb",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "aligatori",
+      "en": "speak a non-native national language instead of Esperanto",
+      "canonical": "paroli fremdan nacian lingvon",
+      "gloss": "reptile slang family",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kajmani",
+      "en": "speak a language nobody else understands",
+      "canonical": "paroli nekompreneblan lingvon",
+      "gloss": "reptile slang family",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kabei",
+      "en": "disappear permanently from the Esperanto movement",
+      "canonical": "forlasi la movadon",
+      "gloss": "named after early writer Kabe",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gufujo",
+      "en": "cozy alcohol-free late-night hangout room",
+      "canonical": "trankvila teejo",
+      "gloss": "lit. owlery (convention culture)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "esperantujo",
+      "en": "the global Esperanto community/land",
+      "canonical": "esperanta komunumo",
+      "gloss": "virtual homeland term",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "samideano",
+      "en": "fellow Esperantist",
+      "canonical": "kun-esperantisto",
+      "gloss": "lit. same-idea-member",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bonantagulo",
+      "en": "casual learner who only knows hello",
+      "canonical": "supraĵa lernanto",
+      "gloss": "lit. good-day-person",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "volapukaĵo",
+      "en": "gibberish / unintelligible jargon",
+      "canonical": "sensencaĵo",
+      "gloss": "from rival conlang Volapük",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eterna komencanto",
+      "en": "eternal beginner",
+      "canonical": "ĉiama komencanto",
+      "gloss": "self-deprecating community idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "verda koro",
+      "en": "passionate Esperantist heart",
+      "canonical": "entuziasma esperantisto",
+      "gloss": "lit. green heart",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sal",
+      "en": "hi / hey",
+      "canonical": "saluton",
+      "gloss": "chat clipping of saluton",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ĝis",
+      "en": "bye / see ya",
+      "canonical": "ĝis la revido",
+      "gloss": "clipping of ĝis la revido",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ĝis revido",
+      "en": "goodbye / see you again",
+      "canonical": "ĝis la revido",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĝis baldaŭ",
+      "en": "see you soon",
+      "canonical": "ni baldaŭ revidos nin",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĝis morgaŭ",
+      "en": "see you tomorrow",
+      "canonical": "ni revidos nin morgaŭ",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kio okazas?",
+      "en": "what's up? / what's happening?",
+      "canonical": "kio estas nova?",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kio nova?",
+      "en": "what's up? / what's new?",
+      "canonical": "kio okazas?",
+      "gloss": "lit. what new?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kiel vi fartas?",
+      "en": "how are you? / how's it going?",
+      "canonical": "kiel fartas?",
+      "gloss": "standard check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kiel fartas?",
+      "en": "how's it going?",
+      "canonical": "kiel vi fartas?",
+      "gloss": "casual dropped pronoun",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĉu vere?",
+      "en": "really? / for real?",
+      "canonical": "ĉu tio veras?",
+      "gloss": "surprise/confirmation",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "tute ne",
+      "en": "not at all / no way",
+      "canonical": "neniel",
+      "gloss": "lit. totally not",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "kompreneble",
+      "en": "of course / naturally",
+      "canonical": "memkompreneble",
+      "gloss": "lit. understandably",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sukceson",
+      "en": "good luck / wishing success",
+      "canonical": "bonŝancon",
+      "gloss": "accusative wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bonŝancon",
+      "en": "good luck / break a leg",
+      "canonical": "multan ŝancon",
+      "gloss": "accusative wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ne maltrankviliĝu",
+      "en": "don't worry / no worries",
+      "canonical": "estu trankvila",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ne dankinde",
+      "en": "you're welcome / don't mention it",
+      "canonical": "nedankinde",
+      "gloss": "lit. not worth thanking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nedankinde",
+      "en": "you're welcome",
+      "canonical": "ne dankinde",
+      "gloss": "compound form",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dankon",
+      "en": "thanks / thank you",
+      "canonical": "mi dankas vin",
+      "gloss": "everyday thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "koran dankon",
+      "en": "thanks a ton",
+      "canonical": "multan dankon",
+      "gloss": "lit. hearty thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "multan dankon",
+      "en": "thanks a lot",
+      "canonical": "koran dankon",
+      "gloss": "warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne gravas",
+      "en": "no worries / never mind / no big deal",
+      "canonical": "tio ne gravas",
+      "gloss": "lit. doesn't matter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neniu problemo",
+      "en": "no problem",
+      "canonical": "sen problemo",
+      "gloss": "lit. zero problem",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĉio bone",
+      "en": "all good",
+      "canonical": "ĉio estas en ordo",
+      "gloss": "lit. everything well",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tute bone",
+      "en": "all good / sounds great",
+      "canonical": "tre bone",
+      "gloss": "casual approval",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bonege",
+      "en": "awesome / fantastic",
+      "canonical": "tre bone",
+      "gloss": "augmentative -eg-",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bonan matenon",
+      "en": "good morning",
+      "canonical": "bonan matenon",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonan tagon",
+      "en": "good day / hello",
+      "canonical": "bonan tagon",
+      "gloss": "greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonan vesperon",
+      "en": "good evening",
+      "canonical": "bonan vesperon",
+      "gloss": "evening greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonan nokton",
+      "en": "good night",
+      "canonical": "bonan nokton",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonan apetiton",
+      "en": "enjoy your meal",
+      "canonical": "bonan apetiton",
+      "gloss": "meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonan vojaĝon",
+      "en": "safe travels / have a good trip",
+      "canonical": "sekuran vojaĝon",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "neniel",
+      "en": "no way / by no means",
+      "canonical": "tute ne",
+      "gloss": "emphatic negation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne eblas",
+      "en": "no way / impossible",
+      "canonical": "tio estas neebla",
+      "gloss": "lit. not possible",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mia kulpo",
+      "en": "my bad / my fault",
+      "canonical": "mi eraris",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pardonu",
+      "en": "sorry / excuse me",
+      "canonical": "pardonu min",
+      "gloss": "everyday apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sonas bone",
+      "en": "sounds good",
+      "canonical": "tio sonas bone",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sonas kiel plano",
+      "en": "sounds like a plan",
+      "canonical": "bona plano",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi estas survoje",
+      "en": "I'm on my way",
+      "canonical": "mi jam iras",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi tuj revenas",
+      "en": "be right back",
+      "canonical": "mi baldaŭ revenos",
+      "gloss": "chat status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi baldaŭ revenos",
+      "en": "be right back soon",
+      "canonical": "mi tuj revenas",
+      "gloss": "chat status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "serioze?",
+      "en": "for real? / seriously?",
+      "canonical": "ĉu serioze?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "serioze",
+      "en": "for real / seriously",
+      "canonical": "vere",
+      "gloss": "emphatic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sen mensogo",
+      "en": "no cap / honestly",
+      "canonical": "honeste",
+      "gloss": "lit. without lie",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "forgesu tion",
+      "en": "never mind / forget it",
+      "canonical": "ne gravas",
+      "gloss": "dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tenu vin forte",
+      "en": "hang in there",
+      "canonical": "ne rezignu",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tre facile",
+      "en": "piece of cake",
+      "canonical": "infanludo",
+      "gloss": "lit. very easy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "infanludo",
+      "en": "piece of cake / child's play",
+      "canonical": "tre facile",
+      "gloss": "lit. child's game",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "longe ni ne vidis nin",
+      "en": "long time no see",
+      "canonical": "de longe nevidite",
+      "gloss": "reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zorgu pri vi",
+      "en": "take care",
+      "canonical": "estu singarda",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "juste",
+      "en": "fair enough / just",
+      "canonical": "justa punkto",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tio havas sencon",
+      "en": "makes sense",
+      "canonical": "logika",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mia plezuro",
+      "en": "my pleasure",
+      "canonical": "kun plezuro",
+      "gloss": "warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kun plezuro",
+      "en": "my pleasure / gladly",
+      "canonical": "mia plezuro",
+      "gloss": "lit. with pleasure",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi tenas la fingrojn krucitaj",
+      "en": "fingers crossed",
+      "canonical": "mi esperas la plej bonon",
+      "gloss": "idiomatic hope",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bona ideo",
+      "en": "good call / good idea",
+      "canonical": "saĝa decido",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi partoprenas",
+      "en": "count me in / I'm down",
+      "canonical": "mi aliĝas",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi estas por",
+      "en": "I'm down / count me in",
+      "canonical": "mi konsentas",
+      "gloss": "lit. I am for",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi nur ŝercas",
+      "en": "just kidding",
+      "canonical": "nur ŝerce",
+      "gloss": "playful softener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kiel vi volas",
+      "en": "suit yourself / up to you",
+      "canonical": "laŭ via plaĉo",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dependas de vi",
+      "en": "up to you",
+      "canonical": "via decido",
+      "gloss": "your choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sciigu min",
+      "en": "let me know",
+      "canonical": "informu min",
+      "gloss": "tell me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tenu min informita",
+      "en": "keep me posted",
+      "canonical": "informu min daŭre",
+      "gloss": "update me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ni parolos baldaŭ",
+      "en": "talk soon",
+      "canonical": "ĝis baldaŭ",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dormu bone",
+      "en": "sleep tight",
+      "canonical": "bonan nokton",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dolĉajn sonĝojn",
+      "en": "sweet dreams",
+      "canonical": "bela dormo",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "same ĉe mi",
+      "en": "same here",
+      "canonical": "ankaŭ mi",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ankaŭ mi",
+      "en": "same here / me too",
+      "canonical": "same ĉe mi",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estas kio ĝi estas",
+      "en": "it is what it is",
+      "canonical": "tiel estas",
+      "gloss": "acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "atendu momenton",
+      "en": "hold on / wait a second",
+      "canonical": "momenton",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "momenton",
+      "en": "wait a second / hang on",
+      "canonical": "atendu sekundon",
+      "gloss": "brief wait",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ek",
+      "en": "come on / let's go",
+      "canonical": "ekdo",
+      "gloss": "short energizing particle",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "certe",
+      "en": "you bet / for sure / sure thing",
+      "canonical": "kompreneble",
+      "gloss": "universal yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "neniu ideo",
+      "en": "no idea / beats me",
+      "canonical": "mi ne scias",
+      "gloss": "lit. no idea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi ne scias",
+      "en": "I don't know / beats me",
+      "canonical": "neniu ideo",
+      "gloss": "everyday phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi malsategas",
+      "en": "I'm starving",
+      "canonical": "mi estas tre malsata",
+      "gloss": "augmentative -eg-",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi estas lacega",
+      "en": "I'm exhausted",
+      "canonical": "mi estas tre laca",
+      "gloss": "augmentative -eg-",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "honeste dirante",
+      "en": "to be honest / not gonna lie",
+      "canonical": "malkaŝe",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cetere",
+      "en": "by the way",
+      "canonical": "interalie",
+      "gloss": "discourse side note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je via sano",
+      "en": "bless you / cheers",
+      "canonical": "sanon",
+      "gloss": "sneeze or toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sanon",
+      "en": "bless you / cheers",
+      "canonical": "je via sano",
+      "gloss": "after a sneeze or toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kia domaĝo",
+      "en": "what a shame / too bad",
+      "canonical": "domaĝe",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "domaĝe",
+      "en": "too bad / what a shame",
+      "canonical": "kia domaĝo",
+      "gloss": "short pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tio estas freneza",
+      "en": "that's wild / crazy",
+      "canonical": "tio estas nekredebla",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "komprenite",
+      "en": "got it",
+      "canonical": "mi komprenas",
+      "gloss": "understood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi pagas",
+      "en": "my treat / it's on me",
+      "canonical": "estas je mia konto",
+      "gloss": "paying",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prenu vian tempon",
+      "en": "take your time",
+      "canonical": "ne rapidu",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne rapidu",
+      "en": "no rush",
+      "canonical": "trankvile",
+      "gloss": "lit. don't hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alvenu sekure hejmen",
+      "en": "get home safe",
+      "canonical": "iru sekure hejmen",
+      "gloss": "safe home wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "resaniĝu baldaŭ",
+      "en": "get well soon",
+      "canonical": "bonan resaniĝon",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "feliĉan naskiĝtagon",
+      "en": "happy birthday",
+      "canonical": "ĝojan naskiĝtagon",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sopiras vin",
+      "en": "miss you",
+      "canonical": "mi sopiras vin",
+      "gloss": "dropped subject",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi amas vin",
+      "en": "love you",
+      "canonical": "mi tre amas vin",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fieras pri vi",
+      "en": "so proud of you",
+      "canonical": "mi fieras pri vi",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bone farite",
+      "en": "good job / way to go",
+      "canonical": "bravo",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trafe",
+      "en": "nailed it / spot on",
+      "canonical": "perfekte",
+      "gloss": "lit. hitting the mark",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bona punkto",
+      "en": "good point",
+      "canonical": "bona rimarko",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vi sukcesos",
+      "en": "you got this",
+      "canonical": "vi kapablas",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trankviliĝu",
+      "en": "calm down / chill out",
+      "canonical": "malstreĉiĝu",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "malstreĉiĝu",
+      "en": "chill out / take it easy",
+      "canonical": "trankviliĝu",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mia buŝo estas sigelita",
+      "en": "my lips are sealed",
+      "canonical": "mi silentos",
+      "gloss": "secrecy promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rakontu la klaĉojn",
+      "en": "spill the tea",
+      "canonical": "diru la novaĵojn",
+      "gloss": "gossip prompt",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĉesu tion",
+      "en": "cut it out / knock it off",
+      "canonical": "haltu",
+      "gloss": "ask to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lasu min en paco",
+      "en": "give me a break / leave me alone",
+      "canonical": "donu al mi paŭzon",
+      "gloss": "frustration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĉu vi ŝercas?",
+      "en": "are you kidding me?",
+      "canonical": "ĉu vere?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kio estas la kaptilo?",
+      "en": "what's the catch?",
+      "canonical": "kio estas kaŝita?",
+      "gloss": "hidden downside",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mallonge dirite",
+      "en": "long story short / in a nutshell",
+      "canonical": "koncize",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pli bone malfrue ol neniam",
+      "en": "better late than never",
+      "canonical": "neniam estas tro malfrue",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pli facile dire ol fare",
+      "en": "easier said than done",
+      "canonical": "malfacile efektivigi",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "parolante pri la diablo",
+      "en": "speak of the devil",
+      "canonical": "jen li venas",
+      "gloss": "arrival remark",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iomete malsana",
+      "en": "under the weather",
+      "canonical": "ne tute sana",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tre malofte",
+      "en": "once in a blue moon",
+      "canonical": "preskaŭ neniam",
+      "gloss": "rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kostas riĉaĵon",
+      "en": "cost an arm and a leg",
+      "canonical": "tre multekosta",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "iri en la liton",
+      "en": "hit the sack",
+      "canonical": "ekdormi",
+      "gloss": "go to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fini por hodiaŭ",
+      "en": "call it a day",
+      "canonical": "sufiĉas por hodiaŭ",
+      "gloss": "stop for today",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mordi la kuglon",
+      "en": "bite the bullet",
+      "canonical": "elteni la malfacilaĵon",
+      "gloss": "endure difficulty",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sur la sama paĝo",
+      "en": "on the same page",
+      "canonical": "en akordo",
+      "gloss": "shared understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "el la bluo",
+      "en": "out of the blue",
+      "canonical": "tute neatendite",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ĝis nun bone",
+      "en": "so far so good",
+      "canonical": "ĉio glate ĝis nun",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "la tempo flugas",
+      "en": "time flies",
+      "canonical": "tempo pasas rapide",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kia malpeziĝo",
+      "en": "what a relief",
+      "canonical": "granda malpeziĝo",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi estas tute oreloj",
+      "en": "I'm all ears",
+      "canonical": "mi atente aŭskultas",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "miregigita",
+      "en": "mind blown",
+      "canonical": "nekredeble",
+      "gloss": "amazed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sufiĉe",
+      "en": "enough / cut it out",
+      "canonical": "haltu",
+      "gloss": "stopping",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "kaj tiel plu",
+      "en": "and so on / etc.",
+      "canonical": "ktp",
+      "gloss": "full phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "mdr",
+      "canonical": "multe da ridoj",
+      "gloss": "LOL (lots of laughs)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bkv",
+      "canonical": "bone, kaj vi",
+      "gloss": "good, and you?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kvf",
+      "canonical": "kiel vi fartas",
+      "gloss": "how are you?",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mtr",
+      "canonical": "mi tuj revenas",
+      "gloss": "BRB (be right back)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mbr",
+      "canonical": "mi baldaŭ revenos",
+      "gloss": "will return soon",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fdk",
+      "canonical": "for de klavaro",
+      "gloss": "AFK (away from keyboard)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "geva",
+      "canonical": "Google estas via amiko",
+      "gloss": "Google is your friend",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lms",
+      "canonical": "laŭ mia scio",
+      "gloss": "AFAIK (as far as I know)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ng",
+      "canonical": "ne gravas",
+      "gloss": "NVM / NBD (doesn't matter)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nd",
+      "canonical": "ne dankinde",
+      "gloss": "you're welcome / no problem",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bv",
+      "canonical": "bonvolu",
+      "gloss": "please",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ktp",
+      "canonical": "kaj tiel plu",
+      "gloss": "etc. / and so forth",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ekz.",
+      "canonical": "ekzemple",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "t.e.",
+      "canonical": "tio estas",
+      "gloss": "that is (i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "k.a.",
+      "canonical": "kaj aliaj",
+      "gloss": "and others",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gxis",
+      "canonical": "ĝis",
+      "gloss": "x-system chat bye",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "cxu",
+      "canonical": "ĉu",
+      "gloss": "x-system question particle",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sxajnas",
+      "canonical": "ŝajnas",
+      "gloss": "x-system seems",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "neniel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "mia kulpo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "sonas bone",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "ĉio bone",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ne maltrankviliĝu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no problem",
+      "local": "neniu problemo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "ne gravas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "mi estas survoje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "mi tuj revenas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "serioze",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "ĉu vere?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no cap",
+      "local": "sen mensogo",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "forgesu tion",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "tenu vin forte",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "infanludo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "bonŝancon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "longe ni ne vidis nin",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "zorgu pri vi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "kio okazas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "kio nova?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "kiel vi fartas?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "juste",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "tio havas sencon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "mia plezuro",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ne dankinde",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "mi tenas la fingrojn krucitaj",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "bona ideo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "mi partoprenas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "mi estas por",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "mi nur ŝercas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "kiel vi volas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "sciigu min",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "tenu min informita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "ĝis baldaŭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "ni parolos baldaŭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "dormu bone",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "dolĉajn sonĝojn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "same ĉe mi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "sukceson",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "it is what it is",
+      "local": "estas kio ĝi estas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "atendu momenton",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "momenton",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "atendu iomete",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "ek",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "you bet",
+      "local": "certe",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "mi ne scias",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "neniu ideo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "mi malsategas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "mi estas lacega",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "honeste dirante",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "honeste dirante",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "cetere",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "koran dankon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "nedankinde",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "sanon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "je via sano",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "kia domaĝo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "domaĝe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "tio estas freneza",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "tio estas mojosa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "of course",
+      "local": "kompreneble",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "sure thing",
+      "local": "certe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "komprenite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "mi pagas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "estas je mia konto",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "dependas de vi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "prenu vian tempon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ne rapidu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "skribu al mi kiam vi alvenos hejmen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "alvenu sekure hejmen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "bonan vojaĝon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "get well soon",
+      "local": "resaniĝu baldaŭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "feliĉan naskiĝtagon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "bonan apetiton",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good morning",
+      "local": "bonan matenon",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "bonan nokton",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "see you soon",
+      "local": "ĝis baldaŭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "ĝis morgaŭ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "mi sopiras vin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "mi amas vin",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "mi fieras pri vi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "bonege",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "nailed it",
+      "local": "trafe",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "bone farite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "bona punkto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "certe",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "vi sukcesos",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "trankviliĝu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "malstreĉiĝu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "malstreĉiĝu",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "mia buŝo estas sigelita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "rakontu la klaĉojn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "ĉesu tion",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "sufiĉe",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "give me a break",
+      "local": "lasu min en paco",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "vi ŝercas",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "ĉu vi ŝercas?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "kio estas la kaptilo?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "mallonge dirite",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "pli bone malfrue ol neniam",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "pli facile dire ol fare",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "parolante pri la diablo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "iomete malsana",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "tre malofte",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "kostas riĉaĵon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "iri en la liton",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "fini por hodiaŭ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "mordi la kuglon",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ŝpari laboron malbone",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "mi nur ŝercas kun vi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "sur la sama paĝo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "el la bluo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "ĝis nun bone",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "la tempo flugas",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "kia malpeziĝo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "bonan ŝancon!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "mi estas tute oreloj",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "miregigita",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "sonas kiel plano",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "koncize dirite",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,10 +45,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -60,10 +69,12 @@ import co.fallsoft.vipi.mirror.MirrorFraming
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
+import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiPalette
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 private const val WATERCOLOR_SKY_AGSL =
@@ -144,7 +155,11 @@ fun rememberWatercolorSkyShaderHandle(layout: HorizonSceneLayout): WatercolorSky
 fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): ShaderBrush? =
     rememberWatercolorSkyShaderHandle(layout)?.updatePhase(phase)
 
-fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePhase: Float) {
+fun DrawScope.drawPainterlySolarArcAndLamp(
+    layout: HorizonSceneLayout,
+    ripplePhase: Float,
+    activeRitualWindow: Boolean = false,
+) {
     val wash = layout.skyWash
     val atmo =
         HorizonArchitectureCatalog.atmosphereFor(wash.phase, false, wash.isSanctuaryDesaturated)
@@ -229,6 +244,240 @@ fun DrawScope.drawPainterlySolarArcAndLamp(layout: HorizonSceneLayout, ripplePha
     } else {
         drawCircle(Color(wash.lampCoreArgb), corePx, center)
     }
+    if (activeRitualWindow) {
+        drawCelestialRitualShimmer(
+            center = center,
+            corePx = corePx,
+            isMoonLamp = layout.lamp.isMoonLamp,
+            ripplePhase = ripplePhase,
+            reduceMotion = layout.reduceMotion,
+        )
+    }
+}
+
+private fun DrawScope.drawCelestialRitualShimmer(
+    center: Offset,
+    corePx: Float,
+    isMoonLamp: Boolean,
+    ripplePhase: Float,
+    reduceMotion: Boolean,
+) {
+    val shimmerColor = if (isMoonLamp) Color(0xFFF6C66BL) else Color(0xFFFFB24FL)
+    val pulse = if (reduceMotion) 0.5f else 0.5f + 0.5f * sin(ripplePhase * 2f * PI).toFloat()
+    val ringRadius = corePx * (1.38f + 0.14f * pulse)
+    val ringAlpha = 0.34f + 0.32f * pulse
+    drawCircle(
+        color = shimmerColor.copy(alpha = ringAlpha * 0.52f),
+        radius = ringRadius + 3.dp.toPx(),
+        center = center,
+        style = Stroke(width = 3.2.dp.toPx()),
+    )
+    drawCircle(
+        color = shimmerColor.copy(alpha = ringAlpha),
+        radius = ringRadius,
+        center = center,
+        style = Stroke(width = 1.4.dp.toPx()),
+    )
+    val orbitAngle = if (reduceMotion) -PI / 4.0 else (ripplePhase * 2.0 * PI) - PI / 3.0
+    val sparkCenter =
+        Offset(
+            center.x + cos(orbitAngle).toFloat() * (corePx * 1.46f),
+            center.y + sin(orbitAngle).toFloat() * (corePx * 1.46f),
+        )
+    drawCircle(
+        color = Color(0xFFFFF6D6L).copy(alpha = 0.48f),
+        radius = 5.2.dp.toPx(),
+        center = sparkCenter,
+    )
+    drawCircle(
+        color = Color(0xFFFFFCEEL),
+        radius = 2.2.dp.toPx(),
+        center = sparkCenter,
+    )
+}
+
+/** Pure gesture discriminator distinguishing a quick ritual tap from a horizontal routine drag. */
+internal object HorizonLampGesturePolicy {
+    enum class GestureOutcome {
+        NONE,
+        QUICK_TAP,
+        HORIZONTAL_DRAG,
+    }
+
+    fun shouldStartHorizontalDrag(dxPx: Float, dyPx: Float, touchSlopPx: Float): Boolean {
+        val safeSlop = if (touchSlopPx.isFinite() && touchSlopPx > 0f) touchSlopPx else 12f
+        return abs(dxPx) > safeSlop && abs(dxPx) >= abs(dyPx)
+    }
+
+    fun classifyRelease(
+        startedDrag: Boolean,
+        totalDistancePx: Float,
+        touchSlopPx: Float,
+    ): GestureOutcome {
+        if (startedDrag) return GestureOutcome.HORIZONTAL_DRAG
+        val safeSlop = if (touchSlopPx.isFinite() && touchSlopPx > 0f) touchSlopPx else 12f
+        return if (totalDistancePx.isFinite() && totalDistancePx <= safeSlop) {
+            GestureOutcome.QUICK_TAP
+        } else {
+            GestureOutcome.NONE
+        }
+    }
+}
+
+@Composable
+internal fun HorizonInteractiveLampNode(
+    layout: HorizonSceneLayout,
+    activeRitualWindow: Boolean = false,
+    onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Unit,
+    onLampTapped: (() -> Unit)? = null,
+) {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val lamp = layout.lamp
+    var lastHapticMinute by remember { mutableIntStateOf(lamp.quantizedMinuteOfDay) }
+
+    val lampA11y =
+        if (activeRitualWindow) {
+            if (lamp.isMoonLamp)
+                stringResource(R.string.horizon_moon_ritual_a11y, lamp.formattedClock)
+            else stringResource(R.string.horizon_sun_ritual_a11y, lamp.formattedClock)
+        } else {
+            if (lamp.isMoonLamp)
+                stringResource(R.string.horizon_moon_lamp_a11y, lamp.formattedClock)
+            else stringResource(R.string.horizon_sun_lamp_a11y, lamp.formattedClock)
+        }
+    val earlierLabel = stringResource(R.string.horizon_lamp_action_earlier)
+    val laterLabel = stringResource(R.string.horizon_lamp_action_later)
+    val openRitualLabel = stringResource(R.string.horizon_lamp_action_open_ritual)
+
+    val hitDiameterDp = (lamp.haloRadiusPt * 2f).coerceAtLeast(48f)
+    Box(
+        modifier =
+            Modifier.absoluteOffset {
+                    IntOffset(
+                        with(density) { (lamp.centerXPt - hitDiameterDp * 0.5f).dp.roundToPx() },
+                        with(density) { (lamp.centerYPt - hitDiameterDp * 0.5f).dp.roundToPx() },
+                    )
+                }
+                .size(hitDiameterDp.dp)
+                .semantics {
+                    contentDescription = lampA11y
+                    role = Role.Button
+                    customActions = buildList {
+                        if (onLampTapped != null) {
+                            add(
+                                CustomAccessibilityAction(openRitualLabel) {
+                                    onLampTapped()
+                                    true
+                                }
+                            )
+                        }
+                        add(
+                            CustomAccessibilityAction(earlierLabel) {
+                                onRoutineAdjusted(
+                                    HorizonSceneGeometry.stepRoutineMinute(
+                                        lamp.quantizedMinuteOfDay,
+                                        -30,
+                                    )
+                                )
+                                true
+                            }
+                        )
+                        add(
+                            CustomAccessibilityAction(laterLabel) {
+                                onRoutineAdjusted(
+                                    HorizonSceneGeometry.stepRoutineMinute(
+                                        lamp.quantizedMinuteOfDay,
+                                        30,
+                                    )
+                                )
+                                true
+                            }
+                        )
+                    }
+                }
+                .pointerInput(layout.canvasWidthPt, layout.isRtl, lamp.centerXPt, onLampTapped) {
+                    val touchSlop = viewConfiguration.touchSlop
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val startPos = down.position
+                        var dragging = false
+                        var maxDist = 0f
+                        var pointerUp = false
+                        while (!pointerUp) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val dx = change.position.x - startPos.x
+                            val dy = change.position.y - startPos.y
+                            val dist = hypot(dx, dy)
+                            if (dist > maxDist) maxDist = dist
+                            if (!change.pressed) {
+                                pointerUp = true
+                                val outcome =
+                                    HorizonLampGesturePolicy.classifyRelease(
+                                        startedDrag = dragging,
+                                        totalDistancePx = maxDist,
+                                        touchSlopPx = touchSlop,
+                                    )
+                                if (
+                                    dragging ||
+                                        outcome == HorizonLampGesturePolicy.GestureOutcome.QUICK_TAP
+                                ) {
+                                    change.consume()
+                                }
+                                break
+                            }
+                            if (
+                                !dragging &&
+                                    HorizonLampGesturePolicy.shouldStartHorizontalDrag(
+                                        dx,
+                                        dy,
+                                        touchSlop,
+                                    )
+                            ) {
+                                dragging = true
+                            }
+                            if (dragging) {
+                                change.consume()
+                                val targetXPt = lamp.centerXPt + dx.toDp().value
+                                val adj =
+                                    HorizonSceneGeometry.mapDragXToRoutineAdjustment(
+                                        touchXPt = targetXPt,
+                                        canvasWidthPt = layout.canvasWidthPt,
+                                        isRtl = layout.isRtl,
+                                    )
+                                if (adj.quantizedMinuteOfDay != lastHapticMinute) {
+                                    lastHapticMinute = adj.quantizedMinuteOfDay
+                                    VipiHaptics.selectionTick(view)
+                                }
+                                onRoutineAdjusted(adj)
+                            }
+                        }
+                        if (
+                            HorizonLampGesturePolicy.classifyRelease(
+                                startedDrag = dragging,
+                                totalDistancePx = maxDist,
+                                touchSlopPx = touchSlop,
+                            ) == HorizonLampGesturePolicy.GestureOutcome.QUICK_TAP
+                        ) {
+                            VipiHaptics.selectionTick(view)
+                            if (onLampTapped != null) {
+                                onLampTapped()
+                            } else {
+                                val touchXPt =
+                                    lamp.centerXPt - hitDiameterDp * 0.5f + startPos.x.toDp().value
+                                onRoutineAdjusted(
+                                    HorizonSceneGeometry.mapDragXToRoutineAdjustment(
+                                        touchXPt = touchXPt,
+                                        canvasWidthPt = layout.canvasWidthPt,
+                                        isRtl = layout.isRtl,
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+    )
 }
 
 /** Tactile folded cream-paper envelope pebble with soft shadow and warm wax seal. */

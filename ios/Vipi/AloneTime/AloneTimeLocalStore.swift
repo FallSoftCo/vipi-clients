@@ -63,6 +63,53 @@ enum AloneTimeDurationPreset: String, CaseIterable, Codable, Equatable, Identifi
     }
 }
 
+/// Compact tactile Sanctuary timer pills (`5m`, `15m`, `30m`, `1h`).
+enum SanctuaryQuickDuration: String, CaseIterable, Identifiable, Sendable {
+    case minutes5 = "5m"
+    case minutes15 = "15m"
+    case minutes30 = "30m"
+    case hour1 = "1h"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .minutes5: return String(localized: "5m")
+        case .minutes15: return String(localized: "15m")
+        case .minutes30: return String(localized: "30m")
+        case .hour1: return String(localized: "1h")
+        }
+    }
+
+    var durationMs: Int64 {
+        switch self {
+        case .minutes5: return 5 * 60_000
+        case .minutes15: return 15 * 60_000
+        case .minutes30: return 30 * 60_000
+        case .hour1: return 60 * 60_000
+        }
+    }
+}
+
+/// Shared non-secret gating snapshot read by incoming call / ring handlers during Alone Time.
+struct AloneTimeSanctuaryGate: Codable, Equatable, Sendable {
+    let isActive: Bool
+    let vipPeerIds: [String]
+    let expiresAtMs: Int64?
+
+    static let inactive = AloneTimeSanctuaryGate(isActive: false, vipPeerIds: [], expiresAtMs: nil)
+
+    /// Returns `true` when an incoming ring from `peerId` is allowed to sound/break through.
+    /// Non-VIP peers are silently held while Sanctuary is active and unexpired.
+    func allowsIncomingRing(from peerId: String, nowMs: Int64) -> Bool {
+        guard isActive else { return true }
+        if let expiresAtMs, nowMs >= expiresAtMs { return true }
+        let normalized = peerId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return false }
+        return vipPeerIds.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalized }
+    }
+}
+
 private struct PersistedAloneTimeSessionRecord: Codable {
     let phase: String
     let source: String
@@ -71,6 +118,7 @@ private struct PersistedAloneTimeSessionRecord: Codable {
     let vibe: String
     let sessionStartedAtMs: Int64?
     let sessionEndsAtMs: Int64?
+    let shortOverrideEndsAtMs: Int64?
     let quickCheckEndsAtMs: Int64?
     let quickChecksUsedInWindow: Int
     let cooldownEndsAtMs: Int64?
@@ -122,9 +170,18 @@ final class AloneTimeLocalStore {
     private static let kindShelf = "alone-time-shelf"
     private static let kindVipPeers = "alone-time-vip-peers"
     private static let kindLedger = "alone-time-moments-ledger"
+    private static let kindSanctuaryGate = "alone-time-sanctuary-gate"
+    static let sanctuaryGateFileName = "alone-time-sanctuary-gate.json"
+    static let sanctuaryGateDefaultsKey = "vipi.alone_time.sanctuary_gate.v1"
+    static let sharedAppGroupIdentifier = "group.co.fallsoft.vipi.notifications"
+    static var defaultSharedGroupRoot: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: sharedAppGroupIdentifier)?
+            .appendingPathComponent("Messages", isDirectory: true)
+    }
     private static var liveStores: [WeakAloneTimeStoreBox] = []
 
     private let baseDirectory: URL
+    private let sharedGroupRoot: URL?
     private let defaults: UserDefaults
     private let selfPeerId: String
     private let timeZoneProvider: () -> TimeZone
@@ -134,6 +191,7 @@ final class AloneTimeLocalStore {
     private var trackedInterruptKind: MicroInterruptKind?
     private var trackedShelfItemId: String?
     private var accountedSessionStartMs: Int64?
+    private(set) var shortOverrideEndsAtMs: Int64?
 
     private(set) var selectedPreset: AloneTimeDurationPreset = .minutes45
     private(set) var sessionState = AloneTimeSessionState()
@@ -157,10 +215,12 @@ final class AloneTimeLocalStore {
         baseDirectory: URL = URL.applicationSupportDirectory,
         defaults: UserDefaults = .standard,
         selfPeerId: String = "self",
+        sharedGroupRoot: URL? = AloneTimeLocalStore.defaultSharedGroupRoot,
         timeZoneProvider: @escaping () -> TimeZone = { .current },
         clockMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1_000) }
     ) {
         self.baseDirectory = baseDirectory
+        self.sharedGroupRoot = sharedGroupRoot
         self.defaults = defaults
         self.selfPeerId = selfPeerId
         self.timeZoneProvider = timeZoneProvider
@@ -176,6 +236,7 @@ final class AloneTimeLocalStore {
     @discardableResult
     func startSession(
         preset: AloneTimeDurationPreset? = nil,
+        customDurationMs: Int64? = nil,
         nowMs: Int64? = nil
     ) -> AloneTimeSessionState {
         let chosen = preset ?? selectedPreset
@@ -183,12 +244,25 @@ final class AloneTimeLocalStore {
         selectedPreset = chosen
         accountedSessionStartMs = nil
         activeMicroInterrupt = nil
-        let durationMs = chosen.resolveDurationMs(nowMs: timestamp, timeZone: timeZoneProvider())
+        let rawDurationMs =
+            customDurationMs ?? chosen.resolveDurationMs(nowMs: timestamp, timeZone: timeZoneProvider())
+        let safeRequestedMs = min(
+            max(rawDurationMs, 60_000),
+            AloneTimeConstants.maxSessionDurationMs
+        )
+        shortOverrideEndsAtMs =
+            safeRequestedMs < AloneTimeConstants.minSessionDurationMs
+            ? (timestamp + safeRequestedMs)
+            : nil
+        let engineDurationMs = min(
+            max(safeRequestedMs, AloneTimeConstants.minSessionDurationMs),
+            AloneTimeConstants.maxSessionDurationMs
+        )
         sessionState = AloneTimeSessionEngine.step(
             state: sessionState,
             event: .manualStart(
                 nowMs: timestamp,
-                durationMs: durationMs,
+                durationMs: engineDurationMs,
                 zone: .home,
                 vibe: .quiet
             )
@@ -197,11 +271,41 @@ final class AloneTimeLocalStore {
         return sessionState
     }
 
+    var effectiveSessionEndsAtMs: Int64? {
+        shortOverrideEndsAtMs ?? sessionState.sessionEndsAtMs
+    }
+
+    var sanctuaryGate: AloneTimeSanctuaryGate {
+        let normalizedVip =
+            vipPeerIds
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+        return AloneTimeSanctuaryGate(
+            isActive: sessionState.phase.isSanctuaryActive,
+            vipPeerIds: normalizedVip,
+            expiresAtMs: effectiveSessionEndsAtMs
+        )
+    }
+
+    static func currentSanctuaryGate(defaults: UserDefaults = .standard) -> AloneTimeSanctuaryGate {
+        liveStores.removeAll { $0.store == nil }
+        if let activeStore = liveStores.last?.store {
+            return activeStore.sanctuaryGate
+        }
+        guard let data = defaults.data(forKey: sanctuaryGateDefaultsKey),
+            let decoded = try? JSONDecoder().decode(AloneTimeSanctuaryGate.self, from: data)
+        else {
+            return .inactive
+        }
+        return decoded
+    }
+
     @discardableResult
     func earlyExitOneTap(nowMs: Int64? = nil) -> AloneTimeSessionState {
         let timestamp = nowMs ?? clockMs()
         recordMeaningfulWindowIfEligible(endTimestampMs: timestamp)
         activeMicroInterrupt = nil
+        shortOverrideEndsAtMs = nil
         sessionState = AloneTimeSessionEngine.step(
             state: sessionState,
             event: .earlyExitOneTap(
@@ -253,20 +357,32 @@ final class AloneTimeLocalStore {
         enableEndWindowReflection: Bool = true
     ) -> AloneTimeSessionState {
         let timestamp = nowMs ?? clockMs()
-        if sessionState.phase.isSanctuaryActive,
-            let endedTarget = sessionState.sessionEndsAtMs,
-            timestamp >= endedTarget
-        {
+        let wasActive = sessionState.phase.isSanctuaryActive
+        let shortEnd = shortOverrideEndsAtMs
+        let endedTarget = shortEnd ?? sessionState.sessionEndsAtMs
+        let shortExpired = wasActive && shortEnd != nil && timestamp >= shortEnd!
+        if wasActive, let endedTarget, timestamp >= endedTarget {
             recordMeaningfulWindowIfEligible(endTimestampMs: endedTarget)
         }
-        sessionState = AloneTimeSessionEngine.step(
+        let engineNowMs: Int64
+        if shortExpired {
+            engineNowMs = sessionState.sessionEndsAtMs ?? timestamp
+        } else {
+            engineNowMs = timestamp
+        }
+        let nextState = AloneTimeSessionEngine.step(
             state: sessionState,
             event: .advanceClock(
-                nowMs: timestamp,
+                nowMs: engineNowMs,
                 enableEndWindowReflection: enableEndWindowReflection
             )
         )
-        persistSessionAndCooldown()
+        let nextShortOverride = nextState.phase.isSanctuaryActive ? shortOverrideEndsAtMs : nil
+        if nextState != sessionState || nextShortOverride != shortOverrideEndsAtMs {
+            sessionState = nextState
+            shortOverrideEndsAtMs = nextShortOverride
+            persistSessionAndCooldown()
+        }
         return sessionState
     }
 
@@ -303,6 +419,7 @@ final class AloneTimeLocalStore {
             PersistedAloneTimeVipRecord(vipPeerIds: vipPeerIds),
             forVaultKind: Self.kindVipPeers
         )
+        persistSanctuaryGate()
         return validated
     }
 
@@ -349,6 +466,7 @@ final class AloneTimeLocalStore {
             onForwardNoteToMe(cleaned)
         }
         if sessionState.phase == .reEntryReflection {
+            shortOverrideEndsAtMs = nil
             sessionState = AloneTimeSessionEngine.step(
                 state: sessionState,
                 event: .completeReflection(nowMs: timestamp)
@@ -379,7 +497,7 @@ final class AloneTimeLocalStore {
     }
 
     func remainingSessionMinutes(nowMs: Int64? = nil) -> Int {
-        guard let endMs = sessionState.sessionEndsAtMs else { return 0 }
+        guard let endMs = effectiveSessionEndsAtMs else { return 0 }
         let timestamp = nowMs ?? clockMs()
         let remMs = max(0, endMs - timestamp)
         return Int((remMs + 59_999) / 60_000)
@@ -454,6 +572,7 @@ final class AloneTimeLocalStore {
         trackedInterruptKind = nil
         trackedShelfItemId = nil
         accountedSessionStartMs = nil
+        shortOverrideEndsAtMs = nil
     }
 
     private func persistSessionAndCooldown() {
@@ -465,6 +584,7 @@ final class AloneTimeLocalStore {
             vibe: sessionState.vibe.rawValue,
             sessionStartedAtMs: sessionState.sessionStartedAtMs,
             sessionEndsAtMs: sessionState.sessionEndsAtMs,
+            shortOverrideEndsAtMs: shortOverrideEndsAtMs,
             quickCheckEndsAtMs: sessionState.quickCheckEndsAtMs,
             quickChecksUsedInWindow: sessionState.quickChecksUsedInWindow,
             cooldownEndsAtMs: sessionState.cooldownEndsAtMs,
@@ -478,6 +598,50 @@ final class AloneTimeLocalStore {
             dismissedRoutineHoldEndsAtMs: sessionState.dismissedRoutineHoldEndsAtMs
         )
         persistCodable(cooldownRecord, forVaultKind: Self.kindCooldown)
+        persistSanctuaryGate()
+    }
+
+    private func persistSanctuaryGate() {
+        let gate = sanctuaryGate
+        persistCodable(gate, forVaultKind: Self.kindSanctuaryGate)
+        if let data = try? JSONEncoder().encode(gate) {
+            defaults.set(data, forKey: Self.sanctuaryGateDefaultsKey)
+        }
+        guard let sharedGroupRoot else { return }
+        var mirrorPayload: [String: Any] = [
+            "isActive": gate.isActive,
+            "vipPeerIds": gate.vipPeerIds
+        ]
+        if let expiresAtMs = gate.expiresAtMs {
+            mirrorPayload["expiresAtMs"] = expiresAtMs
+        }
+        guard let mirrorData = try? JSONSerialization.data(withJSONObject: mirrorPayload, options: [.sortedKeys])
+        else { return }
+        let fm = FileManager.default
+        var dirURL = sharedGroupRoot
+        let fileURL = dirURL.appendingPathComponent(Self.sanctuaryGateFileName, isDirectory: false)
+        do {
+            if !fm.fileExists(atPath: dirURL.path) {
+                try fm.createDirectory(
+                    at: dirURL,
+                    withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700]
+                )
+            }
+            var dirValues = URLResourceValues()
+            dirValues.isExcludedFromBackup = true
+            try? dirURL.setResourceValues(dirValues)
+            try mirrorData.write(
+                to: fileURL,
+                options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+            )
+            var fileURLMut = fileURL
+            var fileValues = URLResourceValues()
+            fileValues.isExcludedFromBackup = true
+            try? fileURLMut.setResourceValues(fileValues)
+        } catch {
+            return
+        }
     }
 
     private func persistMomentsLedger() {
@@ -571,12 +735,14 @@ final class AloneTimeLocalStore {
         }
 
         let sessionURL = fileURL(forVaultKind: Self.kindSession)
+        var loadedSession = false
         if fm.fileExists(atPath: sessionURL.path),
             let data = try? Data(contentsOf: sessionURL),
             let rec = try? JSONDecoder().decode(PersistedAloneTimeSessionRecord.self, from: data),
             let phase = AloneTimePhase(rawValue: rec.phase)
         {
             selectedPreset = AloneTimeDurationPreset(rawValue: rec.preset) ?? .minutes45
+            shortOverrideEndsAtMs = rec.shortOverrideEndsAtMs.flatMap { $0 > 0 ? $0 : nil }
             sessionState = AloneTimeSessionState(
                 phase: phase,
                 source: AloneTimeActivationSource(rawValue: rec.source) ?? .none,
@@ -591,6 +757,10 @@ final class AloneTimeLocalStore {
                 driftCountInWindow: rec.driftCountInWindow,
                 pendingUnwindJournalOffer: rec.pendingUnwindJournalOffer
             )
+            loadedSession = true
+        }
+        if loadedSession {
+            advanceClock(nowMs: clockMs())
         }
     }
 
@@ -624,7 +794,8 @@ final class AloneTimeLocalStore {
 
     static func wipeAllLocalData(
         baseDirectory: URL = URL.applicationSupportDirectory,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        sharedGroupRoot: URL? = AloneTimeLocalStore.defaultSharedGroupRoot
     ) {
         let plan = MomentsKeptLedger.buildErasurePlan()
         liveStores.removeAll { $0.store == nil }
@@ -636,6 +807,13 @@ final class AloneTimeLocalStore {
         }
         for kind in plan.vaultKindsToWipe {
             defaults.removeObject(forKey: kind)
+        }
+        defaults.removeObject(forKey: sanctuaryGateDefaultsKey)
+        if let sharedGroupRoot {
+            let mirrorURL = sharedGroupRoot.appendingPathComponent(sanctuaryGateFileName, isDirectory: false)
+            if FileManager.default.fileExists(atPath: mirrorURL.path) {
+                try? FileManager.default.removeItem(at: mirrorURL)
+            }
         }
         let dir = baseDirectory.appendingPathComponent(directoryName, isDirectory: true)
         if FileManager.default.fileExists(atPath: dir.path) {

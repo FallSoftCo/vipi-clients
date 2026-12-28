@@ -1,0 +1,2524 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ur",
+  "language_name": "Urdu",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Urdu_idioms",
+    "https://en.wiktionary.org/wiki/Category:Urdu_slang",
+    "https://en.wiktionary.org/wiki/Category:Urdu_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Urdu_phrasebook",
+    "https://preply.com/en/blog/urdu-slang/",
+    "https://preply.com/en/blog/urdu-idioms/",
+    "local://vipi-grammar-lab/urdu-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "کوئی بات نہیں",
+      "en": "no worries / no problem / don't mention it",
+      "canonical": "کوئی مسئلہ نہیں، فکر نہ کریں",
+      "gloss": "universal warm Urdu reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ٹھیک ہے",
+      "en": "okay / sounds good / alright",
+      "canonical": "بالکل درست ہے، منظور ہے",
+      "gloss": "everyday confirmation across all registers",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "چلو ٹھیک ہے",
+      "en": "alright then / sounds good",
+      "canonical": "ٹھیک ہے، یہی طے پایا",
+      "gloss": "wrapping up a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کیا حال ہے؟",
+      "en": "how are you? / how's it going?",
+      "canonical": "آپ کیسے ہیں؟",
+      "gloss": "warm universal Urdu check-in",
+      "register": "neutral",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "کیا حال ہیں؟",
+      "en": "how are you doing? (polite)",
+      "canonical": "آپ کے مزاج کیسے ہیں؟",
+      "gloss": "polite plural check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اور سناؤ",
+      "en": "what else is new? / tell me what's up!",
+      "canonical": "اور کیا تازہ احوال ہیں؟",
+      "gloss": "beloved Urdu conversation keeper",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "اور سنائیے",
+      "en": "what else is new? (polite)",
+      "canonical": "اور کیا خبریں ہیں؟",
+      "gloss": "polite conversation keeper",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سب خیریت ہے",
+      "en": "all is well / all good",
+      "canonical": "الحمد للہ سب ٹھیک ہے",
+      "gloss": "classic warm Urdu status check/reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "سب خیریت ہے؟",
+      "en": "is everything okay?",
+      "canonical": "کیا سب ٹھیک ٹھاک ہے؟",
+      "gloss": "caring check-in",
+      "register": "polite",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "سب ٹھیک ٹھاک",
+      "en": "all good / doing great",
+      "canonical": "سب کچھ بالکل ٹھیک ہے",
+      "gloss": "upbeat everyday reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اللہ حافظ",
+      "en": "goodbye",
+      "canonical": "اللہ آپ کی حفاظت فرمائے",
+      "gloss": "standard warm Urdu farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "خدا حافظ",
+      "en": "goodbye",
+      "canonical": "خدا آپ کا نگہبان ہو",
+      "gloss": "classic Perso-Urdu farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "السلام علیکم",
+      "en": "hello / peace be upon you",
+      "canonical": "سلامتی ہو آپ پر",
+      "gloss": "universal respectful Urdu greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "وعلیکم السلام",
+      "en": "and upon you be peace (reply)",
+      "canonical": "آپ پر بھی سلامتی ہو",
+      "gloss": "standard reply to السلام علیکم",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بہت شکریہ",
+      "en": "thank you very much!",
+      "canonical": "آپ کا بہت شکریہ",
+      "gloss": "everyday polite gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "بڑی مہربانی",
+      "en": "so kind of you / thank you kindly",
+      "canonical": "آپ کی بے حد نوازش",
+      "gloss": "warm courteous appreciation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "جزاک اللہ خیراً",
+      "en": "thank you so much / may God reward you",
+      "canonical": "اللہ آپ کو بہترین بدلہ دے",
+      "gloss": "warm heartfelt thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تشریف رکھیے",
+      "en": "please have a seat!",
+      "canonical": "براہِ کرم بیٹھیے",
+      "gloss": "signature Urdu adaab hospitality idiom",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "پتہ نہیں",
+      "en": "I don't know / no idea",
+      "canonical": "مجھے معلوم نہیں ہے",
+      "gloss": "natural 2-word spoken 'idk'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "فکر نہ کریں",
+      "en": "please don't worry!",
+      "canonical": "پریشان نہ ہوں",
+      "gloss": "warm polite reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "فکر مت کرو",
+      "en": "don't worry / no worries",
+      "canonical": "پریشان مت ہو",
+      "gloss": "friendly casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ٹینشن نہ لو",
+      "en": "no worries / don't stress!",
+      "canonical": "بالکل پریشان مت ہو",
+      "gloss": "modern everyday chat reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "زبردست",
+      "en": "awesome! / tremendous! / amazing!",
+      "canonical": "بہترین، شاندار",
+      "gloss": "Urdu's #1 enthusiastic exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "کمال ہے",
+      "en": "that's awesome! / incredible!",
+      "canonical": "لاجواب، بہت خوب",
+      "gloss": "admiration or amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "لاجواب",
+      "en": "unmatched! / awesome!",
+      "canonical": "بے مثال، شاندار",
+      "gloss": "lit. without answer (top-tier praise)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "واہ واہ",
+      "en": "bravo! / how lovely!",
+      "canonical": "آفرین، بہت خوب",
+      "gloss": "classic Urdu appreciation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بالکل",
+      "en": "absolutely! / totally / for sure!",
+      "canonical": "یقیناً، مکمل طور پر",
+      "gloss": "crisp everyday confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "بے شک",
+      "en": "of course / without a doubt",
+      "canonical": "یقیناً، بلا شبہ",
+      "gloss": "confident agreement",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ضرور",
+      "en": "sure thing / definitely!",
+      "canonical": "لازماً، بالکل",
+      "gloss": "warm confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "پکا",
+      "en": "for sure! / 100% / promise!",
+      "canonical": "یقینی طور پر، طے ہے",
+      "gloss": "chat confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "انشاءاللہ",
+      "en": "hopefully / God willing",
+      "canonical": "ان شاء اللہ",
+      "gloss": "ubiquitous hopeful future qualifier",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ماشاءاللہ",
+      "en": "wonderful! / bless it!",
+      "canonical": "ما شاء اللہ",
+      "gloss": "warm praise and blessing",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "الحمدللہ",
+      "en": "thank God / doing well",
+      "canonical": "الحمد للہ",
+      "gloss": "gratitude and reply to 'how are you?'",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سچ میں؟",
+      "en": "for real? / really?",
+      "canonical": "کیا واقعی ایسا ہے؟",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سچی؟",
+      "en": "really? / for real?",
+      "canonical": "کیا یہ سچ ہے؟",
+      "gloss": "friendly disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سچ میں",
+      "en": "for real / seriously",
+      "canonical": "واقعی، بغیر مذاق کے",
+      "gloss": "sincere emphasis",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مذاق کر رہے ہو",
+      "en": "you're kidding!",
+      "canonical": "آپ ضرور مذاق کر رہے ہیں",
+      "gloss": "casual disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مذاق کر رہے ہو؟",
+      "en": "are you kidding me?",
+      "canonical": "کیا آپ سچ مچ مذاق کر رہے ہیں؟",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مذاق کر رہا ہوں",
+      "en": "just kidding!",
+      "canonical": "میں صرف مذاق کر رہا تھا",
+      "gloss": "playful retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ناممکن",
+      "en": "no way! / impossible!",
+      "canonical": "یہ ہرگز ممکن نہیں",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ہو ہی نہیں سکتا",
+      "en": "no way! / impossible!",
+      "canonical": "ایسا بالکل نہیں ہو سکتا",
+      "gloss": "emphatic disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "یار",
+      "en": "buddy / mate / man",
+      "canonical": "دوست، رفیق",
+      "gloss": "ultimate staple of Urdu conversation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "جانی",
+      "en": "dear friend / bro",
+      "canonical": "پیارے دوست",
+      "gloss": "lit. my life (popular urban Pakistani/Urdu slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "گپ شپ",
+      "en": "casual chat / chit-chat",
+      "canonical": "ہلکی پھلکی گفتگو",
+      "gloss": "classic Urdu word for hanging out and chatting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "جگاڑ",
+      "en": "clever hack / makeshift fix",
+      "canonical": "ذہانت بھرا عارضی حل",
+      "gloss": "resourceful problem-solving slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "دفع کرو",
+      "en": "forget it / let it go / never mind",
+      "canonical": "چھوڑو، اس کا ذکر نہ کرو",
+      "gloss": "colloquial brushing off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جانے دو",
+      "en": "never mind / let it go",
+      "canonical": "چھوڑو، معاف کرو",
+      "gloss": "gentle dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چھوڑو یار",
+      "en": "forget it man / never mind",
+      "canonical": "اس بات کو رہنے دو",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ایک دم",
+      "en": "immediately / suddenly / totally",
+      "canonical": "فوراً، اچانک",
+      "gloss": "Wiktionary-verified Urdu idiom: in one breath",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "بال بچے",
+      "en": "immediate family / kids and family",
+      "canonical": "اہل و عیال",
+      "gloss": "Wiktionary-verified everyday Urdu idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "الا ماشاء اللہ",
+      "en": "once in a blue moon / rarely",
+      "canonical": "بہت ہی کم، شاذ و نادر",
+      "gloss": "Wiktionary-verified figurative Urdu idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "نو دو گیارہ ہونا",
+      "en": "run away / bolt / scram",
+      "canonical": "فوراً بھاگ جانا",
+      "gloss": "lit. become 9-2-11 (Wiktionary-verified idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آنکھوں کا تارا",
+      "en": "apple of one's eye",
+      "canonical": "نہایت عزیز اور پیارا",
+      "gloss": "classic Urdu muhavra",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پیٹ میں چوہے کودنا",
+      "en": "to be starving",
+      "canonical": "شدید بھوک لگنا",
+      "gloss": "lit. mice jumping in stomach",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دال میں کچھ کالا ہے",
+      "en": "something's fishy / what's the catch?",
+      "canonical": "ضرور کوئی خفیہ گڑبڑ ہے",
+      "gloss": "classic Urdu muhavra",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آسمان سر پر اٹھانا",
+      "en": "make a huge uproar / commotion",
+      "canonical": "بہت زیادہ شور و غل مچانا",
+      "gloss": "lit. lift the sky onto one's head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اپنے منہ میاں مٹھو بننا",
+      "en": "blow one's own horn / brag",
+      "canonical": "خود اپنی تعریفیں کرنا",
+      "gloss": "lit. praise oneself like a parrot",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "عید کا چاند ہونا",
+      "en": "long time no see! / rare sight!",
+      "canonical": "بہت عرصے بعد نظر آنا",
+      "gloss": "iconic Urdu reunion idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بائیں ہاتھ کا کھیل",
+      "en": "piece of cake",
+      "canonical": "انتہائی آسان کام",
+      "gloss": "lit. left-hand game",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جان میں جان آنا",
+      "en": "what a relief!",
+      "canonical": "بڑا اطمینان اور سکون ملنا",
+      "gloss": "lit. life returning to life",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "معاف کیجیے",
+      "en": "excuse me / sorry",
+      "canonical": "معذرت خواہ ہوں",
+      "gloss": "polite apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میری غلطی تھی",
+      "en": "my bad / my fault",
+      "canonical": "معاف کیجیے، غلطی مجھ سے ہوئی",
+      "gloss": "honest casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میری خوش قسمتی ہے",
+      "en": "my pleasure!",
+      "canonical": "یہ میرے لیے باعثِ مسرت ہے",
+      "gloss": "polite warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خوش آمدید",
+      "en": "you're welcome / welcome!",
+      "canonical": "آپ کا خیر مقدم ہے",
+      "gloss": "standard warm welcome",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "صحیح بات ہے",
+      "en": "good point / fair enough",
+      "canonical": "آپ نے بالکل درست فرمایا",
+      "gloss": "validating a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بات میں وزن ہے",
+      "en": "good point! / makes sense!",
+      "canonical": "آپ کی بات معقول اور مضبوط ہے",
+      "gloss": "lit. there is weight in [your] point",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سمجھ آ گئی",
+      "en": "makes sense / got it!",
+      "canonical": "پوری طرح سمجھ گیا",
+      "gloss": "clear understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میں سمجھ گیا",
+      "en": "got it / understood",
+      "canonical": "مجھے اچھی طرح سمجھ آ گیا",
+      "gloss": "vector-verb confirmation",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ایک منٹ",
+      "en": "hold on / wait a minute",
+      "canonical": "براہِ کرم ایک منٹ رکیے",
+      "gloss": "quick pause",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ایک سیکنڈ",
+      "en": "wait a second",
+      "canonical": "بس ایک لمحہ ٹھہریے",
+      "gloss": "quick pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ذرا رکنا",
+      "en": "hang on a bit",
+      "canonical": "تھوڑی دیر انتظار کرو",
+      "gloss": "friendly pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "راستے میں ہوں",
+      "en": "on my way",
+      "canonical": "میں ابھی راستے میں ہوں، آ رہا ہوں",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ابھی آتا ہوں",
+      "en": "be right back",
+      "canonical": "میں تھوڑی دیر میں واپس آتا ہوں",
+      "gloss": "BRB in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آرام سے",
+      "en": "take your time / no rush",
+      "canonical": "بغیر جلدی کیے اطمینان سے کرو",
+      "gloss": "reassuring 'no rush'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "کوئی جلدی نہیں ہے",
+      "en": "no rush",
+      "canonical": "جلد بازی کی کوئی ضرورت نہیں",
+      "gloss": "patient reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جیسی آپ کی مرضی",
+      "en": "up to you / suit yourself",
+      "canonical": "جیسا آپ مناسب سمجھیں",
+      "gloss": "polite flexibility",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تمہاری مرضی",
+      "en": "suit yourself / up to you",
+      "canonical": "جو تم چاہو",
+      "gloss": "casual flexibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مجھے بھی شامل کر لو",
+      "en": "count me in!",
+      "canonical": "میں بھی ضرور آؤں گا",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میں تیار ہوں",
+      "en": "I'm down! / I'm ready!",
+      "canonical": "میں بالکل آمادہ ہوں",
+      "gloss": "enthusiastic readiness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میری طرف سے",
+      "en": "my treat! / it's on me!",
+      "canonical": "آج کی دعوت میری طرف سے ہے",
+      "gloss": "warm hospitality insisting to pay",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بل میں دوں گا",
+      "en": "it's on me!",
+      "canonical": "ادائیگی آج میں کروں گا",
+      "gloss": "insisting to pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میرا بھی یہی حال ہے",
+      "en": "same here!",
+      "canonical": "میں بھی بالکل یہی محسوس کرتا ہوں",
+      "gloss": "shared feeling",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مجھے بتا دینا",
+      "en": "let me know",
+      "canonical": "جب طے ہو جائے تو مجھے اطلاع دے دینا",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مجھے باخبر رکھنا",
+      "en": "keep me posted",
+      "canonical": "نئی صورتحال سے مجھے آگاہ رکھنا",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خدا جانے",
+      "en": "beats me! / God only knows!",
+      "canonical": "اللہ بہتر جانتا ہے، مجھے علم نہیں",
+      "gloss": "idiomatic 'who knows!'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مجھے کوئی اندازہ نہیں",
+      "en": "no idea",
+      "canonical": "مجھے اس کا بالکل علم نہیں",
+      "gloss": "honest 'idk'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بھوک سے برا حال ہے",
+      "en": "I'm starving",
+      "canonical": "مجھے شدید بھوک لگی ہے",
+      "gloss": "very hungry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بہت تھک گیا ہوں",
+      "en": "I'm exhausted",
+      "canonical": "میں بری طرح تھک چکا ہوں",
+      "gloss": "everyday fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سچ کہوں تو",
+      "en": "to be honest",
+      "canonical": "ایمانداری سے کہوں تو",
+      "gloss": "candid framing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جھوٹ نہیں بولوں گا",
+      "en": "not gonna lie",
+      "canonical": "سچ بات یہ ہے",
+      "gloss": "conversational candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ویسے",
+      "en": "by the way",
+      "canonical": "ضمنی طور پر، ایک بات اور",
+      "gloss": "universal Urdu 'by the way'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چلو یار",
+      "en": "come on!",
+      "canonical": "ارے چلو بھی، مان جاؤ",
+      "gloss": "friendly urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بس بھی کرو",
+      "en": "cut it out / knock it off!",
+      "canonical": "اب بہت ہو گیا، رک جاؤ",
+      "gloss": "impatient 'enough!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مجھے بخش دو",
+      "en": "give me a break!",
+      "canonical": "مجھے کچھ دیر آرام سے رہنے دو",
+      "gloss": "playful exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پرسکون ہو جاؤ",
+      "en": "calm down",
+      "canonical": "غصہ چھوڑو اور سکون سے رہو",
+      "gloss": "soothing advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دل پہ مت لو",
+      "en": "take it easy / don't take it to heart",
+      "canonical": "برا مت مانو، پریشان نہ ہو",
+      "gloss": "warm reassurance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "صبح بخیر",
+      "en": "good morning",
+      "canonical": "آپ کی صبح خوشگوار ہو",
+      "gloss": "standard morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "شب بخیر",
+      "en": "good night",
+      "canonical": "آپ کی رات پر سکون گزرے",
+      "gloss": "standard night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "میٹھے خواب",
+      "en": "sweet dreams",
+      "canonical": "خوبصورت خواب دیکھنا",
+      "gloss": "warm bedtime wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اچھی نیند آئے",
+      "en": "sleep tight!",
+      "canonical": "سکون کی نیند سونا",
+      "gloss": "warm goodnight",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جلد ملاقات ہوگی",
+      "en": "see you soon",
+      "canonical": "جلدی پھر ملیں گے",
+      "gloss": "warm farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کل ملتے ہیں",
+      "en": "see you tomorrow",
+      "canonical": "کل پھر ملاقات ہوگی",
+      "gloss": "everyday farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پھر ملیں گے",
+      "en": "catch you later / see you again!",
+      "canonical": "دوبارہ ملیں گے",
+      "gloss": "warm Urdu sign-off",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "جلد بات کریں گے",
+      "en": "talk soon",
+      "canonical": "ہم جلد ہی پھر گفتگو کریں گے",
+      "gloss": "chat closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اپنا خیال رکھنا",
+      "en": "take care!",
+      "canonical": "اپنی صحت اور حفاظت کا خیال رکھنا",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "گھر پہنچ کر میسج کرنا",
+      "en": "text me when you get home",
+      "canonical": "گھر خیریت سے پہنچ کر اطلاع دینا",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خیریت سے گھر پہنچنا",
+      "en": "get home safe!",
+      "canonical": "سلامتی کے ساتھ گھر پہنچنا",
+      "gloss": "warm send-off",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سفر بخیر",
+      "en": "safe travels!",
+      "canonical": "آپ کا سفر محفوظ اور خوشگوار ہو",
+      "gloss": "warm travel wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اللہ صحت دے",
+      "en": "get well soon!",
+      "canonical": "اللہ تعالیٰ آپ کو جلد شفایاب کرے",
+      "gloss": "heartfelt recovery blessing",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جلدی ٹھیک ہو جاؤ",
+      "en": "get well soon!",
+      "canonical": "جلد صحت یاب ہو جاؤ",
+      "gloss": "everyday recovery wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سالگرہ مبارک",
+      "en": "happy birthday!",
+      "canonical": "آپ کو سالگرہ کی دلی مبارکباد",
+      "gloss": "standard birthday wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کھانا نوش فرمائیں",
+      "en": "enjoy your meal!",
+      "canonical": "کھانے سے لطف اندوز ہوں",
+      "gloss": "courteous meal wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "یرحمک اللہ",
+      "en": "bless you! (after sneezing)",
+      "canonical": "اللہ آپ پر رحم فرمائے",
+      "gloss": "standard sneeze blessing",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خوشیوں کے نام",
+      "en": "cheers!",
+      "canonical": "صحت اور خوشیوں کی دعا",
+      "gloss": "warm toast",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کتنے افسوس کی بات ہے",
+      "en": "what a shame!",
+      "canonical": "یہ نہایت افسوسناک بات ہے",
+      "gloss": "sympathy/regret",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بہت برا ہوا",
+      "en": "too bad / what a shame",
+      "canonical": "سن کر بہت دکھ ہوا",
+      "gloss": "casual sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تمہاری بہت یاد آ رہی ہے",
+      "en": "miss you!",
+      "canonical": "مجھے تمہاری شدید یاد آ رہی ہے",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میں تم سے پیار کرتا ہوں",
+      "en": "love you",
+      "canonical": "مجھے تم سے بے حد محبت ہے",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مجھے تم پر فخر ہے",
+      "en": "so proud of you!",
+      "canonical": "تمہاری کامیابی پر مجھے بہت فخر ہے",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "شاباش",
+      "en": "way to go! / good job!",
+      "canonical": "بہت خوب، آفرین",
+      "gloss": "universal enthusiastic praise",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "کمال کر دیا",
+      "en": "nailed it! / you crushed it!",
+      "canonical": "تم نے شاندار کارکردگی دکھائی",
+      "gloss": "lit. you did a marvel!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تم کر سکتے ہو",
+      "en": "you got this!",
+      "canonical": "مجھے پورا یقین ہے تم کامیاب ہو جاؤ گے",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "حوصلہ رکھو",
+      "en": "hang in there!",
+      "canonical": "ہمت نہ ہارو، صبر سے کام لو",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "نیک تمنائیں",
+      "en": "good luck! / best wishes!",
+      "canonical": "کامیابی کی دعائیں",
+      "gloss": "polite good-luck wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اللہ کامیاب کرے",
+      "en": "good luck!",
+      "canonical": "اللہ آپ کو کامیابی عطا فرمائے",
+      "gloss": "warm heartfelt good-luck wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بہت عرصے بعد نظر آئے",
+      "en": "long time no see!",
+      "canonical": "کافی دنوں بعد ملاقات ہوئی",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میرا منہ بند ہے",
+      "en": "my lips are sealed",
+      "canonical": "میں یہ راز کسی کو نہیں بتاؤں گا",
+      "gloss": "promise of secrecy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ساری کہانی سناؤ",
+      "en": "spill the tea! / tell me everything!",
+      "canonical": "تفصیل سے بتاؤ کیا ماجرا ہے",
+      "gloss": "eagerly asking for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اس میں کیا راز ہے؟",
+      "en": "what's the catch?",
+      "canonical": "اس میں کون سی پوشیدہ شرط ہے؟",
+      "gloss": "lit. what secret is in this?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "مختصر یہ کہ",
+      "en": "long story short / in a nutshell",
+      "canonical": "خلاصہ کلام یہ ہے",
+      "gloss": "brief summary",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "خلاصہ یہ ہے",
+      "en": "in a nutshell",
+      "canonical": "مختصر الفاظ میں",
+      "gloss": "concise summary",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دیر آید درست آید",
+      "en": "better late than never",
+      "canonical": "دیر سے آنا کبھی نہ آنے سے بہتر ہے",
+      "gloss": "classic Perso-Urdu proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کہنا آسان ہے، کرنا مشکل",
+      "en": "easier said than done",
+      "canonical": "زبان سے کہنا سہل مگر عمل دشوار ہے",
+      "gloss": "everyday realism",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "طبیعت کچھ ناساز ہے",
+      "en": "under the weather",
+      "canonical": "آج طبیعت تھوڑی خراب محسوس ہو رہی ہے",
+      "gloss": "feeling slightly sick",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بہت مہنگا پڑنا",
+      "en": "cost an arm and a leg",
+      "canonical": "بہت بھاری قیمت ادا کرنی پڑنا",
+      "gloss": "very expensive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سونے جا رہا ہوں",
+      "en": "hit the sack",
+      "canonical": "اب بستر پر سونے جا رہا ہوں",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "آج کے لیے بس اتنا ہی",
+      "en": "call it a day",
+      "canonical": "آج کا کام یہیں ختم کرتے ہیں",
+      "gloss": "wrapping up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کڑوا گھونٹ پینا",
+      "en": "bite the bullet",
+      "canonical": "مشکل مرحلے کو صبر سے برداشت کرنا",
+      "gloss": "lit. drink a bitter gulp",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کام چوری کرنا",
+      "en": "cut corners",
+      "canonical": "محنت بچانے کے لیے ناقص کام کرنا",
+      "gloss": "sloppy shortcutting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ٹانگ کھینچنا",
+      "en": "pulling someone's leg",
+      "canonical": "مذاق اڑانا یا چھیڑنا",
+      "gloss": "classic Urdu idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ہم ایک ہی رائے پر ہیں",
+      "en": "on the same page",
+      "canonical": "ہم دونوں مکمل طور پر متفق ہیں",
+      "gloss": "shared understanding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اچانک سے",
+      "en": "out of the blue",
+      "canonical": "بغیر کسی اطلاع کے یکدم",
+      "gloss": "unexpectedly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اب تک تو سب ٹھیک ہے",
+      "en": "so far so good",
+      "canonical": "ابھی تک سب کچھ اچھا چل رہا ہے",
+      "gloss": "progress check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جان میں جان آئی",
+      "en": "what a relief!",
+      "canonical": "بڑا سکون اور اطمینان ملا",
+      "gloss": "iconic Urdu sigh of relief",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "میں ہمہ تن گوش ہوں",
+      "en": "I'm all ears",
+      "canonical": "میں پوری توجہ سے آپ کی بات سن رہا ہوں",
+      "gloss": "classic eloquent Urdu idiom: all ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دماغ گھوم گیا",
+      "en": "mind blown!",
+      "canonical": "شدید حیرت میں پڑ گیا",
+      "gloss": "lit. my brain spun",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بہترین منصوبہ ہے",
+      "en": "sounds like a plan",
+      "canonical": "بہت اچھا پروگرام ہے، طے رہا",
+      "gloss": "agreeing on a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اچھا فیصلہ ہے",
+      "en": "good call",
+      "canonical": "بہت سمجھداری کا فیصلہ ہے",
+      "gloss": "approving a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "دعا ہے کہ ہو جائے",
+      "en": "fingers crossed!",
+      "canonical": "اللہ کرے سب اچھا ہو",
+      "gloss": "hopeful chat wish",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "جو ہونا تھا ہو گیا",
+      "en": "it is what it is",
+      "canonical": "اب جو حالت ہے اسے قبول کرنا ہوگا",
+      "gloss": "philosophical acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "چلتا ہے یار",
+      "en": "it is what it is / no big deal",
+      "canonical": "کوئی بات نہیں، ایسے ہی چلتا ہے",
+      "gloss": "easygoing acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "واہ، کیا بات ہے",
+      "en": "that's wild! / amazing!",
+      "canonical": "سبحان اللہ، بہت خوب!",
+      "gloss": "delighted amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "انشاءاللہ",
+      "canonical": "ان شاء اللہ",
+      "gloss": "common fused Urdu chat spelling of ان شاء اللہ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "انشااللہ",
+      "canonical": "ان شاء اللہ",
+      "gloss": "common hamza-less Urdu chat spelling",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ماشاءاللہ",
+      "canonical": "ما شاء اللہ",
+      "gloss": "common fused Urdu chat spelling of ما شاء اللہ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ماشااللہ",
+      "canonical": "ما شاء اللہ",
+      "gloss": "hamza-less Urdu chat spelling",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "الحمدللہ",
+      "canonical": "الحمد للہ",
+      "gloss": "common fused Urdu chat spelling of الحمد للہ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اسلام علیکم",
+      "canonical": "السلام علیکم",
+      "gloss": "common chat spelling of السلام علیکم",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پہ",
+      "canonical": "پر",
+      "gloss": "everyday colloquial/poetic contraction of postposition پر (on/at)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "کچھ نئیں",
+      "canonical": "کچھ نہیں",
+      "gloss": "colloquial spoken/chat spelling of کچھ نہیں (nothing)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پتہ نئیں",
+      "canonical": "پتہ نہیں",
+      "gloss": "colloquial spoken/chat spelling of پتہ نہیں (idk)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "کوئی نئیں",
+      "canonical": "کوئی بات نہیں",
+      "gloss": "colloquial chat clip of کوئی بات نہیں (no worries)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ٹھیک اے",
+      "canonical": "ٹھیک ہے",
+      "gloss": "colloquial Punjabi-Urdu chat spelling of ٹھیک ہے (okay)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "پتا نہیں",
+      "canonical": "پتہ نہیں",
+      "gloss": "alternate everyday chat spelling of پتہ نہیں",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "اوکے",
+      "canonical": "ٹھیک ہے",
+      "gloss": "ubiquitous Urdu chat spelling of OK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "سوری",
+      "canonical": "معاف کیجیے",
+      "gloss": "ubiquitous Urdu chat spelling of sorry",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "تھینکس",
+      "canonical": "شکریہ",
+      "gloss": "common Urdu chat loanword for thanks",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "بائے بائے",
+      "canonical": "اللہ حافظ",
+      "gloss": "casual Urdu chat goodbye",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "ہو ہی نہیں سکتا! ناممکن!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "معاف کیجیے، میری غلطی تھی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "ٹھیک ہے، زبردست",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "سب خیریت ہے، سب ٹھیک ٹھاک",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "کوئی بات نہیں، فکر مت کرو",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "کوئی بات نہیں، کوئی مسئلہ نہیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "کوئی بڑی بات نہیں ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "راستے میں ہوں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "ابھی آتا ہوں، ایک منٹ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "سچ میں، واقعی",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "سچ میں؟ سچی؟",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "سچ بول رہا ہوں، بغیر مذاق کے",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "جانے دو، کوئی بات نہیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "حوصلہ رکھو، ہمت نہ ہارو",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "بائیں ہاتھ کا کھیل",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "اللہ کامیاب کرے، کمال کر دینا!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "عید کا چاند ہو گئے ہو، بہت عرصے بعد نظر آئے!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "اپنا خیال رکھنا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "اور سناؤ، کیا چل رہا ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "کیا حال ہے؟ اور سناؤ؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "کیسا چل رہا ہے؟ سب خیریت ہے؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "صحیح بات ہے، معقول ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "بات میں وزن ہے، سمجھ آ گئی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "میری خوش قسمتی ہے، کوئی بات نہیں",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "اس میں شکریہ کی کیا بات ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "دعا ہے کہ سب اچھا ہو",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "اچھا فیصلہ ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "مجھے بھی شامل کر لو",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "میں تیار ہوں، چلو!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "مذاق کر رہا ہوں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "جیسی تمہاری مرضی",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "مجھے بتا دینا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "مجھے باخبر رکھنا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "بعد میں ملتے ہیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "جلد بات کریں گے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "اچھی نیند آئے، سکون سے سونا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "میٹھے خواب دیکھنا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "میرا بھی یہی حال ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "اللہ کامیاب کرے، نیک تمنائیں!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "جو ہونا تھا ہو گیا، چلتا ہے یار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "ایک منٹ رکو",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "ایک سیکنڈ ٹھہرو",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "ذرا رکنا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "چلو یار، مان جاؤ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "بالکل، ضرور!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "خدا جانے، مجھے نہیں پتہ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "پتہ نہیں، کوئی اندازہ نہیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "پیٹ میں چوہے کود رہے ہیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "میں بہت تھک گیا ہوں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "جھوٹ نہیں بولوں گا",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "سچ کہوں تو",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "ویسے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "بہت بہت شکریہ، بڑی مہربانی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "کوئی بات نہیں، خوش آمدید",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "یرحمک اللہ!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "خوشیوں کے نام!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "کتنے افسوس کی بات ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "بہت برا ہوا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "کمال ہے، یقین نہیں آتا!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "زبردست، لاجواب!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "بالکل، بے شک",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "ضرور، پکا!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "میں سمجھ گیا، ٹھیک ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "آج میری طرف سے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "بل میں دوں گا، میری طرف سے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "تمہاری مرضی پر ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "آرام سے، کوئی جلدی نہیں",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "کوئی جلدی نہیں ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "گھر پہنچ کر میسج کر دینا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "خیریت سے گھر پہنچنا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "سفر بخیر!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "اللہ صحت دے، جلدی ٹھیک ہو جاؤ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "سالگرہ مبارک!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "کھانا نوش فرمائیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "صبح بخیر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "شب بخیر",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you soon",
+      "local": "جلد ملاقات ہوگی",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "کل ملتے ہیں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "تمہاری بہت یاد آ رہی ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "میں تم سے پیار کرتا ہوں",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "مجھے تم پر بہت فخر ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "شاباش، زبردست!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "کمال کر دیا!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "شاباش، بہت عمدہ کام کیا",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "بہت عمدہ نکتہ اٹھایا، صحیح بات ہے",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "پکا، بالکل",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "تم کر سکتے ہو!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "پرسکون ہو جاؤ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "آرام سے، ٹینشن نہ لو",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "سکون کرو یار، فکر مت کرو",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "میرا منہ بند ہے، کسی کو نہیں بتاؤں گا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "ساری کہانی سناؤ، کیا ہوا؟",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "بس بھی کرو، یہ بند کرو",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "اب بس کرو، رک جاؤ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "یار مجھے بخش دو، رہنے دو",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "مذاق کر رہے ہو!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "کیا مذاق کر رہے ہو؟",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "اس میں کیا راز ہے؟ دال میں کچھ کالا ہے کیا؟",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "مختصر یہ کہ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "دیر آید درست آید",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "کہنا آسان ہے، کرنا مشکل",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "شیطان کا نام لیا اور شیطان حاضر!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "آج طبیعت کچھ ناساز ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "الا ماشاء اللہ، کبھی کبھار",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "بہت مہنگا پڑنا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "اب سونے جا رہا ہوں",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "آج کے لیے بس اتنا ہی",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "کڑوا گھونٹ پی کر برداشت کرنا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "کام چوری کرنا",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "بس تمہاری ٹانگ کھینچ رہا ہوں",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ہم ایک ہی رائے پر متفق ہیں",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "بالکل اچانک سے، ایک دم",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "اب تک تو سب ٹھیک ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "وقت کیسے پر لگا کر اڑ جاتا ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "جان میں جان آئی!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "انشاءاللہ ضرور ہو جائے گا!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "میں ہمہ تن گوش ہوں",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "دماغ گھوم گیا، حیران رہ گیا!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "بہترین منصوبہ ہے، طے رہا!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "خلاصہ کلام یہ ہے",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

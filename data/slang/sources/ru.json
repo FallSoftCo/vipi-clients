@@ -1,0 +1,3207 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ru",
+  "language_name": "Russian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Russian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Russian_slang",
+    "https://en.wiktionary.org/wiki/Category:Russian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Russian_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Russian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Russian_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Category:Russian_interjections",
+    "https://en.wiktionary.org/wiki/Category:Russian_proverbs",
+    "https://lidenz.com/russian-text-abbreviations/",
+    "https://russianprogress.com/",
+    "https://masterrussian.com/vocabulary/common_idioms.htm",
+    "vipi-grammar-lab:dist/russian-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "да ладно",
+      "en": "no way",
+      "canonical": "не может быть",
+      "gloss": "lit. yes okay (no way / come on)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "да ладно?",
+      "en": "no way?",
+      "canonical": "серьёзно?",
+      "gloss": "lit. yes okay? (really? / seriously?)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "да ну",
+      "en": "come on",
+      "canonical": "да брось",
+      "gloss": "lit. yes well (no way / come on)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ничего себе",
+      "en": "whoa",
+      "canonical": "вот это да",
+      "gloss": "lit. nothing to-self (wow / no way)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "вот это да",
+      "en": "wow",
+      "canonical": "поразительно",
+      "gloss": "lit. here this yes (what a surprise)",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ни фига себе",
+      "en": "no way",
+      "canonical": "ничего себе",
+      "gloss": "lit. not a fig to-self (mildly rude wow)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "да брось",
+      "en": "come on",
+      "canonical": "перестань",
+      "gloss": "lit. yes throw (stop it / come on)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "не может быть",
+      "en": "no way",
+      "canonical": "невероятно",
+      "gloss": "lit. cannot be",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "да ты что",
+      "en": "are you serious?",
+      "canonical": "ты серьёзно?",
+      "gloss": "lit. yes you what (disbelief)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ты серьёзно?",
+      "en": "are you serious?",
+      "canonical": "ты правда так думаешь?",
+      "gloss": "informal disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ты шутишь",
+      "en": "you're kidding",
+      "canonical": "ты несерьёзно",
+      "gloss": "informal teasing disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ты издеваешься?",
+      "en": "are you kidding me?",
+      "canonical": "ты шутишь надо мной?",
+      "gloss": "lit. are you mocking?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "без шуток",
+      "en": "no joke",
+      "canonical": "серьёзно",
+      "gloss": "lit. without jokes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "честное слово",
+      "en": "honestly",
+      "canonical": "правда",
+      "gloss": "lit. honest word",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "честно говоря",
+      "en": "to be honest",
+      "canonical": "откровенно говоря",
+      "gloss": "lit. honestly speaking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "зуб даю",
+      "en": "i swear",
+      "canonical": "клянусь",
+      "gloss": "lit. I give a tooth (strong promise)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "в смысле",
+      "en": "what do you mean",
+      "canonical": "что ты имеешь в виду",
+      "gloss": "lit. in sense (I mean / what?)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "в смысле?",
+      "en": "what do you mean?",
+      "canonical": "что ты имеешь в виду?",
+      "gloss": "casual clarification question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "само собой",
+      "en": "of course",
+      "canonical": "разумеется",
+      "gloss": "lit. itself by itself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ещё бы",
+      "en": "you bet",
+      "canonical": "конечно",
+      "gloss": "lit. still would (of course!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ну и ну",
+      "en": "well well",
+      "canonical": "вот так дела",
+      "gloss": "lit. well and well (astonishment)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "вот так дела",
+      "en": "what a situation",
+      "canonical": "вот это поворот",
+      "gloss": "lit. here so matters",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "вот это поворот",
+      "en": "what a twist",
+      "canonical": "неожиданно",
+      "gloss": "lit. here this turn (plot twist)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "без проблем",
+      "en": "no problem",
+      "canonical": "конечно",
+      "gloss": "lit. without problems",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ничего страшного",
+      "en": "no big deal",
+      "canonical": "всё в порядке",
+      "gloss": "lit. nothing scary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "не за что",
+      "en": "don't mention it",
+      "canonical": "пожалуйста",
+      "gloss": "lit. not for what",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "на здоровье",
+      "en": "you're welcome",
+      "canonical": "пользуйтесь на благо",
+      "gloss": "lit. onto health (after food/thanks, NOT sneeze!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "будь здоров",
+      "en": "bless you",
+      "canonical": "желаю здоровья",
+      "gloss": "lit. be healthy (after sneeze, masc.)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "будь здорова",
+      "en": "bless you",
+      "canonical": "желаю здоровья",
+      "gloss": "lit. be healthy (after sneeze, fem.)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "мой косяк",
+      "en": "my bad",
+      "canonical": "моя вина",
+      "gloss": "lit. my jamb/blunder",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "моя вина",
+      "en": "my fault",
+      "canonical": "я виноват",
+      "gloss": "informal ownership of mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "всё путём",
+      "en": "all good",
+      "canonical": "всё хорошо",
+      "gloss": "lit. everything by-the-way",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "всё ровно",
+      "en": "all good",
+      "canonical": "всё в порядке",
+      "gloss": "lit. everything even/smooth",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "всё ок",
+      "en": "all good",
+      "canonical": "всё хорошо",
+      "gloss": "casual reassurance",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "всё норм",
+      "en": "all good",
+      "canonical": "всё нормально",
+      "gloss": "casual chat reassurance",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "не парься",
+      "en": "don't worry",
+      "canonical": "не переживай",
+      "gloss": "lit. don't steam yourself",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "забей",
+      "en": "forget it",
+      "canonical": "не обращай внимания",
+      "gloss": "lit. hammer in (drop it / never mind)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "да забей",
+      "en": "never mind",
+      "canonical": "не обращай внимания",
+      "gloss": "lit. yes hammer in (forget about it)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "проехали",
+      "en": "forget it",
+      "canonical": "давай забудем",
+      "gloss": "lit. we drove past (moving on)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "бывает",
+      "en": "it happens",
+      "canonical": "такое случается",
+      "gloss": "lit. occurs (shrugging acceptance)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "всякое бывает",
+      "en": "things happen",
+      "canonical": "случается разное",
+      "gloss": "lit. all kinds occur",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "дело житейское",
+      "en": "it's no big deal",
+      "canonical": "обычное дело",
+      "gloss": "lit. a worldly matter",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ничего не поделаешь",
+      "en": "it is what it is",
+      "canonical": "с этим ничего не сделать",
+      "gloss": "lit. nothing can be done",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как есть",
+      "en": "it is what it is",
+      "canonical": "таким какой есть",
+      "gloss": "lit. as is",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "по рукам",
+      "en": "deal",
+      "canonical": "договорились",
+      "gloss": "lit. by the hands (handshake deal)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "заметано",
+      "en": "deal",
+      "canonical": "договорились",
+      "gloss": "lit. swept up / settled",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "звучит неплохо",
+      "en": "sounds good",
+      "canonical": "хорошая идея",
+      "gloss": "lit. sounds not bad",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "я в деле",
+      "en": "count me in",
+      "canonical": "я участвую",
+      "gloss": "lit. I am in the business",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "я за",
+      "en": "i'm in",
+      "canonical": "я согласен",
+      "gloss": "lit. I am for",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "я пас",
+      "en": "count me out",
+      "canonical": "я не буду участвовать",
+      "gloss": "lit. I pass (card game origin)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "справедливо",
+      "en": "fair enough",
+      "canonical": "логично",
+      "gloss": "lit. justly / fairly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "логично",
+      "en": "makes sense",
+      "canonical": "понятно и разумно",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как знаешь",
+      "en": "suit yourself",
+      "canonical": "решай сам",
+      "gloss": "lit. as you know",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как хочешь",
+      "en": "up to you",
+      "canonical": "выбирай сам",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "тебе решать",
+      "en": "up to you",
+      "canonical": "решение за тобой",
+      "gloss": "lit. to you to decide",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не торопись",
+      "en": "take your time",
+      "canonical": "не спеши",
+      "gloss": "lit. don't hurry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "я угощаю",
+      "en": "my treat",
+      "canonical": "я заплачу",
+      "gloss": "lit. I treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "за мой счёт",
+      "en": "it's on me",
+      "canonical": "я оплачу",
+      "gloss": "lit. at my bill",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "однозначно",
+      "en": "definitely",
+      "canonical": "безусловно",
+      "gloss": "lit. unambiguously",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сто пудов",
+      "en": "for sure",
+      "canonical": "точно",
+      "gloss": "lit. a hundred poods (100% certain)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "железно",
+      "en": "for sure",
+      "canonical": "точно и надёжно",
+      "gloss": "lit. iron-like (guaranteed)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "в точку",
+      "en": "spot on",
+      "canonical": "именно так",
+      "gloss": "lit. into the point/dot",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "отличный выбор",
+      "en": "good call",
+      "canonical": "правильное решение",
+      "gloss": "casual praise for a decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "хорошая мысль",
+      "en": "good point",
+      "canonical": "удачная мысль",
+      "gloss": "casual acknowledgment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "короче",
+      "en": "long story short",
+      "canonical": "одним словом",
+      "gloss": "lit. shorter (anyway / basically)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "прикольно",
+      "en": "cool",
+      "canonical": "здорово",
+      "gloss": "lit. amusingly / funnily (awesome)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "прикол",
+      "en": "funny thing",
+      "canonical": "шутка",
+      "gloss": "lit. joke / funny situation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "жиза",
+      "en": "so relatable",
+      "canonical": "жизненно",
+      "gloss": "clipped from жизненно (relatable truth)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "го",
+      "en": "let's go",
+      "canonical": "пойдём",
+      "gloss": "from English 'go'",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "погнали",
+      "en": "let's go",
+      "canonical": "пойдём",
+      "gloss": "lit. we chased off (let's roll)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "держись",
+      "en": "hang in there",
+      "canonical": "не сдавайся",
+      "gloss": "lit. hold on (stay strong)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "не кисни",
+      "en": "cheer up",
+      "canonical": "не грусти",
+      "gloss": "lit. don't go sour",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не вешай нос",
+      "en": "keep your chin up",
+      "canonical": "не унывай",
+      "gloss": "lit. don't hang your nose",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "красавчик",
+      "en": "well done",
+      "canonical": "молодец",
+      "gloss": "lit. handsome guy (champ / nailed it)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "красава",
+      "en": "way to go",
+      "canonical": "молодец",
+      "gloss": "casual praise (champ)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кайф",
+      "en": "awesome",
+      "canonical": "удовольствие",
+      "gloss": "lit. high / bliss (so good)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "огонь",
+      "en": "fire",
+      "canonical": "отлично",
+      "gloss": "lit. fire (awesome!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "топ",
+      "en": "top tier",
+      "canonical": "лучший",
+      "gloss": "from English 'top' (great)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "круто",
+      "en": "awesome",
+      "canonical": "отлично",
+      "gloss": "lit. steeply (cool!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "здорово",
+      "en": "great",
+      "canonical": "отлично",
+      "gloss": "lit. healthily (great — watch stress!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "обалдеть",
+      "en": "wow",
+      "canonical": "поразительно",
+      "gloss": "colloquial amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "офигеть",
+      "en": "whoa",
+      "canonical": "невероятно",
+      "gloss": "mild slang amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "блин",
+      "en": "darn",
+      "canonical": "вот досада",
+      "gloss": "lit. pancake (mild euphemism)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "капец",
+      "en": "oh no",
+      "canonical": "ужасно",
+      "gloss": "mild slang shock / disaster",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "жесть",
+      "en": "that's wild",
+      "canonical": "кошмар",
+      "gloss": "lit. tinplate (intense / crazy)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "угар",
+      "en": "hilarious",
+      "canonical": "очень смешно",
+      "gloss": "lit. fume (crack-up / hilarious)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "кринж",
+      "en": "cringe",
+      "canonical": "неловко",
+      "gloss": "from English 'cringe'",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "вайб",
+      "en": "vibe",
+      "canonical": "атмосфера",
+      "gloss": "from English 'vibe'",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "чилл",
+      "en": "chill",
+      "canonical": "отдых",
+      "gloss": "from English 'chill'",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "краш",
+      "en": "crush",
+      "canonical": "симпатия",
+      "gloss": "from English 'crush' (romantic)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "рофл",
+      "en": "rofl",
+      "canonical": "шутка",
+      "gloss": "from English 'ROFL' (joke)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не рофли",
+      "en": "stop joking",
+      "canonical": "не шути",
+      "gloss": "lit. don't ROFL",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "походу",
+      "en": "apparently",
+      "canonical": "видимо",
+      "gloss": "lit. along the way (seems like)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "типа того",
+      "en": "kind of",
+      "canonical": "вроде того",
+      "gloss": "lit. type of that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "типа",
+      "en": "like",
+      "canonical": "как бы",
+      "gloss": "filler 'like / sort of'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "лан",
+      "en": "okay",
+      "canonical": "ладно",
+      "gloss": "clipped casual 'alright'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "чё",
+      "en": "what",
+      "canonical": "что",
+      "gloss": "colloquial phonetic spelling of что",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "чё как",
+      "en": "what's up",
+      "canonical": "как дела",
+      "gloss": "lit. what how",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как сам?",
+      "en": "how's it going?",
+      "canonical": "как твои дела?",
+      "gloss": "lit. how self?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как жизнь?",
+      "en": "how's life?",
+      "canonical": "как дела?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сколько лет сколько зим",
+      "en": "long time no see",
+      "canonical": "давно не виделись",
+      "gloss": "lit. how many summers how many winters",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "давно не виделись",
+      "en": "long time no see",
+      "canonical": "мы долго не встречались",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "давай, пока!",
+      "en": "catch you later",
+      "canonical": "пока, до встречи!",
+      "gloss": "lit. give, for-now!",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "до скорого",
+      "en": "see you soon",
+      "canonical": "скоро увидимся",
+      "gloss": "lit. until soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "спишемся",
+      "en": "talk soon",
+      "canonical": "напишем друг другу",
+      "gloss": "lit. we'll write each other",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на связи",
+      "en": "keep in touch",
+      "canonical": "будем на связи",
+      "gloss": "lit. on the connection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "держи в курсе",
+      "en": "keep me posted",
+      "canonical": "сообщай новости",
+      "gloss": "lit. keep in the course",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "дай знать",
+      "en": "let me know",
+      "canonical": "сообщи мне",
+      "gloss": "lit. give to know",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "маякни",
+      "en": "ping me",
+      "canonical": "дай знать",
+      "gloss": "lit. beacon me",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "скинь",
+      "en": "send me",
+      "canonical": "пришли",
+      "gloss": "lit. toss down (send file/link/money)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "чиркани",
+      "en": "drop me a line",
+      "canonical": "напиши мне",
+      "gloss": "lit. scribble/strike me",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "вылетаю",
+      "en": "on my way",
+      "canonical": "уже выхожу",
+      "gloss": "lit. I'm flying out (leaving right now)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "уже в пути",
+      "en": "on my way",
+      "canonical": "еду к тебе",
+      "gloss": "lit. already on the way",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "уже бегу",
+      "en": "on my way",
+      "canonical": "спешу",
+      "gloss": "lit. already running",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сейчас вернусь",
+      "en": "be right back",
+      "canonical": "скоро буду",
+      "gloss": "returning shortly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "минутку",
+      "en": "hold on",
+      "canonical": "подожди минуту",
+      "gloss": "lit. a little minute",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "погоди",
+      "en": "hold on",
+      "canonical": "подожди",
+      "gloss": "colloquial 'wait up'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "не кипятись",
+      "en": "calm down",
+      "canonical": "успокойся",
+      "gloss": "lit. don't boil",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не бери в голову",
+      "en": "don't stress",
+      "canonical": "не переживай",
+      "gloss": "lit. don't take into head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "выдохни",
+      "en": "chill out",
+      "canonical": "расслабься",
+      "gloss": "lit. exhale",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "расслабься",
+      "en": "take it easy",
+      "canonical": "успокойся",
+      "gloss": "casual calming phrase",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "отстань",
+      "en": "knock it off",
+      "canonical": "оставь меня в покое",
+      "gloss": "lit. fall behind (leave me alone)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "хватит",
+      "en": "cut it out",
+      "canonical": "прекрати",
+      "gloss": "lit. enough (stop it)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "не морочь голову",
+      "en": "give me a break",
+      "canonical": "перестань надоедать",
+      "gloss": "lit. don't fog the head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "да отстань ты",
+      "en": "leave me alone",
+      "canonical": "перестань",
+      "gloss": "emphatic dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "не гони",
+      "en": "stop bluffing",
+      "canonical": "не преувеличивай",
+      "gloss": "lit. don't chase/drive (stop kidding)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "я без понятия",
+      "en": "no idea",
+      "canonical": "я не знаю",
+      "gloss": "lit. I am without concept",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "понятия не имею",
+      "en": "no idea",
+      "canonical": "совершенно не знаю",
+      "gloss": "lit. I have no concept",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "кто ж его знает",
+      "en": "beats me",
+      "canonical": "никто не знает",
+      "gloss": "lit. who would know it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "чёрт его знает",
+      "en": "who knows",
+      "canonical": "я не знаю",
+      "gloss": "lit. the devil knows it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "бог его знает",
+      "en": "god knows",
+      "canonical": "никто не знает",
+      "gloss": "lit. God knows",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "умираю с голоду",
+      "en": "i'm starving",
+      "canonical": "я очень голоден",
+      "gloss": "lit. dying of hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "я выжатый как лимон",
+      "en": "i'm exhausted",
+      "canonical": "я очень устал",
+      "gloss": "lit. squeezed like a lemon",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сил нет",
+      "en": "i'm exhausted",
+      "canonical": "я очень устал",
+      "gloss": "lit. no strengths",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "валимся с ног",
+      "en": "exhausted",
+      "canonical": "очень устали",
+      "gloss": "lit. falling off our feet",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на боковую",
+      "en": "hit the sack",
+      "canonical": "ложиться спать",
+      "gloss": "lit. onto the side",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "пора на боковую",
+      "en": "time for bed",
+      "canonical": "пора спать",
+      "gloss": "lit. time for the side",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сладких снов",
+      "en": "sweet dreams",
+      "canonical": "спокойной ночи",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "спокойной ночи",
+      "en": "good night",
+      "canonical": "доброй ночи",
+      "gloss": "lit. of-calm night",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "приятного аппетита",
+      "en": "enjoy your meal",
+      "canonical": "желаю приятного аппетита",
+      "gloss": "standard meal wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "закругляемся",
+      "en": "call it a day",
+      "canonical": "заканчиваем",
+      "gloss": "lit. we're rounding off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "хорошего пути",
+      "en": "safe travels",
+      "canonical": "счастливого пути",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "счастливого пути",
+      "en": "safe travels",
+      "canonical": "удачной дороги",
+      "gloss": "lit. happy path",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "напиши как доберёшься",
+      "en": "text me when you get home",
+      "canonical": "сообщи когда приедешь",
+      "gloss": "safety check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "поправляйся",
+      "en": "get well soon",
+      "canonical": "выздоравливай",
+      "gloss": "warm recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "береги себя",
+      "en": "take care",
+      "canonical": "заботься о себе",
+      "gloss": "warm goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "скучаю",
+      "en": "miss you",
+      "canonical": "мне тебя не хватает",
+      "gloss": "casual affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "горжусь тобой",
+      "en": "so proud of you",
+      "canonical": "я очень горжусь тобой",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ты справишься",
+      "en": "you got this",
+      "canonical": "у тебя получится",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "у тебя получится",
+      "en": "you got this",
+      "canonical": "ты сможешь",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "моё почтение",
+      "en": "respect",
+      "canonical": "браво",
+      "gloss": "lit. my respect (hats off)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "в точку попал",
+      "en": "nailed it",
+      "canonical": "сделал идеально",
+      "gloss": "lit. hit right on the dot",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ни пуха ни пера",
+      "en": "break a leg",
+      "canonical": "удачи",
+      "gloss": "lit. neither down nor feather",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "к чёрту",
+      "en": "to hell with it",
+      "canonical": "традиционный ответ на удачу",
+      "gloss": "lit. to the devil (traditional reply to ни пуха ни пера)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "проще пареной репы",
+      "en": "piece of cake",
+      "canonical": "очень просто",
+      "gloss": "lit. simpler than steamed turnip",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "как два пальца",
+      "en": "super easy",
+      "canonical": "очень просто",
+      "gloss": "elliptical slang for very easy",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "раз плюнуть",
+      "en": "piece of cake",
+      "canonical": "очень легко",
+      "gloss": "lit. once to spit",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "держу кулачки",
+      "en": "fingers crossed",
+      "canonical": "желаю удачи",
+      "gloss": "lit. I hold little fists",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кулачки держу",
+      "en": "fingers crossed",
+      "canonical": "надеюсь на удачу",
+      "gloss": "lit. holding fists",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "лёгок на помине",
+      "en": "speak of the devil",
+      "canonical": "вот и он",
+      "gloss": "lit. light on mention",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "не в своей тарелке",
+      "en": "out of sorts",
+      "canonical": "неловко себя чувствует",
+      "gloss": "lit. not in one's own plate",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "делать из мухи слона",
+      "en": "make a mountain out of a molehill",
+      "canonical": "преувеличивать",
+      "gloss": "lit. make an elephant from a fly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "вешать лапшу на уши",
+      "en": "pull someone's leg",
+      "canonical": "обманывать",
+      "gloss": "lit. hang noodles on ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ломать голову",
+      "en": "rack one's brains",
+      "canonical": "долго думать",
+      "gloss": "lit. break one's head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "брать себя в руки",
+      "en": "pull yourself together",
+      "canonical": "успокоиться",
+      "gloss": "lit. take oneself in hands",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "руки не доходят",
+      "en": "haven't gotten around to it",
+      "canonical": "не хватает времени",
+      "gloss": "lit. hands don't reach",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кот наплакал",
+      "en": "next to nothing",
+      "canonical": "очень мало",
+      "gloss": "lit. a cat cried",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как две капли воды",
+      "en": "like two peas in a pod",
+      "canonical": "очень похожи",
+      "gloss": "lit. like two drops of water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "золотые руки",
+      "en": "very handy",
+      "canonical": "умелый мастер",
+      "gloss": "lit. golden hands",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "остаться с носом",
+      "en": "left empty-handed",
+      "canonical": "остаться ни с чем",
+      "gloss": "lit. be left with the nose",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как из ведра",
+      "en": "pouring heavily",
+      "canonical": "очень сильный дождь",
+      "gloss": "lit. like from a bucket",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "вот где собака зарыта",
+      "en": "that's the crux",
+      "canonical": "вот в чём причина",
+      "gloss": "lit. that's where the dog is buried",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "душа в пятки ушла",
+      "en": "scared stiff",
+      "canonical": "очень испугался",
+      "gloss": "lit. soul went into heels",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ни свет ни заря",
+      "en": "at the crack of dawn",
+      "canonical": "очень рано",
+      "gloss": "lit. neither light nor dawn",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "как снег на голову",
+      "en": "out of the blue",
+      "canonical": "совершенно неожиданно",
+      "gloss": "lit. like snow on the head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ни с того ни с сего",
+      "en": "out of nowhere",
+      "canonical": "без причины",
+      "gloss": "lit. neither from that nor this",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "раз в сто лет",
+      "en": "once in a blue moon",
+      "canonical": "очень редко",
+      "gloss": "lit. once in a hundred years",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на вес золота",
+      "en": "worth its weight in gold",
+      "canonical": "очень ценный",
+      "gloss": "lit. by weight of gold",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "влетит в копеечку",
+      "en": "cost a fortune",
+      "canonical": "будет стоить очень дорого",
+      "gloss": "lit. fly into a kopeck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "на одной волне",
+      "en": "on the same page",
+      "canonical": "отлично понимаем друг друга",
+      "gloss": "lit. on the same wave",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "рот на замке",
+      "en": "my lips are sealed",
+      "canonical": "я никому не скажу",
+      "gloss": "lit. mouth on a lock",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "немой как рыба",
+      "en": "tight-lipped",
+      "canonical": "буду молчать",
+      "gloss": "lit. mute like a fish",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "рассказывай всё",
+      "en": "spill the tea",
+      "canonical": "расскажи подробности",
+      "gloss": "casual prompt for news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "колись",
+      "en": "spill the beans",
+      "canonical": "признавайся",
+      "gloss": "lit. split/crack (confess / tell me)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "я весь во внимании",
+      "en": "i'm all ears",
+      "canonical": "я внимательно слушаю",
+      "gloss": "lit. I am all in attention",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "в двух словах",
+      "en": "in a nutshell",
+      "canonical": "коротко говоря",
+      "gloss": "lit. in two words",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "если коротко",
+      "en": "long story short",
+      "canonical": "короче говоря",
+      "gloss": "lit. if briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "лучше поздно чем никогда",
+      "en": "better late than never",
+      "canonical": "пословица",
+      "gloss": "lit. better late than never",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "легко сказать",
+      "en": "easier said than done",
+      "canonical": "сделать сложнее",
+      "gloss": "lit. easy to say",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "время летит",
+      "en": "time flies",
+      "canonical": "время быстро идёт",
+      "gloss": "lit. time flies",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "пока всё идёт хорошо",
+      "en": "so far so good",
+      "canonical": "пока всё отлично",
+      "gloss": "lit. so far all goes well",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нездоровится",
+      "en": "under the weather",
+      "canonical": "плохо себя чувствую",
+      "gloss": "colloquial feeling unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "стиснуть зубы",
+      "en": "bite the bullet",
+      "canonical": "перетерпеть",
+      "gloss": "lit. clench teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "гнать халтуру",
+      "en": "cut corners",
+      "canonical": "делать небрежно",
+      "gloss": "lit. churn out shoddy work",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "подкалывать",
+      "en": "pull someone's leg",
+      "canonical": "шутить над кем-то",
+      "gloss": "lit. pin/poke gently",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "в чём подвох?",
+      "en": "what's the catch?",
+      "canonical": "какой скрытый минус?",
+      "gloss": "lit. in what is the snag?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "какая досада",
+      "en": "what a shame",
+      "canonical": "как жаль",
+      "gloss": "casual disappointment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "как жаль",
+      "en": "too bad",
+      "canonical": "очень жаль",
+      "gloss": "sympathy/regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "как гора с плеч",
+      "en": "what a relief",
+      "canonical": "большое облегчение",
+      "gloss": "lit. like a mountain off the shoulders",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "крыша едет",
+      "en": "losing my mind",
+      "canonical": "схожу с ума",
+      "gloss": "lit. roof is sliding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "вынос мозга",
+      "en": "mind blown",
+      "canonical": "невероятно",
+      "gloss": "lit. brain takeout",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "базара нет",
+      "en": "no doubt",
+      "canonical": "конечно",
+      "gloss": "lit. there is no bazaar (sure thing)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "кстати",
+      "en": "by the way",
+      "canonical": "между прочим",
+      "gloss": "lit. to the appropriateness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "между прочим",
+      "en": "by the way",
+      "canonical": "кстати",
+      "gloss": "lit. among other things",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "спасибо огромное",
+      "en": "thanks a ton",
+      "canonical": "большое спасибо",
+      "gloss": "emphatic casual thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "то же самое",
+      "en": "same here",
+      "canonical": "у меня так же",
+      "gloss": "lit. the same",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "жизненно",
+      "en": "relatable",
+      "canonical": "так и есть",
+      "gloss": "lit. lifelike (so true!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "с днём рождения",
+      "en": "happy birthday",
+      "canonical": "поздравляю с днём рождения",
+      "gloss": "lit. with the day of birth",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "за нас",
+      "en": "cheers",
+      "canonical": "тост",
+      "gloss": "lit. for us",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "спс",
+      "canonical": "спасибо",
+      "gloss": "chat shorthand for спасибо (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "спсб",
+      "canonical": "спасибо",
+      "gloss": "chat shorthand for спасибо (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "пж",
+      "canonical": "пожалуйста",
+      "gloss": "chat shorthand for пожалуйста (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "пжл",
+      "canonical": "пожалуйста",
+      "gloss": "chat shorthand for пожалуйста (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "пжлст",
+      "canonical": "пожалуйста",
+      "gloss": "chat shorthand for пожалуйста (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "плз",
+      "canonical": "пожалуйста",
+      "gloss": "transliterated 'plz' (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "норм",
+      "canonical": "нормально",
+      "gloss": "chat shorthand for нормально (fine/okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "хз",
+      "canonical": "не знаю",
+      "gloss": "internet acronym for 'I don't know' (euphemistic/vulgar origin)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "крч",
+      "canonical": "короче",
+      "gloss": "chat shorthand for короче (in short / anyway)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "мб",
+      "canonical": "может быть",
+      "gloss": "chat shorthand for может быть (maybe)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "чзх",
+      "canonical": "что за ерунда",
+      "gloss": "internet acronym for WTF (softened canonical)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "прив",
+      "canonical": "привет",
+      "gloss": "chat clipping for привет (hi)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "чд",
+      "canonical": "что делаешь",
+      "gloss": "chat acronym for что делаешь (whatcha doing?)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "кд",
+      "canonical": "как дела",
+      "gloss": "chat acronym for как дела (how are you?)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "нзч",
+      "canonical": "не за что",
+      "gloss": "chat acronym for не за что (you're welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "дд",
+      "canonical": "добрый день",
+      "gloss": "chat acronym for добрый день (good afternoon)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "дв",
+      "canonical": "добрый вечер",
+      "gloss": "chat acronym for добрый вечер (good evening)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ду",
+      "canonical": "доброе утро",
+      "gloss": "chat acronym for доброе утро (good morning)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "сн",
+      "canonical": "спокойной ночи",
+      "gloss": "chat acronym for спокойной ночи (good night)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "хзч",
+      "canonical": "не знаю что",
+      "gloss": "chat acronym for 'no idea what'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "оки",
+      "canonical": "хорошо",
+      "gloss": "playful chat form of ок (okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "лан",
+      "canonical": "ладно",
+      "gloss": "chat clipping of ладно (alright)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "щас",
+      "canonical": "сейчас",
+      "gloss": "colloquial phonetic spelling of сейчас (right now)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "тя",
+      "canonical": "тебя",
+      "gloss": "chat contraction of тебя (you, acc./gen.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "гз",
+      "canonical": "поздравляю",
+      "gloss": "gaming/chat shorthand from English 'GZ/grats'",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "збс",
+      "canonical": "отлично",
+      "gloss": "coarse internet shorthand meaning awesome (softened canonical)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "пон",
+      "canonical": "понял",
+      "gloss": "Gen-Z Russian chat clipping of понял (got it)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ясн",
+      "canonical": "ясно",
+      "gloss": "chat clipping of ясно (clear/got it)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "да ладно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "мой косяк",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "звучит отлично",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "всё хорошо",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "не переживай",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "без проблем",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "ничего страшного",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "уже в пути",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "сейчас вернусь",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "серьёзно",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "серьёзно?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "честное слово",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "забей",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "держись",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "проще пареной репы",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "ни пуха ни пера",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "сколько лет, сколько зим",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "береги себя",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "как сам",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "как дела?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "как жизнь?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "справедливо",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "логично",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "всегда пожалуйста",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "не за что",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "держу кулачки",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "отличное решение",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "я в деле",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "я за",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "просто шучу",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "как знаешь",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "дай знать",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "держи в курсе",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "давай, пока",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "спишемся",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "спи крепко",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "сладких снов",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "у меня так же",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "удачи",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ничего не поделаешь",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "погоди",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "подожди секунду",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "минутку",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "да ладно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "ещё бы",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "кто ж его знает",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "понятия не имею",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "умираю с голоду",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "я без сил",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "честно говоря",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "если честно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "кстати",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "спасибо огромное",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "пожалуйста",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "будь здоров",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "за нас",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "какая досада",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "жаль",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "это просто жесть",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "это круто",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "конечно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "без проблем",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "понял",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "я угощаю",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "за мой счёт",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "тебе решать",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "не торопись",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "не спеши",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "напиши, как доберёшься",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "доберись благополучно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "счастливого пути",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "поправляйся",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "с днём рождения",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "приятного аппетита",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "доброе утро",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "спокойной ночи",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "до скорого",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "до завтра",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "скучаю",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "люблю тебя",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "горжусь тобой",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "так держать",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "отлично получилось",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "молодец",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "хорошая мысль",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "точно",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "ты справишься",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "успокойся",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "не бери в голову",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "расслабься",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "рот на замке",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "выкладывай новости",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "хватит",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "прекрати",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "да брось",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "ты шутишь",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "ты издеваешься?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "в чём подвох?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "короче говоря",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "лучше поздно, чем никогда",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "легко сказать, да трудно сделать",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "лёгок на помине",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "что-то нездоровится",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "раз в сто лет",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "влетит в копеечку",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "пора на боковую",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "давай закругляться",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "стиснуть зубы",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "делать на скорую руку",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "шучу над тобой",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "на одной волне",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "как снег на голову",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "пока всё идёт хорошо",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "время летит",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "как гора с плеч",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "держу кулачки!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "я весь во внимании",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "вынос мозга",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "отличный план",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "в двух словах",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

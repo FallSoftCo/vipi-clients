@@ -78,6 +78,9 @@ internal data class ActiveVoiceCallState(
     val localDtlsFingerprint: String? = null,
     val remoteDtlsFingerprint: String? = null,
     val dtlsFingerprintPrefix: String? = null,
+    val localAudioLevel: Float = 0f,
+    val remoteAudioLevel: Float = 0f,
+    val sanctuarySilenced: Boolean = false,
 )
 
 internal interface CallSessionHandle {
@@ -115,6 +118,9 @@ internal interface CallSignalingBridge {
 }
 
 internal class ChatSessionCallBridge(private val session: ChatSession) : CallSignalingBridge {
+    internal val sessionContext: android.content.Context
+        get() = session.appContext
+
     private val snapshotDevice: DeviceCredential? = session.eventDevice()
     private val leasedTransport = session.sessionApi
     @Volatile private var invalidatedBySignOut = false

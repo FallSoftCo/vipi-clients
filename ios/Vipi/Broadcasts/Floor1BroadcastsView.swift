@@ -69,7 +69,9 @@ public struct Floor1BroadcastsActions {
     public let onToggleVoicePlayback: (String) -> Void
     public let onPublishStatusNote: (String, String?) -> Void
     public let onPublishVoicePostcard: (Int64, [Int]) -> Void
+    public let onPublishVoicePostcardMedia: ((URL, Int64, [Int]) -> Void)?
     public let onPublishRitual: (GreetingRitualKind, String, String?) -> Void
+    public let onPublishRitualAsync: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)?
     public let onReciprocateRitual: (GreetingRitualKind, String?) -> Void
 
     public init(
@@ -79,7 +81,9 @@ public struct Floor1BroadcastsActions {
         onToggleVoicePlayback: @escaping (String) -> Void = { _ in },
         onPublishStatusNote: @escaping (String, String?) -> Void = { _, _ in },
         onPublishVoicePostcard: @escaping (Int64, [Int]) -> Void = { _, _ in },
+        onPublishVoicePostcardMedia: ((URL, Int64, [Int]) -> Void)? = nil,
         onPublishRitual: @escaping (GreetingRitualKind, String, String?) -> Void = { _, _, _ in },
+        onPublishRitualAsync: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)? = nil,
         onReciprocateRitual: @escaping (GreetingRitualKind, String?) -> Void = { _, _ in }
     ) {
         self.onReturnToHorizon = onReturnToHorizon
@@ -88,7 +92,9 @@ public struct Floor1BroadcastsActions {
         self.onToggleVoicePlayback = onToggleVoicePlayback
         self.onPublishStatusNote = onPublishStatusNote
         self.onPublishVoicePostcard = onPublishVoicePostcard
+        self.onPublishVoicePostcardMedia = onPublishVoicePostcardMedia
         self.onPublishRitual = onPublishRitual
+        self.onPublishRitualAsync = onPublishRitualAsync
         self.onReciprocateRitual = onReciprocateRitual
     }
 }
@@ -117,6 +123,7 @@ public struct Floor1BroadcastsView: View {
     @State private var didInitializeState: Bool = false
     @State private var isPagingCards: Bool = false
     @State private var measuredCardHeights: [String: CGFloat] = [:]
+    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     public init(state: Floor1BroadcastsUiState, actions: Floor1BroadcastsActions) {
         self.state = state
@@ -149,11 +156,16 @@ public struct Floor1BroadcastsView: View {
                     peers: effectivePeers
                 )
             )
+            let ritualWindow = DailyRitualMomentPolicy.activeRitualWindow(
+                nowMs: state.nowMs,
+                localZoneId: state.localZoneId
+            )
             let horizonUiState = LivingHorizonUiState(
                 expandFraction: 1,
                 fullFillHeightPt: stageH,
                 localMinuteOfDay: state.localMinuteOfDay,
                 aloneTimeActive: state.aloneTimeActive,
+                activeRitualWindow: ritualWindow.isActive,
                 peers: effectivePeers,
                 focusedPeerId: focusedSenderId,
                 showInSpaceBroadcastStrip: false,
@@ -185,64 +197,19 @@ public struct Floor1BroadcastsView: View {
                 focusedPeerId: focusedSenderId,
                 peerCharacterXOverrides: stageFgPlan.peerCharacterXOverrides
             )
-            let meadowArgb = horizonLayout.skyWash.foregroundMeadowArgb
-            let zenithArgb = horizonLayout.skyWash.zenithArgb
-            let mr = Double((meadowArgb >> 16) & 0xFF) / 255.0
-            let mg = Double((meadowArgb >> 8) & 0xFF) / 255.0
-            let mb = Double(meadowArgb & 0xFF) / 255.0
-            let zr = Double((zenithArgb >> 16) & 0xFF) / 255.0
-            let zg = Double((zenithArgb >> 8) & 0xFF) / 255.0
-            let zb = Double(zenithArgb & 0xFF) / 255.0
-            let topR = min(max(mr * 0.56 + zr * 0.22, 0.08), 0.36)
-            let topG = min(max(mg * 0.58 + zg * 0.22, 0.09), 0.38)
-            let topB = min(max(mb * 0.54 + zb * 0.28, 0.11), 0.42)
-            let apronTop = Color(red: topR, green: topG, blue: topB)
-            let apronBottom = Color(
-                red: min(max(topR * 0.52, 0.05), 0.20),
-                green: min(max(topG * 0.54, 0.05), 0.22),
-                blue: min(max(topB * 0.62, 0.07), 0.26)
-            )
+            let apron = Self.resolveApronColors(from: horizonLayout.skyWash)
+            let apronTop = apron.top
+            let apronBottom = apron.bottom
             let stageMeltH = stageH * 0.28
 
             ZStack(alignment: .bottom) {
-                VStack(spacing: 0) {
-                    ZStack(alignment: .bottom) {
-                        LivingHorizonCanvas(
-                            state: horizonUiState,
-                            actions: LivingHorizonActions(
-                                onPeerOrbTapped: { peerId in
-                                    if let idx = DailyRitualMomentPolicy.cardIndex(forSender: peerId, in: cards) {
-                                        stepToCard(at: idx, in: cards)
-                                    }
-                                },
-                                onToggleHorizonStage: actions.onReturnToHorizon
-                            ),
-                            reduceMotionOverride: reduceMotion,
-                            forcePauseAmbient: isPagingCards
-                        )
-                        LinearGradient(
-                            stops: [
-                                .init(color: .clear, location: 0.0),
-                                .init(color: apronTop.opacity(0.62), location: 0.55),
-                                .init(color: apronTop, location: 1.0)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: stageMeltH)
-                        .allowsHitTesting(false)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(
-                    LinearGradient(
-                        colors: [apronTop, apronBottom],
-                        startPoint: .center,
-                        endPoint: .bottom
-                    )
+                stageBackdrop(
+                    horizonUiState: horizonUiState,
+                    cards: cards,
+                    stageMeltH: stageMeltH,
+                    apronTop: apronTop,
+                    apronBottom: apronBottom
                 )
-                .ignoresSafeArea()
 
                 VStack {
                     floatingTopChrome(
@@ -254,28 +221,7 @@ public struct Floor1BroadcastsView: View {
 
                 VStack(spacing: 10) {
                     if let syncError = state.syncError, !syncError.isEmpty {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.45))
-                            Text(String(localized: "Couldn’t reach your circle right now. Please try again."))
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(Color(red: 0.99, green: 0.96, blue: 0.91))
-                                .lineLimit(2)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(
-                            Color(red: 0.25, green: 0.14, blue: 0.16).opacity(0.92),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(Color(red: 0.99, green: 0.80, blue: 0.45).opacity(0.35), lineWidth: 1)
-                        )
-                        .padding(.horizontal, 18)
-                        .accessibilityIdentifier("floor1-broadcast-sync-error")
+                        syncErrorBanner
                     }
                     if composerOpen {
                         BroadcastComposerCardView(
@@ -286,6 +232,12 @@ public struct Floor1BroadcastsView: View {
                             onPublishVoicePostcard: { dur, wave in
                                 actions.onPublishVoicePostcard(dur, wave)
                                 composerOpen = false
+                            },
+                            onPublishVoicePostcardMedia: actions.onPublishVoicePostcardMedia.map { handler in
+                                { url, dur, wave in
+                                    handler(url, dur, wave)
+                                    composerOpen = false
+                                }
                             },
                             onDismiss: { composerOpen = false }
                         )
@@ -337,6 +289,117 @@ public struct Floor1BroadcastsView: View {
             guard resolvedIndex + 1 < cards.count else { return }
             stepToCard(at: resolvedIndex + 1, in: cards)
         }
+        .sheet(item: $activeRitualSheet) { presentation in
+            DailyRitualMomentSheet(
+                initialKind: presentation.kind,
+                initialSceneId: presentation.sceneId,
+                broadcastsStore: BroadcastsLocalStore.activeInstanceOrNull(),
+                onPublishRitual: { content, store in
+                    if let asyncHandler = actions.onPublishRitualAsync {
+                        return await asyncHandler(content, store)
+                    }
+                    guard case .greetingRitual(let ritual) = content else { return false }
+                    actions.onPublishRitual(ritual.ritualKind, ritual.sceneId, ritual.note)
+                    return true
+                }
+            )
+        }
+    }
+
+    private static func resolveApronColors(from skyWash: HorizonSkyWash) -> (top: Color, bottom: Color) {
+        let meadowArgb = skyWash.foregroundMeadowArgb
+        let zenithArgb = skyWash.zenithArgb
+        let mr = Double((meadowArgb >> 16) & 0xFF) / 255.0
+        let mg = Double((meadowArgb >> 8) & 0xFF) / 255.0
+        let mb = Double(meadowArgb & 0xFF) / 255.0
+        let zr = Double((zenithArgb >> 16) & 0xFF) / 255.0
+        let zg = Double((zenithArgb >> 8) & 0xFF) / 255.0
+        let zb = Double(zenithArgb & 0xFF) / 255.0
+        let topR = min(max(mr * 0.56 + zr * 0.22, 0.08), 0.36)
+        let topG = min(max(mg * 0.58 + zg * 0.22, 0.09), 0.38)
+        let topB = min(max(mb * 0.54 + zb * 0.28, 0.11), 0.42)
+        let top = Color(red: topR, green: topG, blue: topB)
+        let bottom = Color(
+            red: min(max(topR * 0.52, 0.05), 0.20),
+            green: min(max(topG * 0.54, 0.05), 0.22),
+            blue: min(max(topB * 0.62, 0.07), 0.26)
+        )
+        return (top, bottom)
+    }
+
+    private func stageBackdrop(
+        horizonUiState: LivingHorizonUiState,
+        cards: [BroadcastDeckCard],
+        stageMeltH: CGFloat,
+        apronTop: Color,
+        apronBottom: Color
+    ) -> some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                LivingHorizonCanvas(
+                    state: horizonUiState,
+                    actions: LivingHorizonActions(
+                        onPeerOrbTapped: { peerId in
+                            if let idx = DailyRitualMomentPolicy.cardIndex(forSender: peerId, in: cards) {
+                                stepToCard(at: idx, in: cards)
+                            }
+                        },
+                        onToggleHorizonStage: actions.onReturnToHorizon,
+                        onLampTapped: {
+                            activeRitualSheet = .current(for: state.localMinuteOfDay)
+                        }
+                    ),
+                    reduceMotionOverride: reduceMotion,
+                    forcePauseAmbient: isPagingCards
+                )
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: apronTop.opacity(0.62), location: 0.55),
+                        .init(color: apronTop, location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: stageMeltH)
+                .allowsHitTesting(false)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(
+            LinearGradient(
+                colors: [apronTop, apronBottom],
+                startPoint: .center,
+                endPoint: .bottom
+            )
+        )
+        .ignoresSafeArea()
+    }
+
+    private var syncErrorBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.45))
+            Text(String(localized: "Couldn’t reach your circle right now. Please try again."))
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Color(red: 0.99, green: 0.96, blue: 0.91))
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            Color(red: 0.25, green: 0.14, blue: 0.16).opacity(0.92),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color(red: 0.99, green: 0.80, blue: 0.45).opacity(0.35), lineWidth: 1)
+        )
+        .padding(.horizontal, 18)
+        .accessibilityIdentifier("floor1-broadcast-sync-error")
     }
 
     private func resolveActiveIndex(in cards: [BroadcastDeckCard]) -> Int {

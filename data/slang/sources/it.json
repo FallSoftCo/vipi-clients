@@ -1,0 +1,3152 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "it",
+  "language_name": "Italian",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Italian_idioms",
+    "https://en.wiktionary.org/wiki/Category:Italian_slang",
+    "https://en.wiktionary.org/wiki/Category:Italian_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Italian_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Italian_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Italian_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Appendix:Italian_slang",
+    "https://www.treccani.it/vocabolario/",
+    "https://www.wordreference.com/iten/",
+    "https://www.dailyitalianwords.com/",
+    "https://tatoeba.org/en/sentences/search?from=ita"
+  ],
+  "whole_utterances": [
+    {
+      "key": "va bene",
+      "en": "sounds good / okay / alright",
+      "canonical": "d'accordo",
+      "gloss": "lit. it goes well (universal agreement)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "vabbè",
+      "en": "oh well / alright anyway",
+      "canonical": "va bene, pazienza",
+      "gloss": "spoken fusion of va bene",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "d'accordo",
+      "en": "agreed / sounds good",
+      "canonical": "sono d'accordo",
+      "gloss": "standard agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ci sto",
+      "en": "I'm down / count me in",
+      "canonical": "sono d'accordo, partecipo",
+      "gloss": "lit. I stay there (I'm in!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "conta su di me",
+      "en": "count me in / count on me",
+      "canonical": "puoi contare su di me",
+      "gloss": "reassurance / joining",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi sembra una buona idea",
+      "en": "sounds good / good call",
+      "canonical": "è una buona idea",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "suona bene",
+      "en": "sounds good",
+      "canonical": "mi sembra ottimo",
+      "gloss": "agreement to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nessun problema",
+      "en": "no problem",
+      "canonical": "non c'è problema",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non c'è problema",
+      "en": "no problem / no worries",
+      "canonical": "nessun problema",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non ti preoccupare",
+      "en": "no worries / don't worry",
+      "canonical": "stai tranquillo",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stai tranquillo",
+      "en": "don't worry / chill out",
+      "canonical": "non ti preoccupare",
+      "gloss": "reassuring",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tranquillo",
+      "en": "no worries / all good / chill",
+      "canonical": "non preoccuparti",
+      "gloss": "ubiquitous Italian reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "scialla",
+      "en": "chill / take it easy / no stress",
+      "canonical": "stai tranquillo",
+      "gloss": "Roman-origin youth slang: chill!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tutto bene",
+      "en": "all good / everything is fine",
+      "canonical": "va tutto bene",
+      "gloss": "check-in reply or reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tutto a posto",
+      "en": "all good / everything's fine",
+      "canonical": "va tutto bene",
+      "gloss": "lit. everything in place",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non è niente",
+      "en": "no big deal / it's nothing",
+      "canonical": "non è grave",
+      "gloss": "minimizing a mistake or favor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "figurati",
+      "en": "don't mention it / no worries",
+      "canonical": "non c'è di che",
+      "gloss": "idiomatic warm reply to grazie or scusa",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ci mancherebbe",
+      "en": "don't mention it / of course!",
+      "canonical": "figurati, con piacere",
+      "gloss": "lit. it would be lacking (of course!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "di niente",
+      "en": "you're welcome",
+      "canonical": "prego",
+      "gloss": "standard casual reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "di nulla",
+      "en": "you're welcome / nothing",
+      "canonical": "prego",
+      "gloss": "casual reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "prego",
+      "en": "you're welcome / go ahead",
+      "canonical": "prego",
+      "gloss": "universal Italian courtesy word",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "è un piacere",
+      "en": "my pleasure",
+      "canonical": "con piacere",
+      "gloss": "warm polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "con piacere",
+      "en": "my pleasure / gladly",
+      "canonical": "molto volentieri",
+      "gloss": "warm reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grazie mille",
+      "en": "thanks a ton",
+      "canonical": "grazie infinite",
+      "gloss": "lit. a thousand thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "grazie infinite",
+      "en": "thanks a ton",
+      "canonical": "grazie davvero tanto",
+      "gloss": "warm emphatic thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "colpa mia",
+      "en": "my bad / my fault",
+      "canonical": "scusa, ho sbagliato io",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "scusa, colpa mia",
+      "en": "my bad",
+      "canonical": "mi dispiace, è colpa mia",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi dispiace",
+      "en": "I'm sorry",
+      "canonical": "scusami tanto",
+      "gloss": "standard apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "offro io",
+      "en": "my treat / it's on me",
+      "canonical": "pago io il conto",
+      "gloss": "lit. I offer (I'll pay!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pago io",
+      "en": "it's on me",
+      "canonical": "offro io",
+      "gloss": "covering the bill",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fai tu",
+      "en": "up to you / suit yourself",
+      "canonical": "decidi pure tu",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "come vuoi",
+      "en": "up to you / suit yourself",
+      "canonical": "fai come preferisci",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "come preferisci",
+      "en": "up to you",
+      "canonical": "decidi come preferisci",
+      "gloss": "polite choice deferral",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "certo",
+      "en": "of course / sure thing",
+      "canonical": "certamente",
+      "gloss": "affirmative",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "certo che sì",
+      "en": "of course / for sure",
+      "canonical": "assolutamente sì",
+      "gloss": "emphatic yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sicuro",
+      "en": "for sure / definitely",
+      "canonical": "certamente",
+      "gloss": "confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "assolutamente",
+      "en": "for sure / definitely",
+      "canonical": "certamente",
+      "gloss": "strong confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ci puoi scommettere",
+      "en": "you bet",
+      "canonical": "puoi starne certo",
+      "gloss": "lit. you can bet on it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ha senso",
+      "en": "makes sense",
+      "canonical": "è logico",
+      "gloss": "understanding / logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non fa una piega",
+      "en": "makes total sense / flawless",
+      "canonical": "è perfettamente logico",
+      "gloss": "lit. doesn't make a crease (airtight logic!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "giusto",
+      "en": "fair enough / good point",
+      "canonical": "hai ragione",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ci sta",
+      "en": "fair enough / makes sense / cool",
+      "canonical": "è ragionevole, va bene",
+      "gloss": "ubiquitous modern Italian slang: works / fair!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ottima scelta",
+      "en": "good call",
+      "canonical": "ottima decisione",
+      "gloss": "praising a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buona osservazione",
+      "en": "good point",
+      "canonical": "hai fatto un'ottima osservazione",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "capito",
+      "en": "got it / understood",
+      "canonical": "ho capito",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ricevuto",
+      "en": "got it / copy that",
+      "canonical": "ho capito",
+      "gloss": "crisp acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "anch'io",
+      "en": "same here / me too",
+      "canonical": "anche per me è lo stesso",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "lo stesso vale per me",
+      "en": "same here",
+      "canonical": "anch'io la penso così",
+      "gloss": "reciprocal agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ma dai",
+      "en": "come on / no way!",
+      "canonical": "non ci credo",
+      "gloss": "iconic Italian disbelief or urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ma dai!",
+      "en": "no way! / come on!",
+      "canonical": "non è possibile!",
+      "gloss": "emphatic disbelief",
+      "register": "casual",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non ci credo",
+      "en": "no way / I don't believe it",
+      "canonical": "è incredibile",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "impossibile",
+      "en": "no way / impossible",
+      "canonical": "non può essere",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "col cavolo",
+      "en": "no way / not a chance",
+      "canonical": "assolutamente no",
+      "gloss": "lit. with the cabbage (no way!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "macché",
+      "en": "no way / not at all",
+      "canonical": "assolutamente no",
+      "gloss": "lively spoken dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "davvero?",
+      "en": "for real? / really?",
+      "canonical": "sul serio?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sul serio?",
+      "en": "for real? / seriously?",
+      "canonical": "dici davvero?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sul serio",
+      "en": "for real / seriously",
+      "canonical": "davvero",
+      "gloss": "genuinely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "davvero",
+      "en": "for real / truly",
+      "canonical": "sul serio",
+      "gloss": "truthfully",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "senza scherzi",
+      "en": "no cap / no kidding",
+      "canonical": "sul serio, davvero",
+      "gloss": "honestly / seriously",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "scherzi?",
+      "en": "are you kidding me?",
+      "canonical": "stai scherzando?",
+      "gloss": "casual disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stai scherzando?",
+      "en": "are you kidding me?",
+      "canonical": "dici sul serio?",
+      "gloss": "disbelief / frustration",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stai scherzando",
+      "en": "you're kidding",
+      "canonical": "non dici sul serio",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi stai prendendo in giro?",
+      "en": "are you pulling my leg?",
+      "canonical": "stai scherzando con me?",
+      "gloss": "lit. taking me for a spin (teasing!)",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prendere in giro",
+      "en": "pull someone's leg / tease",
+      "canonical": "scherzare o prendere in giro qualcuno",
+      "gloss": "lit. take around",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "scherzo",
+      "en": "just kidding",
+      "canonical": "stavo solo scherzando",
+      "gloss": "retracting a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stavo scherzando",
+      "en": "I was just kidding",
+      "canonical": "era solo uno scherzo",
+      "gloss": "joke retraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che figata",
+      "en": "that's awesome",
+      "canonical": "è fantastico",
+      "gloss": "colloquial Italian: so cool!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che spettacolo",
+      "en": "that's awesome / amazing",
+      "canonical": "è meraviglioso",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che storia",
+      "en": "that's wild / crazy",
+      "canonical": "che cosa incredibile",
+      "gloss": "amazed reaction",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che pazzia",
+      "en": "that's wild / crazy",
+      "canonical": "è una follia",
+      "gloss": "amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pazzesco",
+      "en": "that's wild / mind-blowing",
+      "canonical": "è incredibile",
+      "gloss": "slang amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "assurdo",
+      "en": "that's wild / unbelievable",
+      "canonical": "è incredibile",
+      "gloss": "amazement or disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che peccato",
+      "en": "what a shame / too bad",
+      "canonical": "è davvero un peccato",
+      "gloss": "pity / regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "peccato",
+      "en": "too bad / what a shame",
+      "canonical": "che peccato",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che sfortuna",
+      "en": "what bad luck / too bad",
+      "canonical": "che peccato",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che sollievo",
+      "en": "what a relief",
+      "canonical": "meno male",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "meno male",
+      "en": "thank goodness / what a relief",
+      "canonical": "per fortuna",
+      "gloss": "lit. less bad (thank goodness!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "per fortuna",
+      "en": "thank goodness / luckily",
+      "canonical": "meno male",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "magari!",
+      "en": "I wish! / I'd love that!",
+      "canonical": "volesse il cielo, sì!",
+      "gloss": "standalone enthusiastic wish!",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "boh",
+      "en": "beats me / no idea",
+      "canonical": "non lo so",
+      "gloss": "iconic Italian shrug interjection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mah",
+      "en": "hmm / not sure / beats me",
+      "canonical": "chi lo sa, ho dei dubbi",
+      "gloss": "expressive skepticism",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mica male",
+      "en": "not bad at all",
+      "canonical": "davvero niente male",
+      "gloss": "lit. not a crumb bad (pretty good!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che cavolo",
+      "en": "what the heck",
+      "canonical": "che cosa succede",
+      "gloss": "mild family-friendly exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mannaggia",
+      "en": "darn it / oh no",
+      "canonical": "accidenti",
+      "gloss": "friendly mild exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mamma mia",
+      "en": "oh my goodness / wow",
+      "canonical": "che sorpresa",
+      "gloss": "iconic exclamation of awe/dismay",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dai",
+      "en": "come on / go ahead",
+      "canonical": "coraggio, su",
+      "gloss": "Swiss-army Italian interjection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "su, dai",
+      "en": "come on",
+      "canonical": "forza, dai",
+      "gloss": "urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "basta",
+      "en": "cut it out / enough",
+      "canonical": "smettila",
+      "gloss": "stop doing that",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "smettila",
+      "en": "knock it off / cut it out",
+      "canonical": "finiscila subito",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "piantala",
+      "en": "cut it out / knock it off",
+      "canonical": "smettila",
+      "gloss": "colloquial: lit. plant it (quit it!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dammi tregua",
+      "en": "give me a break",
+      "canonical": "lasciami in pace un momento",
+      "gloss": "lit. give me a truce",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ma fammi il piacere",
+      "en": "give me a break / come on",
+      "canonical": "smettila di esagerare",
+      "gloss": "exasperated disbelief",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "calmati",
+      "en": "calm down",
+      "canonical": "stai calmo",
+      "gloss": "de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rilassati",
+      "en": "chill out / relax",
+      "canonical": "prenditela comoda",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prendila con calma",
+      "en": "take it easy",
+      "canonical": "non agitarti",
+      "gloss": "stay calm",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lascia perdere",
+      "en": "never mind / forget it",
+      "canonical": "non importa, lascia stare",
+      "gloss": "lit. let it lose (drop it!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lascia stare",
+      "en": "never mind / leave it",
+      "canonical": "non importa",
+      "gloss": "dropping a topic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non importa",
+      "en": "never mind / doesn't matter",
+      "canonical": "lascia stare",
+      "gloss": "casual dismissal",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "come va?",
+      "en": "how's it going?",
+      "canonical": "come stai?",
+      "gloss": "lit. how goes it?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "come stai?",
+      "en": "how are you?",
+      "canonical": "come va?",
+      "gloss": "standard warm check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "che si dice?",
+      "en": "what's up? / what's new?",
+      "canonical": "che novità ci sono?",
+      "gloss": "lit. what is said? (what's up?)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che si dice",
+      "en": "what's up",
+      "canonical": "che novità ci sono",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "che novità?",
+      "en": "what's new?",
+      "canonical": "cosa c'è di nuovo?",
+      "gloss": "catch-up greeting",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quanto tempo!",
+      "en": "long time no see!",
+      "canonical": "è passato tanto tempo!",
+      "gloss": "warm reunion greeting",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "da quanto tempo",
+      "en": "long time no see",
+      "canonical": "non ci vediamo da tantissimo",
+      "gloss": "reunion greeting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sto arrivando",
+      "en": "on my way",
+      "canonical": "sono in strada",
+      "gloss": "lit. I am arriving (I'm on my way!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "arrivo subito",
+      "en": "on my way / be right there",
+      "canonical": "sto arrivando ora",
+      "gloss": "heading there now",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "torno subito",
+      "en": "be right back",
+      "canonical": "rientro fra un momento",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un secondo",
+      "en": "wait a second",
+      "canonical": "aspetta un attimo",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un attimo",
+      "en": "hold on / hang on",
+      "canonical": "aspetta un momento",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aspetta un secondo",
+      "en": "wait a second",
+      "canonical": "attendi un attimo",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fai con calma",
+      "en": "take your time",
+      "canonical": "non avere fretta",
+      "gloss": "reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "senza fretta",
+      "en": "no rush",
+      "canonical": "non c'è fretta",
+      "gloss": "relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fammi sapere",
+      "en": "let me know",
+      "canonical": "avvisami appena puoi",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tienimi aggiornato",
+      "en": "keep me posted",
+      "canonical": "aggiornami sugli sviluppi",
+      "gloss": "ongoing updates",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a dopo",
+      "en": "catch you later",
+      "canonical": "ci vediamo più tardi",
+      "gloss": "same-day farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ci vediamo dopo",
+      "en": "catch you later",
+      "canonical": "a più tardi",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a presto",
+      "en": "see you soon",
+      "canonical": "ci vediamo presto",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "a domani",
+      "en": "see you tomorrow",
+      "canonical": "ci vediamo domani",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ci sentiamo presto",
+      "en": "talk soon",
+      "canonical": "parliamo presto",
+      "gloss": "lit. we hear each other soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ci sentiamo",
+      "en": "talk soon / catch you later",
+      "canonical": "a risentirci presto",
+      "gloss": "universal Italian farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "abbi cura di te",
+      "en": "take care",
+      "canonical": "stai bene e riguardati",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stammi bene",
+      "en": "take care",
+      "canonical": "stai bene",
+      "gloss": "warm affectionate farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buon viaggio",
+      "en": "safe travels",
+      "canonical": "fai buon viaggio",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "torna a casa sano e salvo",
+      "en": "get home safe",
+      "canonical": "fai buon rientro a casa",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "scrivimi quando arrivi a casa",
+      "en": "text me when you get home",
+      "canonical": "mandami un messaggio appena arrivi a casa",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dormi bene",
+      "en": "sleep tight",
+      "canonical": "fai un buon sonno",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sogni d'oro",
+      "en": "sweet dreams",
+      "canonical": "fai bei sogni",
+      "gloss": "lit. golden dreams (sweet dreams!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buonanotte",
+      "en": "good night",
+      "canonical": "buona notte",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buongiorno",
+      "en": "good morning",
+      "canonical": "buon giorno",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "buon appetito",
+      "en": "enjoy your meal",
+      "canonical": "buon appetito",
+      "gloss": "mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "guarisci presto",
+      "en": "get well soon",
+      "canonical": "rimettiti presto",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buon compleanno",
+      "en": "happy birthday",
+      "canonical": "tanti auguri di buon compleanno",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "salute",
+      "en": "bless you / cheers",
+      "canonical": "salute",
+      "gloss": "after a sneeze or toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cin cin",
+      "en": "cheers",
+      "canonical": "alla salute",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi manchi",
+      "en": "miss you",
+      "canonical": "mi manchi molto",
+      "gloss": "affectionate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ti voglio bene",
+      "en": "love you (friends/family)",
+      "canonical": "ti voglio molto bene",
+      "gloss": "deep warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ti amo",
+      "en": "love you (romantic)",
+      "canonical": "ti amo",
+      "gloss": "romantic love",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sono così fiero di te",
+      "en": "so proud of you",
+      "canonical": "sono molto orgoglioso di te",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non lo so",
+      "en": "no idea / I don't know",
+      "canonical": "non ne ho idea",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "non ne ho idea",
+      "en": "no idea / beats me",
+      "canonical": "non lo so proprio",
+      "gloss": "complete uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chi lo sa",
+      "en": "beats me / who knows",
+      "canonical": "nessuno lo sa",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a proposito",
+      "en": "by the way",
+      "canonical": "tra l'altro",
+      "gloss": "topic pivot",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tra l'altro",
+      "en": "by the way",
+      "canonical": "a proposito",
+      "gloss": "side note",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a essere sincero",
+      "en": "to be honest",
+      "canonical": "sinceramente",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "onestamente",
+      "en": "to be honest",
+      "canonical": "sinceramente",
+      "gloss": "frankly speaking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non ti mentirò",
+      "en": "not gonna lie",
+      "canonical": "a essere onesto",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "è così che va",
+      "en": "it is what it is",
+      "canonical": "non ci si può fare nulla",
+      "gloss": "pragmatic acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "così è la vita",
+      "en": "it is what it is",
+      "canonical": "è così che va la vita",
+      "gloss": "acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in poche parole",
+      "en": "in a nutshell / long story short",
+      "canonical": "in sintesi",
+      "gloss": "lit. in few words",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "per farla breve",
+      "en": "long story short",
+      "canonical": "in breve",
+      "gloss": "to summarize briefly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "in bocca al lupo",
+      "en": "break a leg / good luck",
+      "canonical": "buona fortuna",
+      "gloss": "lit. into the wolf's mouth (reply: crepi!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "crepi il lupo",
+      "en": "thank you (reply to good luck)",
+      "canonical": "grazie, speriamo bene",
+      "gloss": "traditional reply to in bocca al lupo",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buona fortuna",
+      "en": "good luck",
+      "canonical": "ti auguro buona fortuna",
+      "gloss": "wishing success",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "incrocio le dita",
+      "en": "fingers crossed",
+      "canonical": "spero vada tutto bene",
+      "gloss": "hoping for luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "incrocio le dita!",
+      "en": "fingers crossed!",
+      "canonical": "spero davvero che vada bene!",
+      "gloss": "emphatic hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tieni duro",
+      "en": "hang in there",
+      "canonical": "non mollare, resisti",
+      "gloss": "lit. hold hard (stay strong!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ce la puoi fare",
+      "en": "you got this",
+      "canonical": "ci riuscirai sicuramente",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "forza",
+      "en": "come on / you got this",
+      "canonical": "coraggio, ce la fai",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bravo",
+      "en": "good job / way to go",
+      "canonical": "ben fatto",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ben fatto",
+      "en": "good job / well done",
+      "canonical": "ottimo lavoro",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hai fatto centro",
+      "en": "nailed it",
+      "canonical": "hai colto perfettamente nel segno",
+      "gloss": "lit. you hit the center (bullseye!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un gioco da ragazzi",
+      "en": "piece of cake",
+      "canonical": "qualcosa di molto facile",
+      "gloss": "lit. a kids' game (very easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "acqua in bocca",
+      "en": "my lips are sealed",
+      "canonical": "non dirò una parola a nessuno",
+      "gloss": "lit. water in the mouth (keep a secret!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sono tutto orecchi",
+      "en": "I'm all ears",
+      "canonical": "ti ascolto con molta attenzione",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "muoio di fame",
+      "en": "I'm starving",
+      "canonical": "ho una fame tremenda",
+      "gloss": "lit. dying of hunger",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ho una fame da lupi",
+      "en": "I'm starving",
+      "canonical": "ho moltissima fame",
+      "gloss": "lit. hunger of wolves",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sono a pezzi",
+      "en": "I'm exhausted",
+      "canonical": "sono completamente esausto",
+      "gloss": "lit. I am in pieces (exhausted)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sono distrutto",
+      "en": "I'm exhausted",
+      "canonical": "sono molto stanco",
+      "gloss": "lit. destroyed (worn out)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non vedo l'ora",
+      "en": "I can't wait",
+      "canonical": "sono molto impaziente",
+      "gloss": "lit. I don't see the hour",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ne vale la pena",
+      "en": "it's worth it",
+      "canonical": "vale lo sforzo",
+      "gloss": "lit. it's worth the pain",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un sacco",
+      "en": "loads / a ton",
+      "canonical": "tantissimo",
+      "gloss": "lit. a sack (colloquial: lots!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "sputa il rospo",
+      "en": "spill the tea / spit it out",
+      "canonical": "dimmi finalmente tutto",
+      "gloss": "lit. spit out the toad (confess/tell me!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qual è la fregatura?",
+      "en": "what's the catch?",
+      "canonical": "qual è l'inganno nascosto?",
+      "gloss": "lit. what's the ripoff/catch?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "meglio tardi che mai",
+      "en": "better late than never",
+      "canonical": "è meglio arrivare tardi che non arrivare",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "più facile a dirsi che farsi",
+      "en": "easier said than done",
+      "canonical": "è più facile dirlo che farlo",
+      "gloss": "proverb: easier said than done",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "parli del diavolo",
+      "en": "speak of the devil",
+      "canonical": "stavamo proprio parlando di te",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "giù di corda",
+      "en": "under the weather / feeling down",
+      "canonical": "un po' indisposto o giù di morale",
+      "gloss": "lit. down of string",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non mi sento al massimo",
+      "en": "under the weather",
+      "canonical": "mi sento un po' poco bene",
+      "gloss": "mildly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "una volta ogni morte di papa",
+      "en": "once in a blue moon",
+      "canonical": "rarissimamente",
+      "gloss": "lit. once every pope's death (very rarely)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "costare un occhio della testa",
+      "en": "cost an arm and a leg",
+      "canonical": "costare moltissimo",
+      "gloss": "lit. cost an eye of the head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "andare a nanna",
+      "en": "hit the sack",
+      "canonical": "andare a dormire",
+      "gloss": "casual: go to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chiudere bottega",
+      "en": "call it a day",
+      "canonical": "smettere di lavorare per oggi",
+      "gloss": "lit. close shop",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stringere i denti",
+      "en": "bite the bullet",
+      "canonical": "sopportare una difficoltà con coraggio",
+      "gloss": "lit. clench the teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prendere scorciatoie",
+      "en": "cut corners",
+      "canonical": "risparmiare fatica riducendo la qualità",
+      "gloss": "cutting corners",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sulla stessa lunghezza d'onda",
+      "en": "on the same page",
+      "canonical": "perfettamente d'accordo",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "di punto in bianco",
+      "en": "out of the blue",
+      "canonical": "all'improvviso, senza preavviso",
+      "gloss": "lit. from point to white (unexpectedly)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fin qui tutto bene",
+      "en": "so far so good",
+      "canonical": "per ora va tutto bene",
+      "gloss": "positive progress",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "il tempo vola",
+      "en": "time flies",
+      "canonical": "il tempo passa velocissimo",
+      "gloss": "rapid time",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sono rimasto a bocca aperta",
+      "en": "mind blown / jaw dropped",
+      "canonical": "sono rimasto stupito",
+      "gloss": "lit. left with open mouth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mi è esplosa la testa",
+      "en": "mind blown",
+      "canonical": "sono sbalordito",
+      "gloss": "slang amazement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fare una figuraccia",
+      "en": "embarrass oneself badly",
+      "canonical": "fare una pessima figura",
+      "gloss": "social blunder",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fare bella figura",
+      "en": "make a great impression",
+      "canonical": "fare un'ottima impressione",
+      "gloss": "cultural idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "darsi la zappa sui piedi",
+      "en": "shoot oneself in the foot",
+      "canonical": "danneggiarsi da soli",
+      "gloss": "lit. hit one's own feet with a hoe",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avere le mani in pasta",
+      "en": "have a finger in every pie",
+      "canonical": "essere coinvolto in molti affari",
+      "gloss": "lit. have hands in the dough",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cadere dalle nuvole",
+      "en": "be totally blindsided",
+      "canonical": "restare sorpreso come se non si sapesse nulla",
+      "gloss": "lit. fall from the clouds",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "essere al verde",
+      "en": "be completely broke",
+      "canonical": "non avere più soldi",
+      "gloss": "lit. be at the green (penniless!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "non avere peli sulla lingua",
+      "en": "speak bluntly / not mince words",
+      "canonical": "parlare con estrema franchezza",
+      "gloss": "lit. have no hair on the tongue",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tirare la corda",
+      "en": "push one's luck",
+      "canonical": "esagerare fino al limite",
+      "gloss": "lit. pull the rope",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alzare il gomito",
+      "en": "drink too much",
+      "canonical": "bere troppo alcol",
+      "gloss": "lit. raise the elbow",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "cmq",
+      "canonical": "comunque",
+      "gloss": "comunque (anyway)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tvb",
+      "canonical": "ti voglio bene",
+      "gloss": "ti voglio bene (love you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "tvtb",
+      "canonical": "ti voglio tanto bene",
+      "gloss": "ti voglio tanto bene (love you so much)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grz",
+      "canonical": "grazie",
+      "gloss": "grazie (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "dmn",
+      "canonical": "domani",
+      "gloss": "domani (tomorrow)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xke",
+      "canonical": "perché",
+      "gloss": "perché (why / because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "xké",
+      "canonical": "perché",
+      "gloss": "perché (why / because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "xché",
+      "canonical": "perché",
+      "gloss": "perché (why / because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nn",
+      "canonical": "non",
+      "gloss": "non (not)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "cm",
+      "canonical": "come",
+      "gloss": "come (how / like)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sn",
+      "canonical": "sono",
+      "gloss": "sono (I am / they are)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vbb",
+      "canonical": "vabbè",
+      "gloss": "vabbè (alright / oh well)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "asp",
+      "canonical": "aspetta",
+      "gloss": "aspetta (wait)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cpt",
+      "canonical": "capito",
+      "gloss": "capito (got it)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "scs",
+      "canonical": "scusa",
+      "gloss": "scusa (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qlc",
+      "canonical": "qualcosa",
+      "gloss": "qualcosa (something)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qlcn",
+      "canonical": "qualcuno",
+      "gloss": "qualcuno (someone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "msg",
+      "canonical": "messaggio",
+      "gloss": "messaggio (message)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pomer",
+      "canonical": "pomeriggio",
+      "gloss": "pomeriggio (afternoon)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "raga",
+      "canonical": "ragazzi",
+      "gloss": "ragazzi (guys)",
+      "register": "slang",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mi disp",
+      "canonical": "mi dispiace",
+      "gloss": "mi dispiace (I'm sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "x favore",
+      "canonical": "per favore",
+      "gloss": "per favore (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xò",
+      "canonical": "però",
+      "gloss": "però (however / but)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ke",
+      "canonical": "che",
+      "gloss": "che (that / what)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qnd",
+      "canonical": "quando",
+      "gloss": "quando (when)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qnt",
+      "canonical": "quanto",
+      "gloss": "quanto (how much)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tnt",
+      "canonical": "tanto",
+      "gloss": "tanto (so much)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tt",
+      "canonical": "tutto",
+      "gloss": "tutto (everything)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a proposito",
+      "canonical": "a proposito",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tra l'altro",
+      "canonical": "tra l'altro",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "per farla breve",
+      "canonical": "in sintesi",
+      "gloss": "clause opener: long story short",
+      "register": "idiom",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a essere sincero",
+      "canonical": "sinceramente",
+      "gloss": "clause opener: to be honest",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "non ci credo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "scusa, colpa mia",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "va bene, suona bene",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "tutto bene",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no worries",
+      "local": "non ti preoccupare",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "nessun problema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "non è niente",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "sto arrivando",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "torno subito",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "sul serio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "davvero?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "davvero, senza scherzi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "lascia stare",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "tieni duro",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "un gioco da ragazzi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "in bocca al lupo!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "long time no see",
+      "local": "quanto tempo!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "abbi cura di te",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "che si dice",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "che si dice?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "come va?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "ci sta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "ha senso",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "è un piacere",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "don't mention it",
+      "local": "figurati",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "incrocio le dita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "ottima scelta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "conta su di me",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ci sto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "stavo scherzando",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "fai come preferisci",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "fammi sapere",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "tienimi aggiornato",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "ci vediamo dopo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "ci sentiamo presto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "dormi bene",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "sogni d'oro",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "anch'io",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good luck",
+      "local": "buona fortuna",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "è così che va",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "aspetta un attimo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "aspetta un secondo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "un attimo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "dai",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "you bet",
+      "local": "ci puoi scommettere",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "boh, non lo so",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "non ne ho idea",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "muoio di fame",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "sono a pezzi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "non ti mentirò",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "a essere sincero",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "a proposito",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "grazie mille",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you're welcome",
+      "local": "prego",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "bless you",
+      "local": "salute!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "salute!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "che peccato",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "peccato",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "che pazzia",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "che spettacolo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "certo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sure thing",
+      "local": "certo che sì",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "capito",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "my treat",
+      "local": "offro io",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "pago io",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "come preferisci",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "fai con calma",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "senza fretta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "scrivimi quando arrivi a casa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "torna a casa sano e salvo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "buon viaggio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "guarisci presto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "buon compleanno!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "buon appetito!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good morning",
+      "local": "buongiorno",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "buonanotte",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "a presto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "a domani",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "mi manchi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "love you",
+      "local": "ti voglio bene",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so proud of you",
+      "local": "sono così fiero di te",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "ottimo lavoro, bravo!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "hai fatto centro!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "ben fatto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "buona osservazione",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "sicuro",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "you got this",
+      "local": "ce la puoi fare",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "calmati",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "prendila con calma",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "rilassati",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "acqua in bocca",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "raccontami tutto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "smettila",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "piantala",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "dammi tregua",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "stai scherzando",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "stai scherzando?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "qual è la fregatura?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "per farla breve",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "meglio tardi che mai",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "tra il dire e il fare c'è di mezzo il mare",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "parli del diavolo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "non mi sento al massimo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "una volta ogni morte di papa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "costare un occhio della testa",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "andare a dormire",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "chiudere per oggi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "stringere i denti",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "prendere scorciatoie",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "prendendoti in giro",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "sulla stessa lunghezza d'onda",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "di punto in bianco",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "fin qui tutto bene",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "il tempo vola",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "che sollievo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "incrocio le dita!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "sono tutto orecchi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "sono rimasto a bocca aperta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "mi sembra un ottimo piano",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "in poche parole",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

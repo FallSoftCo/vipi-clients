@@ -75,6 +75,9 @@ public struct VoicePostcardPayload: Equatable, Hashable, Sendable {
     public let durationMs: Int64
     public let waveformSamples: [Int]
     public let transcriptHint: String?
+    public let mediaKeyB64: String?
+    public let mediaAttachmentId: String?
+    public let mediaPlaintextBytes: Int64?
 
     public init(
         mediaBlobId: String,
@@ -82,7 +85,10 @@ public struct VoicePostcardPayload: Equatable, Hashable, Sendable {
         mimeType: String,
         durationMs: Int64,
         waveformSamples: [Int],
-        transcriptHint: String?
+        transcriptHint: String?,
+        mediaKeyB64: String? = nil,
+        mediaAttachmentId: String? = nil,
+        mediaPlaintextBytes: Int64? = nil
     ) {
         self.mediaBlobId = mediaBlobId
         self.mediaSha256 = mediaSha256
@@ -90,6 +96,9 @@ public struct VoicePostcardPayload: Equatable, Hashable, Sendable {
         self.durationMs = durationMs
         self.waveformSamples = waveformSamples
         self.transcriptHint = transcriptHint
+        self.mediaKeyB64 = mediaKeyB64
+        self.mediaAttachmentId = mediaAttachmentId
+        self.mediaPlaintextBytes = mediaPlaintextBytes
     }
 }
 
@@ -524,6 +533,27 @@ public enum BroadcastsInnerCodec: Sendable {
             }
             cleanHint = c.isEmpty ? nil : c
         }
+        var cleanKeyB64: String?
+        if let rawKey = v.mediaKeyB64?.trimmingCharacters(in: .whitespacesAndNewlines), !rawKey.isEmpty {
+            guard let decoded = BroadcastsPolicy.decodeStrictBase64(rawKey), decoded.count == 32 else {
+                return .err("invalid_media_key")
+            }
+            cleanKeyB64 = rawKey
+        }
+        var cleanAttachmentId: String?
+        if let rawAtt = v.mediaAttachmentId?.trimmingCharacters(in: .whitespacesAndNewlines), !rawAtt.isEmpty {
+            guard let canonical = BroadcastsPolicy.canonicalUuid(rawAtt) else {
+                return .err("invalid_media_attachment_id")
+            }
+            cleanAttachmentId = canonical
+        }
+        var cleanPlaintextBytes: Int64?
+        if let bytes = v.mediaPlaintextBytes {
+            guard (1...33_554_432).contains(bytes) else {
+                return .err("invalid_media_plaintext_bytes")
+            }
+            cleanPlaintextBytes = bytes
+        }
         return .ok(
             VoicePostcardPayload(
                 mediaBlobId: blobId,
@@ -531,7 +561,10 @@ public enum BroadcastsInnerCodec: Sendable {
                 mimeType: mime,
                 durationMs: v.durationMs,
                 waveformSamples: v.waveformSamples,
-                transcriptHint: cleanHint
+                transcriptHint: cleanHint,
+                mediaKeyB64: cleanKeyB64,
+                mediaAttachmentId: cleanAttachmentId,
+                mediaPlaintextBytes: cleanPlaintextBytes
             )
         )
     }
@@ -630,7 +663,7 @@ public enum BroadcastsInnerCodec: Sendable {
                 "thumbnail_ref": c.thumbnailRef.map(BroadcastJson.strVal) ?? .null
             ])
         case .voicePostcard(let c):
-            contentObj = .objVal([
+            var map: [String: BroadcastJson] = [
                 "type": .strVal("voice_postcard"),
                 "media_blob_id": .strVal(c.mediaBlobId),
                 "media_sha256": .strVal(c.mediaSha256),
@@ -638,7 +671,11 @@ public enum BroadcastsInnerCodec: Sendable {
                 "duration_ms": .intVal(c.durationMs),
                 "waveform_samples": .arrVal(c.waveformSamples.map { .intVal(Int64($0)) }),
                 "transcript_hint": c.transcriptHint.map(BroadcastJson.strVal) ?? .null
-            ])
+            ]
+            if let k = c.mediaKeyB64 { map["media_key_b64"] = .strVal(k) }
+            if let att = c.mediaAttachmentId { map["media_attachment_id"] = .strVal(att) }
+            if let bytes = c.mediaPlaintextBytes { map["media_plaintext_bytes"] = .intVal(bytes) }
+            contentObj = .objVal(map)
         case .statusNote(let c):
             contentObj = .objVal([
                 "type": .strVal("status_note"),
@@ -803,6 +840,25 @@ public enum BroadcastsInnerCodec: Sendable {
         else {
             return .err("invalid_voice_transcript")
         }
+        guard case .ok(let mediaKey) = optStr(entries, key: "media_key_b64", err: "invalid_media_key") else {
+            return .err("invalid_media_key")
+        }
+        guard
+            case .ok(let mediaAttachmentId) = optStr(
+                entries, key: "media_attachment_id", err: "invalid_media_attachment_id"
+            )
+        else {
+            return .err("invalid_media_attachment_id")
+        }
+        let mediaPlaintextBytes: Int64?
+        if let rawBytes = entries["media_plaintext_bytes"], rawBytes != .null {
+            guard let parsed = rawBytes.strictInt64() else {
+                return .err("invalid_media_plaintext_bytes")
+            }
+            mediaPlaintextBytes = parsed
+        } else {
+            mediaPlaintextBytes = nil
+        }
         return .ok(
             .voicePostcard(
                 VoicePostcardPayload(
@@ -811,7 +867,10 @@ public enum BroadcastsInnerCodec: Sendable {
                     mimeType: mime,
                     durationMs: dur,
                     waveformSamples: samples,
-                    transcriptHint: hint
+                    transcriptHint: hint,
+                    mediaKeyB64: mediaKey,
+                    mediaAttachmentId: mediaAttachmentId,
+                    mediaPlaintextBytes: mediaPlaintextBytes
                 )
             )
         )

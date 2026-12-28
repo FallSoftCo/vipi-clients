@@ -12,6 +12,7 @@ import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.VoiceTranscriptCache
+import co.fallsoft.vipi.media.VoiceWaveformCache
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.CustomSoundChannelManager
 import co.fallsoft.vipi.notifications.CustomSoundStore
@@ -503,16 +504,20 @@ internal object MessageRequests {
             notificationPreviews &&
                 consent != null &&
                 consent == summary.optString("notificationConsent")
-        val rawPreview =
-            message.text.takeIf { it.isNotBlank() }
-                ?: message.attachments.firstOrNull()?.kind?.let(attachmentLabel)
-        val preview = if (previewsAllowed) rawPreview?.let(sanitizePreview) else null
+        val (preview, originalForImmersion) =
+            if (previewsAllowed) {
+                resolveNotificationPreview(
+                    text = message.text,
+                    attachments = message.attachments,
+                    attachmentLabel = attachmentLabel,
+                    sanitizePreview = sanitizePreview,
+                )
+            } else null to null
         return ChatSession.NotificationDelivery(
             id = id,
             pending = pending,
             preview = preview,
-            originalForImmersion =
-                message.text.takeIf { preview != null && it.isNotBlank() && it.length <= 512 },
+            originalForImmersion = originalForImmersion,
             isMessageRequest = false,
             isCallMe = message.features.callMe?.action == CallMeAction.REQUEST,
         )
@@ -588,6 +593,7 @@ internal object MessageRequests {
         PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachmentIds)
         VoiceTranscriptCache.purgeAttachmentsInTransaction(vault, attachmentIds)
         VoicePlaybackResumeStore.purgeAttachmentsInTransaction(vault, attachmentIds)
+        VoiceWaveformCache.purgeAttachmentsInTransaction(vault, attachmentIds)
         // 7. Remove per-peer metadata (preserving Signal sessions/identity and "blocked" markers).
         removePerPeerMetadataInTransaction(vault, peers, keepContactsFor, skipAlreadyBlockedWipe)
         return DeletedConversation(

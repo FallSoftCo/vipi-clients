@@ -405,12 +405,58 @@ extension VoiceCallController {
         teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
     }
 
+    // MARK: - Sanctuary VIP Gating & Live Audio Levels
+
+    func isIncomingRingSilencedBySanctuary(
+        peer: UUID,
+        nowMs: Int64,
+        gate: AloneTimeSanctuaryGate = AloneTimeLocalStore.currentSanctuaryGate()
+    ) -> Bool {
+        !gate.allowsIncomingRing(from: peer.uuidString.lowercased(), nowMs: nowMs)
+    }
+
+    func handleSanctuarySilencedOffer(
+        callID: UUID, peer: UUID, nowMs: Int64, autoAnswer: Bool
+    ) -> Bool {
+        guard !autoAnswer, isIncomingRingSilencedBySanctuary(peer: peer, nowMs: nowMs) else {
+            return false
+        }
+        let adoptedPending = claimPendingPushKitCall(for: callID)
+        if let adoptedPending {
+            callKit.reportCallEnded(callUUID: adoptedPending.provisionalUUID, reason: .missed)
+        }
+        preOfferIceBuffer.removeValue(forKey: CallTombstoneKey(peer: peer, callID: callID))
+        recordCallTombstone(peer: peer, callID: callID)
+        clearStaleCallTracking(callID: callID, callKitUUID: adoptedPending?.provisionalUUID)
+        PushKitBridge.shared.clearCallState(callID: callID, provisionalUUID: adoptedPending?.provisionalUUID)
+        isRingSilencedBySanctuary = false
+        return true
+    }
+
+    func updateSmoothedAudioLevels(local: Double, remote: Double) {
+        guard let call = activeCall, call.state == .connected || call.state == .reconnecting else {
+            localAudioLevel = 0
+            remoteAudioLevel = 0
+            return
+        }
+        let targetRemote = min(1.0, max(0.0, remote))
+        if call.isMuted {
+            localAudioLevel = 0
+        } else {
+            let targetLocal = min(1.0, max(0.0, local))
+            localAudioLevel = localAudioLevel * 0.35 + targetLocal * 0.65
+        }
+        remoteAudioLevel = remoteAudioLevel * 0.35 + targetRemote * 0.65
+    }
+
     func startFallbackIncomingRingCue(for callID: UUID) {
         stopFallbackIncomingRingCue()
+        guard !isRingSilencedBySanctuary else { return }
         fallbackRingCueTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 guard let self,
                     self.callKitReportFailed,
+                    !self.isRingSilencedBySanctuary,
                     let call = self.activeCall,
                     call.callID == callID,
                     call.state == .incomingRinging
@@ -623,6 +669,11 @@ extension VoiceCallController {
                 mime: packet.mime,
                 nowMs: self.clockMs()
             )
+        }
+        if let webrtc = engine as? WebRtcVoiceEngine {
+            webrtc.onAudioLevelsSample = { [weak self] local, remote in
+                self?.updateSmoothedAudioLevels(local: local, remote: remote)
+            }
         }
     }
 

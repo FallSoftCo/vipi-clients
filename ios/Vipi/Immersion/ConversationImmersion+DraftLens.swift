@@ -682,7 +682,8 @@ extension ConversationImmersion {
             guard valid() else { return nil }
             do {
                 let rawTarget = try await enqueue(
-                    candidate.text, pair: direction, epoch: activeEpoch, timeout: timeout, priority: true
+                    candidate.text, pair: direction, epoch: activeEpoch, timeout: timeout, priority: true,
+                    allowSlangAugmentation: false
                 )
                 let strippedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
                 let target = TranslationIntegrityGuard.matchSourceCasing(

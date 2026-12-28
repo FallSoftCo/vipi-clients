@@ -9,22 +9,34 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -33,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,15 +53,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -60,6 +78,8 @@ import co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -97,6 +117,7 @@ internal fun VoiceCallOverlayHost(chat: ChatSession?) {
             CallScreen(
                 call = call,
                 controller = controller,
+                chat = chat,
                 onOpenLeaveCallMe = { showCallMeAfterMiss = true },
             )
         }
@@ -117,19 +138,26 @@ internal fun VoiceCallOverlayHost(chat: ChatSession?) {
 }
 
 /**
- * Calm full-screen Guava & ink 1:1 E2EE voice call overlay with zero visual clutter during healthy
- * calls, asymmetric anti-`"Can you hear me?"` pills strictly during active speech stalls, 1-tap
- * `[Use Phone Mic]` BT fault recovery, and in-call Instant Clips mode with `0.75×` learner replay.
+ * Re-invented 3-zone smartphone voice call architecture:
+ * - **Top (~38% default, resizable 24%–72%)**: Shared Living Horizon Call Stage with illustrated
+ *   callers & live audio-level ribbons driven by real WebRTC `media-source` & `inbound-rtp` stats.
+ * - **Middle (~48%)**: Live browsable conversation transcript (`chat.messages(call.peer)`) + inline
+ *   quick-message composer (`chat.send(...)`) without ever leaving the call!
+ * - **Bottom (~14%)**: Floating thumb-zone glass call dock (`Mute`, `Audio Route`, `Quick Chat`,
+ *   `End Call`).
  */
 @Composable
 internal fun CallScreen(
     call: ActiveVoiceCallState,
     controller: VoiceCallController,
+    chat: ChatSession? = null,
     onOpenLeaveCallMe: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val palette = vipiPalette()
-    CallStatusBarAppearanceEffect(isDarkHeader = palette.canvas.luminance() < 0.5f)
+    val motionEnabled = rememberVipiMotionEnabled()
+    CallStatusBarAppearanceEffect(isDarkHeader = true)
+
     var elapsedSec by remember(call.callId, call.connectedAtMs) { mutableLongStateOf(0L) }
     LaunchedEffect(call.callId, call.connectedAtMs, call.sessionState) {
         val start = call.connectedAtMs ?: return@LaunchedEffect
@@ -140,6 +168,8 @@ internal fun CallScreen(
     }
 
     var micPermissionNeededNotice by remember(call.callId) { mutableStateOf(false) }
+    var stageFraction by remember(call.callId) { mutableFloatStateOf(0.38f) }
+    var showQuickComposer by remember(call.callId) { mutableStateOf(false) }
 
     val answerMicLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -172,93 +202,73 @@ internal fun CallScreen(
         }
     }
 
+    val horizonProps = chat?.let {
+        rememberDirectHorizonProps(it, call.peer, isMessageRequest = false, blocked = false)
+    }
+    val localDisplayName = horizonProps?.first?.second ?: "You"
+    val localPlaceId = horizonProps?.first?.third
+    val statusText = formatCallStatusLine(call, elapsedSec)
+
     Surface(
         modifier = Modifier.fillMaxSize().testTag("voice-call-screen"),
         color = palette.canvas,
         contentColor = palette.ink,
     ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-        ) {
-            val compactHeight = maxHeight < 560.dp
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = if (compactHeight) 8.dp else 20.dp,
-                        ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        Icons.Outlined.Lock,
-                        contentDescription = null,
-                        tint = palette.secondary,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    val sasCode = call.dtlsFingerprintPrefix
-                    Text(
-                        text =
-                            if (sasCode != null) {
-                                "${stringResource(R.string.call_encrypted_subtitle)} · $sasCode"
-                            } else {
-                                stringResource(R.string.call_encrypted_subtitle)
-                            },
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = if (sasCode != null) FontFamily.Monospace else null
-                            ),
-                        color = palette.secondary,
-                        modifier = Modifier.testTag("call-dtls-sas-code"),
-                    )
-                }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().imePadding()) {
+            val density = LocalDensity.current
+            val totalHeightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
+            val imeVisible = WindowInsets.ime.getBottom(density) > 0
+            val safeStageFrac = CallHorizonMath.clampStageFraction(stageFraction)
+            val effectiveStageFrac =
+                if (imeVisible) safeStageFrac.coerceAtMost(0.22f) else safeStageFrac
 
-                Spacer(Modifier.height(if (compactHeight) 6.dp else 24.dp))
-                if (!compactHeight || call.sessionState != CallSessionState.INSTANT_CLIPS) {
-                    ContactAvatar(call.peerName, call.peer, if (compactHeight) 44.dp else 84.dp)
-                    Spacer(Modifier.height(if (compactHeight) 4.dp else 14.dp))
-                }
-                Text(
-                    text = call.peerName,
-                    style =
-                        if (compactHeight) MaterialTheme.typography.titleLarge
-                        else MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("call-peer-name"),
-                )
-                Spacer(Modifier.height(if (compactHeight) 2.dp else 6.dp))
-                Text(
-                    text = formatCallStatusLine(call, elapsedSec),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.secondary,
-                    modifier = Modifier.testTag("call-status-line"),
-                )
-                if (call.sessionState == CallSessionState.INCOMING_RINGING && call.isPreRingWarm) {
-                    Spacer(Modifier.height(if (compactHeight) 2.dp else 6.dp))
-                    Text(
-                        text = stringResource(R.string.call_pre_ring_warm),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.action,
-                        modifier = Modifier.testTag("call-prering-warm-label"),
-                    )
-                }
-
-                Spacer(Modifier.height(if (compactHeight) 6.dp else 18.dp))
-                CallHealthBannerSlot(
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Zone 1 — Shared Living Horizon Call Stage (~38%, smoothly draggable; capped when
+                // IME open)
+                CallHorizonStage(
                     call = call,
-                    onUsePhoneMic = controller::usePhoneMic,
-                    onSwitchInstantClips = controller::switchToInstantClips,
+                    statusText = statusText,
+                    localDisplayName = localDisplayName,
+                    localPlaceId = localPlaceId,
+                    motionEnabled = motionEnabled,
+                    stageFraction = effectiveStageFrac,
+                    onStageFractionDrag = { deltaPx ->
+                        stageFraction =
+                            CallHorizonMath.clampStageFraction(
+                                stageFraction + deltaPx / totalHeightPx
+                            )
+                    },
+                    modifier = Modifier.fillMaxWidth().weight(effectiveStageFrac),
                 )
 
+                // Health / Pre-ring warm banners
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (
+                        call.sessionState == CallSessionState.INCOMING_RINGING && call.isPreRingWarm
+                    ) {
+                        Text(
+                            text = stringResource(R.string.call_pre_ring_warm),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.action,
+                            modifier = Modifier.testTag("call-prering-warm-label"),
+                        )
+                    }
+                    CallHealthBannerSlot(
+                        call = call,
+                        onUsePhoneMic = controller::usePhoneMic,
+                        onSwitchInstantClips = controller::switchToInstantClips,
+                    )
+                }
+
+                // Zone 2 — Live Browsable In-Call Chat / Instant Clips / Missed Prompt
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .weight((1f - effectiveStageFrac).coerceAtLeast(0.28f))
+                            .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
@@ -269,47 +279,249 @@ internal fun CallScreen(
                                 onLeaveCard = onOpenLeaveCallMe,
                                 onDismiss = controller::dismissEndedCall,
                             )
+                        else ->
+                            CallLiveChatTranscriptPane(
+                                chat = chat,
+                                call = call,
+                                showQuickComposer = showQuickComposer,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                     }
                 }
 
-                when (call.sessionState) {
-                    CallSessionState.INCOMING_RINGING -> {
-                        if (micPermissionNeededNotice) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(bottom = 12.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.call_mic_permission_required),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.testTag("call-mic-permission-notice"),
-                                )
-                                TextButton(
-                                    onClick = {
-                                        co.fallsoft.vipi.media.openAppDetailsSettings(context)
-                                    },
-                                    modifier = Modifier.testTag("call-mic-open-settings"),
-                                ) {
-                                    Text(stringResource(R.string.notification_open_settings_button))
-                                }
-                            }
+                // Zone 3 — Floating Thumb-Zone Glass Call Dock
+                CallBottomDockHost(
+                    call = call,
+                    controller = controller,
+                    micPermissionNeededNotice = micPermissionNeededNotice,
+                    chatAvailable = chat != null,
+                    showQuickComposer = showQuickComposer,
+                    onToggleChatCompose = { showQuickComposer = !showQuickComposer },
+                    onAnswer = ::answerWithMicCheck,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallBottomDockHost(
+    call: ActiveVoiceCallState,
+    controller: VoiceCallController,
+    micPermissionNeededNotice: Boolean,
+    chatAvailable: Boolean,
+    showQuickComposer: Boolean,
+    onToggleChatCompose: () -> Unit,
+    onAnswer: () -> Unit,
+) {
+    val context = LocalContext.current
+    val palette = vipiPalette()
+    Surface(
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = palette.surface,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            when (call.sessionState) {
+                CallSessionState.INCOMING_RINGING -> {
+                    if (micPermissionNeededNotice) {
+                        Text(
+                            text = stringResource(R.string.call_mic_permission_required),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("call-mic-permission-notice"),
+                        )
+                        TextButton(
+                            onClick = { co.fallsoft.vipi.media.openAppDetailsSettings(context) },
+                            modifier = Modifier.testTag("call-mic-open-settings"),
+                        ) {
+                            Text(stringResource(R.string.notification_open_settings_button))
                         }
-                        IncomingCallActions(
-                            onDecline = controller::declineIncomingCall,
-                            onAnswer = ::answerWithMicCheck,
+                    }
+                    IncomingCallActions(
+                        onDecline = controller::declineIncomingCall,
+                        onAnswer = onAnswer,
+                    )
+                }
+                CallSessionState.ENDED ->
+                    OutlinedButton(
+                        onClick = controller::dismissEndedCall,
+                        modifier = Modifier.testTag("call-done-button"),
+                    ) {
+                        Text(stringResource(R.string.call_action_close))
+                    }
+                else ->
+                    ActiveCallControls(
+                        call = call,
+                        controller = controller,
+                        chatComposeOpen = showQuickComposer,
+                        onToggleChatCompose = if (chatAvailable) onToggleChatCompose else null,
+                    )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallLiveChatTranscriptPane(
+    chat: ChatSession?,
+    call: ActiveVoiceCallState,
+    showQuickComposer: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = vipiPalette()
+    if (chat == null) {
+        Text(
+            text = "Messages appear here while you talk",
+            color = palette.secondary,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        return
+    }
+    val revision = chat.revision
+    val messages = remember(chat, call.peer, revision) { chat.messages(call.peer) }
+    val listState = rememberLazyListState()
+    var draft by remember(call.callId) { mutableStateOf("") }
+    val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.scrollToItem(messages.lastIndex)
+        }
+    }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (messages.isEmpty()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Browse or share a note with ${call.peerName} mid-call",
+                    color = palette.secondary,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("call-live-chat-list"),
+            ) {
+                items(messages, key = { it.id }) { item ->
+                    val align = if (item.outgoing) Alignment.End else Alignment.Start
+                    val bubbleBg = if (item.outgoing) palette.outgoing else palette.surface
+                    val bubbleText =
+                        item.text.ifBlank {
+                            if (item.attachments.isNotEmpty()) "📎 Attachment" else ""
+                        }
+                    if (bubbleText.isBlank()) return@items
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = align,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier.widthIn(max = 280.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(bubbleBg)
+                                    .border(
+                                        0.5.dp,
+                                        palette.separator.copy(alpha = 0.6f),
+                                        RoundedCornerShape(16.dp),
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = bubbleText,
+                                color = palette.ink,
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = timeFormat.format(Date(item.displayTimeMs)),
+                            color = palette.secondary.copy(alpha = 0.72f),
+                            fontSize = 10.sp,
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
-                    CallSessionState.ENDED ->
-                        OutlinedButton(
-                            onClick = controller::dismissEndedCall,
-                            modifier = Modifier.testTag("call-done-button"),
-                        ) {
-                            Text(stringResource(R.string.call_action_close))
-                        }
-                    else -> ActiveCallControls(call = call, controller = controller)
                 }
-                Spacer(Modifier.height(if (compactHeight) 4.dp else 12.dp))
+            }
+        }
+
+        if (showQuickComposer) {
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(palette.surface)
+                        .border(
+                            1.dp,
+                            palette.outline.copy(alpha = 0.35f),
+                            RoundedCornerShape(999.dp),
+                        )
+                        .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    textStyle = TextStyle(color = palette.ink, fontSize = 14.sp),
+                    cursorBrush = SolidColor(palette.action),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).testTag("call-quick-compose-input"),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = "Message ${call.peerName}…",
+                                    color = palette.secondary,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                )
+                val canSend = draft.isNotBlank() && chat.ready
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.size(36.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (canSend) palette.action else palette.action.copy(alpha = 0.32f)
+                            )
+                            .semantics { role = Role.Button }
+                            .clickable(enabled = canSend) {
+                                val textToSend = draft.trim()
+                                chat.send(textToSend, call.peer)
+                                chat.requestSynchronize()
+                                draft = ""
+                            }
+                            .testTag("call-quick-compose-send"),
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = "Send",
+                        tint = palette.onAction,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
     }

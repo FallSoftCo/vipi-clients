@@ -28,7 +28,7 @@ struct ChatItem: Identifiable, Sendable {
     }
     // Older clients serialized localized titles as the body of uncaptioned media messages.
     static let voiceTitles: Set<String> = [
-        "Voice message", "Mensaje de voz", "Message vocal", "Sprachnachricht", "Messaggio vocale",
+        "Voice message", "Voice walkie", "Mensaje de voz", "Message vocal", "Sprachnachricht", "Messaggio vocale",
         "Mensagem de voz", "音声メッセージ", "ボイスメッセージ", "음성 메시지", "语音消息", "語音訊息", "رسالة صوتية", "Ujumbe wa sauti"
     ]
     static let photoTitles: Set<String> = [
@@ -39,7 +39,10 @@ struct ChatItem: Identifiable, Sendable {
     ]
     static func isVoiceOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
         guard let items = attachments, items.count == 1 else { return false }
-        return items[0].kind == .voice && voiceTitles.contains(text)
+        return items[0].kind == .voice
+            && (voiceTitles.contains(text)
+                || text == String(localized: "Voice walkie")
+                || text == String(localized: "Voice message"))
     }
     static func isPhotoOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
         guard let items = attachments, !items.isEmpty else { return false }

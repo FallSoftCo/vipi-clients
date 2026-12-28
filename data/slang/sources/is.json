@@ -1,0 +1,2449 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "is",
+  "language_name": "Icelandic",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Icelandic_idioms",
+    "https://en.wiktionary.org/wiki/Category:Icelandic_slang",
+    "https://en.wiktionary.org/wiki/Category:Icelandic_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Icelandic_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Icelandic_proverbs",
+    "https://heyiceland.is/",
+    "https://whatson.is/",
+    "https://keahotels.is/",
+    "https://talkinicelandic.com/",
+    "https://lingoseven.com/",
+    "https://buubble.com/",
+    "https://bestof.dk/",
+    "local:icelandic-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "þetta reddast",
+      "en": "it will all work out fine",
+      "canonical": "allt fer vel að lokum",
+      "gloss": "lit. this sorts itself out (national motto)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ekkert mál",
+      "en": "no problem / no worries",
+      "canonical": "það er ekkert mál",
+      "gloss": "lit. no matter/case",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "takk fyrir",
+      "en": "thank you very much",
+      "canonical": "þakka þér fyrir",
+      "gloss": "lit. thanks for",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "takk kærlega",
+      "en": "thanks a ton",
+      "canonical": "kærar þakkir",
+      "gloss": "lit. thanks dearly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvað segirðu?",
+      "en": "how are you? / what's up?",
+      "canonical": "hvernig hefurðu það?",
+      "gloss": "lit. what say you?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "hvað segirðu",
+      "en": "what's up",
+      "canonical": "hvernig hefurðu það",
+      "gloss": "lit. what say you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "hvað segirðu gott?",
+      "en": "what's up? / anything good?",
+      "canonical": "hvað er að frétta?",
+      "gloss": "lit. what good do you say?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvað er að frétta?",
+      "en": "what's up? / what's new?",
+      "canonical": "hvað er títt?",
+      "gloss": "lit. what is to hear as news?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allt gott",
+      "en": "all good / doing great",
+      "canonical": "allt gengur vel",
+      "gloss": "lit. everything good",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "allt fínt",
+      "en": "all fine / sounds good",
+      "canonical": "allt er í lagi",
+      "gloss": "lit. everything fine",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "allt í lagi",
+      "en": "all right / okay / no worries",
+      "canonical": "það er í góðu lagi",
+      "gloss": "lit. all in order",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allt í góðu",
+      "en": "all good / no worries",
+      "canonical": "það er allt í lagi",
+      "gloss": "lit. all in good",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "verði þér að góðu",
+      "en": "you're welcome / enjoy your meal",
+      "canonical": "njóttu vel",
+      "gloss": "lit. may it become good to you",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ekki málið",
+      "en": "no problem / don't mention it",
+      "canonical": "ekkert mál",
+      "gloss": "lit. not the issue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sjáumst bráðum",
+      "en": "see you soon",
+      "canonical": "við sjáumst bráðlega",
+      "gloss": "lit. we see each other soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sjáumst",
+      "en": "see you later",
+      "canonical": "við sjáumst síðar",
+      "gloss": "lit. we see each other",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sjáumst á morgun",
+      "en": "see you tomorrow",
+      "canonical": "við sjáumst á morgun",
+      "gloss": "lit. see each other tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gaman að sjá þig",
+      "en": "nice to see you",
+      "canonical": "það er ánægjulegt að sjá þig",
+      "gloss": "lit. fun to see you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "góðan daginn",
+      "en": "good morning / hello",
+      "canonical": "góðan dag",
+      "gloss": "acc. definite greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "góða nótt",
+      "en": "good night",
+      "canonical": "góða nótt",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bless",
+      "en": "bye / goodbye",
+      "canonical": "vertu blessaður",
+      "gloss": "clipped from guð blessi þig",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bæ",
+      "en": "bye",
+      "canonical": "bless",
+      "gloss": "quick casual chat bye",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bæbæ",
+      "en": "bye-bye",
+      "canonical": "bless",
+      "gloss": "doubled casual bye",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "hæ",
+      "en": "hi / hey",
+      "canonical": "halló",
+      "gloss": "universal casual greeting",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sæll",
+      "en": "hi (to a man)",
+      "canonical": "komdu sæll",
+      "gloss": "traditional warm greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "sæl",
+      "en": "hi (to a woman)",
+      "canonical": "komdu sæl",
+      "gloss": "traditional warm greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "skál",
+      "en": "cheers",
+      "canonical": "til heilsu",
+      "gloss": "toast when drinking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bíddu",
+      "en": "wait a second / hold on",
+      "canonical": "bíddu augnablik",
+      "gloss": "colloquial imperative",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "bíddu aðeins",
+      "en": "hold on / wait a second",
+      "canonical": "bíddu smá stund",
+      "gloss": "lit. wait a little",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jæja",
+      "en": "well then / alright / come on",
+      "canonical": "nú jæja",
+      "gloss": "Icelandic Swiss-army discourse word",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "geðveikt",
+      "en": "awesome / insanely cool",
+      "canonical": "frábært",
+      "gloss": "colloquial intensifier",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "alveg sammála",
+      "en": "totally agree / same here",
+      "canonical": "ég er algjörlega sammála",
+      "gloss": "alveg intensifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "nenni þessu ekki",
+      "en": "can't be bothered",
+      "canonical": "ég hef ekki orku í þetta",
+      "gloss": "verb nenna (have energy/will for)",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nenni ekki",
+      "en": "can't be bothered",
+      "canonical": "ég nenni þessu ekki",
+      "gloss": "short reply",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mér er alveg sama",
+      "en": "I don't care / whatever",
+      "canonical": "það skiptir mig engu máli",
+      "gloss": "lit. to me is completely same",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alveg sama",
+      "en": "whatever / never mind",
+      "canonical": "skiptir ekki máli",
+      "gloss": "clipped form",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skiptir ekki máli",
+      "en": "no big deal / never mind",
+      "canonical": "það er aukaatriði",
+      "gloss": "lit. doesn't divide matter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "koma af fjöllum",
+      "en": "be completely clueless",
+      "canonical": "vita ekkert um málið",
+      "gloss": "lit. come from the mountains",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rúsínan í pylsuendanum",
+      "en": "the cherry on top / best bonus",
+      "canonical": "besti hlutinn í lokin",
+      "gloss": "lit. raisin at the end of the hot dog",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "áfram með smjörið",
+      "en": "carry on / get on with it",
+      "canonical": "höldum áfram",
+      "gloss": "lit. onward with the butter",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "engin vettlingatök",
+      "en": "no half measures / get serious",
+      "canonical": "nú þarf alvöru átak",
+      "gloss": "lit. no mitten-grips",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kemur með kalda vatninu",
+      "en": "it'll come with patience",
+      "canonical": "það leysist með tímanum",
+      "gloss": "lit. comes with the cold water",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hnífurinn stendur í kúnni",
+      "en": "now we've hit a real crisis",
+      "canonical": "nú er komið í vandræði",
+      "gloss": "lit. knife stuck in the cow",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skotinn í",
+      "en": "have a crush on",
+      "canonical": "hrifinn af",
+      "gloss": "lit. shot into",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allt á hornum sér",
+      "en": "in a foul mood / grumpy",
+      "canonical": "í vondu skapi",
+      "gloss": "lit. everything on one's horns",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tíu dropar",
+      "en": "just a little coffee (modest)",
+      "canonical": "lítill kaffibolli",
+      "gloss": "lit. ten drops",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allt í einu",
+      "en": "all of a sudden / out of the blue",
+      "canonical": "skyndilega",
+      "gloss": "lit. all in one",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "það er ekki fræðilegur",
+      "en": "no way / not a chance",
+      "canonical": "það er útilokað",
+      "gloss": "clipped from ekki fræðilegur möguleiki",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ekki séns",
+      "en": "no way / no chance",
+      "canonical": "enginn möguleiki",
+      "gloss": "lit. no chance",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alls ekki",
+      "en": "not at all / no way",
+      "canonical": "aldrei",
+      "gloss": "emphatic negation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "í alvöru?",
+      "en": "for real? / seriously?",
+      "canonical": "meinarðu það?",
+      "gloss": "lit. in seriousness?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "í alvöru",
+      "en": "for real / seriously",
+      "canonical": "að fullri alvöru",
+      "gloss": "lit. in seriousness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ert þú að grínast?",
+      "en": "are you kidding me?",
+      "canonical": "ertu að djóka?",
+      "gloss": "lit. are you joking?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ertu að djóka?",
+      "en": "are you kidding me?",
+      "canonical": "ertu að grínast?",
+      "gloss": "loan slang djóka (joke)",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bara að djóka",
+      "en": "just kidding",
+      "canonical": "ég var bara að grínast",
+      "gloss": "casual softener",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bara að grínast",
+      "en": "just kidding",
+      "canonical": "aðeins í gamni",
+      "gloss": "lit. just joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég tek þetta á mig",
+      "en": "my bad / I'll take the blame",
+      "canonical": "þetta var mér að kenna",
+      "gloss": "lit. I take this on me",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mér að kenna",
+      "en": "my bad / my fault",
+      "canonical": "þetta var mín sök",
+      "gloss": "lit. to me to blame",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hljómar vel",
+      "en": "sounds good",
+      "canonical": "það hljómar vel",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hljómar eins og plan",
+      "en": "sounds like a plan",
+      "canonical": "þetta er góð áætlun",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sanngjarnt",
+      "en": "fair enough",
+      "canonical": "það er sanngjarnt",
+      "gloss": "reasonable point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "meikar sens",
+      "en": "makes sense",
+      "canonical": "það er rökrétt",
+      "gloss": "casual loan expression",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "það er rökrétt",
+      "en": "makes sense",
+      "canonical": "það gengur upp",
+      "gloss": "standard logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég er á leiðinni",
+      "en": "I'm on my way",
+      "canonical": "ég er á leið",
+      "gloss": "heading there",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "á leiðinni",
+      "en": "on my way",
+      "canonical": "ég er á leiðinni",
+      "gloss": "short status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kem strax aftur",
+      "en": "be right back",
+      "canonical": "ég kem strax aftur",
+      "gloss": "lit. come straight back",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hafðu það gott",
+      "en": "take care",
+      "canonical": "farðu vel",
+      "gloss": "lit. have it good",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "farðu varlega",
+      "en": "take care / be careful",
+      "canonical": "passaðu þig",
+      "gloss": "lit. go carefully",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "passaðu þig",
+      "en": "take care / watch out",
+      "canonical": "gættu þín",
+      "gloss": "warm farewell or warning",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "haltu áfram",
+      "en": "hang in there / keep going",
+      "canonical": "ekki gefast upp",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ekki gefast upp",
+      "en": "hang in there / don't give up",
+      "canonical": "haltu ótrauður áfram",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "leikur einn",
+      "en": "piece of cake / super easy",
+      "canonical": "mjög auðvelt",
+      "gloss": "lit. a single game",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "auðvelt sem leikur",
+      "en": "piece of cake",
+      "canonical": "mjög auðvelt",
+      "gloss": "idiomatic ease",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gangi þér vel",
+      "en": "good luck / break a leg",
+      "canonical": "megi þér ganga vel",
+      "gloss": "lit. may it go well for you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "krossa fingur",
+      "en": "fingers crossed",
+      "canonical": "ég vona það besta",
+      "gloss": "idiomatic hope",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "góð ákvörðun",
+      "en": "good call",
+      "canonical": "snjöll ákvörðun",
+      "gloss": "praise for decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég er með",
+      "en": "count me in / I'm down",
+      "canonical": "ég kem með",
+      "gloss": "lit. I am with",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég er til",
+      "en": "I'm down / I'm up for it",
+      "canonical": "ég er tilbúinn",
+      "gloss": "lit. I am to",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "eins og þú vilt",
+      "en": "suit yourself / up to you",
+      "canonical": "þú ræður",
+      "gloss": "lit. as you want",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þú ræður",
+      "en": "up to you / your call",
+      "canonical": "þetta er þitt val",
+      "gloss": "lit. you decide",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "láttu mig vita",
+      "en": "let me know",
+      "canonical": "gefðu mér besked",
+      "gloss": "lit. let me know",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hafðu mig á línunni",
+      "en": "keep me posted",
+      "canonical": "láttu mig fylgjast með",
+      "gloss": "lit. keep me on the line",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "heyrumst bráðum",
+      "en": "talk soon",
+      "canonical": "við heyrumst fljótlega",
+      "gloss": "lit. we hear each other soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "heyrumst",
+      "en": "talk soon / catch you later",
+      "canonical": "við heyrumst síðar",
+      "gloss": "lit. we hear each other",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sofðu rótt",
+      "en": "sleep tight",
+      "canonical": "sofðu vel",
+      "gloss": "lit. sleep peacefully",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ljúfa drauma",
+      "en": "sweet dreams",
+      "canonical": "góða drauma",
+      "gloss": "night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sömu sögu að segja",
+      "en": "same here",
+      "canonical": "ég er í sömu sporum",
+      "gloss": "lit. same story to tell",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sömuleiðis",
+      "en": "same here / likewise",
+      "canonical": "hið sama",
+      "gloss": "reciprocal warm reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "svona er þetta",
+      "en": "it is what it is",
+      "canonical": "þannig er lífið",
+      "gloss": "lit. thus is this",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég hef ekki hugmynd",
+      "en": "no idea / beats me",
+      "canonical": "ég veit það ekki",
+      "gloss": "lit. I have no idea",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ekki hugmynd",
+      "en": "no idea",
+      "canonical": "ég veit ekki",
+      "gloss": "short reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ekki glóru",
+      "en": "beats me / not a clue",
+      "canonical": "enginn skilningur",
+      "gloss": "lit. not a glow",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég er að svelta",
+      "en": "I'm starving",
+      "canonical": "ég er mjög svangur",
+      "gloss": "lit. I am starving",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég er dauðþreyttur",
+      "en": "I'm exhausted",
+      "canonical": "ég er alveg búinn á því",
+      "gloss": "lit. I am dead-tired",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "alveg búinn á því",
+      "en": "completely exhausted",
+      "canonical": "alveg úrvinda",
+      "gloss": "lit. completely finished on it",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "svo ég sé hreinskilinn",
+      "en": "to be honest / not gonna lie",
+      "canonical": "hreinskilnislega sagt",
+      "gloss": "frank opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hreinskilnislega",
+      "en": "honestly / frankly",
+      "canonical": "svo ég segi satt",
+      "gloss": "lit. honestly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "annars",
+      "en": "by the way / otherwise",
+      "canonical": "að öðru leyti",
+      "gloss": "discourse connector",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "guð hjálpi þér",
+      "en": "bless you",
+      "canonical": "bless",
+      "gloss": "after a sneeze",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "það er synd",
+      "en": "what a shame / too bad",
+      "canonical": "það er miður",
+      "gloss": "lit. that is sin/pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þetta er rugl",
+      "en": "that's wild / crazy",
+      "canonical": "þetta er ótrúlegt",
+      "gloss": "lit. this is nonsense/wild",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þetta er geggjað",
+      "en": "that's awesome",
+      "canonical": "þetta er frábært",
+      "gloss": "colloquial geggjað",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "auðvitað",
+      "en": "of course",
+      "canonical": "að sjálfsögðu",
+      "gloss": "lit. obviously",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sjálfsagt",
+      "en": "sure thing / of course",
+      "canonical": "að sjálfsögðu",
+      "gloss": "lit. self-evident",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skil",
+      "en": "got it",
+      "canonical": "ég skil",
+      "gloss": "dropped subject",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég býð",
+      "en": "my treat / it's on me",
+      "canonical": "ég borga",
+      "gloss": "lit. I offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þetta er á mig",
+      "en": "it's on me",
+      "canonical": "ég borga þetta",
+      "gloss": "paying for someone",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taktu þér þinn tíma",
+      "en": "take your time",
+      "canonical": "ekkert stress",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ekkert stress",
+      "en": "no rush / no worries",
+      "canonical": "slakaðu á",
+      "gloss": "lit. no stress",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "góða ferð",
+      "en": "safe travels",
+      "canonical": "góða reisu",
+      "gloss": "lit. good journey",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "komdu þér vel heim",
+      "en": "get home safe",
+      "canonical": "farðu varlega heim",
+      "gloss": "lit. get yourself well home",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "batni þér fljótt",
+      "en": "get well soon",
+      "canonical": "láttu þér batna",
+      "gloss": "lit. may you improve soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "til hamingju með afmælið",
+      "en": "happy birthday",
+      "canonical": "hamingjuóskir á afmælisdegi",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "góðan morgun",
+      "en": "good morning",
+      "canonical": "góðan daginn",
+      "gloss": "morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sakna þín",
+      "en": "miss you",
+      "canonical": "ég sakna þín",
+      "gloss": "dropped subject",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "elska þig",
+      "en": "love you",
+      "canonical": "ég elska þig",
+      "gloss": "dropped subject",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vel gert",
+      "en": "good job / way to go",
+      "canonical": "frábærlega gert",
+      "gloss": "lit. well done",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "góður punktur",
+      "en": "good point",
+      "canonical": "góð athugasemd",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "áreiðanlega",
+      "en": "for sure / definitely",
+      "canonical": "alveg örugglega",
+      "gloss": "certainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þú ræður við þetta",
+      "en": "you got this",
+      "canonical": "þú getur þetta",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "róaðu þig",
+      "en": "calm down",
+      "canonical": "taktu því rólega",
+      "gloss": "lit. calm yourself",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "slakaðu á",
+      "en": "chill out / take it easy",
+      "canonical": "hvíldu þig",
+      "gloss": "lit. relax off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "taktu því rólega",
+      "en": "take it easy",
+      "canonical": "slakaðu á",
+      "gloss": "lit. take it calmly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég segi ekkert",
+      "en": "my lips are sealed",
+      "canonical": "ég held þessu leyndu",
+      "gloss": "secrecy promise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hættu þessu",
+      "en": "cut it out / knock it off",
+      "canonical": "láttu þetta vera",
+      "gloss": "lit. stop this",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gefðu mér frí",
+      "en": "give me a break",
+      "canonical": "láttu mig í friði",
+      "gloss": "lit. give me vacation",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hver er gallinn?",
+      "en": "what's the catch?",
+      "canonical": "hvað er að baki?",
+      "gloss": "lit. what's the flaw?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "í stuttu máli",
+      "en": "long story short / in a nutshell",
+      "canonical": "stuttlega sagt",
+      "gloss": "lit. in short matter",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "betra seint en aldrei",
+      "en": "better late than never",
+      "canonical": "betra er seint en aldrei",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "auðveldara sagt en gert",
+      "en": "easier said than done",
+      "canonical": "þyngra í framkvæmd",
+      "gloss": "idiomatic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "nú er hann nefndur",
+      "en": "speak of the devil",
+      "canonical": "talað um úlfinn",
+      "gloss": "idiomatic arrival remark",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "slappur",
+      "en": "under the weather / unwell",
+      "canonical": "líður ekki vel",
+      "gloss": "colloquial unwell",
+      "register": "colloquial",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mjög sjaldan",
+      "en": "once in a blue moon",
+      "canonical": "einstaka sinnum",
+      "gloss": "very rarely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kostar augun úr",
+      "en": "costs an arm and a leg",
+      "canonical": "kostar ósköpin öll",
+      "gloss": "lit. costs the eyes out",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fara í háttinn",
+      "en": "hit the sack / go to bed",
+      "canonical": "fara að sofa",
+      "gloss": "lit. go into bedtime",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "láta þetta gott heita",
+      "en": "call it a day",
+      "canonical": "hætta í dag",
+      "gloss": "lit. let this be called good",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bíta í súra eplið",
+      "en": "bite the bullet",
+      "canonical": "taka erfiðleikunum",
+      "gloss": "lit. bite the sour apple",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "stíga yfir",
+      "en": "cut corners",
+      "canonical": "spara vinnu óvarlega",
+      "gloss": "shortcut idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "á sömu blaðsíðu",
+      "en": "on the same page",
+      "canonical": "sammála",
+      "gloss": "shared understanding",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "líður tíminn fljótt",
+      "en": "time flies",
+      "canonical": "tíminn flýgur",
+      "gloss": "idiom: time passes fast",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hvílíkur léttir",
+      "en": "what a relief",
+      "canonical": "það var léttir",
+      "gloss": "relief exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ég er ein eyru",
+      "en": "I'm all ears",
+      "canonical": "ég hlusta grannt",
+      "gloss": "lit. I am all ears",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lengi ekki séð",
+      "en": "long time no see",
+      "canonical": "langt síðan við sáumst",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "t.d.",
+      "canonical": "til dæmis",
+      "gloss": "for example",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "o.fl.",
+      "canonical": "og fleira",
+      "gloss": "and more / etc.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "o.s.frv.",
+      "canonical": "og svo framvegis",
+      "gloss": "and so forth / etc.",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þ.e.",
+      "canonical": "það er",
+      "gloss": "that is (i.e.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m.a.",
+      "canonical": "meðal annars",
+      "gloss": "among other things",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "u.þ.b.",
+      "canonical": "um það bil",
+      "gloss": "approximately / about",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "þ.e.a.s.",
+      "canonical": "það er að segja",
+      "gloss": "that is to say",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "skv.",
+      "canonical": "samkvæmt",
+      "gloss": "according to",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sbr.",
+      "canonical": "samanber",
+      "gloss": "compare (cf.)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "m.ö.o.",
+      "canonical": "með öðrum orðum",
+      "gloss": "in other words",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "kv.",
+      "canonical": "kveðja",
+      "gloss": "regards / sign-off",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mbk",
+      "canonical": "með bestu kveðju",
+      "gloss": "with best regards",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "idk",
+      "canonical": "ég veit ekki",
+      "gloss": "borrowed chat acronym IDK",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "brb",
+      "canonical": "kem strax aftur",
+      "gloss": "borrowed chat acronym BRB",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "omw",
+      "canonical": "ég er á leiðinni",
+      "gloss": "borrowed chat acronym OMW",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "btw",
+      "canonical": "annars",
+      "gloss": "borrowed chat acronym BTW",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tbh",
+      "canonical": "svo ég sé hreinskilinn",
+      "gloss": "borrowed chat acronym TBH",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "ekki séns",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "mér að kenna",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "hljómar vel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "allt gott",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no worries",
+      "local": "ekkert mál",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no problem",
+      "local": "ekkert mál",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "no big deal",
+      "local": "skiptir ekki máli",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "ég er á leiðinni",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "kem strax aftur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "í alvöru",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "í alvöru?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "alveg í alvöru",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "gleymdu því",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "ekki gefast upp",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "leikur einn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "gangi þér vel",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "langt síðan síðast",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "hafðu það gott",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "hvað er að frétta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "hvað segirðu gott?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "hvað segirðu?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "fair enough",
+      "local": "sanngjarnt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "það meikar sens",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "verði þér að góðu",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ekki málið",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "krossa fingur",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "góð ákvörðun",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "ég er með",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "ég er til",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "bara að djóka",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "eins og þú vilt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "láttu mig vita",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "hafðu mig á línunni",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "heyrumst",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "heyrumst bráðum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "sofðu rótt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "ljúfa drauma",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "sömuleiðis",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "gangi þér vel",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "þetta reddast",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "bíddu aðeins",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "wait a second",
+      "local": "bíddu smá",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "bíddu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "come on",
+      "local": "jæja nú",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "you bet",
+      "local": "alveg áreiðanlega",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ekki glóru",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ég hef ekki hugmynd",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "ég er að svelta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "ég er dauðþreyttur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "hreinskilnislega sagt",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "svo ég sé hreinskilinn",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "annars",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "takk kærlega",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "verði þér að góðu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "bless you",
+      "local": "guð hjálpi þér",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "skál",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "what a shame",
+      "local": "það er synd",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "því miður",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "þetta er rugl",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "þetta er geggjað",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "auðvitað",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "sjálfsagt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "ég skil",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "ég býð",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "þetta er á mig",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "þú ræður",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "taktu þér þinn tíma",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ekkert stress",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "sendu mér skilaboð þegar þú kemur heim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "komdu þér vel heim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "góða ferð",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "batni þér fljótt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "til hamingju með afmælið",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "verði þér að góðu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "good morning",
+      "local": "góðan morgun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "góða nótt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "see you soon",
+      "local": "sjáumst bráðum",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_sqlite"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "sjáumst á morgun",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "sakna þín",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "elska þig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "svo stolt af þér",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "vel gert",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "fullkomlega gert",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "vel gert",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "góður punktur",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "áreiðanlega",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "þú getur þetta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "róaðu þig",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "taktu því rólega",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "slakaðu á",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "ég segi ekkert",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "segðu mér slúðrið",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "hættu þessu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "láttu þetta vera",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "gefðu mér frí",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "ertu að grínast",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "ertu að djóka?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "hver er gallinn?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "í stuttu máli",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "betra seint en aldrei",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "easier said than done",
+      "local": "auðveldara sagt en gert",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "nú er hann nefndur",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "smá slappur",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "einstaka sinnum",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "kostar augun úr",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "fara í háttinn",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "láta þetta gott heita",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "bíta í súra eplið",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "fara auðveldustu leiðina",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "bara að stríða þér",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "á sömu blaðsíðu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "allt í einu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so far so good",
+      "local": "allt gott hingað til",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "tíminn flýgur",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "hvílíkur léttir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "krossa fingur!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "ég hlusta grannt",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "alveg dolfallinn",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "hljómar eins og plan",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "í stuttu máli",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

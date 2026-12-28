@@ -1,0 +1,2814 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "th",
+  "language_name": "Thai",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Thai_idioms",
+    "https://en.wiktionary.org/wiki/Category:Thai_slang",
+    "https://en.wiktionary.org/wiki/Category:Thai_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Thai_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Thai_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Thai_informal_terms",
+    "https://learnfluentthai.com/",
+    "https://www.timeout.com/",
+    "local:vipi-grammar-lab/dist/thai-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ไม่เป็นไร",
+      "en": "no worries / no problem / you're welcome",
+      "canonical": "ไม่เป็นไรครับ",
+      "gloss": "iconic Thai reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ไม่เป็นไรเลย",
+      "en": "no worries at all",
+      "canonical": "ไม่เป็นไรเลยครับ",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่เป็นไรนะ",
+      "en": "it's okay, don't worry",
+      "canonical": "ไม่เป็นไรครับ",
+      "gloss": "soft friendly reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จริงเหรอ",
+      "en": "for real / really?",
+      "canonical": "จริงหรือครับ",
+      "gloss": "spoken disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จริงเหรอ?",
+      "en": "for real?",
+      "canonical": "จริงหรือครับ?",
+      "gloss": "surprise question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จริงดิ",
+      "en": "for real?",
+      "canonical": "จริงหรือครับ",
+      "gloss": "casual slang disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จริงป่ะ",
+      "en": "for real?",
+      "canonical": "จริงหรือเปล่า",
+      "gloss": "snappy chat disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "โม้ป่ะเนี่ย",
+      "en": "you're kidding / no way",
+      "canonical": "พูดเล่นหรือเปล่า",
+      "gloss": "playful slang disbelief",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เป็นไปไม่ได้",
+      "en": "no way / impossible",
+      "canonical": "เป็นไปไม่ได้",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "สุดยอด",
+      "en": "awesome / superb",
+      "canonical": "ยอดเยี่ยมมาก",
+      "gloss": "lit. extreme peak",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "สุดยอดเลย",
+      "en": "that's awesome",
+      "canonical": "ยอดเยี่ยมมากเลย",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "โคตรดี",
+      "en": "super awesome / insanely good",
+      "canonical": "ดีมากๆ",
+      "gloss": "casual intensifier โคตร",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ปังมาก",
+      "en": "nailed it / slaying / fabulous",
+      "canonical": "ดีเยี่ยมมาก",
+      "gloss": "trendy Gen-Z Thai praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จึ้ง",
+      "en": "mind-blowing / stunning",
+      "canonical": "น่าทึ่งมาก",
+      "gloss": "Gen-Z jaw-dropping praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "จึ้งมาก",
+      "en": "mind-blowing / gorgeous",
+      "canonical": "น่าทึ่งมากจริงๆ",
+      "gloss": "emphatic Gen-Z praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เริ่ด",
+      "en": "fabulous / great",
+      "canonical": "ยอดเยี่ยมมาก",
+      "gloss": "playful praise slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "เริ่ดมาก",
+      "en": "super fabulous",
+      "canonical": "ยอดเยี่ยมมาก",
+      "gloss": "emphatic praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ฟินมาก",
+      "en": "so satisfying / pure bliss",
+      "canonical": "มีความสุขมาก",
+      "gloss": "slang from finale/satisfaction",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ชิล",
+      "en": "chill / relaxed",
+      "canonical": "สบายๆ",
+      "gloss": "loanword slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ชิลๆ",
+      "en": "chill / easygoing",
+      "canonical": "สบายๆ",
+      "gloss": "reduplicated chill",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "งง",
+      "en": "confused / baffled",
+      "canonical": "ไม่เข้าใจ",
+      "gloss": "everyday chat reaction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "งงมาก",
+      "en": "so confused / beats me",
+      "canonical": "ไม่เข้าใจเลย",
+      "gloss": "emphatic confusion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "งงเป็นไก่ตาแตก",
+      "en": "totally baffled",
+      "canonical": "งงมากจนทำอะไรไม่ถูก",
+      "gloss": "lit. confused like a blind chicken",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สู้ๆ",
+      "en": "hang in there / you got this",
+      "canonical": "สู้ต่อไปนะครับ",
+      "gloss": "lit. fight-fight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สู้ๆนะ",
+      "en": "you got this",
+      "canonical": "สู้ต่อไปนะครับ",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เป็นกำลังใจให้",
+      "en": "rooting for you / fingers crossed",
+      "canonical": "ขอเป็นกำลังใจให้",
+      "gloss": "warm support",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ฝันดี",
+      "en": "sweet dreams / good night",
+      "canonical": "ขอให้ฝันดีครับ",
+      "gloss": "casual night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ฝันดีนะ",
+      "en": "sweet dreams",
+      "canonical": "ขอให้ฝันดีนะครับ",
+      "gloss": "warm night wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ราตรีสวัสดิ์",
+      "en": "good night",
+      "canonical": "ราตรีสวัสดิ์ครับ",
+      "gloss": "polite night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "อรุณสวัสดิ์",
+      "en": "good morning",
+      "canonical": "อรุณสวัสดิ์ครับ",
+      "gloss": "morning greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "มอร์นิ่ง",
+      "en": "good morning",
+      "canonical": "สวัสดีตอนเช้า",
+      "gloss": "chat loan greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เจอกัน",
+      "en": "see you / catch you later",
+      "canonical": "แล้วเจอกันครับ",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "เจอกันนะ",
+      "en": "see you later",
+      "canonical": "แล้วเจอกันนะครับ",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ไว้เจอกันใหม่",
+      "en": "see you soon",
+      "canonical": "ไว้พบกันใหม่ครับ",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "เจอกันพรุ่งนี้",
+      "en": "see you tomorrow",
+      "canonical": "พบกันพรุ่งนี้ครับ",
+      "gloss": "farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "แป๊บนะ",
+      "en": "hold on / wait a second",
+      "canonical": "รอสักครู่นะครับ",
+      "gloss": "snappy chat pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "รอแป๊บ",
+      "en": "wait a sec / hang on",
+      "canonical": "รอสักครู่นะครับ",
+      "gloss": "snappy pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เดี๋ยวมา",
+      "en": "be right back",
+      "canonical": "เดี๋ยวจะกลับมาครับ",
+      "gloss": "away message",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "กำลังไป",
+      "en": "on my way",
+      "canonical": "กำลังเดินทางไปครับ",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตามสบาย",
+      "en": "make yourself comfortable / chill",
+      "canonical": "ตามสบายครับ",
+      "gloss": "warm ease",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "แล้วแต่เลย",
+      "en": "up to you / suit yourself",
+      "canonical": "แล้วแต่คุณเลยครับ",
+      "gloss": "easygoing choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ยังไงก็ได้",
+      "en": "whatever works / up to you",
+      "canonical": "อย่างไรก็ได้ครับ",
+      "gloss": "flexible reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ล้อเล่น",
+      "en": "just kidding",
+      "canonical": "พูดเล่นครับ",
+      "gloss": "casual joke tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ล้อเล่นน่า",
+      "en": "just kidding around",
+      "canonical": "แค่พูดเล่นนะครับ",
+      "gloss": "playful tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "พูดเล่น",
+      "en": "just kidding / pulling your leg",
+      "canonical": "แค่พูดเล่นครับ",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ล้อเล่นป่ะเนี่ย?",
+      "en": "are you kidding me?",
+      "canonical": "พูดเล่นหรือเปล่าครับ?",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เรื่องเล็ก",
+      "en": "no big deal / piece of cake",
+      "canonical": "เป็นเรื่องเล็กน้อยครับ",
+      "gloss": "lit. small matter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หมูๆ",
+      "en": "piece of cake / easy-peasy",
+      "canonical": "ง่ายมากครับ",
+      "gloss": "lit. pig-pig (easy)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ง่ายเหมือนปอกกล้วยเข้าปาก",
+      "en": "piece of cake",
+      "canonical": "ง่ายมากๆ",
+      "gloss": "lit. easy as peeling a banana into mouth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "กล้วยๆ",
+      "en": "easy-peasy",
+      "canonical": "ง่ายมากครับ",
+      "gloss": "short for peeling-banana idiom",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "โอเค",
+      "en": "okay / sounds good",
+      "canonical": "ตกลงครับ",
+      "gloss": "universal loan ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "โอเคเลย",
+      "en": "sounds good / sure thing",
+      "canonical": "ตกลงเลยครับ",
+      "gloss": "enthusiastic ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จัดไป",
+      "en": "sounds like a plan / I'm down / go for it",
+      "canonical": "ตกลงทำเลยครับ",
+      "gloss": "lit. arrange it away (slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "เอาด้วย",
+      "en": "count me in / I'm down",
+      "canonical": "ขอไปด้วยครับ",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขอบใจนะ",
+      "en": "thanks",
+      "canonical": "ขอบคุณนะครับ",
+      "gloss": "casual warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขอบคุณมาก",
+      "en": "thanks a ton",
+      "canonical": "ขอบคุณมากครับ",
+      "gloss": "polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขอบคุณครับ",
+      "en": "thank you",
+      "canonical": "ขอบคุณครับ",
+      "gloss": "polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "คิดถึงนะ",
+      "en": "miss you",
+      "canonical": "คิดถึงนะครับ",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "รักนะ",
+      "en": "love you",
+      "canonical": "รักนะครับ",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่ได้เจอกันนานเลย",
+      "en": "long time no see",
+      "canonical": "ไม่ได้พบกันนานแล้ว",
+      "gloss": "warm reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สบายดีไหม",
+      "en": "how are you?",
+      "canonical": "สบายดีไหมครับ",
+      "gloss": "standard check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "เป็นไงบ้าง",
+      "en": "how's it going?",
+      "canonical": "เป็นอย่างไรบ้างครับ",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เป็นไงบ้าง?",
+      "en": "how's it going?",
+      "canonical": "เป็นอย่างไรบ้างครับ?",
+      "gloss": "casual check-in question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ว่าไง",
+      "en": "what's up?",
+      "canonical": "มีอะไรหรือเปล่าครับ",
+      "gloss": "casual opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ว่าไง?",
+      "en": "what's up?",
+      "canonical": "มีอะไรหรือเปล่าครับ?",
+      "gloss": "casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "กินข้าวหรือยัง",
+      "en": "have you eaten yet?",
+      "canonical": "ทานข้าวหรือยังครับ",
+      "gloss": "signature warm Thai check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "เข้าใจแล้ว",
+      "en": "got it",
+      "canonical": "เข้าใจแล้วครับ",
+      "gloss": "lit. enter-heart already",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "รับทราบ",
+      "en": "got it / copy that",
+      "canonical": "รับทราบแล้วครับ",
+      "gloss": "crisp ack",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขอโทษนะ",
+      "en": "my bad / sorry",
+      "canonical": "ขอโทษนะครับ",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขอโทษครับ",
+      "en": "sorry / excuse me",
+      "canonical": "ขอโทษครับ",
+      "gloss": "polite apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "โทษที",
+      "en": "my bad / oops",
+      "canonical": "ขอโทษทีครับ",
+      "gloss": "casual peer apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ช่างมันเถอะ",
+      "en": "never mind / forget it",
+      "canonical": "ปล่อยผ่านไปเถอะครับ",
+      "gloss": "letting it go",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ปล่อยไปเถอะ",
+      "en": "it is what it is / let it go",
+      "canonical": "ปล่อยวางเถอะครับ",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ทำไงได้",
+      "en": "it is what it is / can't help it",
+      "canonical": "ช่วยไม่ได้จริงๆ",
+      "gloss": "resigned shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ช่วยไม่ได้",
+      "en": "can't help it",
+      "canonical": "ช่วยไม่ได้จริงๆ",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หิวมาก",
+      "en": "I'm starving",
+      "canonical": "หิวมากจริงๆ",
+      "gloss": "casual hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หิวไส้ขาด",
+      "en": "I'm starving",
+      "canonical": "หิวมากๆ",
+      "gloss": "lit. hungry until intestines tear",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เหนื่อยมาก",
+      "en": "I'm exhausted",
+      "canonical": "เหนื่อยมากจริงๆ",
+      "gloss": "casual fatigue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หมดแรง",
+      "en": "I'm wiped out / exhausted",
+      "canonical": "หมดเรี่ยวแรงแล้ว",
+      "gloss": "lit. out of energy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขี้เกียจ",
+      "en": "can't be bothered / feeling lazy",
+      "canonical": "ไม่อยากทำเลย",
+      "gloss": "casual mood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "เบื่อจัง",
+      "en": "so bored",
+      "canonical": "เบื่อมากเลย",
+      "gloss": "casual mood",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เซ็งมาก",
+      "en": "so bummed / annoyed",
+      "canonical": "รู้สึกเบื่อหน่ายมาก",
+      "gloss": "everyday Thai slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตลกมาก",
+      "en": "hilarious",
+      "canonical": "ตลกมากเลย",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขำมาก",
+      "en": "cracking up / hilarious",
+      "canonical": "ขำมากจริงๆ",
+      "gloss": "casual laughter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ฮามาก",
+      "en": "hilarious / LOL",
+      "canonical": "ตลกมากเลย",
+      "gloss": "slang for funny",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เวอร์มาก",
+      "en": "over the top / that's wild",
+      "canonical": "เกินจริงมาก",
+      "gloss": "loanword 'over'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "บ้าไปแล้ว",
+      "en": "that's wild / crazy",
+      "canonical": "เหลือเชื่อมาก",
+      "gloss": "disbelief hyperbole",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เลี้ยงเอง",
+      "en": "my treat / it's on me",
+      "canonical": "เดี๋ยวผมเลี้ยงเองครับ",
+      "gloss": "paying offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "วันนี้เราเลี้ยง",
+      "en": "it's on me today",
+      "canonical": "วันนี้ผมจ่ายให้เอง",
+      "gloss": "warm offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หารกัน",
+      "en": "split the bill",
+      "canonical": "แบ่งกันจ่ายครับ",
+      "gloss": "Dutch treat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่ต้องรีบ",
+      "en": "no rush",
+      "canonical": "ไม่ต้องรีบร้อนครับ",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ค่อยๆทำ",
+      "en": "take your time",
+      "canonical": "ค่อยๆ ทำไปนะครับ",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ใจเย็นๆ",
+      "en": "calm down / chill out",
+      "canonical": "ใจเย็นๆ นะครับ",
+      "gloss": "lit. cool heart",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ทำตัวตามสบาย",
+      "en": "take it easy",
+      "canonical": "ทำตัวตามสบายครับ",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ถึงบ้านแล้วทักมานะ",
+      "en": "text me when you get home",
+      "canonical": "ถึงบ้านแล้วช่วยบอกด้วยนะ",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เดินทางปลอดภัยนะ",
+      "en": "safe travels",
+      "canonical": "ขอให้เดินทางปลอดภัยครับ",
+      "gloss": "warm wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "กลับบ้านดีๆนะ",
+      "en": "get home safe",
+      "canonical": "เดินทางกลับบ้านปลอดภัยนะครับ",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ดูแลตัวเองด้วยนะ",
+      "en": "take care",
+      "canonical": "ดูแลตัวเองดีๆ นะครับ",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หายไวๆนะ",
+      "en": "get well soon",
+      "canonical": "ขอให้หายป่วยไวๆ ครับ",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สุขสันต์วันเกิด",
+      "en": "happy birthday",
+      "canonical": "สุขสันต์วันเกิดครับ",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ทานให้อร่อยนะ",
+      "en": "enjoy your meal",
+      "canonical": "ทานอาหารให้อร่อยนะครับ",
+      "gloss": "meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ชนแก้ว",
+      "en": "cheers",
+      "canonical": "ชนแก้วกันครับ",
+      "gloss": "lit. clink glasses",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "โชคดีนะ",
+      "en": "good luck",
+      "canonical": "ขอให้โชคดีครับ",
+      "gloss": "luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "เสียดายจัง",
+      "en": "what a shame / too bad",
+      "canonical": "น่าเสียดายมากเลย",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "น่าเสียดาย",
+      "en": "that's a pity",
+      "canonical": "น่าเสียดายครับ",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "แน่นอน",
+      "en": "of course / for sure",
+      "canonical": "แน่นอนครับ",
+      "gloss": "strong affirmative",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ได้เลย",
+      "en": "sure thing / you bet",
+      "canonical": "ได้แน่นอนครับ",
+      "gloss": "enthusiastic yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เหมือนกันเลย",
+      "en": "same here",
+      "canonical": "ผมก็เหมือนกันครับ",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่รู้เลย",
+      "en": "no idea / beats me",
+      "canonical": "ไม่ทราบเลยครับ",
+      "gloss": "ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ใครจะไปรู้",
+      "en": "beats me / who knows",
+      "canonical": "ไม่มีใครรู้หรอกครับ",
+      "gloss": "shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "บอกด้วยนะ",
+      "en": "let me know",
+      "canonical": "ช่วยแจ้งด้วยนะครับ",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "อัปเดตด้วยนะ",
+      "en": "keep me posted",
+      "canonical": "ช่วยแจ้งความคืบหน้าด้วยนะ",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไว้คุยกันใหม่นะ",
+      "en": "talk soon",
+      "canonical": "ไว้คุยกันใหม่นะครับ",
+      "gloss": "warm closing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "พูดตรงๆนะ",
+      "en": "to be honest / ngl",
+      "canonical": "พูดตามตรงนะครับ",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เอาจริงดิ",
+      "en": "no cap / honestly",
+      "canonical": "พูดจริงๆ หรือครับ",
+      "gloss": "casual slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ว่าแต่",
+      "en": "by the way",
+      "canonical": "จะว่าไปแล้ว",
+      "gloss": "topic shift",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สรุปสั้นๆ",
+      "en": "long story short / in a nutshell",
+      "canonical": "สรุปโดยย่อ",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "พูดง่ายทำยาก",
+      "en": "easier said than done",
+      "canonical": "พูดง่ายแต่ทำได้ยาก",
+      "gloss": "proverbial",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "มาช้าดีกว่าไม่มา",
+      "en": "better late than never",
+      "canonical": "มาช้ายังดีกว่าไม่มาเลย",
+      "gloss": "proverbial",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตายยากจริง",
+      "en": "speak of the devil",
+      "canonical": "เพิ่งพูดถึงก็มาเลย",
+      "gloss": "lit. hard to die (jocular idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "แพงหูฉี่",
+      "en": "costs an arm and a leg",
+      "canonical": "ราคาแพงมาก",
+      "gloss": "lit. pricey ears buzz",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "แพงมาก",
+      "en": "super expensive",
+      "canonical": "ราคาแพงมากครับ",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เวลาผ่านไปเร็วมาก",
+      "en": "time flies",
+      "canonical": "เวลาผ่านไปรวดเร็วมาก",
+      "gloss": "reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "นานๆที",
+      "en": "once in a blue moon",
+      "canonical": "นานๆ ครั้งถึงจะเกิดขึ้น",
+      "gloss": "rarity",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่ค่อยสบาย",
+      "en": "under the weather",
+      "canonical": "รู้สึกไม่ค่อยสบาย",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไปนอนแล้วนะ",
+      "en": "hit the sack",
+      "canonical": "ขอตัวไปนอนก่อนนะครับ",
+      "gloss": "bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "พอแค่นี้ก่อน",
+      "en": "call it a day",
+      "canonical": "หยุดพักสำหรับวันนี้ครับ",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "กัดฟันสู้",
+      "en": "bite the bullet",
+      "canonical": "อดทนฝ่าฟันอุปสรรค",
+      "gloss": "lit. bite teeth and fight",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ทำลวกๆ",
+      "en": "cut corners",
+      "canonical": "ทำแบบรีบๆ ไม่ละเอียด",
+      "gloss": "casual criticism",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่บอกใครหรอก",
+      "en": "my lips are sealed",
+      "canonical": "จะเก็บเป็นความลับครับ",
+      "gloss": "promise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เม้าท์มาเลย",
+      "en": "spill the tea",
+      "canonical": "เล่าเรื่องสนุกๆ มาเลย",
+      "gloss": "slang from mouth/gossip",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เล่ามาเลยฟังอยู่",
+      "en": "I'm all ears",
+      "canonical": "เล่ามาได้เลยครับ กำลังฟังอยู่",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ใจตรงกันเลย",
+      "en": "on the same page",
+      "canonical": "คิดเหมือนกันเลยครับ",
+      "gloss": "lit. hearts align",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "อยู่ดีๆก็",
+      "en": "out of the blue",
+      "canonical": "จู่ๆ ก็เกิดขึ้น",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตอนนี้ก็ยังโอเคอยู่",
+      "en": "so far so good",
+      "canonical": "จนถึงตอนนี้ทุกอย่างยังดีอยู่",
+      "gloss": "status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "โล่งอกไปที",
+      "en": "what a relief",
+      "canonical": "รู้สึกโล่งใจมากครับ",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "หยุดได้แล้ว",
+      "en": "cut it out / knock it off",
+      "canonical": "หยุดทำแบบนั้นได้แล้วครับ",
+      "gloss": "firm stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "พอเถอะ",
+      "en": "give me a break / knock it off",
+      "canonical": "พอได้แล้วครับ",
+      "gloss": "exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เก่งมาก",
+      "en": "good job / way to go",
+      "canonical": "เก่งมากเลยครับ",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สุดปัง",
+      "en": "nailed it / awesome",
+      "canonical": "ยอดเยี่ยมที่สุด",
+      "gloss": "slang praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ภูมิใจในตัวเธอนะ",
+      "en": "so proud of you",
+      "canonical": "ภูมิใจในตัวคุณมากครับ",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ก็จริงนะ",
+      "en": "fair enough / good point",
+      "canonical": "ก็จริงเหมือนกันครับ",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สมเหตุสมผลดี",
+      "en": "makes sense",
+      "canonical": "มีเหตุผลดีครับ",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "มีอะไรแอบแฝงหรือเปล่า?",
+      "en": "what's the catch?",
+      "canonical": "มีเงื่อนไขซ่อนอยู่ไหมครับ?",
+      "gloss": "skeptical question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ทึ่งมาก",
+      "en": "mind blown",
+      "canonical": "ประหลาดใจและชื่นชมมาก",
+      "gloss": "awe",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "มีมุข",
+      "en": "funny / witty",
+      "canonical": "มีอารมณ์ขัน",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "น่ารักมาก",
+      "en": "so cute",
+      "canonical": "น่ารักมากครับ",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "อร่อยเหาะ",
+      "en": "insanely delicious",
+      "canonical": "อร่อยมากๆ",
+      "gloss": "lit. deliciously flying",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เด็ดมาก",
+      "en": "awesome / killer",
+      "canonical": "ยอดเยี่ยมมากครับ",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "งานงอก",
+      "en": "unexpected trouble / extra work",
+      "canonical": "มีปัญหาหรือภาระเพิ่มเข้ามา",
+      "gloss": "lit. work sprouts",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "นก",
+      "en": "rejected / missed out",
+      "canonical": "พลาดโอกาสหรือถูกปฏิเสธ",
+      "gloss": "lit. bird (TikTok/Twitter slang)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เท",
+      "en": "ghosted / ditched / stood up",
+      "canonical": "ถูกยกเลิกหรือทอดทิ้ง",
+      "gloss": "lit. pour out",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เผือก",
+      "en": "being nosy / gossiping",
+      "canonical": "ยุ่งเรื่องคนอื่น",
+      "gloss": "lit. taro (clean pun slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ดราม่า",
+      "en": "drama / controversy",
+      "canonical": "เรื่องราวดราม่า",
+      "gloss": "loanword slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "อวย",
+      "en": "hyping up / praising excessively",
+      "canonical": "ชื่นชมเกินจริง",
+      "gloss": "slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จีบ",
+      "en": "flirting / hitting on",
+      "canonical": "เกี้ยวพาราสี",
+      "gloss": "everyday colloquial",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เปย์",
+      "en": "splurging / treating someone",
+      "canonical": "ใช้จ่ายให้เต็มที่",
+      "gloss": "from English pay",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สายเปย์",
+      "en": "big spender / generous treater",
+      "canonical": "คนที่ชอบจ่ายเลี้ยง",
+      "gloss": "slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เบลอ",
+      "en": "spacing out / blurry",
+      "canonical": "เหม่อลอยหรือไม่ชัดเจน",
+      "gloss": "from English blur",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "มึน",
+      "en": "groggy / confused",
+      "canonical": "งงหรือเวียนหัว",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ซวย",
+      "en": "unlucky / tough break",
+      "canonical": "โชคร้าย",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ฟลุ๊ค",
+      "en": "lucky fluke",
+      "canonical": "โชคดีโดยบังเอิญ",
+      "gloss": "from English fluke",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ไม่รีบ",
+      "en": "no rush",
+      "canonical": "ไม่รีบร้อนครับ",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ยิ้มหน่อย",
+      "en": "smile / cheer up",
+      "canonical": "ยิ้มหน่อยนะครับ",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ปวดหัว",
+      "en": "headache / frustrating",
+      "canonical": "รู้สึกปวดหัวหรือยุ่งยาก",
+      "gloss": "idiomatic frustration",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "สบายมาก",
+      "en": "no problem / easy",
+      "canonical": "สบายมากครับ",
+      "gloss": "confident reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "เข้าท่า",
+      "en": "sounds good / cool idea",
+      "canonical": "น่าสนใจมากครับ",
+      "gloss": "colloquial praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "มัดมือชก",
+      "en": "forced into it / cornered",
+      "canonical": "บังคับให้ตกลง",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ยกเมฆ",
+      "en": "making things up",
+      "canonical": "แต่งเรื่องขึ้นมาเอง",
+      "gloss": "lit. lift clouds",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตาโต",
+      "en": "amazed / wide-eyed",
+      "canonical": "ประหลาดใจมาก",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "555",
+      "canonical": "ฮ่าฮ่าฮ่า",
+      "gloss": "iconic Thai laughter: 5 = ห้า (hâa), sounds like ha-ha-ha",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "5555",
+      "canonical": "ฮ่าฮ่าฮ่าฮ่า",
+      "gloss": "extended Thai chat laughter",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "55555",
+      "canonical": "ฮ่าฮ่าฮ่าฮ่าฮ่า",
+      "gloss": "big Thai chat laugh (LMAO)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ป่ะ",
+      "canonical": "หรือเปล่า",
+      "gloss": "chat clipping of หรือเปล่า / ไปเถอะ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "มปร",
+      "canonical": "ไม่เป็นไร",
+      "gloss": "Thai chat initials: ไม่เป็นไร (no worries / never mind)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขบค",
+      "canonical": "ขอบคุณ",
+      "gloss": "Thai chat initials: ขอบคุณ (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขทษ",
+      "canonical": "ขอโทษ",
+      "gloss": "Thai chat initials: ขอโทษ (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "จก",
+      "canonical": "เจอกัน",
+      "gloss": "Thai chat initials: เจอกัน (see you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "คถ",
+      "canonical": "คิดถึง",
+      "gloss": "Thai chat initials: คิดถึง (miss you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ฝด",
+      "canonical": "ฝันดี",
+      "gloss": "Thai chat initials: ฝันดี (sweet dreams)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ดด",
+      "canonical": "ดีดี",
+      "gloss": "chat initials: ดีดี (nice / good)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "พน",
+      "canonical": "พรุ่งนี้",
+      "gloss": "Thai chat shorthand: พรุ่งนี้ (tomorrow)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "อจ",
+      "canonical": "อาจารย์",
+      "gloss": "Thai chat abbreviation: อาจารย์ (teacher / prof)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "นศ",
+      "canonical": "นักศึกษา",
+      "gloss": "Thai abbreviation: นักศึกษา (university student)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "รพ",
+      "canonical": "โรงพยาบาล",
+      "gloss": "Thai abbreviation: โรงพยาบาล (hospital)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "รร",
+      "canonical": "โรงเรียน",
+      "gloss": "Thai abbreviation: โรงเรียน (school)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตร",
+      "canonical": "ตำรวจ",
+      "gloss": "Thai abbreviation: ตำรวจ (police)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ทศ",
+      "canonical": "โทรศัพท์",
+      "gloss": "Thai shorthand: โทรศัพท์ (phone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "กทม",
+      "canonical": "กรุงเทพมหานคร",
+      "gloss": "standard shorthand for Bangkok",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ชม",
+      "canonical": "ชั่วโมง",
+      "gloss": "Thai abbreviation: ชั่วโมง (hour)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "คหสต",
+      "canonical": "ความคิดเห็นส่วนตัว",
+      "gloss": "Thai internet acronym: IMO (in my opinion)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ตจว",
+      "canonical": "ต่างจังหวัด",
+      "gloss": "Thai shorthand: ต่างจังหวัด (upcountry / provinces)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ปสก",
+      "canonical": "ประสบการณ์",
+      "gloss": "Thai shorthand: ประสบการณ์ (experience)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "มท",
+      "canonical": "มหาวิทยาลัย",
+      "gloss": "Thai shorthand: มหาวิทยาลัย (university)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "รตส",
+      "canonical": "ราตรีสวัสดิ์",
+      "gloss": "chat initials: ราตรีสวัสดิ์ (good night)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "อส",
+      "canonical": "อรุณสวัสดิ์",
+      "gloss": "chat initials: อรุณสวัสดิ์ (good morning)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ทัก",
+      "canonical": "ทักทาย",
+      "gloss": "chat clipping: message / DM me",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ขำๆ",
+      "canonical": "ตลกเบาๆ",
+      "gloss": "chat tag: just for laughs / not serious",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "เป็นไปไม่ได้",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "โทษที ผิดเอง",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "โอเคเลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "สบายมาก",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "ไม่เป็นไรนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "ไม่เป็นไร",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "เรื่องเล็ก",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "กำลังไป",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "เดี๋ยวมา",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "จริงดิ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "จริงเหรอ?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "พูดจริงไม่โม้",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "ช่างมันเถอะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "สู้ๆ นะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "หมูๆ เลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "โชคดีนะ ทำให้เต็มที่",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ไม่ได้เจอกันนานเลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "ดูแลตัวเองด้วยนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "ว่าไง",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "ว่าไง?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "เป็นไงบ้าง?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "ก็จริงนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "สมเหตุสมผลดี",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "ยินดีครับ",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "ไม่เป็นไรเลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "ขอให้โชคดีนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "ตัดสินใจได้ดีเลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "เอาด้วย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "จัดไป",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "ล้อเล่น",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "แล้วแต่เลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "บอกด้วยนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "อัปเดตด้วยนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "เจอกันนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "ไว้คุยกันใหม่นะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "หลับฝันดีนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "ฝันดีนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "เหมือนกันเลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "โชคดีนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "ทำไงได้ ปล่อยไปเถอะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "แป๊บนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "รอแป๊บ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "รอสักครู่นะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "เอาหน่า",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "ได้เลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "งงมาก ไม่รู้เลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "ไม่รู้เลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "หิวไส้ขาดแล้ว",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "เหนื่อยหมดแรงแล้ว",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "พูดตรงๆ นะ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "พูดตามตรง",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "ว่าแต่",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "ขอบคุณมากๆ เลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "ไม่เป็นไร",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "ขอให้แข็งแรงนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "ชนแก้ว",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "เสียดายจัง",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "น่าเสียดาย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "เวอร์มาก",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "สุดยอดเลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "แน่นอน",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "ได้เลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "เข้าใจแล้ว",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "เราเลี้ยงเอง",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "มื้อนี้เราจ่ายเอง",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "ยังไงก็ได้",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "ค่อยๆ ทำนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "ไม่ต้องรีบ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "ถึงบ้านแล้วทักมานะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "กลับบ้านดีๆ นะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "เดินทางปลอดภัยนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "หายไวๆ นะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "สุขสันต์วันเกิด",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "ทานให้อร่อยนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "อรุณสวัสดิ์",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "ฝันดีนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "ไว้เจอกันใหม่นะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "เจอกันพรุ่งนี้",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "คิดถึงนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "รักนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "ภูมิใจในตัวเธอนะ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "เก่งมากเลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "สุดปัง",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "ทำได้ดีมาก",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "พูดได้ดีเลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "แน่นอนเลย",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "สู้ๆ ทำได้แน่นอน",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "ใจเย็นๆ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "ชิลๆ นะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "ทำใจสบายๆ",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "ไม่บอกใครหรอก",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "เม้าท์มาเลย",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "หยุดได้แล้ว",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "พอเถอะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "ขอพักหน่อยเถอะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "ล้อเล่นน่า",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "ล้อเล่นป่ะเนี่ย?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "มีอะไรแอบแฝงหรือเปล่า?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "สรุปสั้นๆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "มาช้าดีกว่าไม่มา",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "พูดง่ายทำยาก",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "ตายยากจริง",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "ไม่ค่อยสบาย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "นานๆ ที",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "แพงหูฉี่",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "ไปนอนแล้วนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "พอแค่นี้ก่อน",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "กัดฟันสู้",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "ทำลวกๆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "แค่พูดเล่นนะ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "ใจตรงกันเลย",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "อยู่ดีๆ ก็",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "ตอนนี้ก็ยังโอเคอยู่",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "เวลาผ่านไปเร็วมาก",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "โล่งอกไปที",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "ขอให้สำเร็จนะ!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "เล่ามาเลยฟังอยู่",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "จึ้งมาก",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "เข้าท่า จัดไป",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "สรุปง่ายๆ",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

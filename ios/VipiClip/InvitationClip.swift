@@ -75,6 +75,7 @@ struct InvitationClipView: View {
     @Environment(\.openURL) private var openURL
     @State private var token: String?
     @State private var kind: InvitationContinuation.Kind = .friend
+    @State private var inviterName: String?
     @State private var saved = false
     @State private var failed = false
     @State private var invalidLink = false
@@ -90,10 +91,16 @@ struct InvitationClipView: View {
                         ? "checkmark.circle.fill" : (kind == .group ? "person.3.fill" : "person.2.fill")
                 )
                 .font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
-                Text(saved ? "Invitation saved" : (kind == .group ? "Join group on Vipi" : "Chat on Vipi"))
-                    .font(.largeTitle.bold())
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+                Text(
+                    saved
+                        ? "Invitation saved"
+                        : (kind == .group
+                            ? "Join group on Vipi"
+                            : ((token != nil ? inviterName : nil).map { "Chat with \($0) on Vipi" } ?? "Chat on Vipi"))
+                )
+                .font(.largeTitle.bold())
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
                 if saved {
                     Text(
                         kind == .group
@@ -134,7 +141,7 @@ struct InvitationClipView: View {
                     let wasAlreadySaved = saved
                     if !saved {
                         do {
-                            try ClipInvitationHandoff.save(token: token, kind: kind)
+                            try ClipInvitationHandoff.save(token: token, kind: kind, inviterName: inviterName)
                             saved = true
                             failed = false
                         } catch {
@@ -186,6 +193,7 @@ struct InvitationClipView: View {
         guard let existing = try? ClipInvitationHandoff.read() else { return }
         token = existing.token
         kind = existing.kind
+        inviterName = existing.inviterName
         saved = true
         failed = false
         invalidLink = false
@@ -195,6 +203,7 @@ struct InvitationClipView: View {
         let current = InvitationContinuation.ClipReceiveState(
             token: token,
             kind: kind,
+            inviterName: inviterName,
             invalidLink: invalidLink,
             saved: saved,
             failed: failed,
@@ -206,6 +215,7 @@ struct InvitationClipView: View {
         guard next != current else { return }
         token = next.token
         kind = next.kind
+        inviterName = next.inviterName
         invalidLink = next.invalidLink
         saved = next.saved
         failed = next.failed
@@ -225,24 +235,27 @@ private struct ClipImmersionPreviewCard: View {
         }
     }
 
-    @State private var mode: Mode = .shallow
+    @State private var mode: Mode = .deep
     @State private var revealing = false
     @State private var revealedDuringPress = false
     @State private var revealTask: Task<Void, Never>?
 
     private var displayedText: AttributedString {
         if revealing {
-            return AttributedString("Coffee tomorrow?")
+            return AttributedString("Wait — did you actually make the last train? I saved you some warm dinner.")
         }
         switch mode {
         case .shallow:
-            var word = AttributedString("Café")
+            var word = AttributedString("cena caliente")
             word.backgroundColor = VipiPalette.color(.practiceFill)
             word.foregroundColor = VipiPalette.color(.practiceInk)
             word.font = .title3.weight(.semibold)
-            return word + AttributedString(" tomorrow?")
+            return AttributedString("Wait — did you actually make the last train? I saved you some ") + word
+                + AttributedString(".")
         case .deep:
-            return AttributedString("¿Café mañana?")
+            return AttributedString(
+                "Espera, ¿de verdad alcanzaste el último tren? Te guardé cena caliente."
+            )
         }
     }
 

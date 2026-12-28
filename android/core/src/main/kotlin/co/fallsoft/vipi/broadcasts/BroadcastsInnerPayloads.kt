@@ -57,6 +57,9 @@ sealed interface BroadcastInnerContent {
         val durationMs: Long,
         val waveformSamples: List<Int>,
         val transcriptHint: String?,
+        val mediaKeyB64: String? = null,
+        val mediaAttachmentId: String? = null,
+        val mediaPlaintextBytes: Long? = null,
     ) : BroadcastInnerContent {
         override val wireType: String = "voice_postcard"
     }
@@ -407,6 +410,32 @@ object BroadcastsInnerCodec {
                 }
                 c.ifEmpty { null }
             }
+        val cleanKeyB64 =
+            v.mediaKeyB64
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { encoded ->
+                    val decoded = BroadcastsPolicy.decodeStrictBase64(encoded)
+                    if (decoded == null || decoded.size != 32) {
+                        return BroadcastCodecResult.Err("invalid_media_key")
+                    }
+                    encoded
+                }
+        val cleanAttachmentId =
+            v.mediaAttachmentId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { raw ->
+                    parseCanonicalUuid(raw)?.toString()
+                        ?: return BroadcastCodecResult.Err("invalid_media_attachment_id")
+                }
+        val cleanPlaintextBytes =
+            v.mediaPlaintextBytes?.let { bytes ->
+                if (bytes !in 1L..33_554_432L) {
+                    return BroadcastCodecResult.Err("invalid_media_plaintext_bytes")
+                }
+                bytes
+            }
         return BroadcastCodecResult.Ok(
             BroadcastInnerContent.VoicePostcard(
                 mediaBlobId = blobId,
@@ -415,6 +444,9 @@ object BroadcastsInnerCodec {
                 durationMs = v.durationMs,
                 waveformSamples = v.waveformSamples.toList(),
                 transcriptHint = cleanTranscript,
+                mediaKeyB64 = cleanKeyB64,
+                mediaAttachmentId = cleanAttachmentId,
+                mediaPlaintextBytes = cleanPlaintextBytes,
             )
         )
     }
@@ -519,20 +551,30 @@ object BroadcastsInnerCodec {
                     )
                 is BroadcastInnerContent.VoicePostcard ->
                     BroadcastJson.ObjVal(
-                        mapOf(
-                            "type" to BroadcastJson.StrVal(c.wireType),
-                            "media_blob_id" to BroadcastJson.StrVal(c.mediaBlobId),
-                            "media_sha256" to BroadcastJson.StrVal(c.mediaSha256),
-                            "mime_type" to BroadcastJson.StrVal(c.mimeType),
-                            "duration_ms" to BroadcastJson.IntVal(c.durationMs),
-                            "waveform_samples" to
+                        buildMap {
+                            put("type", BroadcastJson.StrVal(c.wireType))
+                            put("media_blob_id", BroadcastJson.StrVal(c.mediaBlobId))
+                            put("media_sha256", BroadcastJson.StrVal(c.mediaSha256))
+                            put("mime_type", BroadcastJson.StrVal(c.mimeType))
+                            put("duration_ms", BroadcastJson.IntVal(c.durationMs))
+                            put(
+                                "waveform_samples",
                                 BroadcastJson.ArrVal(
                                     c.waveformSamples.map { BroadcastJson.IntVal(it.toLong()) }
                                 ),
-                            "transcript_hint" to
-                                (c.transcriptHint?.let(BroadcastJson::StrVal)
-                                    ?: BroadcastJson.Null),
-                        )
+                            )
+                            put(
+                                "transcript_hint",
+                                c.transcriptHint?.let(BroadcastJson::StrVal) ?: BroadcastJson.Null,
+                            )
+                            c.mediaKeyB64?.let { put("media_key_b64", BroadcastJson.StrVal(it)) }
+                            c.mediaAttachmentId?.let {
+                                put("media_attachment_id", BroadcastJson.StrVal(it))
+                            }
+                            c.mediaPlaintextBytes?.let {
+                                put("media_plaintext_bytes", BroadcastJson.IntVal(it))
+                            }
+                        }
                     )
                 is BroadcastInnerContent.StatusNote ->
                     BroadcastJson.ObjVal(
@@ -699,8 +741,33 @@ object BroadcastsInnerCodec {
         val hint =
             optStrOrFail(obj, "transcript_hint")
                 ?: return BroadcastCodecResult.Err("invalid_voice_transcript")
+        val mediaKey =
+            optStrOrFail(obj, "media_key_b64")
+                ?: return BroadcastCodecResult.Err("invalid_media_key")
+        val mediaAttachmentId =
+            optStrOrFail(obj, "media_attachment_id")
+                ?: return BroadcastCodecResult.Err("invalid_media_attachment_id")
+        val mediaPlaintextBytesRaw = obj.entries["media_plaintext_bytes"]
+        val mediaPlaintextBytes =
+            when (mediaPlaintextBytesRaw) {
+                null,
+                BroadcastJson.Null -> null
+                else ->
+                    mediaPlaintextBytesRaw.strictLong()
+                        ?: return BroadcastCodecResult.Err("invalid_media_plaintext_bytes")
+            }
         return BroadcastCodecResult.Ok(
-            BroadcastInnerContent.VoicePostcard(blobId, sha, mime, dur, samples, hint.v)
+            BroadcastInnerContent.VoicePostcard(
+                mediaBlobId = blobId,
+                mediaSha256 = sha,
+                mimeType = mime,
+                durationMs = dur,
+                waveformSamples = samples,
+                transcriptHint = hint.v,
+                mediaKeyB64 = mediaKey.v,
+                mediaAttachmentId = mediaAttachmentId.v,
+                mediaPlaintextBytes = mediaPlaintextBytes,
+            )
         )
     }
 

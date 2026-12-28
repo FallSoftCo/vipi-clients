@@ -1209,4 +1209,92 @@ class PersonalBroadcastsParcelsVectorsCoreTest {
                 .optedIn
         )
     }
+
+    @Test
+    fun voicePostcardOptionalE2eeKeyFieldsRoundTripAndRejectMalformedValues() {
+        val keyBytes = ByteArray(32) { i -> (i + 1).toByte() }
+        val keyB64 = BroadcastsPolicy.encodeBase64(keyBytes)
+        val attachmentId = "12345678-1234-4234-8234-1234567890ab"
+        val blobId = "99999999-aaaa-4bbb-8ccc-dddddddddddd"
+        val sha = "75d5662ee797e5d7e9db75a49223871d3c1def633f88e46281621204f409971b"
+
+        val env =
+            BroadcastInnerEnvelope(
+                version = 1,
+                broadcastId = "11111111-2222-4333-8444-555555555555",
+                sentAtMs = 1_766_654_400_000L,
+                expiresAtMs = 1_766_740_800_000L,
+                audienceSubsetId = "circle.close",
+                keyEpoch = 2,
+                content =
+                    BroadcastInnerContent.VoicePostcard(
+                        mediaBlobId = blobId,
+                        mediaSha256 = sha,
+                        mimeType = "audio/mp4",
+                        durationMs = 8_500L,
+                        waveformSamples = listOf(12, 48, 84, 30),
+                        transcriptHint = null,
+                        mediaKeyB64 = keyB64,
+                        mediaAttachmentId = attachmentId,
+                        mediaPlaintextBytes = 14_320L,
+                    ),
+            )
+        val encoded = BroadcastsInnerCodec.encodeInnerEnvelopeJson(env)
+        val decoded =
+            BroadcastsInnerCodec.decodeInnerEnvelopeJson(encoded).valueOrNull?.content
+                as? BroadcastInnerContent.VoicePostcard
+        assertNotNull(decoded)
+        assertEquals(keyB64, decoded!!.mediaKeyB64)
+        assertEquals(attachmentId, decoded.mediaAttachmentId)
+        assertEquals(14_320L, decoded.mediaPlaintextBytes)
+
+        // Legacy payload without E2EE key fields remains backward-compatible
+        val legacyEnv =
+            env.copy(
+                content =
+                    BroadcastInnerContent.VoicePostcard(
+                        mediaBlobId = blobId,
+                        mediaSha256 = sha,
+                        mimeType = "audio/mp4",
+                        durationMs = 5_000L,
+                        waveformSamples = listOf(20, 40),
+                        transcriptHint = null,
+                    )
+            )
+        val legacyJson = BroadcastsInnerCodec.encodeInnerEnvelopeJson(legacyEnv)
+        assertFalse(legacyJson.contains("media_key_b64"))
+        assertFalse(legacyJson.contains("media_attachment_id"))
+        assertFalse(legacyJson.contains("media_plaintext_bytes"))
+        val legacyDecoded =
+            BroadcastsInnerCodec.decodeInnerEnvelopeJson(legacyJson).valueOrNull?.content
+                as? BroadcastInnerContent.VoicePostcard
+        assertNotNull(legacyDecoded)
+        assertNull(legacyDecoded!!.mediaKeyB64)
+        assertNull(legacyDecoded.mediaAttachmentId)
+        assertNull(legacyDecoded.mediaPlaintextBytes)
+
+        // Reject malformed key length, attachment id, and plaintext byte count
+        val badKey =
+            BroadcastsInnerCodec.validateEnvelope(
+                env.copy(
+                    content =
+                        (env.content as BroadcastInnerContent.VoicePostcard).copy(
+                            mediaKeyB64 = BroadcastsPolicy.encodeBase64(ByteArray(16))
+                        )
+                )
+            )
+        assertEquals("invalid_media_key", badKey.errorOrNull)
+
+        val badAtt =
+            BroadcastsInnerCodec.validateEnvelope(
+                env.copy(content = env.content.copy(mediaAttachmentId = "not-a-uuid"))
+            )
+        assertEquals("invalid_media_attachment_id", badAtt.errorOrNull)
+
+        val badBytes =
+            BroadcastsInnerCodec.validateEnvelope(
+                env.copy(content = env.content.copy(mediaPlaintextBytes = 0L))
+            )
+        assertEquals("invalid_media_plaintext_bytes", badBytes.errorOrNull)
+    }
 }

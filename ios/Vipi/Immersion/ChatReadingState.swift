@@ -35,6 +35,7 @@ struct DisplayedPracticeAudio {
     var nativeScript = false
     var accessibleMeaning = false
     private(set) var holding = false
+    private(set) var revealing = false
     private(set) var pressedMessageID: String?
     private(set) var cornerArmingMessageID: UUID?
     var showingMeaning: Bool { holding || accessibleMeaning }
@@ -87,6 +88,9 @@ struct DisplayedPracticeAudio {
         }
     }
     @ObservationIgnored weak var revealVisit: RevealHintVisit?
+    @ObservationIgnored var onTapToHearLearned: (() -> Void)?
+    @ObservationIgnored var onHoldToRevealStarted: (() -> Void)?
+    @ObservationIgnored var onHoldToRevealEnded: (() -> Void)?
     private(set) var hasVisibleTranslation = false
     private(set) var hasAlternateScript = false
     @ObservationIgnored private var rows: [String: Row] = [:]
@@ -237,6 +241,7 @@ struct DisplayedPracticeAudio {
         _ identity: ImmersionRequestIdentity, start: Bool = false, audio requested: DisplayedPracticeAudio? = nil
     ) {
         learnedGesture()
+        if !start { onTapToHearLearned?() }
         let row = rows[identity.messageID]
         if let requested, row?.identity != identity || row?.audio?.face != requested.face { return }
         if let manualPlayback {
@@ -259,6 +264,7 @@ struct DisplayedPracticeAudio {
             activate(identity, audio: audio)
         } else {
             learnedGesture()
+            onTapToHearLearned?()
             local()
         }
     }
@@ -334,12 +340,15 @@ struct DisplayedPracticeAudio {
             }
         }
     }
-    func hold(at point: CGPoint) {
+    func hold(at point: CGPoint, forReactionMenu: Bool = false) {
         pressedMessageID = nil
         cornerArmingMessageID = nil
-        if hasVisibleTranslation && !showingMeaning {
+        let shouldReveal = !forReactionMenu && hasVisibleTranslation && !showingMeaning
+        if shouldReveal {
             revealVisit?.revealed(keepSpace: true)
             _ = ImmersionQuotaCoordinator.active?.recordExemptInteraction(.holdToRevealNative)
+            revealing = true
+            onHoldToRevealStarted?()
         }
         learnedGesture()
         pendingPlayback = nil
@@ -349,12 +358,20 @@ struct DisplayedPracticeAudio {
         pressedMessageID = nil
         cornerArmingMessageID = nil
         holding = false
+        if revealing {
+            revealing = false
+            onHoldToRevealEnded?()
+        }
         revealVisit?.released()
     }
     func cancelInteractions() {
         pressedMessageID = nil
         cornerArmingMessageID = nil
         holding = false
+        if revealing {
+            revealing = false
+            onHoldToRevealEnded?()
+        }
         accessibleMeaning = false
         pendingPlayback = nil
     }

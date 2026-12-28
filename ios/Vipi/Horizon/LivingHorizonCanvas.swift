@@ -102,6 +102,7 @@ public struct LivingHorizonActions {
     public let onWayfinderShimmerTapped: () -> Void
     public let onToggleHorizonStage: () -> Void
     public let onCanvasTapped: (() -> Void)?
+    public let onLampTapped: (() -> Void)?
     public let onPanOffsetChanged: ((CGFloat) -> Void)?
     public let parcelActions: HorizonParcelActions
 
@@ -114,6 +115,7 @@ public struct LivingHorizonActions {
         onWayfinderShimmerTapped: @escaping () -> Void = {},
         onToggleHorizonStage: @escaping () -> Void = {},
         onCanvasTapped: (() -> Void)? = nil,
+        onLampTapped: (() -> Void)? = nil,
         onPanOffsetChanged: ((CGFloat) -> Void)? = nil,
         parcelActions: HorizonParcelActions = HorizonParcelActions()
     ) {
@@ -125,6 +127,7 @@ public struct LivingHorizonActions {
         self.onWayfinderShimmerTapped = onWayfinderShimmerTapped
         self.onToggleHorizonStage = onToggleHorizonStage
         self.onCanvasTapped = onCanvasTapped
+        self.onLampTapped = onLampTapped
         self.onPanOffsetChanged = onPanOffsetChanged
         self.parcelActions = parcelActions
     }
@@ -422,8 +425,10 @@ public struct LivingHorizonCanvas: View {
                 }
                 HorizonLampInteractiveOverlay(
                     layout: layout,
+                    activeRitualWindow: state.activeRitualWindow,
                     onWake: { wakeSeq &+= 1 },
                     onDragActiveChanged: { isDraggingLamp = $0 },
+                    onLampTapped: actions.onLampTapped,
                     onRoutineAdjusted: actions.onRoutineAdjusted
                 )
                 ForEach(alignedPeerOrbs, id: \.peerId) { orb in

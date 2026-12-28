@@ -328,7 +328,7 @@ struct AuthenticatedChatProfile: Decodable {
     var translationServices: MessageTranslationServices?
     var translationSource = "en"
     var translationDefaultTarget = "es"
-    var translationMode = ImmersionMode.incremental
+    var translationMode = ImmersionMode.fullMessages
     var activeConversation: ConversationRef?
     var conversationLanguages: [String: String] = [:]
     var directListPrefs: [UUID: ChatListPrefs] = [:]

@@ -47,6 +47,11 @@ internal class FullMessageGestures {
     val actions = TranscriptActions()
     var mode by mutableStateOf(ImmersionMode.NEW_WORD)
     var onExemptGesture: ((ImmersionInteractionEvent) -> Unit)? = null
+    var onTapToHearLearned: (() -> Unit)? = null
+    var onHoldToRevealStarted: (() -> Unit)? = null
+    var onHoldToRevealEnded: (() -> Unit)? = null
+    var onPinchForGrammarLearned: (() -> Unit)? = null
+    private var revealingHoldActive = false
     var reveals by mutableIntStateOf(0)
         private set
 
@@ -54,8 +59,20 @@ internal class FullMessageGestures {
         if (!meaning && hasVisibleTranslation) {
             reveals++
             onExemptGesture?.invoke(ImmersionInteractionEvent.HOLD_TO_REVEAL_NATIVE)
+            if (byTouch && !revealingHoldActive) {
+                revealingHoldActive = true
+                onHoldToRevealStarted?.invoke()
+            }
         }
         if (byTouch) held = true else accessibilityMeaning = true
+    }
+
+    internal fun endTouchHold() {
+        held = false
+        if (revealingHoldActive) {
+            revealingHoldActive = false
+            onHoldToRevealEnded?.invoke()
+        }
     }
 
     var held by mutableStateOf(false)
@@ -245,7 +262,7 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
             state.multiTouchActive = false
             state.actions.cornerArmingId = null
             state.endPress()
-            state.held = false
+            state.endTouchHold()
         }
     }
     return transcriptSwipes(state.actions)
@@ -262,7 +279,7 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                 add(
                     CustomAccessibilityAction(practice) {
                         state.accessibilityMeaning = false
-                        state.held = false
+                        state.endTouchHold()
                         true
                     }
                 )
@@ -374,7 +391,7 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope
                 state.multiTouchActive = true
                 state.actions.cornerArmingId = null
                 state.endPress()
-                state.held = false
+                state.endTouchHold()
                 val avgLocal =
                     pressed.fold(Offset.Zero) { acc, c -> acc + c.position } /
                         pressedCount.toFloat()
@@ -417,7 +434,7 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope
             if (nextLevel != null) {
                 activeLevel = nextLevel
                 onTransitionHaptic()
-                applyGrammarZoomLevel(state.actions, resolvedId, nextLevel)
+                applyGrammarZoomLevel(state, resolvedId, nextLevel)
             }
         }
     } finally {
@@ -427,11 +444,18 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope
     }
 }
 
-private fun applyGrammarZoomLevel(actions: TranscriptActions, messageId: String, level: Int) {
+private fun applyGrammarZoomLevel(state: FullMessageGestures, messageId: String, level: Int) {
+    val actions = state.actions
     when (level) {
         GrammarZoomLevel.RESTING.value -> actions.collapseInlineGrammar(messageId)
-        GrammarZoomLevel.INLINE.value -> actions.openInlineGrammar(messageId)
-        GrammarZoomLevel.FULL.value -> actions.promoteToFullGrammar(messageId)
+        GrammarZoomLevel.INLINE.value -> {
+            actions.openInlineGrammar(messageId)
+            state.onPinchForGrammarLearned?.invoke()
+        }
+        GrammarZoomLevel.FULL.value -> {
+            actions.promoteToFullGrammar(messageId)
+            state.onPinchForGrammarLearned?.invoke()
+        }
     }
 }
 
@@ -463,7 +487,7 @@ private fun Modifier.transcriptTapGestures(
                 } finally {
                     state.actions.cornerArmingId = null
                     state.endPress()
-                    state.held = false
+                    state.endTouchHold()
                 }
             },
             onLongPress = { point ->

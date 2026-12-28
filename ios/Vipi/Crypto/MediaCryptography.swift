@@ -2,6 +2,7 @@ import Foundation
 import CryptoKit
 import Darwin
 import LibSignalClient
+import VipiCore
 
 enum AttachmentKind: String, Codable, Sendable { case photo, video, voice, file }
 struct MediaPart: Codable, Equatable, Sendable {
@@ -38,9 +39,63 @@ struct AttachmentManifest: Codable, Equatable, Sendable {
     let width: Int?
     let height: Int?
     let durationMillis: Int?
+    let transcript_preview: String?
+    let transcript_lang: String?
     enum CodingKeys: String, CodingKey {
         case version, id, kind, key, original, thumbnail, filename, width, height
         case contentType = "content_type", durationMillis = "duration_ms"
+        case transcript_preview, transcript_lang
+    }
+    init(
+        version: Int,
+        id: String,
+        kind: AttachmentKind,
+        key: Data,
+        original: MediaPart,
+        thumbnail: MediaPart?,
+        filename: String,
+        contentType: String,
+        width: Int?,
+        height: Int?,
+        durationMillis: Int?,
+        transcript_preview: String? = nil,
+        transcript_lang: String? = nil
+    ) {
+        self.version = version
+        self.id = id
+        self.kind = kind
+        self.key = key
+        self.original = original
+        self.thumbnail = thumbnail
+        self.filename = filename
+        self.contentType = contentType
+        self.width = width
+        self.height = height
+        self.durationMillis = durationMillis
+        let sanitizedPreview = VoiceNoteTranscriptCore.sanitizeTranscriptPreview(transcript_preview)
+        self.transcript_preview = sanitizedPreview
+        self.transcript_lang =
+            sanitizedPreview != nil ? VoiceNoteTranscriptCore.sanitizeTranscriptLanguage(transcript_lang) : nil
+    }
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rawPreview = try container.decodeIfPresent(String.self, forKey: .transcript_preview)
+        let rawLang = try container.decodeIfPresent(String.self, forKey: .transcript_lang)
+        self.init(
+            version: try container.decode(Int.self, forKey: .version),
+            id: try container.decode(String.self, forKey: .id),
+            kind: try container.decode(AttachmentKind.self, forKey: .kind),
+            key: try container.decode(Data.self, forKey: .key),
+            original: try container.decode(MediaPart.self, forKey: .original),
+            thumbnail: try container.decodeIfPresent(MediaPart.self, forKey: .thumbnail),
+            filename: try container.decode(String.self, forKey: .filename),
+            contentType: try container.decode(String.self, forKey: .contentType),
+            width: try container.decodeIfPresent(Int.self, forKey: .width),
+            height: try container.decodeIfPresent(Int.self, forKey: .height),
+            durationMillis: try container.decodeIfPresent(Int.self, forKey: .durationMillis),
+            transcript_preview: rawPreview,
+            transcript_lang: rawLang
+        )
     }
     var blobIDs: [String] { [original.blobID] + (thumbnail.map { [$0.blobID] } ?? []) }
     func validate() throws {
@@ -49,7 +104,8 @@ struct AttachmentManifest: Codable, Equatable, Sendable {
             !filename.unicodeScalars.contains(where: { $0.value < 32 }), (1...127).contains(contentType.count),
             original.role == "original", width.map({ (1...16384).contains($0) }) ?? true,
             height.map({ (1...16384).contains($0) }) ?? true,
-            durationMillis.map({ (1...180000).contains($0) }) ?? true
+            durationMillis.map({ (1...180000).contains($0) }) ?? true,
+            transcript_preview.map({ $0.count <= VoiceNoteTranscriptCore.maxTranscriptPreviewChars }) ?? true
         else { throw MediaCryptography.Failure.invalidManifest }
         guard thumbnail?.blobID != original.blobID else { throw MediaCryptography.Failure.invalidManifest }
         try original.validate()

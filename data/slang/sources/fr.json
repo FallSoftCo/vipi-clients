@@ -1,0 +1,3225 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "fr",
+  "language_name": "French",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:French_idioms",
+    "https://en.wiktionary.org/wiki/Category:French_slang",
+    "https://en.wiktionary.org/wiki/Category:French_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:French_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:French_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:French_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Appendix:French_internet_slang",
+    "https://www.larousse.fr/dictionnaires/francais",
+    "https://www.lawlessfrench.com/vocabulary/texting-abbreviations/",
+    "https://www.wordreference.com/fren/",
+    "https://tatoeba.org/en/sentences/search?from=fra"
+  ],
+  "whole_utterances": [
+    {
+      "key": "ça va",
+      "en": "how's it going / I'm good",
+      "canonical": "comment vas-tu / tout va bien",
+      "gloss": "lit. that goes (universal greeting & reply)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ça va?",
+      "en": "how's it going?",
+      "canonical": "comment vas-tu ?",
+      "gloss": "universal casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "quoi de neuf?",
+      "en": "what's new? / what's up?",
+      "canonical": "quelles sont les nouvelles ?",
+      "gloss": "lit. what of new?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "quoi de neuf",
+      "en": "what's up",
+      "canonical": "quelles sont les nouvelles",
+      "gloss": "casual greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ça marche",
+      "en": "sounds good / deal",
+      "canonical": "c'est d'accord",
+      "gloss": "lit. it walks (works for me / deal!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ça roule",
+      "en": "sounds good / all good",
+      "canonical": "tout va bien, d'accord",
+      "gloss": "lit. it rolls (cool / all good)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ça gaze",
+      "en": "how's it going / all good",
+      "canonical": "tout va bien",
+      "gloss": "lit. it gases (retro/casual: how's it going?)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ça me va",
+      "en": "works for me / sounds good",
+      "canonical": "cela me convient",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ça me dit",
+      "en": "I'm down / sounds good",
+      "canonical": "j'en ai envie",
+      "gloss": "lit. that tells me (I'm up for it!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis chaud",
+      "en": "I'm down / eager to join",
+      "canonical": "j'ai très envie de participer",
+      "gloss": "lit. I am hot (slang: I'm super down!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis partant",
+      "en": "count me in / I'm down",
+      "canonical": "je veux bien participer",
+      "gloss": "casual agreement to join",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "compte sur moi",
+      "en": "count me in / count on me",
+      "canonical": "tu peux compter sur moi",
+      "gloss": "reassurance / joining",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pas de souci",
+      "en": "no worries",
+      "canonical": "ne t'inquiète pas",
+      "gloss": "lit. no worry (universal casual reassurance)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "pas de problème",
+      "en": "no problem",
+      "canonical": "il n'y a pas de problème",
+      "gloss": "standard reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "t'inquiète",
+      "en": "don't worry / no worries",
+      "canonical": "ne t'inquiète pas",
+      "gloss": "clipped spoken form dropping 'ne... pas'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "t'inquiète pas",
+      "en": "don't worry",
+      "canonical": "ne t'inquiète pas",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est rien",
+      "en": "no big deal / don't mention it",
+      "canonical": "ce n'est rien",
+      "gloss": "minimizing a favor or mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est pas grave",
+      "en": "no big deal / all good",
+      "canonical": "ce n'est pas grave",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "il n'y a pas de quoi",
+      "en": "don't mention it",
+      "canonical": "de rien",
+      "gloss": "lit. there is not of what",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "y'a pas de quoi",
+      "en": "don't mention it",
+      "canonical": "de rien",
+      "gloss": "spoken contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de rien",
+      "en": "you're welcome",
+      "canonical": "de rien",
+      "gloss": "standard reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "avec plaisir",
+      "en": "my pleasure",
+      "canonical": "avec plaisir",
+      "gloss": "warm polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "je t'en prie",
+      "en": "you're welcome / please go ahead",
+      "canonical": "de rien",
+      "gloss": "warm polite reply",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "au temps pour moi",
+      "en": "my bad / my mistake",
+      "canonical": "c'est mon erreur, pardon",
+      "gloss": "idiom: admitting a mistake",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "désolé, ma faute",
+      "en": "my bad",
+      "canonical": "pardon, c'est ma faute",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est ma faute",
+      "en": "my bad / my fault",
+      "canonical": "je me suis trompé",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "carrément",
+      "en": "totally / for sure",
+      "canonical": "tout à fait",
+      "gloss": "lit. squarely (enthusiastic agreement!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "grave",
+      "en": "totally / so much",
+      "canonical": "vraiment, tout à fait",
+      "gloss": "slang standalone agreement or intensifier",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "c'est clair",
+      "en": "totally / for sure / makes sense",
+      "canonical": "c'est évident, tout à fait",
+      "gloss": "lit. it's clear (100% agreed!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tout à fait",
+      "en": "absolutely / fair enough",
+      "canonical": "exactement",
+      "gloss": "emphatic agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "bien sûr",
+      "en": "of course",
+      "canonical": "bien sûr",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "évidemment",
+      "en": "of course / obviously",
+      "canonical": "bien sûr",
+      "gloss": "obvious agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sans doute",
+      "en": "for sure / probably",
+      "canonical": "probablement",
+      "gloss": "likely / surely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ça se tient",
+      "en": "makes sense / fair enough",
+      "canonical": "c'est logique",
+      "gloss": "lit. that holds itself (makes sense)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ça fait sens",
+      "en": "makes sense",
+      "canonical": "c'est logique",
+      "gloss": "modern casual acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bien vu",
+      "en": "good point / good call",
+      "canonical": "bonne observation",
+      "gloss": "lit. well seen (smart catch!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bien joué",
+      "en": "good job / nailed it",
+      "canonical": "bravo, très bien fait",
+      "gloss": "lit. well played",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "chapeau",
+      "en": "hats off / well done",
+      "canonical": "bravo, félicitations",
+      "gloss": "lit. hat (impressive job!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "chapeau bas",
+      "en": "hats off / respect",
+      "canonical": "bravo, tout mon respect",
+      "gloss": "idiom praise",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "c'est noté",
+      "en": "got it / noted",
+      "canonical": "j'ai bien compris",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai pigé",
+      "en": "got it / understood",
+      "canonical": "j'ai compris",
+      "gloss": "slang: piger = to get it",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai capté",
+      "en": "got it",
+      "canonical": "j'ai compris",
+      "gloss": "slang: capter = to understand",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "moi aussi",
+      "en": "same here / me too",
+      "canonical": "moi aussi",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pareil pour moi",
+      "en": "same here",
+      "canonical": "c'est pareil pour moi",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tu m'étonnes",
+      "en": "tell me about it / I bet!",
+      "canonical": "ça ne m'étonne pas du tout",
+      "gloss": "lit. you surprise me (ironic: of course!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sans blague",
+      "en": "no way / seriously?",
+      "canonical": "sans plaisanter, vraiment ?",
+      "gloss": "lit. without joke (no kidding!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sans blague?",
+      "en": "for real? / no kidding?",
+      "canonical": "vraiment ?",
+      "gloss": "disbelief question",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "sans déconner",
+      "en": "for real / no kidding",
+      "canonical": "sérieusement",
+      "gloss": "slang: seriously / no joke",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sans déconner?",
+      "en": "are you serious?",
+      "canonical": "tu es sérieux ?",
+      "gloss": "slang disbelief question",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sérieux?",
+      "en": "for real? / seriously?",
+      "canonical": "tu es sérieux ?",
+      "gloss": "casual disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "c'est pas vrai",
+      "en": "no way / you're kidding",
+      "canonical": "ce n'est pas possible",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "n'importe quoi",
+      "en": "nonsense / come on",
+      "canonical": "c'est absurde",
+      "gloss": "lit. no matter what (rubbish / absurd!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tu rigoles?",
+      "en": "are you kidding me?",
+      "canonical": "tu plaisantes ?",
+      "gloss": "casual disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tu rigoles",
+      "en": "you're kidding",
+      "canonical": "tu plaisantes",
+      "gloss": "casual disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tu plaisantes?",
+      "en": "are you kidding me?",
+      "canonical": "tu es sérieux ?",
+      "gloss": "polite/casual disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je rigole",
+      "en": "just kidding",
+      "canonical": "je plaisante",
+      "gloss": "retracting a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je blague",
+      "en": "just kidding",
+      "canonical": "je plaisante",
+      "gloss": "casual: joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est une blague?",
+      "en": "are you kidding me?",
+      "canonical": "tu plaisantes ?",
+      "gloss": "disbelief/frustration",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laisse tomber",
+      "en": "never mind / forget it",
+      "canonical": "laisse faire, oublie ça",
+      "gloss": "lit. let it fall (drop it / never mind)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "laisse béton",
+      "en": "never mind / forget it",
+      "canonical": "laisse tomber",
+      "gloss": "Verlan of laisse tomber",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "c'est ouf",
+      "en": "that's wild / crazy",
+      "canonical": "c'est incroyable",
+      "gloss": "Verlan of fou (crazy / awesome!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un truc de ouf",
+      "en": "something crazy / awesome",
+      "canonical": "quelque chose d'incroyable",
+      "gloss": "Verlan slang: wild / unbelievable",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est dingue",
+      "en": "that's wild / crazy",
+      "canonical": "c'est incroyable",
+      "gloss": "colloquial: nuts / wild",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est fou",
+      "en": "that's wild",
+      "canonical": "c'est incroyable",
+      "gloss": "casual amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est génial",
+      "en": "that's awesome",
+      "canonical": "c'est formidable",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est trop bien",
+      "en": "that's awesome",
+      "canonical": "c'est vraiment très bien",
+      "gloss": "very common casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est stylé",
+      "en": "that's cool / stylish",
+      "canonical": "c'est très bien",
+      "gloss": "youth slang praise",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est chanmé",
+      "en": "that's awesome",
+      "canonical": "c'est génial",
+      "gloss": "Verlan of méchant (wicked / awesome)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est chelou",
+      "en": "that's sketchy / weird",
+      "canonical": "c'est bizarre",
+      "gloss": "Verlan of louche (weird/suspicious)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est relou",
+      "en": "that's annoying / a drag",
+      "canonical": "c'est ennuyeux",
+      "gloss": "Verlan of lourd (tedious/annoying)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est vénère",
+      "en": "that's intense / angry",
+      "canonical": "c'est très intense ou énervé",
+      "gloss": "Verlan of énervé",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est galère",
+      "en": "that's a huge hassle",
+      "canonical": "c'est très compliqué",
+      "gloss": "lit. galley ship (what a hassle!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "la flemme",
+      "en": "can't be bothered / zero motivation",
+      "canonical": "je n'ai pas envie",
+      "gloss": "ubiquitous French slang: sheer laziness",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai la flemme",
+      "en": "I can't be bothered",
+      "canonical": "je n'ai pas la motivation",
+      "gloss": "too lazy to do it",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai le seum",
+      "en": "I'm salty / bummed out",
+      "canonical": "je suis déçu et frustré",
+      "gloss": "youth slang (from Arabic samm): frustrated/salty",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai la dalle",
+      "en": "I'm starving",
+      "canonical": "j'ai très faim",
+      "gloss": "lit. I have the slab (slang: starving!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je meurs de faim",
+      "en": "I'm starving",
+      "canonical": "j'ai extrêmement faim",
+      "gloss": "very hungry",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai une faim de loup",
+      "en": "I'm starving",
+      "canonical": "j'ai très faim",
+      "gloss": "lit. wolf's hunger (starving)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis crevé",
+      "en": "I'm exhausted",
+      "canonical": "je suis épuisé",
+      "gloss": "lit. I am punctured (worn out)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis claqué",
+      "en": "I'm exhausted",
+      "canonical": "je suis très fatigué",
+      "gloss": "slang: dead tired",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis ko",
+      "en": "I'm completely wiped out",
+      "canonical": "je suis épuisé",
+      "gloss": "knocked out / exhausted",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'en peux plus",
+      "en": "I'm exhausted / I can't even",
+      "canonical": "je n'en peux plus",
+      "gloss": "overwhelmed or laughing too hard",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'en ai marre",
+      "en": "I'm fed up",
+      "canonical": "j'en ai assez",
+      "gloss": "colloquial: sick and tired of it",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ras le bol",
+      "en": "fed up / had enough",
+      "canonical": "j'en ai assez",
+      "gloss": "lit. brim of the bowl (completely fed up)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ça me saoule",
+      "en": "that annoys me",
+      "canonical": "cela m'agace",
+      "gloss": "lit. it makes me drunk (slang: annoys me)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lâche-moi la grappe",
+      "en": "give me a break / leave me alone",
+      "canonical": "laisse-moi tranquille",
+      "gloss": "lit. let go of my grape bunch",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "arrête ton char",
+      "en": "cut it out / stop exaggerating",
+      "canonical": "arrête d'exagérer",
+      "gloss": "lit. stop your chariot",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "arrête un peu",
+      "en": "cut it out / stop it",
+      "canonical": "arrête ça",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "calme-toi",
+      "en": "calm down",
+      "canonical": "détends-toi",
+      "gloss": "de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "détends-toi",
+      "en": "chill out / relax",
+      "canonical": "calme-toi",
+      "gloss": "relax",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du calme",
+      "en": "calm down / hold on",
+      "canonical": "calmez-vous",
+      "gloss": "stay calm",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tranquille",
+      "en": "chill / take it easy",
+      "canonical": "détends-toi, tout va bien",
+      "gloss": "laid-back reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bof",
+      "en": "meh / not great",
+      "canonical": "pas terrible, moyen",
+      "gloss": "iconic shrug interjection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "oh là là",
+      "en": "wow / oh dear",
+      "canonical": "quelle surprise",
+      "gloss": "surprise, dismay, or amazement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quel dommage",
+      "en": "what a shame",
+      "canonical": "c'est vraiment dommage",
+      "gloss": "pity / unfortunate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tant pis",
+      "en": "too bad / oh well",
+      "canonical": "c'est dommage, on n'y peut rien",
+      "gloss": "lit. so much worse (oh well!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tant mieux",
+      "en": "all the better / glad to hear it",
+      "canonical": "c'est une bonne nouvelle",
+      "gloss": "lit. so much better",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quel soulagement",
+      "en": "what a relief",
+      "canonical": "quel soulagement",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ouf",
+      "en": "phew / what a relief",
+      "canonical": "quel soulagement",
+      "gloss": "exclamation of relief (also Verlan for fou)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "j'arrive",
+      "en": "on my way / coming",
+      "canonical": "je suis en chemin",
+      "gloss": "lit. I arrive (I'm on my way!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis en route",
+      "en": "on my way",
+      "canonical": "je suis en chemin",
+      "gloss": "heading there now",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je reviens tout de suite",
+      "en": "be right back",
+      "canonical": "je reviens dans un instant",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je re",
+      "en": "be right back",
+      "canonical": "je reviens tout de suite",
+      "gloss": "French chat clipping for je reviens",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "attends une seconde",
+      "en": "wait a second",
+      "canonical": "patiente un instant",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "attends deux secondes",
+      "en": "hold on / wait a sec",
+      "canonical": "patiente un instant",
+      "gloss": "lit. wait two seconds",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bouge pas",
+      "en": "hold on / stay right there",
+      "canonical": "attends un instant",
+      "gloss": "lit. don't move",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prends ton temps",
+      "en": "take your time",
+      "canonical": "ne te presse pas",
+      "gloss": "reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "rien ne presse",
+      "en": "no rush",
+      "canonical": "il n'y a pas d'urgence",
+      "gloss": "lit. nothing presses",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiens-moi au courant",
+      "en": "keep me posted / let me know",
+      "canonical": "informe-moi de la suite",
+      "gloss": "lit. keep me in the current",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dis-moi",
+      "en": "let me know / tell me",
+      "canonical": "fais-moi savoir",
+      "gloss": "casual update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fais-moi signe",
+      "en": "let me know / hit me up",
+      "canonical": "préviens-moi",
+      "gloss": "lit. make me a sign",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "à plus",
+      "en": "catch you later / see ya",
+      "canonical": "à plus tard",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "à plus tard",
+      "en": "catch you later",
+      "canonical": "à bientôt",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "à tout à l'heure",
+      "en": "see you later today",
+      "canonical": "à bientôt aujourd'hui",
+      "gloss": "same-day farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "à toute",
+      "en": "see you in a bit",
+      "canonical": "à tout à l'heure",
+      "gloss": "clipped casual same-day farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "à bientôt",
+      "en": "see you soon",
+      "canonical": "à bientôt",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "à demain",
+      "en": "see you tomorrow",
+      "canonical": "à demain",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "on se reparle bientôt",
+      "en": "talk soon",
+      "canonical": "on se parle bientôt",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prends soin de toi",
+      "en": "take care",
+      "canonical": "prends soin de toi",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon voyage",
+      "en": "safe travels",
+      "canonical": "fais bon voyage",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "rentre bien",
+      "en": "get home safe",
+      "canonical": "rentre bien chez toi",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "préviens-moi quand tu rentres",
+      "en": "text me when you get home",
+      "canonical": "envoie-moi un message quand tu arrives chez toi",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dors bien",
+      "en": "sleep tight",
+      "canonical": "passe une bonne nuit",
+      "gloss": "warm goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "fais de beaux rêves",
+      "en": "sweet dreams",
+      "canonical": "passe une douce nuit",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bonne nuit",
+      "en": "good night",
+      "canonical": "bonne nuit",
+      "gloss": "night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonjour",
+      "en": "good morning / hello",
+      "canonical": "bonjour",
+      "gloss": "standard greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bon appétit",
+      "en": "enjoy your meal",
+      "canonical": "bon appétit",
+      "gloss": "mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bon app",
+      "en": "enjoy your meal",
+      "canonical": "bon appétit",
+      "gloss": "clipped casual mealtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bon rétablissement",
+      "en": "get well soon",
+      "canonical": "remets-toi vite",
+      "gloss": "recovery wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "remets-toi vite",
+      "en": "get well soon",
+      "canonical": "je te souhaite un prompt rétablissement",
+      "gloss": "casual recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "joyeux anniversaire",
+      "en": "happy birthday",
+      "canonical": "joyeux anniversaire",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "à tes souhaits",
+      "en": "bless you",
+      "canonical": "à tes souhaits",
+      "gloss": "lit. to your wishes (after a sneeze)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "santé",
+      "en": "cheers",
+      "canonical": "à votre santé",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tu me manques",
+      "en": "miss you",
+      "canonical": "tu me manques",
+      "gloss": "affectionate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "je t'aime",
+      "en": "love you",
+      "canonical": "je t'aime",
+      "gloss": "affectionate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tellement fier de toi",
+      "en": "so proud of you",
+      "canonical": "je suis très fier de toi",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bon courage",
+      "en": "hang in there / good luck",
+      "canonical": "courage, tu vas réussir",
+      "gloss": "warm French encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bonne chance",
+      "en": "good luck",
+      "canonical": "je te souhaite bonne chance",
+      "gloss": "wishing success",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tu vas gérer",
+      "en": "you got this",
+      "canonical": "tu vas très bien t'en sortir",
+      "gloss": "slang encouragement: gérer = handle it",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du coup",
+      "en": "so / as a result / anyway",
+      "canonical": "par conséquent",
+      "gloss": "lit. from the blow (ubiquitous French connector)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "en fait",
+      "en": "actually / in fact",
+      "canonical": "en réalité",
+      "gloss": "discourse clarifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "quand même",
+      "en": "still / all the same / honestly",
+      "canonical": "malgré tout",
+      "gloss": "lit. when even (emphatic particle)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "au fait",
+      "en": "by the way",
+      "canonical": "à propos",
+      "gloss": "topic pivot: by the way",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "franchement",
+      "en": "to be honest / honestly",
+      "canonical": "honnêtement",
+      "gloss": "frankly speaking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pour être honnête",
+      "en": "to be honest",
+      "canonical": "honnêtement",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je ne vais pas te mentir",
+      "en": "not gonna lie",
+      "canonical": "pour être honnête",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aucune idée",
+      "en": "no idea",
+      "canonical": "je ne sais pas du tout",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'en sais rien",
+      "en": "beats me / no idea",
+      "canonical": "je ne sais pas",
+      "gloss": "colloquial uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "va savoir",
+      "en": "beats me / who knows",
+      "canonical": "personne ne sait",
+      "gloss": "lit. go know (beats me)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est la vie",
+      "en": "it is what it is",
+      "canonical": "on n'y peut rien",
+      "gloss": "lit. that's life (pragmatic acceptance)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "comme tu veux",
+      "en": "up to you / suit yourself",
+      "canonical": "c'est toi qui décides",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est toi qui vois",
+      "en": "up to you",
+      "canonical": "c'est ton choix",
+      "gloss": "lit. it's you who sees (your call)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "j'ai hâte",
+      "en": "I can't wait",
+      "canonical": "je suis très impatient",
+      "gloss": "lit. I have haste (looking forward to it)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "c'est parti",
+      "en": "here we go / let's do this",
+      "canonical": "allons-y",
+      "gloss": "lit. it has departed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "c'est du gâteau",
+      "en": "piece of cake",
+      "canonical": "c'est très facile",
+      "gloss": "lit. it's cake (very easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "les doigts dans le nez",
+      "en": "piece of cake / effortlessly",
+      "canonical": "très facilement",
+      "gloss": "lit. fingers in the nose (super easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je croise les doigts",
+      "en": "fingers crossed",
+      "canonical": "j'espère que ça va marcher",
+      "gloss": "idiom: hoping for luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je croise les doigts!",
+      "en": "fingers crossed!",
+      "canonical": "j'espère vraiment que ça va réussir !",
+      "gloss": "idiom exclamation",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je touche du bois",
+      "en": "knock on wood",
+      "canonical": "j'espère que la chance va continuer",
+      "gloss": "idiom: warding off bad luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "merde",
+      "en": "break a leg (before a show)",
+      "canonical": "bonne chance",
+      "gloss": "theatrical good luck (never say merci!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avoir le cafard",
+      "en": "feel down / depressed",
+      "canonical": "être triste et déprimé",
+      "gloss": "lit. have the cockroach (feeling blue)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tomber dans les pommes",
+      "en": "faint / pass out",
+      "canonical": "s'évanouir",
+      "gloss": "lit. fall into the apples (faint)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "coûter les yeux de la tête",
+      "en": "cost an arm and a leg",
+      "canonical": "coûter très cher",
+      "gloss": "lit. cost the eyes from one's head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "coûter un bras",
+      "en": "cost an arm and a leg",
+      "canonical": "être très cher",
+      "gloss": "lit. cost an arm (very expensive)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "poser un lapin",
+      "en": "stand someone up",
+      "canonical": "ne pas venir à un rendez-vous",
+      "gloss": "lit. put down a rabbit (stand up a date)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avoir la pêche",
+      "en": "feel energetic / great",
+      "canonical": "être en pleine forme",
+      "gloss": "lit. have the peach (full of energy)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avoir la frite",
+      "en": "feel great / energetic",
+      "canonical": "être en pleine forme",
+      "gloss": "lit. have the french fry (feel awesome)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "être dans le pétrin",
+      "en": "be in hot water / trouble",
+      "canonical": "avoir de gros ennuis",
+      "gloss": "lit. be in the kneading trough",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "être sur la même longueur d'onde",
+      "en": "be on the same page",
+      "canonical": "être parfaitement d'accord",
+      "gloss": "lit. on the same wavelength",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "comme un cheveu sur la soupe",
+      "en": "out of the blue / awkward timing",
+      "canonical": "de manière inattendue",
+      "gloss": "lit. like a hair on the soup",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du jour au lendemain",
+      "en": "out of the blue / overnight",
+      "canonical": "soudainement",
+      "gloss": "lit. from day to next day",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tous les trente-six du mois",
+      "en": "once in a blue moon",
+      "canonical": "très rarement",
+      "gloss": "lit. every 36th of the month",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ne pas être dans son assiette",
+      "en": "feel under the weather",
+      "canonical": "ne pas se sentir bien",
+      "gloss": "lit. not be in one's plate (feeling off)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aller au lit",
+      "en": "hit the sack",
+      "canonical": "aller dormir",
+      "gloss": "going to sleep",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "plier bagage",
+      "en": "call it a day / pack it up",
+      "canonical": "arrêter pour aujourd'hui",
+      "gloss": "lit. fold luggage",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "serrer les dents",
+      "en": "bite the bullet",
+      "canonical": "supporter une difficulté avec courage",
+      "gloss": "lit. clench one's teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "prendre des raccourcis",
+      "en": "cut corners",
+      "canonical": "faire vite en baissant la qualité",
+      "gloss": "taking shortcuts",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mieux vaut tard que jamais",
+      "en": "better late than never",
+      "canonical": "il vaut mieux arriver tard que jamais",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "plus facile à dire qu'à faire",
+      "en": "easier said than done",
+      "canonical": "plus simple en paroles qu'en actes",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quand on parle du loup",
+      "en": "speak of the devil",
+      "canonical": "on parlait justement de toi",
+      "gloss": "lit. when one speaks of the wolf",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "motus et bouche cousue",
+      "en": "my lips are sealed",
+      "canonical": "je ne dirai rien à personne",
+      "gloss": "lit. hush and sewn mouth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis tout ouïe",
+      "en": "I'm all ears",
+      "canonical": "je t'écoute attentivement",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "jusqu'ici tout va bien",
+      "en": "so far so good",
+      "canonical": "pour l'instant tout se passe bien",
+      "gloss": "going well so far",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "le temps passe vite",
+      "en": "time flies",
+      "canonical": "le temps file très vite",
+      "gloss": "rapid time",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bref",
+      "en": "long story short / anyway",
+      "canonical": "en résumé",
+      "gloss": "ubiquitous French summary word",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "en un mot",
+      "en": "in a nutshell",
+      "canonical": "en résumé",
+      "gloss": "concise summary",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est quoi le piège?",
+      "en": "what's the catch?",
+      "canonical": "quel est l'inconvénient caché ?",
+      "gloss": "lit. what's the trap?",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est pour moi",
+      "en": "my treat / it's on me",
+      "canonical": "je paie l'addition",
+      "gloss": "covering the bill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "c'est ma tournée",
+      "en": "it's on me",
+      "canonical": "je paie pour tout le monde",
+      "gloss": "lit. it's my round",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "je suis scotché",
+      "en": "mind blown / stunned",
+      "canonical": "je suis stupéfait",
+      "gloss": "lit. I am taped (stunned/amazed)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ça me bluffe",
+      "en": "mind blown / blows me away",
+      "canonical": "cela m'impressionne beaucoup",
+      "gloss": "amazed",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "raconte les potins",
+      "en": "spill the tea",
+      "canonical": "raconte-moi les nouvelles",
+      "gloss": "share the gossip",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "crache le morceau",
+      "en": "spill the beans / tell me",
+      "canonical": "dis-moi tout",
+      "gloss": "lit. spit out the piece",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "couper la poire en deux",
+      "en": "meet halfway / compromise",
+      "canonical": "faire un compromis",
+      "gloss": "lit. cut the pear in two",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "donner sa langue au chat",
+      "en": "give up guessing",
+      "canonical": "renoncer à deviner",
+      "gloss": "lit. give one's tongue to the cat",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mettre les pieds dans le plat",
+      "en": "put one's foot in it",
+      "canonical": "faire une gaffe",
+      "gloss": "lit. put feet in the dish",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "se prendre la tête",
+      "en": "overthink / stress out",
+      "canonical": "se compliquer la vie",
+      "gloss": "lit. grab one's own head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avoir le coup de foudre",
+      "en": "love at first sight",
+      "canonical": "tomber amoureux immédiatement",
+      "gloss": "lit. get struck by lightning",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "casser les pieds",
+      "en": "annoy / bother",
+      "canonical": "agacer quelqu'un",
+      "gloss": "lit. break someone's feet",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mettre de l'eau dans son vin",
+      "en": "calm down / compromise",
+      "canonical": "se modérer",
+      "gloss": "lit. put water in one's wine",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "merci mille fois",
+      "en": "thanks a ton",
+      "canonical": "merci beaucoup",
+      "gloss": "emphatic thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "tkt",
+      "canonical": "ne t'inquiète pas",
+      "gloss": "t'inquiète (don't worry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tqt",
+      "canonical": "ne t'inquiète pas",
+      "gloss": "t'inquiète (don't worry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mdr",
+      "canonical": "mort de rire",
+      "gloss": "mort de rire (LOL)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ptdr",
+      "canonical": "pété de rire",
+      "gloss": "pété de rire (LMAO)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "slt",
+      "canonical": "salut",
+      "gloss": "salut (hi)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bjr",
+      "canonical": "bonjour",
+      "gloss": "bonjour (hello)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bsr",
+      "canonical": "bonsoir",
+      "gloss": "bonsoir (good evening)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "stp",
+      "canonical": "s'il te plaît",
+      "gloss": "s'il te plaît (please, informal)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "svp",
+      "canonical": "s'il vous plaît",
+      "gloss": "s'il vous plaît (please, formal)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "jsp",
+      "canonical": "je ne sais pas",
+      "gloss": "je ne sais pas (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "rdv",
+      "canonical": "rendez-vous",
+      "gloss": "rendez-vous (meeting / appointment)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dsl",
+      "canonical": "désolé",
+      "gloss": "désolé (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "bcp",
+      "canonical": "beaucoup",
+      "gloss": "beaucoup (a lot)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "ajd",
+      "canonical": "aujourd'hui",
+      "gloss": "aujourd'hui (today)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "auj",
+      "canonical": "aujourd'hui",
+      "gloss": "aujourd'hui (today)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pk",
+      "canonical": "pourquoi",
+      "gloss": "pourquoi (why)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pcq",
+      "canonical": "parce que",
+      "gloss": "parce que (because)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pq",
+      "canonical": "pourquoi",
+      "gloss": "pourquoi (why)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cc",
+      "canonical": "coucou",
+      "gloss": "coucou (hey there)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "a+",
+      "canonical": "à plus tard",
+      "gloss": "à plus (see you later)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "alp",
+      "canonical": "à la prochaine",
+      "gloss": "à la prochaine (see you next time)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cdt",
+      "canonical": "cordialement",
+      "gloss": "cordialement (regards)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "mrc",
+      "canonical": "merci",
+      "gloss": "merci (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pb",
+      "canonical": "problème",
+      "gloss": "problème (problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "pbm",
+      "canonical": "problème",
+      "gloss": "problème (problem)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qqn",
+      "canonical": "quelqu'un",
+      "gloss": "quelqu'un (someone)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qqch",
+      "canonical": "quelque chose",
+      "gloss": "quelque chose (something)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tjs",
+      "canonical": "toujours",
+      "gloss": "toujours (always)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tjrs",
+      "canonical": "toujours",
+      "gloss": "toujours (always)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tt",
+      "canonical": "tout",
+      "gloss": "tout (all / everything)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pr",
+      "canonical": "pour",
+      "gloss": "pour (for)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bvn",
+      "canonical": "bienvenue",
+      "gloss": "bienvenue (welcome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "msg",
+      "canonical": "message",
+      "gloss": "message (message)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "chuis",
+      "canonical": "je suis",
+      "gloss": "je suis (I am)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "j'suis",
+      "canonical": "je suis",
+      "gloss": "je suis (I am)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "du coup",
+      "canonical": "donc",
+      "gloss": "clause opener: so / as a result",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "au fait",
+      "canonical": "à propos",
+      "gloss": "clause opener: by the way",
+      "register": "idiom",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en fait",
+      "canonical": "en réalité",
+      "gloss": "clause opener: actually",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "sans blague",
+      "canonical": "sérieusement",
+      "gloss": "clause opener: no kidding",
+      "register": "idiom",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "pas possible",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "pardon, c'est ma faute",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "ça marche",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "all good",
+      "local": "tout va bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "pas de souci",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "no problem",
+      "local": "pas de problème",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no big deal",
+      "local": "ce n'est pas grave",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "je suis en route",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "je reviens tout de suite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "sérieusement",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "sérieux ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "franchement, sans mentir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "laisse tomber",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "bon courage",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "piece of cake",
+      "local": "c'est du gâteau",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "bonne chance !",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "ça fait longtemps !",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "prends soin de toi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "quoi de neuf",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "what's up?",
+      "local": "quoi de neuf ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "ça va ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "fair enough",
+      "local": "ça se tient",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "c'est logique",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "avec plaisir",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "don't mention it",
+      "local": "il n'y a pas de quoi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "je croise les doigts",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "bien vu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "count me in",
+      "local": "compte sur moi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "je suis partant",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "je plaisante",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "comme tu veux",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "tiens-moi au courant",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "tiens-moi au courant",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "à plus tard",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "on se reparle bientôt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "dors bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "fais de beaux rêves",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "pareil pour moi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "bonne chance",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "it is what it is",
+      "local": "c'est la vie",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "attends un instant",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "attends une seconde",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "attends un peu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "allez",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "carrément",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "beats me",
+      "local": "aucune idée",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "aucune idée",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "je meurs de faim",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "je suis épuisé",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "je ne vais pas te mentir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "pour être honnête",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "au fait",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "merci mille fois",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "de rien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "bless you",
+      "local": "à tes souhaits",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "santé !",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "quel dommage",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "tant pis",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "c'est dingue",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "c'est génial",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "bien sûr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "sure thing",
+      "local": "avec plaisir, bien sûr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "c'est compris",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "c'est moi qui invite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "c'est pour moi",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "c'est toi qui vois",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "prends ton temps",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "rien ne presse",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "préviens-moi quand tu rentres",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "rentre bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "bon voyage",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "get well soon",
+      "local": "bon rétablissement",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "joyeux anniversaire",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "bon appétit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good morning",
+      "local": "bonjour",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "bonne nuit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "see you soon",
+      "local": "à bientôt",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "à demain",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "tu me manques",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "love you",
+      "local": "je t'aime",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "so proud of you",
+      "local": "je suis tellement fier de toi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "bravo, bien joué !",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "tu as géré !",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "bon travail",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "bien vu",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "for sure",
+      "local": "c'est sûr",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "tu vas y arriver",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "calme-toi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "vas-y doucement",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "détends-toi",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "motus et bouche cousue",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "raconte-moi tout",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "arrête ça",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "arrête un peu",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "laisse-moi tranquille",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "tu plaisantes",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "tu rigoles ?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "c'est quoi le piège ?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "pour faire court",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "mieux vaut tard que jamais",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "plus facile à dire qu'à faire",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "quand on parle du loup",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "pas dans mon assiette",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "tous les trente-six du mois",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "coûter les yeux de la tête",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "aller au lit",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "arrêter pour aujourd'hui",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "serrer les dents",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "prendre des raccourcis",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "en train de te faire marcher",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "sur la même longueur d'onde",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "du jour au lendemain",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "jusqu'ici tout va bien",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "le temps passe vite",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "quel soulagement",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "je croise les doigts !",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "je suis tout ouïe",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "je suis bluffé",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "ça m'a l'air d'un bon plan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "en un mot",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

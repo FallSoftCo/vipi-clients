@@ -81,7 +81,15 @@ internal fun DirectParticipantHorizonHeader(
     if (isMessageRequest || blocked || compactLandscapeIme) return
     val (selfMeta, selfScene, participants) =
         rememberDirectHorizonProps(chat, peer, isMessageRequest, blocked)
-    val bStore = co.fallsoft.vipi.broadcasts.BroadcastsLocalStore.activeInstanceOrNull()
+    val voiceScope = androidx.compose.runtime.rememberCoroutineScope()
+    val broadcastHooks =
+        rememberParticipantBroadcastHooks(
+            context = LocalContext.current,
+            chat = chat,
+            selfId = selfMeta.first,
+            selfName = selfMeta.second,
+            scope = voiceScope,
+        )
     ParticipantChatHorizonBanner(
         selfUserId = selfMeta.first,
         selfDisplayName = selfMeta.second,
@@ -89,23 +97,6 @@ internal fun DirectParticipantHorizonHeader(
         selfActiveBuildingId = selfScene.first,
         selfMirrorIdentity = selfScene.second,
         participants = participants,
-        broadcastHooks =
-            co.fallsoft.vipi.broadcasts.ParticipantBroadcastHooks(
-                store = bStore,
-                onSyncIncoming = {
-                    bStore?.let { CircleBroadcastPublisher.syncIncoming(chat, it, force = true) }
-                },
-                onPublish = { content ->
-                    bStore?.let {
-                        CircleBroadcastPublisher.publish(
-                            chat = chat,
-                            store = it,
-                            selfId = selfMeta.first,
-                            selfName = selfMeta.second,
-                            content = content,
-                        )
-                    }
-                },
-            ),
+        broadcastHooks = broadcastHooks,
     )
 }

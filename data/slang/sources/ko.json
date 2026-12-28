@@ -1,0 +1,2858 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "ko",
+  "language_name": "Korean",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Korean_idioms",
+    "https://en.wiktionary.org/wiki/Category:Korean_slang",
+    "https://en.wiktionary.org/wiki/Category:Korean_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Korean_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Korean_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Korean_informal_terms",
+    "https://flexiclasses.com/",
+    "https://migaku.com/",
+    "https://www.fluentin3months.com/",
+    "local:vipi-grammar-lab/dist/korean-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "대박",
+      "en": "awesome / no way / jackpot",
+      "canonical": "정말 대단합니다",
+      "gloss": "iconic Korean reaction slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "대박이다",
+      "en": "that's insane / awesome",
+      "canonical": "정말 대단합니다",
+      "gloss": "declarative 대박",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "진짜",
+      "en": "for real / really",
+      "canonical": "정말",
+      "gloss": "everyday intensifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "진짜?",
+      "en": "for real?",
+      "canonical": "정말인가요?",
+      "gloss": "surprise question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "진짜로",
+      "en": "seriously / for real",
+      "canonical": "정말로",
+      "gloss": "emphatic form",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "헐",
+      "en": "whoa / OMG / no way",
+      "canonical": "정말 놀랍습니다",
+      "gloss": "shock/disbelief exclamation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "레전드",
+      "en": "legendary / GOAT",
+      "canonical": "최고의 수준입니다",
+      "gloss": "slang from 'legend'",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "인정",
+      "en": "agreed / facts / fair enough",
+      "canonical": "인정합니다",
+      "gloss": "slang affirmation",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "인정해",
+      "en": "fair enough / I agree",
+      "canonical": "인정합니다",
+      "gloss": "casual affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "꿀잼",
+      "en": "super fun / hilarious",
+      "canonical": "아주 재미있습니다",
+      "gloss": "꿀 (honey) + 잼 (fun)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "노잼",
+      "en": "boring / no fun",
+      "canonical": "재미없습니다",
+      "gloss": "no + 잼 (fun)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "존맛",
+      "en": "insanely delicious",
+      "canonical": "아주 맛있습니다",
+      "gloss": "mildly edgy food slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "꿀맛",
+      "en": "super delicious",
+      "canonical": "아주 맛있습니다",
+      "gloss": "clean form: honey taste",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "갑분싸",
+      "en": "sudden awkward silence / mood killer",
+      "canonical": "갑자기 분위기가 싸해졌습니다",
+      "gloss": "acronym: 갑자기 분위기 싸해짐",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "소확행",
+      "en": "small certain happiness",
+      "canonical": "작지만 확실한 행복",
+      "gloss": "blend from Haruki Murakami",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "완전",
+      "en": "totally / super",
+      "canonical": "매우",
+      "gloss": "casual intensifier",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "짱",
+      "en": "the best / awesome",
+      "canonical": "최고입니다",
+      "gloss": "classic positive slang",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "짱이다",
+      "en": "awesome / the best",
+      "canonical": "최고입니다",
+      "gloss": "declarative 짱",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "미쳤다",
+      "en": "that's wild / insane",
+      "canonical": "정말 대단합니다",
+      "gloss": "slang hyperbole (often positive)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "수고했어",
+      "en": "good job / thanks for the hard work",
+      "canonical": "수고했습니다",
+      "gloss": "casual ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "수고했어요",
+      "en": "good job / thanks for the effort",
+      "canonical": "수고했습니다",
+      "gloss": "polite ack",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "화이팅",
+      "en": "you got this / keep going",
+      "canonical": "힘내세요",
+      "gloss": "Konglish encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "파이팅",
+      "en": "you got this / good luck",
+      "canonical": "힘내세요",
+      "gloss": "standard spelling of 화이팅",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "힘내",
+      "en": "hang in there / cheer up",
+      "canonical": "힘내세요",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "괜찮아",
+      "en": "it's okay / no worries / all good",
+      "canonical": "괜찮습니다",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "괜찮아요",
+      "en": "it's okay / no problem",
+      "canonical": "괜찮습니다",
+      "gloss": "polite reassurance",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "별말씀을",
+      "en": "don't mention it / my pleasure",
+      "canonical": "별말씀을요",
+      "gloss": "warm reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "별말씀을요",
+      "en": "you're welcome / don't mention it",
+      "canonical": "천만에요",
+      "gloss": "polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "오랜만이야",
+      "en": "long time no see",
+      "canonical": "오랜만입니다",
+      "gloss": "casual reunion",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "오랜만이에요",
+      "en": "long time no see",
+      "canonical": "오랜만입니다",
+      "gloss": "polite reunion",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "잘 자",
+      "en": "good night / sleep tight",
+      "canonical": "안녕히 주무세요",
+      "gloss": "casual night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "잘 자요",
+      "en": "good night",
+      "canonical": "안녕히 주무세요",
+      "gloss": "polite night farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "좋은 꿈 꿔",
+      "en": "sweet dreams",
+      "canonical": "좋은 꿈 꾸세요",
+      "gloss": "casual bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "조심히 들어가",
+      "en": "get home safe",
+      "canonical": "조심히 들어가세요",
+      "gloss": "warm parting wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "조심히 가",
+      "en": "safe travels / take care",
+      "canonical": "조심히 가세요",
+      "gloss": "parting wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "맛있게 먹어",
+      "en": "enjoy your meal",
+      "canonical": "맛있게 드세요",
+      "gloss": "casual meal wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "맛있게 드세요",
+      "en": "enjoy your meal",
+      "canonical": "맛있게 드세요",
+      "gloss": "polite meal wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "잘 먹겠습니다",
+      "en": "thanks for the meal / bon appétit",
+      "canonical": "감사히 잘 먹겠습니다",
+      "gloss": "before eating",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "잘 먹었습니다",
+      "en": "thanks for the delicious meal",
+      "canonical": "잘 먹었습니다",
+      "gloss": "after eating",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "당연하지",
+      "en": "of course / you bet",
+      "canonical": "당연합니다",
+      "gloss": "casual strong yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "알겠어",
+      "en": "got it / understood",
+      "canonical": "알겠습니다",
+      "gloss": "casual confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "알겠어요",
+      "en": "got it",
+      "canonical": "알겠습니다",
+      "gloss": "polite confirmation",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "알았어",
+      "en": "got it / alright",
+      "canonical": "알겠습니다",
+      "gloss": "casual ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "잠깐만",
+      "en": "hold on / wait a second",
+      "canonical": "잠시만 기다려 주세요",
+      "gloss": "pause request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "잠시만요",
+      "en": "just a moment",
+      "canonical": "잠시만 기다려 주세요",
+      "gloss": "polite pause",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "농담이야",
+      "en": "just kidding",
+      "canonical": "농담입니다",
+      "gloss": "casual joke tag",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "농담이지?",
+      "en": "you're kidding, right?",
+      "canonical": "농담인가요?",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "장난해?",
+      "en": "are you kidding me?",
+      "canonical": "장난하는 건가요?",
+      "gloss": "disbelief/annoyance",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "식은 죽 먹기",
+      "en": "piece of cake",
+      "canonical": "매우 쉽습니다",
+      "gloss": "lit. eating cold porridge",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "누워서 떡 먹기",
+      "en": "piece of cake",
+      "canonical": "매우 쉽습니다",
+      "gloss": "lit. eating rice cake lying down",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "어쩔 수 없지",
+      "en": "it is what it is / can't help it",
+      "canonical": "어쩔 수 없습니다",
+      "gloss": "resigned acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "어쩔티비",
+      "en": "so what / whatever",
+      "canonical": "어쩔 수 없지 뭐",
+      "gloss": "playful Gen-Z retort",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "어떡해",
+      "en": "oh no / what do I do",
+      "canonical": "어떻게 하면 좋을까요",
+      "gloss": "distressed exclamation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "아이고",
+      "en": "oh dear / goodness",
+      "canonical": "정말 안타깝습니다",
+      "gloss": "classic expressive interjection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "오케이",
+      "en": "okay / sounds good",
+      "canonical": "알겠습니다",
+      "gloss": "loanword ack",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "좋아",
+      "en": "sounds good / like it",
+      "canonical": "좋습니다",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "좋지",
+      "en": "sounds great / I'm down",
+      "canonical": "좋습니다",
+      "gloss": "casual enthusiasm",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "그래",
+      "en": "sure / alright / okay",
+      "canonical": "그렇습니다",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "콜",
+      "en": "deal / I'm down / count me in",
+      "canonical": "좋아요, 그렇게 해요",
+      "gloss": "Konglish agreement ('call')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "나도",
+      "en": "same here / me too",
+      "canonical": "저도 마찬가지입니다",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "저도요",
+      "en": "same here",
+      "canonical": "저도 마찬가지입니다",
+      "gloss": "polite agreement",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "고마워",
+      "en": "thanks",
+      "canonical": "고맙습니다",
+      "gloss": "casual thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "고마워요",
+      "en": "thank you",
+      "canonical": "고맙습니다",
+      "gloss": "polite thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "감사합니다",
+      "en": "thank you very much",
+      "canonical": "감사합니다",
+      "gloss": "formal thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "너무 고마워",
+      "en": "thanks a ton",
+      "canonical": "정말 고맙습니다",
+      "gloss": "warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "미안해",
+      "en": "I'm sorry / my bad",
+      "canonical": "미안합니다",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "미안",
+      "en": "my bad / sorry",
+      "canonical": "미안합니다",
+      "gloss": "ultra-casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "죄송합니다",
+      "en": "I'm truly sorry",
+      "canonical": "죄송합니다",
+      "gloss": "formal apology",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "아냐",
+      "en": "no worries / it's nothing",
+      "canonical": "아닙니다",
+      "gloss": "casual brush-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "아니야",
+      "en": "no, it's fine / not at all",
+      "canonical": "아닙니다",
+      "gloss": "casual reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "별거 아니야",
+      "en": "no big deal",
+      "canonical": "별것 아닙니다",
+      "gloss": "minimizing favor/mistake",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "신경 쓰지 마",
+      "en": "don't worry about it / no worries",
+      "canonical": "신경 쓰지 마세요",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "문제없어",
+      "en": "no problem",
+      "canonical": "문제없습니다",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "안녕",
+      "en": "hi / bye",
+      "canonical": "안녕하세요",
+      "gloss": "casual greeting/farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "안녕하세요",
+      "en": "hello",
+      "canonical": "안녕하세요",
+      "gloss": "polite greeting",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "안녕히 가세요",
+      "en": "goodbye (to departing person)",
+      "canonical": "안녕히 가세요",
+      "gloss": "lit. go in peace",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "잘 가",
+      "en": "take care / bye",
+      "canonical": "안녕히 가세요",
+      "gloss": "casual goodbye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "내일 봐",
+      "en": "see you tomorrow",
+      "canonical": "내일 뵙겠습니다",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "내일 봐요",
+      "en": "see you tomorrow",
+      "canonical": "내일 뵙겠습니다",
+      "gloss": "polite farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "나중에 봐",
+      "en": "catch you later",
+      "canonical": "나중에 뵙겠습니다",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "곧 봐",
+      "en": "see you soon",
+      "canonical": "곧 뵙겠습니다",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "잘 지내",
+      "en": "take care / stay well",
+      "canonical": "잘 지내세요",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "잘 지냈어?",
+      "en": "how's it going?",
+      "canonical": "잘 지내셨나요?",
+      "gloss": "friendly check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "뭐 해?",
+      "en": "what's up? / what are you doing?",
+      "canonical": "무엇을 하고 계신가요?",
+      "gloss": "classic check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "별일 없어?",
+      "en": "what's up? / everything good?",
+      "canonical": "별일 없으신가요?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "좋은 아침",
+      "en": "good morning",
+      "canonical": "좋은 아침입니다",
+      "gloss": "warm morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "지금 가는 중",
+      "en": "on my way",
+      "canonical": "지금 가고 있습니다",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "금방 올게",
+      "en": "be right back",
+      "canonical": "금방 돌아오겠습니다",
+      "gloss": "away message",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "곧 도착해",
+      "en": "arriving soon",
+      "canonical": "곧 도착합니다",
+      "gloss": "transit update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "배고파 죽겠어",
+      "en": "I'm starving",
+      "canonical": "배가 너무 고픕니다",
+      "gloss": "lit. starving to death",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "피곤해 죽겠어",
+      "en": "I'm exhausted",
+      "canonical": "너무 피곤합니다",
+      "gloss": "lit. tired to death",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "녹초가 됐어",
+      "en": "I'm wiped out / exhausted",
+      "canonical": "매우 지쳤습니다",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "내가 쏠게",
+      "en": "my treat / it's on me",
+      "canonical": "제가 계산하겠습니다",
+      "gloss": "slang 쏘다 (shoot/treat)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "내가 살게",
+      "en": "it's on me",
+      "canonical": "제가 사겠습니다",
+      "gloss": "casual paying offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "더치페이",
+      "en": "splitting the bill",
+      "canonical": "각자 계산",
+      "gloss": "Konglish Dutch pay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "마음대로 해",
+      "en": "suit yourself / up to you",
+      "canonical": "원하는 대로 하세요",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "네 맘대로 해",
+      "en": "up to you",
+      "canonical": "원하시는 대로 하세요",
+      "gloss": "casual choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "천천히 해",
+      "en": "take your time",
+      "canonical": "천천히 하세요",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "급할 거 없어",
+      "en": "no rush",
+      "canonical": "서두르지 않아도 됩니다",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "도착하면 연락해",
+      "en": "text me when you get home",
+      "canonical": "도착하시면 연락해 주세요",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "알려줘",
+      "en": "let me know",
+      "canonical": "알려 주세요",
+      "gloss": "casual request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "계속 알려줘",
+      "en": "keep me posted",
+      "canonical": "계속 소식 알려 주세요",
+      "gloss": "update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "곧 또 얘기하자",
+      "en": "talk soon",
+      "canonical": "곧 다시 이야기해요",
+      "gloss": "warm chat close",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "행운을 빌어",
+      "en": "good luck",
+      "canonical": "행운을 빕니다",
+      "gloss": "good luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "생일 축하해",
+      "en": "happy birthday",
+      "canonical": "생일 축하합니다",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "빨리 나아",
+      "en": "get well soon",
+      "canonical": "빨리 회복하세요",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "건강 조심해",
+      "en": "take care of your health",
+      "canonical": "건강 유의하세요",
+      "gloss": "warm wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "건배",
+      "en": "cheers",
+      "canonical": "건배합시다",
+      "gloss": "toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "아쉽다",
+      "en": "what a shame / too bad",
+      "canonical": "아쉽습니다",
+      "gloss": "regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "안타깝다",
+      "en": "that's a pity",
+      "canonical": "안타깝습니다",
+      "gloss": "sympathy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "그치",
+      "en": "right? / fair enough",
+      "canonical": "그렇죠",
+      "gloss": "agreement contraction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "말 되네",
+      "en": "makes sense / good point",
+      "canonical": "말이 됩니다",
+      "gloss": "logical agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "좋은 지적이다",
+      "en": "good point",
+      "canonical": "좋은 지적입니다",
+      "gloss": "affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "나도 끼워줘",
+      "en": "count me in",
+      "canonical": "저도 함께하게 해 주세요",
+      "gloss": "joining a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "콜이야",
+      "en": "I'm down",
+      "canonical": "좋습니다, 참여할게요",
+      "gloss": "slang agreement",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "됐어",
+      "en": "never mind / forget it",
+      "canonical": "괜찮습니다, 그만두죠",
+      "gloss": "dropping something",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "관둬",
+      "en": "forget it / never mind",
+      "canonical": "그만두세요",
+      "gloss": "dismissing a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "설마",
+      "en": "no way / you can't be serious",
+      "canonical": "설마 그렇지 않겠죠",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "말도 안 돼",
+      "en": "no way / that's ridiculous",
+      "canonical": "말이 되지 않습니다",
+      "gloss": "disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "몰라",
+      "en": "no idea / beats me",
+      "canonical": "모르겠습니다",
+      "gloss": "casual ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "전혀 모르겠어",
+      "en": "beats me / no idea",
+      "canonical": "전혀 모르겠습니다",
+      "gloss": "emphatic ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "솔직히 말해서",
+      "en": "to be honest / ngl",
+      "canonical": "솔직히 말씀드리면",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "근데",
+      "en": "by the way / btw",
+      "canonical": "그런데",
+      "gloss": "contraction of 그런데",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "아무튼",
+      "en": "anyway / long story short",
+      "canonical": "어쨌든",
+      "gloss": "transition",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "요약하자면",
+      "en": "in a nutshell / long story short",
+      "canonical": "간단히 말하면",
+      "gloss": "summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "호랑이도 제 말 하면 온다",
+      "en": "speak of the devil",
+      "canonical": "말하던 사람이 마침 나타났습니다",
+      "gloss": "classic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "늦더라도 안 하는 것보단 낫지",
+      "en": "better late than never",
+      "canonical": "늦어도 하지 않는 것보다 낫습니다",
+      "gloss": "proverbial",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "말은 쉽지",
+      "en": "easier said than done",
+      "canonical": "말하기는 쉽지만 실행은 어렵습니다",
+      "gloss": "colloquial proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "시간 참 빠르다",
+      "en": "time flies",
+      "canonical": "시간이 정말 빨리 갑니다",
+      "gloss": "everyday reflection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "눈 깜짝할 사이",
+      "en": "in the blink of an eye / time flies",
+      "canonical": "매우 짧은 시간",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "일석이조",
+      "en": "kill two birds with one stone",
+      "canonical": "한 가지 일로 두 가지 이익을 얻음",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "등골이 휜다",
+      "en": "costs an arm and a leg / breaks my back",
+      "canonical": "비용 부담이 매우 큽니다",
+      "gloss": "lit. spine bends",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "입이 무겁다",
+      "en": "my lips are sealed",
+      "canonical": "비밀을 잘 지킵니다",
+      "gloss": "lit. mouth is heavy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "귀가 솔깃하다",
+      "en": "I'm all ears / intrigued",
+      "canonical": "매우 관심이 갑니다",
+      "gloss": "lit. ears perk up",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "다 듣는 중이야",
+      "en": "I'm all ears",
+      "canonical": "귀 기울여 듣고 있습니다",
+      "gloss": "attentive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "손발이 잘 맞는다",
+      "en": "on the same page / great teamwork",
+      "canonical": "호흡이 잘 맞습니다",
+      "gloss": "lit. hands and feet match",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "마음이 통하다",
+      "en": "on the same page",
+      "canonical": "생각이 서로 통합니다",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "다행이다",
+      "en": "what a relief",
+      "canonical": "정말 다행입니다",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "십년감수했다",
+      "en": "what a relief (after fright)",
+      "canonical": "몹시 놀랐다가 안심했습니다",
+      "gloss": "lit. lost 10 years of life",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "지금까지는 좋아",
+      "en": "so far so good",
+      "canonical": "지금까지는 순조롭습니다",
+      "gloss": "status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "갑자기",
+      "en": "out of the blue",
+      "canonical": "갑작스럽게",
+      "gloss": "sudden",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "가뭄에 콩 나듯",
+      "en": "once in a blue moon",
+      "canonical": "매우 드뭅니다",
+      "gloss": "lit. like a bean sprouting in drought",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "몸이 좀 안 좋아",
+      "en": "under the weather",
+      "canonical": "컨디션이 좋지 않습니다",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "자러 갈게",
+      "en": "hit the sack",
+      "canonical": "자러 가겠습니다",
+      "gloss": "bedtime",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "오늘은 여기까지",
+      "en": "call it a day",
+      "canonical": "오늘은 이만 마치겠습니다",
+      "gloss": "wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "이 악물고",
+      "en": "bite the bullet",
+      "canonical": "어려움을 참고 견딤",
+      "gloss": "lit. clenching teeth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "대충 하다",
+      "en": "cut corners",
+      "canonical": "성을 들이지 않고 대충 처리하다",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "놀리는 거지",
+      "en": "just pulling your leg",
+      "canonical": "장난으로 놀리는 것입니다",
+      "gloss": "teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "그만해",
+      "en": "cut it out / knock it off",
+      "canonical": "그만두세요",
+      "gloss": "firm stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "적당히 해",
+      "en": "give me a break / knock it off",
+      "canonical": "적당히 하세요",
+      "gloss": "mild annoyance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "진정해",
+      "en": "calm down",
+      "canonical": "진정하세요",
+      "gloss": "soothing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "편하게 해",
+      "en": "take it easy / chill out",
+      "canonical": "편하게 하세요",
+      "gloss": "relaxed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "진심으로 응원해",
+      "en": "fingers crossed / rooting for you",
+      "canonical": "진심으로 응원합니다",
+      "gloss": "support",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "잘했어",
+      "en": "good job / way to go",
+      "canonical": "잘했습니다",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "완벽해",
+      "en": "nailed it / perfect",
+      "canonical": "완벽합니다",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "자랑스러워",
+      "en": "so proud of you",
+      "canonical": "자랑스럽습니다",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "보고 싶어",
+      "en": "miss you",
+      "canonical": "보고 싶습니다",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "사랑해",
+      "en": "love you",
+      "canonical": "사랑합니다",
+      "gloss": "affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "무슨 꼼수야?",
+      "en": "what's the catch?",
+      "canonical": "숨은 조건이 무엇인가요?",
+      "gloss": "slang 꼼수 trick",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "썰 좀 풀어봐",
+      "en": "spill the tea",
+      "canonical": "재미있는 이야기를 들려주세요",
+      "gloss": "internet slang 썰 (story/gossip)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "뇌정지 왔어",
+      "en": "mind blown / brain froze",
+      "canonical": "너무 놀라서 생각이 멈췄습니다",
+      "gloss": "internet slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "멘붕",
+      "en": "mental breakdown / stunned",
+      "canonical": "정신이 혼란스럽습니다",
+      "gloss": "short for 멘탈 붕괴",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "갓생",
+      "en": "living a productive best life",
+      "canonical": "모범적이고 부지런한 생활",
+      "gloss": "god + 생 (life)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "킹받네",
+      "en": "so mildly infuriating",
+      "canonical": "몹시 화가 납니다",
+      "gloss": "internet slang (king + 열받네)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "좋댓구알",
+      "en": "like, comment, subscribe, notify",
+      "canonical": "좋아요, 댓글, 구독, 알림 설정",
+      "gloss": "YouTube shorthand",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "내돈내산",
+      "en": "bought with my own money (honest review)",
+      "canonical": "내 돈 주고 내가 산 것",
+      "gloss": "review slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "손절",
+      "en": "cutting someone off",
+      "canonical": "관계를 끊습니다",
+      "gloss": "from stock stop-loss",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "존버",
+      "en": "holding out stubbornly",
+      "canonical": "끝까지 버팁니다",
+      "gloss": "crypto/internet slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ㅇㅈ",
+      "canonical": "인정",
+      "gloss": "jamo initials: 인정 (agreed / facts)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅇㅋ",
+      "canonical": "오케이",
+      "gloss": "jamo initials: 오케이 (OK)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㄱㅅ",
+      "canonical": "감사합니다",
+      "gloss": "jamo initials: 감사 (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅈㅅ",
+      "canonical": "죄송합니다",
+      "gloss": "jamo initials: 죄송 (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ㄴㄴ",
+      "canonical": "아니요",
+      "gloss": "jamo initials: 노노 (nope / nah)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅇㅇ",
+      "canonical": "응",
+      "gloss": "jamo initials: 응 (yeah / gotcha)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㄱㄷ",
+      "canonical": "기다려",
+      "gloss": "jamo initials: 기다려 (wait / hold on)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㄱㄱ",
+      "canonical": "갑시다",
+      "gloss": "jamo initials: 고고 (let's go)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅊㅋ",
+      "canonical": "축하해",
+      "gloss": "jamo initials: 축하 (congrats!)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ㅂㅂ",
+      "canonical": "바이바이",
+      "gloss": "jamo initials: 바이바이 (bye-bye)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ㅎㅇ",
+      "canonical": "안녕",
+      "gloss": "jamo initials: 하이 (hi)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ㅅㄱ",
+      "canonical": "수고했어",
+      "gloss": "jamo initials: 수고 (good work)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅇㄷ",
+      "canonical": "어디야",
+      "gloss": "jamo initials: 어디 (where?)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅂㅇ",
+      "canonical": "잘 가",
+      "gloss": "jamo initials: 바이 (bye)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㅇㅎ",
+      "canonical": "아하",
+      "gloss": "jamo initials: 아하 (aha / I see)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㅈㅂ",
+      "canonical": "제발",
+      "gloss": "jamo initials: 제발 (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㄱㅊ",
+      "canonical": "괜찮아",
+      "gloss": "jamo initials: 괜찮아 (it's fine / no worries)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㅁㄹ",
+      "canonical": "몰라",
+      "gloss": "jamo initials: 몰라 (no idea)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㄷㄷ",
+      "canonical": "덜덜",
+      "gloss": "jamo initials: 덜덜 (shook / trembling)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅂㄷㅂㄷ",
+      "canonical": "부들부들",
+      "gloss": "jamo initials: 부들부들 (shaking with frustration)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㄹㅇ",
+      "canonical": "진짜로",
+      "gloss": "jamo initials: 레알 (for real / legit)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㄲㅂ",
+      "canonical": "아깝다",
+      "gloss": "jamo initials: 까비 (so close / what a pity)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㄱㅇㄷ",
+      "canonical": "개이득",
+      "gloss": "jamo initials: big win / great deal",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㄴㅇㅅ",
+      "canonical": "나이스",
+      "gloss": "jamo initials: 나이스 (nice!)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅇㅅㅇ",
+      "canonical": "그렇구나",
+      "gloss": "cute emoticon ack",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㅋㅋ",
+      "canonical": "크크",
+      "gloss": "Korean chat laughter (LOL)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "ㅋㅋㅋ",
+      "canonical": "하하하",
+      "gloss": "extended Korean chat laughter (LMAO)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅎㅎ",
+      "canonical": "히히",
+      "gloss": "soft friendly chat chuckle",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅠㅠ",
+      "canonical": "흑흑",
+      "gloss": "crying/sad eyes emoticon",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅜㅜ",
+      "canonical": "흑흑",
+      "gloss": "variant crying/sad eyes emoticon",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅎㄷㄷ",
+      "canonical": "후덜덜",
+      "gloss": "jamo initials: shocked / intense",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ㅇㄴ",
+      "canonical": "아니",
+      "gloss": "jamo initials: 아니 (wait / no)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅁㅊ",
+      "canonical": "미쳤다",
+      "gloss": "jamo initials: wild / insane",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅅㅅ",
+      "canonical": "나이스",
+      "gloss": "gaming jamo: great job",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ㅃㅃ",
+      "canonical": "바이바이",
+      "gloss": "jamo initials: quick bye-bye",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "말도 안 돼",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "내 실수야, 미안",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "좋아",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "괜찮아",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "신경 쓰지 마",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "문제없어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "별거 아니야",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "지금 가는 중",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "금방 올게",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "진짜",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "진짜?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "진짜로",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "됐어, 신경 쓰지 마",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "힘내",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "식은 죽 먹기",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "파이팅, 잘해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "오랜만이야",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "잘 지내",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "뭐 해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "뭐 해?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "잘 지냈어?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "인정",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "말 되네",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "별말씀을요",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "별말씀을",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "잘 되길 빌어",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "좋은 선택이야",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "나도 끼워줘",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "콜",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "농담이야",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "마음대로 해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "알려줘",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "계속 알려줘",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "나중에 봐",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "곧 또 얘기하자",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "잘 자",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "좋은 꿈 꿔",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "나도",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "행운을 빌어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "어쩔 수 없지",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "잠깐만",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "잠시만",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "잠깐만 기다려",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "아 왜 그래",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "당연하지",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "전혀 모르겠어",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "몰라",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "배고파 죽겠어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "피곤해 죽겠어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "솔직히",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "솔직히 말해서",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "근데",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "너무 고마워",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "별말씀을",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "건강 조심해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "건배",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "아쉽다",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "안타깝네",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "대박이네",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "짱이다",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "당연하지",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "당연하지, 좋아",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "알겠어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "내가 쏠게",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "내가 살게",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "네 맘대로 해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "천천히 해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "급할 거 없어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "도착하면 연락해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "조심히 들어가",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "조심히 다녀와",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "빨리 나아",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "생일 축하해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "맛있게 먹어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "좋은 아침",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "잘 자",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "곧 봐",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "내일 봐",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "보고 싶어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "사랑해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "자랑스러워",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "잘했어",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "완벽해",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "수고했어",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "좋은 지적이다",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "확실해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "할 수 있어, 화이팅",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "진정해",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "편하게 해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "좀 쉬어, 긴장 풀어",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "입이 무거워, 비밀로 할게",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "썰 좀 풀어봐",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "그만해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "적당히 해",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "좀 봐줘",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "농담이지",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "장난해?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "무슨 꼼수야?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "간단히 말해서",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "늦더라도 안 하는 것보단 낫지",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "말은 쉽지",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "호랑이도 제 말 하면 온다",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "몸이 좀 안 좋아",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "가뭄에 콩 나듯",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "등골이 휘어",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "자러 갈게",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "오늘은 여기까지",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "이 악물고 해보자",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "대충 하다",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "놀리는 거지",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "마음이 통하네",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "갑자기",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "지금까지는 좋아",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "시간 참 빠르다",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "다행이다",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "잘 되길 빌어!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "다 듣는 중이야",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "뇌정지 왔어",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "그대로 가자",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "요약하자면",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

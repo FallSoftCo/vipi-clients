@@ -11,15 +11,17 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
     let token: String
     var owner: String?
     var kind: Kind
+    var inviterName: String?
 
-    init(id: UUID, token: String, owner: String? = nil, kind: Kind = .friend) {
+    init(id: UUID, token: String, owner: String? = nil, kind: Kind = .friend, inviterName: String? = nil) {
         self.id = id
         self.token = token
         self.owner = owner
         self.kind = kind
+        self.inviterName = Self.sanitizeInviterName(inviterName)
     }
 
-    private enum CodingKeys: String, CodingKey { case id, token, owner, kind }
+    private enum CodingKeys: String, CodingKey { case id, token, owner, kind, inviterName }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -27,12 +29,124 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         token = try c.decode(String.self, forKey: .token)
         owner = try c.decodeIfPresent(String.self, forKey: .owner)
         kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .friend
+        inviterName = Self.sanitizeInviterName(try c.decodeIfPresent(String.self, forKey: .inviterName))
     }
 
     static let prefix = "https://api.mambovipi.app/invite/join/"
     static let groupPrefix = "https://api.mambovipi.app/invite/group/"
     static let customFriendPrefix = "co.fallsoft.vipi://invite/join/"
     static let customGroupPrefix = "co.fallsoft.vipi://invite/group/"
+    static let maxInviterNameLength = 24
+    static let inviterFragmentAllowedChars = CharacterSet.urlQueryAllowed
+        .subtracting(CharacterSet(charactersIn: "&=+#"))
+
+    /// Strips control/newline/format characters, collapses whitespace to single spaces,
+    /// and caps to 24 visible characters so untrusted URL hints remain safe single-line labels.
+    static func sanitizeInviterName(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        var cleanedScalars: [Unicode.Scalar] = []
+        var pendingSpace = false
+        for scalar in raw.unicodeScalars {
+            let props = scalar.properties
+            if props.generalCategory == .control
+                || props.generalCategory == .lineSeparator
+                || props.generalCategory == .paragraphSeparator
+                || props.generalCategory == .format
+                || CharacterSet.whitespacesAndNewlines.contains(scalar)
+            {
+                if !cleanedScalars.isEmpty { pendingSpace = true }
+                continue
+            }
+            if pendingSpace {
+                cleanedScalars.append(" ")
+                pendingSpace = false
+            }
+            cleanedScalars.append(scalar)
+        }
+        let singleLine = String(String.UnicodeScalarView(cleanedScalars))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !singleLine.isEmpty else { return nil }
+        let capped = String(singleLine.prefix(maxInviterNameLength))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return capped.isEmpty ? nil : capped
+    }
+
+    private static let reservedUsernames: Set<String> = [
+        "vipi", "vbot", "bot", "admin", "administrator",
+        "support", "security", "fallsoft", "mambovipi", "system",
+        "join", "group"
+    ]
+
+    private static func hasPathTraversal(_ percentEncodedPath: String) -> Bool {
+        let lower = percentEncodedPath.lowercased()
+        if lower.contains("%2e") || lower.contains("..") { return true }
+        let segments = percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false)
+        return segments.contains { $0 == "." || $0 == ".." }
+    }
+
+    private static func isValidUsernameInviteEndpoint(_ url: URL) -> Bool {
+        guard url.absoluteString.utf8.count <= 2048,
+            let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            parts.user == nil, parts.password == nil, parts.port == nil,
+            !hasPathTraversal(parts.percentEncodedPath)
+        else { return false }
+        let prefix: String
+        switch (parts.scheme?.lowercased(), parts.host?.lowercased()) {
+        case ("https", "api.mambovipi.app"): prefix = "/invite/"
+        case ("co.fallsoft.vipi", "invite"): prefix = "/"
+        default: return false
+        }
+        guard parts.percentEncodedPath.hasPrefix(prefix) else { return false }
+        var raw = String(parts.percentEncodedPath.dropFirst(prefix.count))
+        if raw.hasSuffix("/") { raw.removeLast() }
+        guard !raw.contains("/") else { return false }
+        let name = raw.lowercased()
+        return name.range(of: "^[a-z][a-z0-9_]{2,23}$", options: .regularExpression) != nil
+            && !reservedUsernames.contains(name)
+    }
+
+    /// Reads the privacy-preserving `#from=<name>` HTTP fragment (falling back to `?from=`)
+    /// strictly on validated invite URLs.
+    static func inviterName(in url: URL) -> String? {
+        guard url.absoluteString.utf8.count <= 2048,
+            token(in: url) != nil || groupToken(in: url) != nil || isValidUsernameInviteEndpoint(url),
+            let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return nil }
+        if let rawFragment = parts.percentEncodedFragment, !rawFragment.isEmpty {
+            for pair in rawFragment.split(separator: "&") {
+                let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                guard kv.count == 2, kv[0].lowercased() == "from" else { continue }
+                let rawVal = String(kv[1]).replacingOccurrences(of: "+", with: " ")
+                let decoded = rawVal.removingPercentEncoding ?? rawVal
+                if let sanitized = sanitizeInviterName(decoded) {
+                    return sanitized
+                }
+            }
+        }
+        if let queryValue = parts.queryItems?.first(where: { $0.name.lowercased() == "from" })?.value {
+            return sanitizeInviterName(queryValue)
+        }
+        return nil
+    }
+
+    /// Appends `#from=<url-encoded-name>` as a client-only fragment (never transmitted to servers).
+    static func appendingInviterFragment(to url: URL, name: String?) -> URL {
+        guard let sanitized = sanitizeInviterName(name),
+            let encoded = sanitized.addingPercentEncoding(withAllowedCharacters: inviterFragmentAllowedChars),
+            var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return url }
+        let entry = "from=\(encoded)"
+        if let existing = parts.percentEncodedFragment, !existing.isEmpty {
+            let kept = existing.split(separator: "&").filter { segment in
+                let key = segment.split(separator: "=", maxSplits: 1).first
+                return key?.lowercased() != "from"
+            }.map(String.init)
+            parts.percentEncodedFragment = (kept + [entry]).joined(separator: "&")
+        } else {
+            parts.percentEncodedFragment = entry
+        }
+        return parts.url ?? url
+    }
 
     static func isValidToken(_ token: String) -> Bool {
         let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".utf8
@@ -60,7 +174,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         }
 
         let rawPath = parts.percentEncodedPath
-        guard rawPath.hasPrefix(pathPrefix) else { return nil }
+        guard !hasPathTraversal(rawPath), rawPath.hasPrefix(pathPrefix) else { return nil }
         var candidate = String(rawPath.dropFirst(pathPrefix.count))
         if candidate.hasSuffix("/") {
             candidate.removeLast()
@@ -88,9 +202,10 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         case ("https", "api.mambovipi.app"):
             guard parts.port == nil || parts.port == 443 else { return false }
             let path = parts.percentEncodedPath
+            guard !hasPathTraversal(path) else { return false }
             return path == "/invite" || path.hasPrefix("/invite/")
         case ("co.fallsoft.vipi", "invite"):
-            guard parts.port == nil else { return false }
+            guard parts.port == nil, !hasPathTraversal(parts.percentEncodedPath) else { return false }
             return true
         default:
             return false
@@ -105,6 +220,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
     struct ClipReceiveState: Equatable, Sendable {
         var token: String?
         var kind: Kind
+        var inviterName: String? = nil
         var invalidLink: Bool
         var saved: Bool
         var failed: Bool
@@ -121,6 +237,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         let incomingFriend = incomingGroup == nil ? token(in: url) : nil
         let incomingToken = incomingGroup ?? incomingFriend
         let incomingKind: Kind = incomingGroup != nil ? .group : .friend
+        let incomingInviter = incomingToken != nil ? inviterName(in: url) : nil
         let incomingInvalid = incomingToken == nil && isInviteEndpoint(url)
 
         // Ignore unrelated non-invite URLs when a valid invitation is already loaded or saved.
@@ -130,12 +247,18 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
 
         let matchesPersisted =
             incomingToken != nil && persisted?.token == incomingToken && persisted?.kind == incomingKind
+        let resolvedInviter =
+            incomingToken != nil
+            ? (incomingInviter ?? (matchesPersisted ? persisted?.inviterName : nil))
+            : nil
         if current.token != incomingToken || current.kind != incomingKind
+            || current.inviterName != resolvedInviter
             || current.invalidLink != incomingInvalid || (matchesPersisted && !current.saved)
         {
             return ClipReceiveState(
                 token: incomingToken,
                 kind: incomingKind,
+                inviterName: resolvedInviter,
                 invalidLink: incomingInvalid,
                 saved: matchesPersisted,
                 failed: false,
@@ -154,6 +277,7 @@ enum ClipInvitationHandoff {
     private static let service = "co.fallsoft.vipi.Clip.invitation"
     private static let receiptName = "saved-invitation"
     private static let groupPayloadPrefix = "group:"
+    private static let inviterPayloadSeparator = "#from="
     enum Failure: Error { case unavailable }
     enum ReadError: Error, Equatable, Sendable {
         case locked
@@ -220,12 +344,22 @@ enum ClipInvitationHandoff {
         return false
     }
 
-    static func save(token: String, kind: InvitationContinuation.Kind = .friend) throws {
+    static func save(
+        token: String,
+        kind: InvitationContinuation.Kind = .friend,
+        inviterName: String? = nil
+    ) throws {
         guard InvitationContinuation.isValidToken(token) else { throw Failure.unavailable }
         let url = try recordURL()
         let previous = try? String(contentsOf: url, encoding: .utf8)
         let id = UUID()
-        let storedValue = kind == .group ? groupPayloadPrefix + token : token
+        var storedValue = kind == .group ? groupPayloadPrefix + token : token
+        if let cleanName = InvitationContinuation.sanitizeInviterName(inviterName),
+            let encoded = cleanName.addingPercentEncoding(
+                withAllowedCharacters: InvitationContinuation.inviterFragmentAllowedChars)
+        {
+            storedValue += inviterPayloadSeparator + encoded
+        }
         var item = query(id, accessGroup: group)
         item[kSecValueData as String] = Data(storedValue.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
@@ -297,21 +431,31 @@ enum ClipInvitationHandoff {
             deleteKeychain(id)
             throw ReadError.corruptOrMissing
         }
-        if raw.hasPrefix(groupPayloadPrefix) {
-            let token = String(raw.dropFirst(groupPayloadPrefix.count))
+        let baseRaw: String
+        let inviterName: String?
+        if let range = raw.range(of: inviterPayloadSeparator) {
+            baseRaw = String(raw[..<range.lowerBound])
+            let encodedName = String(raw[range.upperBound...])
+            inviterName = InvitationContinuation.sanitizeInviterName(encodedName.removingPercentEncoding ?? encodedName)
+        } else {
+            baseRaw = raw
+            inviterName = nil
+        }
+        if baseRaw.hasPrefix(groupPayloadPrefix) {
+            let token = String(baseRaw.dropFirst(groupPayloadPrefix.count))
             guard InvitationContinuation.isValidToken(token) else {
                 try? FileManager.default.removeItem(at: url)
                 deleteKeychain(id)
                 throw ReadError.corruptOrMissing
             }
-            return .init(id: id, token: token, kind: .group)
+            return .init(id: id, token: token, kind: .group, inviterName: inviterName)
         }
-        guard InvitationContinuation.isValidToken(raw) else {
+        guard InvitationContinuation.isValidToken(baseRaw) else {
             try? FileManager.default.removeItem(at: url)
             deleteKeychain(id)
             throw ReadError.corruptOrMissing
         }
-        return .init(id: id, token: raw, kind: .friend)
+        return .init(id: id, token: baseRaw, kind: .friend, inviterName: inviterName)
     }
 
     static func consume(_ id: UUID) throws {

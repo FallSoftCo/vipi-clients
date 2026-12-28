@@ -376,6 +376,11 @@ internal suspend fun downloadTranslationModels(
     context: Context? = BergamotRuntimeContext.appContext,
 ) {
     if (models.isEmpty()) return
+    context?.applicationContext?.let { app ->
+        for (code in models) {
+            SlangPackStore.prefetchForPairInBackground(code, "en", allowCellular, app)
+        }
+    }
     val bergamot = BergamotEnginePool.defaultOrNull(context)
     HybridLocalTranslation(fallback = LocalTranslation(), genAi = null, bergamot = bergamot).use {
         translator ->

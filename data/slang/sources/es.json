@@ -1,0 +1,3483 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "es",
+  "language_name": "Spanish",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Spanish_idioms",
+    "https://en.wiktionary.org/wiki/Category:Spanish_slang",
+    "https://en.wiktionary.org/wiki/Category:Spanish_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Spanish_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Spanish_phrasebook",
+    "https://en.wiktionary.org/wiki/Category:Spanish_text_messaging_slang",
+    "https://en.wiktionary.org/wiki/Appendix:Spanish_slang",
+    "https://dle.rae.es/",
+    "https://www.wordreference.com/es/en/translation.asp",
+    "https://www.asihablamos.com/",
+    "https://tatoeba.org/en/sentences/search?from=spa"
+  ],
+  "whole_utterances": [
+    {
+      "key": "no mames",
+      "en": "no way",
+      "canonical": "no puede ser",
+      "gloss": "lit. don't suck (MX slang: disbelief / no way)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "no mames!",
+      "en": "no way!",
+      "canonical": "¡no puede ser!",
+      "gloss": "lit. don't suck! (MX slang: strong disbelief)",
+      "register": "slang",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "no manches",
+      "en": "no way / come on",
+      "canonical": "no puede ser",
+      "gloss": "lit. don't stain (MX mild euphemism: no way!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ni de broma",
+      "en": "no way / not a chance",
+      "canonical": "de ninguna manera",
+      "gloss": "lit. not even as a joke (no way)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ni de coña",
+      "en": "no way / not a chance",
+      "canonical": "de ninguna manera",
+      "gloss": "Spain slang: absolutely not / no way",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ni hablar",
+      "en": "no way / forget it",
+      "canonical": "de ninguna manera",
+      "gloss": "lit. not even speaking (no way / out of the question)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qué va",
+      "en": "no way / not at all",
+      "canonical": "para nada",
+      "gloss": "lit. what goes (no way / far from it)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "no puede ser",
+      "en": "no way / impossible",
+      "canonical": "no puede ser",
+      "gloss": "disbelief: it cannot be",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "en serio?",
+      "en": "for real? / seriously?",
+      "canonical": "¿de verdad?",
+      "gloss": "casual disbelief question: seriously?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "de verdad?",
+      "en": "really? / for real?",
+      "canonical": "¿en serio?",
+      "gloss": "casual confirmation question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "en serio",
+      "en": "for real / seriously",
+      "canonical": "de verdad",
+      "gloss": "seriously / genuinely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "de verdad",
+      "en": "for real / truly",
+      "canonical": "en serio",
+      "gloss": "honestly / genuinely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "no me digas",
+      "en": "you don't say / no way",
+      "canonical": "qué sorpresa",
+      "gloss": "lit. don't tell me (surprise or ironic disbelief)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "me estás tomando el pelo",
+      "en": "you're pulling my leg",
+      "canonical": "estás bromeando conmigo",
+      "gloss": "lit. you're taking my hair (teasing/joking)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tomar el pelo",
+      "en": "pull someone's leg",
+      "canonical": "bromear con alguien",
+      "gloss": "lit. take the hair (tease / joke)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "es broma",
+      "en": "just kidding",
+      "canonical": "solo estoy bromeando",
+      "gloss": "retracting a joke: just joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "era broma",
+      "en": "I was just kidding",
+      "canonical": "solo estaba bromeando",
+      "gloss": "casual: only joking",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué fuerte",
+      "en": "that's wild / crazy",
+      "canonical": "qué increíble",
+      "gloss": "lit. how strong (Spain/general: wild / shocking)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué locura",
+      "en": "that's wild / crazy",
+      "canonical": "es una locura",
+      "gloss": "what madness / that's crazy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué pasada",
+      "en": "that's awesome / wild",
+      "canonical": "qué increíble",
+      "gloss": "Spain slang: amazing / unbelievable",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué guay",
+      "en": "that's cool / awesome",
+      "canonical": "qué genial",
+      "gloss": "Spain casual: how cool!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué padre",
+      "en": "that's awesome / cool",
+      "canonical": "qué genial",
+      "gloss": "Mexico slang: lit. how father (awesome)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué chido",
+      "en": "that's awesome / cool",
+      "canonical": "qué genial",
+      "gloss": "Mexico slang: how cool!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué bacán",
+      "en": "that's awesome / cool",
+      "canonical": "qué genial",
+      "gloss": "Andean/Chile/Peru slang: how cool!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué chévere",
+      "en": "that's awesome / cool",
+      "canonical": "qué genial",
+      "gloss": "Colombia/Venezuela/Caribbean: how awesome!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué copado",
+      "en": "that's awesome / cool",
+      "canonical": "qué genial",
+      "gloss": "Argentina/Uruguay slang: how cool!",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué pena",
+      "en": "what a shame / too bad",
+      "canonical": "qué lástima",
+      "gloss": "lit. what sorrow (what a shame / pity)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué lástima",
+      "en": "what a shame",
+      "canonical": "qué pena",
+      "gloss": "that is a pity",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué rabia",
+      "en": "how frustrating / annoying",
+      "canonical": "qué frustración",
+      "gloss": "lit. what rage (how annoying!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué pereza",
+      "en": "I can't be bothered",
+      "canonical": "no tengo ganas",
+      "gloss": "lit. what laziness (ugh, so lazy / can't be bothered)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué flojera",
+      "en": "I can't be bothered",
+      "canonical": "qué pereza",
+      "gloss": "LATAM casual: can't be bothered",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué palo",
+      "en": "what a drag / bother",
+      "canonical": "qué pereza",
+      "gloss": "Spain slang: what a drag",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué rollo",
+      "en": "what a bore / drag",
+      "canonical": "qué aburrido",
+      "gloss": "Spain casual: lit. what a roll (how boring)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué bajón",
+      "en": "what a bummer",
+      "canonical": "qué desánimo",
+      "gloss": "lit. what a drop (what a letdown / bummer)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué alivio",
+      "en": "what a relief",
+      "canonical": "qué alivio",
+      "gloss": "glad a worry passed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "menos mal",
+      "en": "thank goodness / what a relief",
+      "canonical": "por suerte",
+      "gloss": "lit. less bad (thank goodness!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "por fin",
+      "en": "finally / at last",
+      "canonical": "finalmente",
+      "gloss": "relief: at long last",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vaya tela",
+      "en": "unbelievable / what a mess",
+      "canonical": "qué barbaridad",
+      "gloss": "Spain idiom: lit. what fabric (unbelievable!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "madre mía",
+      "en": "oh my goodness / wow",
+      "canonical": "qué sorpresa",
+      "gloss": "lit. my mother (exclamation of shock/awe)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ay dios mío",
+      "en": "oh my god",
+      "canonical": "qué sorpresa",
+      "gloss": "exclamation of surprise or dismay",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ojo con eso",
+      "en": "watch out for that",
+      "canonical": "ten cuidado con eso",
+      "gloss": "lit. eye with that (be careful!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aguas",
+      "en": "watch out / be careful",
+      "canonical": "ten cuidado",
+      "gloss": "Mexico slang: lit. waters (heads up!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qué onda",
+      "en": "what's up",
+      "canonical": "cómo estás",
+      "gloss": "lit. what wave (Mexico/LATAM: what's up)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "qué onda?",
+      "en": "what's up?",
+      "canonical": "¿cómo estás?",
+      "gloss": "lit. what wave? (casual greeting)",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "qué tal",
+      "en": "how's it going / what's up",
+      "canonical": "cómo estás",
+      "gloss": "lit. what such (universal casual greeting)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "qué tal?",
+      "en": "how's it going?",
+      "canonical": "¿cómo estás?",
+      "gloss": "universal casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "qué pasa",
+      "en": "what's up / what's happening",
+      "canonical": "qué ocurre",
+      "gloss": "casual greeting / asking what happened",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qué pasa?",
+      "en": "what's up?",
+      "canonical": "¿qué ocurre?",
+      "gloss": "casual greeting question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cómo vas?",
+      "en": "how's it going?",
+      "canonical": "¿cómo te va?",
+      "gloss": "lit. how do you go? (casual check-in)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cómo andas?",
+      "en": "how are you doing?",
+      "canonical": "¿cómo estás?",
+      "gloss": "lit. how do you walk? (warm check-in)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qué hay de nuevo?",
+      "en": "what's new?",
+      "canonical": "¿qué novedades hay?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qué cuentas?",
+      "en": "what's new with you?",
+      "canonical": "¿qué me cuentas de nuevo?",
+      "gloss": "lit. what do you tell? (catch-up greeting)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué más?",
+      "en": "what's up / what else?",
+      "canonical": "¿cómo estás?",
+      "gloss": "Colombia/Venezuela casual greeting",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quiúbole",
+      "en": "what's up",
+      "canonical": "hola, ¿cómo estás?",
+      "gloss": "Mexico slang contraction of ¿qué hubo?",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "qué hubo",
+      "en": "what's up",
+      "canonical": "hola, ¿cómo estás?",
+      "gloss": "LATAM casual greeting (lit. what was there?)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cuánto tiempo",
+      "en": "long time no see",
+      "canonical": "hace mucho que no nos vemos",
+      "gloss": "lit. how much time (warm reunion greeting)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "tanto tiempo",
+      "en": "long time no see",
+      "canonical": "hace mucho que no nos vemos",
+      "gloss": "LATAM warm reunion greeting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buenos días",
+      "en": "good morning",
+      "canonical": "buenos días",
+      "gloss": "standard morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "buenas tardes",
+      "en": "good afternoon",
+      "canonical": "buenas tardes",
+      "gloss": "afternoon greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "buenas noches",
+      "en": "good night / good evening",
+      "canonical": "buenas noches",
+      "gloss": "evening/night greeting or farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "buenas",
+      "en": "hi / hey there",
+      "canonical": "hola",
+      "gloss": "clipped casual all-day greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hasta luego",
+      "en": "see you later",
+      "canonical": "nos vemos luego",
+      "gloss": "standard casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hasta pronto",
+      "en": "see you soon",
+      "canonical": "nos vemos pronto",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hasta mañana",
+      "en": "see you tomorrow",
+      "canonical": "nos vemos mañana",
+      "gloss": "farewell until tomorrow",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "nos vemos",
+      "en": "see you later",
+      "canonical": "hasta luego",
+      "gloss": "lit. we see each other (casual bye)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hablamos luego",
+      "en": "talk soon / talk later",
+      "canonical": "hablamos pronto",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hablamos pronto",
+      "en": "talk soon",
+      "canonical": "hablamos pronto",
+      "gloss": "warm chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cuídate",
+      "en": "take care",
+      "canonical": "cuídate mucho",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cuídate mucho",
+      "en": "take good care",
+      "canonical": "cuídate mucho",
+      "gloss": "affectionate farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buen finde",
+      "en": "have a good weekend",
+      "canonical": "buen fin de semana",
+      "gloss": "clipped colloquial weekend wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buen viaje",
+      "en": "safe travels",
+      "canonical": "que tengas un buen viaje",
+      "gloss": "travel wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avísame cuando llegues",
+      "en": "text me when you get home",
+      "canonical": "avísame cuando llegues a casa",
+      "gloss": "caring check-in after parting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "llega bien a casa",
+      "en": "get home safe",
+      "canonical": "espero que llegues bien a casa",
+      "gloss": "caring farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "que descanses",
+      "en": "sleep tight / get some rest",
+      "canonical": "que duermas bien",
+      "gloss": "lit. may you rest (warm goodnight)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dulces sueños",
+      "en": "sweet dreams",
+      "canonical": "que sueñes bonito",
+      "gloss": "goodnight wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "que te mejores",
+      "en": "get well soon",
+      "canonical": "espero que te recuperes pronto",
+      "gloss": "recovery wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buen provecho",
+      "en": "enjoy your meal",
+      "canonical": "que disfrutes la comida",
+      "gloss": "mealtime wish (bon appétit)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "feliz cumpleaños",
+      "en": "happy birthday",
+      "canonical": "feliz cumpleaños",
+      "gloss": "birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "salud",
+      "en": "bless you / cheers",
+      "canonical": "salud",
+      "gloss": "said after a sneeze or as a toast",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no pasa nada",
+      "en": "no worries / all good",
+      "canonical": "no hay problema",
+      "gloss": "lit. nothing happens (universal reassurance)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "no te preocupes",
+      "en": "don't worry / no worries",
+      "canonical": "no te preocupes",
+      "gloss": "reassurance after apology or thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tranquilo",
+      "en": "calm down / no worries",
+      "canonical": "no te preocupes",
+      "gloss": "reassuring / take it easy",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tranqui",
+      "en": "chill / no worries",
+      "canonical": "tranquilo, no te preocupes",
+      "gloss": "clipped slang for tranquilo (no stress)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sin problema",
+      "en": "no problem",
+      "canonical": "no hay problema",
+      "gloss": "standard reply to thanks or favor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no hay problema",
+      "en": "no problem",
+      "canonical": "no hay problema",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no es para tanto",
+      "en": "no big deal",
+      "canonical": "no es gran cosa",
+      "gloss": "lit. it's not for so much (no big deal)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no pasa nada, tranqui",
+      "en": "all good, don't worry",
+      "canonical": "no hay ningún problema",
+      "gloss": "casual reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "todo bien",
+      "en": "all good",
+      "canonical": "todo está bien",
+      "gloss": "universal check-in reply or reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "todo bien?",
+      "en": "everything alright?",
+      "canonical": "¿está todo bien?",
+      "gloss": "casual check-in",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me suena bien",
+      "en": "sounds good",
+      "canonical": "me parece bien",
+      "gloss": "agreement to a plan",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me parece bien",
+      "en": "sounds good / works for me",
+      "canonical": "estoy de acuerdo",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "suena genial",
+      "en": "sounds great",
+      "canonical": "me parece una gran idea",
+      "gloss": "enthusiastic agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de acuerdo",
+      "en": "agreed / sounds good",
+      "canonical": "estoy de acuerdo",
+      "gloss": "standard agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "hecho",
+      "en": "deal / done",
+      "canonical": "trato hecho",
+      "gloss": "lit. done (agreed!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "trato hecho",
+      "en": "deal / agreed",
+      "canonical": "estamos de acuerdo",
+      "gloss": "idiom: it's a deal",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cuenta conmigo",
+      "en": "count me in",
+      "canonical": "puedes contar conmigo",
+      "gloss": "idiom: I want to join",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me apunto",
+      "en": "I'm down / count me in",
+      "canonical": "quiero participar",
+      "gloss": "lit. I sign myself up (I'm in!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me sumo",
+      "en": "count me in / I'll join",
+      "canonical": "me uno al plan",
+      "gloss": "LATAM casual: I'm in!",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "por supuesto",
+      "en": "of course",
+      "canonical": "claro que sí",
+      "gloss": "emphatic yes",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "claro que sí",
+      "en": "of course / sure thing",
+      "canonical": "por supuesto",
+      "gloss": "enthusiastic agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "faltaría más",
+      "en": "of course / don't mention it",
+      "canonical": "por supuesto, con gusto",
+      "gloss": "lit. it would lack more (of course!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "desde luego",
+      "en": "of course / certainly",
+      "canonical": "por supuesto",
+      "gloss": "certainly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sin duda",
+      "en": "for sure / without a doubt",
+      "canonical": "seguro que sí",
+      "gloss": "definitely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "seguro que sí",
+      "en": "for sure / definitely",
+      "canonical": "con seguridad",
+      "gloss": "definitely",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tiene sentido",
+      "en": "makes sense",
+      "canonical": "es lógico",
+      "gloss": "understanding / logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buen punto",
+      "en": "good point",
+      "canonical": "tienes razón en eso",
+      "gloss": "valid observation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tienes razón",
+      "en": "you're right / fair enough",
+      "canonical": "estás en lo cierto",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "buena idea",
+      "en": "good call / good idea",
+      "canonical": "muy buena decisión",
+      "gloss": "praising a choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bien pensado",
+      "en": "good call / smart thinking",
+      "canonical": "fue una buena decisión",
+      "gloss": "praising a smart move",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "entendido",
+      "en": "got it / understood",
+      "canonical": "lo entiendo",
+      "gloss": "acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lo pillo",
+      "en": "got it / I catch your drift",
+      "canonical": "lo entiendo",
+      "gloss": "Spain slang: lit. I catch it (got it!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lo capto",
+      "en": "got it / I follow",
+      "canonical": "lo entiendo",
+      "gloss": "casual acknowledgement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yo también",
+      "en": "same here / me too",
+      "canonical": "a mí también me pasa",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lo mismo digo",
+      "en": "same here / likewise",
+      "canonical": "pienso exactamente igual",
+      "gloss": "reciprocal agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "igual yo",
+      "en": "same here",
+      "canonical": "yo también",
+      "gloss": "LATAM casual: me too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mala mía",
+      "en": "my bad",
+      "canonical": "perdón, fue culpa mía",
+      "gloss": "lit. bad mine (LATAM/modern slang: my bad)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "culpa mía",
+      "en": "my bad / my fault",
+      "canonical": "fue mi error",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "perdona",
+      "en": "sorry / my bad",
+      "canonical": "disculpa",
+      "gloss": "informal apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lo siento",
+      "en": "I'm sorry",
+      "canonical": "lo siento mucho",
+      "gloss": "standard apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "mil gracias",
+      "en": "thanks a ton",
+      "canonical": "muchísimas gracias",
+      "gloss": "lit. a thousand thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "muchas gracias",
+      "en": "thank you very much",
+      "canonical": "muchas gracias",
+      "gloss": "warm thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de nada",
+      "en": "you're welcome",
+      "canonical": "de nada",
+      "gloss": "standard reply to thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "no hay de qué",
+      "en": "don't mention it",
+      "canonical": "de nada",
+      "gloss": "lit. there's nothing of what (don't mention it)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "con gusto",
+      "en": "my pleasure / gladly",
+      "canonical": "es un placer",
+      "gloss": "warm LATAM reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un placer",
+      "en": "my pleasure",
+      "canonical": "es un placer",
+      "gloss": "warm reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "invito yo",
+      "en": "my treat / it's on me",
+      "canonical": "yo pago la cuenta",
+      "gloss": "lit. I invite (I'll pay for this)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "corre por mi cuenta",
+      "en": "it's on me",
+      "canonical": "yo pago esto",
+      "gloss": "lit. it runs on my account (my treat)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "como quieras",
+      "en": "up to you / suit yourself",
+      "canonical": "tú decides",
+      "gloss": "leaving the choice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "como prefieras",
+      "en": "up to you",
+      "canonical": "lo que tú prefieras",
+      "gloss": "polite choice deferral",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tú mandas",
+      "en": "you're the boss / up to you",
+      "canonical": "tú decides",
+      "gloss": "playful idiom: your call",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "allá tú",
+      "en": "suit yourself",
+      "canonical": "haz lo que quieras",
+      "gloss": "lit. there you (suit yourself, slightly resigned)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "voy en camino",
+      "en": "on my way",
+      "canonical": "estoy yendo para allá",
+      "gloss": "transit status update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ya voy",
+      "en": "I'm on my way / coming",
+      "canonical": "voy enseguida",
+      "gloss": "heading there right now",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ya vuelvo",
+      "en": "be right back",
+      "canonical": "vuelvo enseguida",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ahora vuelvo",
+      "en": "be right back",
+      "canonical": "regreso en un momento",
+      "gloss": "stepping away briefly",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un segundo",
+      "en": "wait a second",
+      "canonical": "espera un momento",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "un momento",
+      "en": "hold on",
+      "canonical": "espera un momento",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "espera un segundo",
+      "en": "wait a second",
+      "canonical": "espera un momento",
+      "gloss": "brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aguanta un poco",
+      "en": "hang on / hold on",
+      "canonical": "espera un momento",
+      "gloss": "casual: wait a moment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tómate tu tiempo",
+      "en": "take your time",
+      "canonical": "no tengas prisa",
+      "gloss": "reassuring no rush",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sin prisas",
+      "en": "no rush",
+      "canonical": "no hay apuro",
+      "gloss": "relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "sin apuro",
+      "en": "no rush",
+      "canonical": "no hay prisa",
+      "gloss": "LATAM relaxed timing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "avísame",
+      "en": "let me know",
+      "canonical": "infórmame cuando sepas",
+      "gloss": "asking for an update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mantenme al tanto",
+      "en": "keep me posted",
+      "canonical": "infórmame de cualquier novedad",
+      "gloss": "idiom: keep me updated",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "déjalo",
+      "en": "never mind / drop it",
+      "canonical": "olvídalo, no importa",
+      "gloss": "dropping a topic",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "olvídalo",
+      "en": "never mind / forget it",
+      "canonical": "no le des importancia",
+      "gloss": "canceling a question or issue",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "da igual",
+      "en": "never mind / doesn't matter",
+      "canonical": "no importa",
+      "gloss": "lit. gives equal (whatever / doesn't matter)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ni idea",
+      "en": "no idea / beats me",
+      "canonical": "no tengo ni idea",
+      "gloss": "complete uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no tengo ni idea",
+      "en": "I have no idea",
+      "canonical": "no lo sé en absoluto",
+      "gloss": "strong uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quién sabe",
+      "en": "beats me / who knows",
+      "canonical": "nadie lo sabe",
+      "gloss": "uncertainty",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ni modo",
+      "en": "oh well / it is what it is",
+      "canonical": "no hay remedio",
+      "gloss": "lit. not even a way (LATAM: oh well / nothing to do)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "es lo que hay",
+      "en": "it is what it is",
+      "canonical": "hay que aceptarlo así",
+      "gloss": "lit. it is what there is (pragmatic acceptance)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "por cierto",
+      "en": "by the way",
+      "canonical": "a propósito",
+      "gloss": "lit. for certain (topic pivot: by the way)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "a propósito",
+      "en": "by the way",
+      "canonical": "por cierto",
+      "gloss": "side note / incidentally",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a decir verdad",
+      "en": "to be honest",
+      "canonical": "sinceramente",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "para ser sincero",
+      "en": "to be honest",
+      "canonical": "sinceramente",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no te voy a mentir",
+      "en": "not gonna lie",
+      "canonical": "para ser sincero",
+      "gloss": "direct casual equivalent of ngl",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a lo mejor",
+      "en": "maybe / perhaps",
+      "canonical": "quizás",
+      "gloss": "lit. at the best (maybe! — never literal)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "por si acaso",
+      "en": "just in case",
+      "canonical": "por precaución",
+      "gloss": "precaution",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "o sea",
+      "en": "I mean / in other words",
+      "canonical": "es decir",
+      "gloss": "lit. or be-it (ubiquitous clarifier/filler)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "en plan",
+      "en": "like / sort of / kind of",
+      "canonical": "como por ejemplo",
+      "gloss": "Spain youth filler: like / in a ... vibe",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "en resumen",
+      "en": "in a nutshell / long story short",
+      "canonical": "para resumir",
+      "gloss": "brief summary",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en pocas palabras",
+      "en": "in a nutshell",
+      "canonical": "en resumen",
+      "gloss": "lit. in few words (briefly)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "para hacerla corta",
+      "en": "long story short",
+      "canonical": "en resumen",
+      "gloss": "LATAM idiom: to keep it short",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ahora mismo",
+      "en": "right now",
+      "canonical": "en este momento",
+      "gloss": "immediately",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "en seguida",
+      "en": "right away",
+      "canonical": "inmediatamente",
+      "gloss": "very soon",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a ver",
+      "en": "let's see / hold on",
+      "canonical": "veamos",
+      "gloss": "ubiquitous discourse opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pan comido",
+      "en": "piece of cake",
+      "canonical": "muy fácil",
+      "gloss": "lit. eaten bread (very easy!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "coser y cantar",
+      "en": "piece of cake",
+      "canonical": "muy fácil",
+      "gloss": "lit. sewing and singing (effortless)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "mucha mierda",
+      "en": "break a leg",
+      "canonical": "mucha suerte en la función",
+      "gloss": "lit. lots of manure (theatrical good luck!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cruzando los dedos",
+      "en": "fingers crossed",
+      "canonical": "esperando tener buena suerte",
+      "gloss": "idiom: hoping for luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cruzo los dedos",
+      "en": "fingers crossed",
+      "canonical": "espero que salga bien",
+      "gloss": "idiom: hoping for luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cruzo los dedos!",
+      "en": "fingers crossed!",
+      "canonical": "¡espero que salga muy bien!",
+      "gloss": "idiom exclamation: strong hope",
+      "register": "idiom",
+      "polarity": "exclamation",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "toco madera",
+      "en": "knock on wood",
+      "canonical": "ojalá siga la buena suerte",
+      "gloss": "idiom: warding off bad luck",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "aguanta ahí",
+      "en": "hang in there",
+      "canonical": "ánimo, sigue adelante",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ánimo",
+      "en": "hang in there / cheer up",
+      "canonical": "mucho ánimo, tú puedes",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tú puedes",
+      "en": "you got this",
+      "canonical": "eres capaz de lograrlo",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "qué bien hecho",
+      "en": "good job / well done",
+      "canonical": "muy buen trabajo",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "lo clavaste",
+      "en": "nailed it",
+      "canonical": "lo hiciste perfecto",
+      "gloss": "lit. you nailed it (spot on!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bien jugado",
+      "en": "good job / well played",
+      "canonical": "muy bien hecho",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estoy muy orgulloso de ti",
+      "en": "so proud of you",
+      "canonical": "siento mucho orgullo por ti",
+      "gloss": "warm encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me muero de hambre",
+      "en": "I'm starving",
+      "canonical": "tengo muchísima hambre",
+      "gloss": "lit. I'm dying of hunger (starving)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estoy hecho polvo",
+      "en": "I'm exhausted",
+      "canonical": "estoy agotado",
+      "gloss": "lit. I am made dust (completely exhausted)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estoy muerto",
+      "en": "I'm exhausted",
+      "canonical": "estoy muy cansado",
+      "gloss": "lit. I am dead (wiped out / exhausted)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estoy reventado",
+      "en": "I'm exhausted",
+      "canonical": "estoy agotado",
+      "gloss": "lit. I am burst (worn out)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no doy más",
+      "en": "I'm exhausted / I can't take any more",
+      "canonical": "estoy agotado",
+      "gloss": "lit. I don't give more",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "baja un cambio",
+      "en": "calm down / chill out",
+      "canonical": "relájate un poco",
+      "gloss": "lit. shift down a gear (calm down)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "relájate",
+      "en": "chill out / calm down",
+      "canonical": "cálmate",
+      "gloss": "de-escalation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tómalo con calma",
+      "en": "take it easy",
+      "canonical": "ve despacio y sin estrés",
+      "gloss": "relax / stay calm",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "soy una tumba",
+      "en": "my lips are sealed",
+      "canonical": "no le diré a nadie",
+      "gloss": "lit. I am a tomb (I'll keep the secret)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cuenta el chisme",
+      "en": "spill the tea",
+      "canonical": "cuéntame la novedad",
+      "gloss": "tell me the gossip",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "suelta la sopa",
+      "en": "spill the beans / spill the tea",
+      "canonical": "cuéntamelo todo",
+      "gloss": "lit. drop the soup (confess / spill the news)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ya basta",
+      "en": "cut it out / enough",
+      "canonical": "detente ya",
+      "gloss": "telling someone to stop",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "déjate de tonterías",
+      "en": "knock it off / cut it out",
+      "canonical": "deja de hacer eso",
+      "gloss": "stop messing around",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dame un respiro",
+      "en": "give me a break",
+      "canonical": "déjame descansar un poco",
+      "gloss": "lit. give me a breath (give me a break)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cuál es el truco?",
+      "en": "what's the catch?",
+      "canonical": "¿cuál es la trampa o el inconveniente?",
+      "gloss": "lit. what's the trick? (what's the catch?)",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "más vale tarde que nunca",
+      "en": "better late than never",
+      "canonical": "es mejor llegar tarde que no llegar",
+      "gloss": "proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "más fácil decirlo que hacerlo",
+      "en": "easier said than done",
+      "canonical": "es más fácil decirlo que hacerlo",
+      "gloss": "proverb: easier said than done",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hablando del rey de roma",
+      "en": "speak of the devil",
+      "canonical": "justo estábamos hablando de ti",
+      "gloss": "lit. speaking of the king of Rome",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estar pachucho",
+      "en": "under the weather",
+      "canonical": "sentirse un poco enfermo",
+      "gloss": "Spain casual: feeling slightly unwell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no me siento muy bien",
+      "en": "under the weather",
+      "canonical": "me siento un poco mal",
+      "gloss": "feeling slightly sick",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de pascuas a ramos",
+      "en": "once in a blue moon",
+      "canonical": "muy rara vez",
+      "gloss": "lit. from Easter to Palm Sunday (very rarely)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "cada muerte de obispo",
+      "en": "once in a blue moon",
+      "canonical": "casi nunca",
+      "gloss": "lit. every bishop's death (very rarely)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "costar un ojo de la cara",
+      "en": "cost an arm and a leg",
+      "canonical": "ser muy caro",
+      "gloss": "lit. cost an eye from the face (very expensive)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ir al sobre",
+      "en": "hit the sack",
+      "canonical": "irse a dormir",
+      "gloss": "lit. go to the envelope (go to sleep)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "a la cama",
+      "en": "hit the sack",
+      "canonical": "me voy a dormir",
+      "gloss": "going to bed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "darlo por terminado",
+      "en": "call it a day",
+      "canonical": "terminar por hoy",
+      "gloss": "finish work for the day",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hacer de tripas corazón",
+      "en": "bite the bullet",
+      "canonical": "afrontar algo difícil con valor",
+      "gloss": "lit. make heart out of guts (brave a hardship)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tomar atajos",
+      "en": "cut corners",
+      "canonical": "hacer algo rápido reduciendo la calidad",
+      "gloss": "cutting corners",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "en la misma sintonía",
+      "en": "on the same page",
+      "canonical": "de acuerdo y alineados",
+      "gloss": "lit. on the same frequency (aligned)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "de la nada",
+      "en": "out of the blue",
+      "canonical": "de repente, sin aviso",
+      "gloss": "unexpectedly",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hasta ahora todo bien",
+      "en": "so far so good",
+      "canonical": "por el momento todo va bien",
+      "gloss": "going well so far",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "el tiempo vuela",
+      "en": "time flies",
+      "canonical": "el tiempo pasa muy rápido",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "soy todo oídos",
+      "en": "I'm all ears",
+      "canonical": "te escucho con mucha atención",
+      "gloss": "listening intently",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me voló la cabeza",
+      "en": "mind blown",
+      "canonical": "me dejó asombrado",
+      "gloss": "lit. blew my head (amazed)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "meter la pata",
+      "en": "put one's foot in it / mess up",
+      "canonical": "cometer un error torpe",
+      "gloss": "lit. put the paw in (blunder)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dar en el clavo",
+      "en": "hit the nail on the head",
+      "canonical": "acertar completamente",
+      "gloss": "exact accuracy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "importar un pepino",
+      "en": "not care at all",
+      "canonical": "no importar nada",
+      "gloss": "lit. matter a cucumber",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "me importa un pimiento",
+      "en": "I couldn't care less",
+      "canonical": "no me importa nada",
+      "gloss": "lit. it matters a pepper to me",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estar en las nubes",
+      "en": "have one's head in the clouds",
+      "canonical": "estar distraído",
+      "gloss": "daydreaming",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quedarse de piedra",
+      "en": "be stunned / shocked",
+      "canonical": "quedarse muy sorprendido",
+      "gloss": "lit. turn to stone",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "estar sin blanca",
+      "en": "be broke",
+      "canonical": "no tener dinero",
+      "gloss": "Spain idiom: penniless",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "no tener ni un duro",
+      "en": "be completely broke",
+      "canonical": "no tener dinero",
+      "gloss": "Spain idiom: broke",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tirar la toalla",
+      "en": "throw in the towel / give up",
+      "canonical": "rendirse",
+      "gloss": "give up",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ponerse las pilas",
+      "en": "get one's act together / focus",
+      "canonical": "esforzarse más",
+      "gloss": "lit. put in one's batteries (shape up!)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dar la lata",
+      "en": "be annoying / nag",
+      "canonical": "molestar insistentemente",
+      "gloss": "lit. give the tin can (pester)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "quedarse en blanco",
+      "en": "draw a blank",
+      "canonical": "olvidar lo que se iba a decir",
+      "gloss": "mind going blank",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ir al grano",
+      "en": "get to the point",
+      "canonical": "hablar directamente del asunto",
+      "gloss": "lit. go to the grain (cut to the chase)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "te echo de menos",
+      "en": "I miss you",
+      "canonical": "te extraño",
+      "gloss": "Spain: miss you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "te extraño",
+      "en": "I miss you",
+      "canonical": "te echo de menos",
+      "gloss": "LATAM: miss you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "te quiero mucho",
+      "en": "love you lots",
+      "canonical": "te quiero mucho",
+      "gloss": "affectionate",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "venga ya",
+      "en": "come on / no way",
+      "canonical": "no puede ser",
+      "gloss": "Spain: playful disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "anda ya",
+      "en": "come on / no way",
+      "canonical": "no te creo",
+      "gloss": "Spain: disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "vamos",
+      "en": "come on / let's go",
+      "canonical": "adelante",
+      "gloss": "encouragement or urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "ntp",
+      "canonical": "no te preocupes",
+      "gloss": "no te preocupes (don't worry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tqm",
+      "canonical": "te quiero mucho",
+      "gloss": "te quiero mucho (love you lots)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tkm",
+      "canonical": "te quiero mucho",
+      "gloss": "te quiero mucho (love you lots)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "xfa",
+      "canonical": "por favor",
+      "gloss": "por favor (please)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "porfa",
+      "canonical": "por favor",
+      "gloss": "por favor (please)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "porfis",
+      "canonical": "por favor",
+      "gloss": "por favor (cute casual please)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "xq",
+      "canonical": "porque",
+      "gloss": "porque / por qué (because / why)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "pq",
+      "canonical": "porque",
+      "gloss": "porque / por qué (because / why)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tmb",
+      "canonical": "también",
+      "gloss": "también (also / too)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "tb",
+      "canonical": "también",
+      "gloss": "también (also / too)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "bn",
+      "canonical": "bien",
+      "gloss": "bien (good / well)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "key": "finde",
+      "canonical": "fin de semana",
+      "gloss": "fin de semana (weekend)",
+      "register": "casual",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "salu2",
+      "canonical": "saludos",
+      "gloss": "saludos (greetings / cheers)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "grax",
+      "canonical": "gracias",
+      "gloss": "gracias (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "grx",
+      "canonical": "gracias",
+      "gloss": "gracias (thanks)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "msj",
+      "canonical": "mensaje",
+      "gloss": "mensaje (message)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "hl",
+      "canonical": "hola",
+      "gloss": "hola (hello)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ns",
+      "canonical": "no sé",
+      "gloss": "no sé (I don't know)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "vdd",
+      "canonical": "verdad",
+      "gloss": "verdad (truth / really)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "xdd",
+      "canonical": "qué risa",
+      "gloss": "laughing face XD (hilarious)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "toy",
+      "canonical": "estoy",
+      "gloss": "estoy (I am)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "toi",
+      "canonical": "estoy",
+      "gloss": "estoy (I am)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "weno",
+      "canonical": "bueno",
+      "gloss": "bueno (well / okay)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tas",
+      "canonical": "estás",
+      "gloss": "estás (you are)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "q onda",
+      "canonical": "qué onda",
+      "gloss": "qué onda (what's up)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "q tal",
+      "canonical": "qué tal",
+      "gloss": "qué tal (how's it going)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "por cierto",
+      "canonical": "por cierto",
+      "gloss": "clause opener: by the way",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "a lo mejor",
+      "canonical": "quizás",
+      "gloss": "clause opener: maybe / perhaps",
+      "register": "idiom",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "en plan",
+      "canonical": "como",
+      "gloss": "clause opener: like / sort of",
+      "register": "slang",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "o sea",
+      "canonical": "es decir",
+      "gloss": "clause opener: I mean / in other words",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "la verdad",
+      "canonical": "sinceramente",
+      "gloss": "clause opener: honestly / to be honest",
+      "register": "casual",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "no puede ser",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "my bad",
+      "local": "perdón, fue culpa mía",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "me parece bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "todo bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "no te preocupes",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "no hay problema",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "no es para tanto",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "voy en camino",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "ya vuelvo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "en serio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "for real?",
+      "local": "¿en serio?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "no cap",
+      "local": "de verdad, sin mentir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "olvídalo, no importa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "ánimo, tú puedes",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "pan comido",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "¡mucha suerte!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "¡cuánto tiempo!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "take care",
+      "local": "cuídate mucho",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "¿qué tal?",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "what's up?",
+      "local": "¿qué tal?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "wiktionary_and_grammar_seed"
+    },
+    {
+      "en": "how's it going?",
+      "local": "¿cómo te va?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "me parece justo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "tiene sentido",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "con mucho gusto",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "no hay de qué",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "cruzo los dedos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "buena decisión",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "cuenta conmigo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "me apunto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "solo bromeaba",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "como tú prefieras",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "avísame",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "mantenme al tanto",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "nos vemos luego",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "hablamos pronto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "que descanses bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "dulces sueños",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "yo también",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "¡buena suerte!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "es lo que hay",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "espera un momento",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "espera un segundo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "aguanta un segundo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "vamos",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "you bet",
+      "local": "¡por supuesto!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "ni idea",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "no tengo ni idea",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "me muero de hambre",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "estoy agotado",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "no te voy a mentir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "para ser sincero",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "por cierto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "mil gracias",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "de nada",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "bless you",
+      "local": "¡salud!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "¡salud!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "qué lástima",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "qué pena",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "qué locura",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "qué genial",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "por supuesto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "claro que sí",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "entendido",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "invito yo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "corre por mi cuenta",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "como tú quieras",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "tómate tu tiempo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "sin prisa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "avísame cuando llegues a casa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "llega bien a casa",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "buen viaje",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "que te mejores pronto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "¡feliz cumpleaños!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "¡buen provecho!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "buenos días",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good night",
+      "local": "buenas noches",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you soon",
+      "local": "hasta pronto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "hasta mañana",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "miss you",
+      "local": "te extraño",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "te quiero",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "estoy muy orgulloso de ti",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "¡muy bien hecho!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "¡lo clavaste!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "buen trabajo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "buen punto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "sin duda",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "tú puedes",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "cálmate",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "tómalo con calma",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "relájate",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "soy una tumba",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "cuéntamelo todo",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "ya basta",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "deja de hacer eso",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "dame un respiro",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "estás bromeando",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "¿me estás tomando el pelo?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "¿cuál es el truco?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "en resumen",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "más vale tarde que nunca",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "es más fácil decirlo que hacerlo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "hablando del rey de Roma",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "un poco indispuesto",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "muy de vez en cuando",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "costar un ojo de la cara",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "irme a dormir",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "dejarlo por hoy",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "hacer de tripas corazón",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "tomar atajos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "tomándote el pelo",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "en la misma sintonía",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "de la nada",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "hasta ahora todo bien",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "el tiempo vuela",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "qué alivio",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "¡cruzo los dedos!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "soy todo oídos",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "me voló la cabeza",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "suena a un buen plan",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "en pocas palabras",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

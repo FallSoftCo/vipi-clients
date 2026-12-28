@@ -1,0 +1,3070 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "zh",
+  "language_name": "Chinese (Mandarin)",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Chinese_idioms",
+    "https://en.wiktionary.org/wiki/Category:Mandarin_idioms",
+    "https://en.wiktionary.org/wiki/Category:Chinese_slang",
+    "https://en.wiktionary.org/wiki/Category:Chinese_internet_slang",
+    "https://en.wiktionary.org/wiki/Category:Chinese_chengyu",
+    "https://en.wiktionary.org/wiki/Category:Chinese_phrasebook",
+    "https://www.chinanews.com/",
+    "local:vipi-grammar-lab/dist/chinese-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "没问题",
+      "en": "no problem",
+      "canonical": "没有问题",
+      "gloss": "lit. no problem",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "没事",
+      "en": "all good / no worries",
+      "canonical": "没有关系",
+      "gloss": "lit. no matter",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "没事儿",
+      "en": "no worries / it's nothing",
+      "canonical": "没有关系",
+      "gloss": "Erhua casual form of 没事",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "没关系",
+      "en": "it doesn't matter / no problem",
+      "canonical": "没有关系",
+      "gloss": "lit. no connection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不客气",
+      "en": "you're welcome",
+      "canonical": "不用客气",
+      "gloss": "lit. don't be guest-like",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "别客气",
+      "en": "don't mention it / make yourself at home",
+      "canonical": "不用客气",
+      "gloss": "lit. don't stand on ceremony",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不好意思",
+      "en": "excuse me / sorry / my bad",
+      "canonical": "抱歉",
+      "gloss": "lit. not good feeling",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "对不起",
+      "en": "I'm sorry",
+      "canonical": "非常抱歉",
+      "gloss": "lit. cannot face worthily",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "算了",
+      "en": "forget it / never mind",
+      "canonical": "就算了吧",
+      "gloss": "lit. consider it settled",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "算了吧",
+      "en": "let's just drop it",
+      "canonical": "不必在意了",
+      "gloss": "softened form of 算了",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "加油",
+      "en": "you got this / keep going",
+      "canonical": "继续努力",
+      "gloss": "lit. add fuel",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "辛苦了",
+      "en": "thanks for the hard work",
+      "canonical": "你辛苦了",
+      "gloss": "warm acknowledgement of effort",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "慢走",
+      "en": "take care leaving",
+      "canonical": "请慢慢走",
+      "gloss": "lit. walk slowly (farewell to departing guest)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "路上小心",
+      "en": "safe travels / get home safe",
+      "canonical": "途中注意安全",
+      "gloss": "lit. be careful on the road",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "一路平安",
+      "en": "safe travels",
+      "canonical": "祝你旅途平安",
+      "gloss": "lit. peace along the whole road",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "一路顺风",
+      "en": "have a smooth trip",
+      "canonical": "祝你旅途顺利",
+      "gloss": "lit. favorable wind the whole way",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "好久不见",
+      "en": "long time no see",
+      "canonical": "很久没有见面了",
+      "gloss": "classic warm greeting",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "随便",
+      "en": "up to you / whatever",
+      "canonical": "由你决定",
+      "gloss": "lit. follow convenience",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "无所谓",
+      "en": "doesn't matter / I don't mind",
+      "canonical": "没有关系",
+      "gloss": "lit. nothing to call it",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "太棒了",
+      "en": "that's awesome",
+      "canonical": "非常好",
+      "gloss": "enthusiastic praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "太好了",
+      "en": "that's great",
+      "canonical": "非常好",
+      "gloss": "warm positive reaction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "真棒",
+      "en": "awesome / nice job",
+      "canonical": "很好",
+      "gloss": "casual praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "厉害",
+      "en": "impressive / awesome",
+      "canonical": "非常出色",
+      "gloss": "lit. fierce/formidable (praise)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "太厉害了",
+      "en": "so impressive / nailed it",
+      "canonical": "非常出色",
+      "gloss": "strong praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "牛逼",
+      "en": "awesome / incredible",
+      "canonical": "非常厉害",
+      "gloss": "mildly edgy casual praise (common slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "牛",
+      "en": "impressive / awesome",
+      "canonical": "非常厉害",
+      "gloss": "short clean form of 牛逼",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "给力",
+      "en": "awesome / super helpful / hits the spot",
+      "canonical": "非常给力",
+      "gloss": "lit. gives strength (internet coinage)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "绝绝子",
+      "en": "absolute perfection / 10/10",
+      "canonical": "非常好",
+      "gloss": "Gen-Z praise suffix 子 (Xiaohongshu/Douyin)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "笑死",
+      "en": "dying laughing / hilarious",
+      "canonical": "太好笑了",
+      "gloss": "clipped from 笑死我了",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "笑死我了",
+      "en": "that cracked me up",
+      "canonical": "太好笑了",
+      "gloss": "lit. laughed me to death",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "破防",
+      "en": "emotionally hit / triggered / teared up",
+      "canonical": "情绪被触动了",
+      "gloss": "gaming term: defense broken",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "破防了",
+      "en": "that really got to me",
+      "canonical": "情绪被触动了",
+      "gloss": "lit. my defenses broke",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "躺平",
+      "en": "lying flat / opting out of the rat race",
+      "canonical": "放弃过度竞争",
+      "gloss": "low-desire anti-burnout buzzword",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "内卷",
+      "en": "toxic hyper-competition / rat race",
+      "canonical": "过度竞争",
+      "gloss": "lit. involution",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "摆烂",
+      "en": "giving up / letting things slide",
+      "canonical": "彻底放弃努力",
+      "gloss": "lit. display rot",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "摸鱼",
+      "en": "slacking off at work",
+      "canonical": "在工作时间偷懒",
+      "gloss": "lit. groping for fish (in muddy water)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "社死",
+      "en": "mortifying public embarrassment",
+      "canonical": "社会性死亡",
+      "gloss": "short for 社会性死亡",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "社恐",
+      "en": "social anxiety / introvert",
+      "canonical": "社交恐惧",
+      "gloss": "short for 社交恐惧症",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "社牛",
+      "en": "super outgoing / social butterfly",
+      "canonical": "社交能力极强",
+      "gloss": "opposite of 社恐",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "真香",
+      "en": "eating one's words (ending up loving it)",
+      "canonical": "结果很喜欢",
+      "gloss": "meme: said I won't, then loved it",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "种草",
+      "en": "tempted to buy / recommending",
+      "canonical": "推荐给别人",
+      "gloss": "lit. planting grass in someone's heart",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "拔草",
+      "en": "losing interest / un-recommending",
+      "canonical": "打消购买念头",
+      "gloss": "lit. pulling the grass",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "踩雷",
+      "en": "having a bad experience / dud",
+      "canonical": "遇到不好的体验",
+      "gloss": "lit. stepping on a landmine",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "翻车",
+      "en": "total fail / disaster",
+      "canonical": "彻底失败",
+      "gloss": "lit. overturning a car",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "吃瓜",
+      "en": "watching the drama unfold",
+      "canonical": "旁观八卦",
+      "gloss": "lit. eating melon seeds/watermelon",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "八卦",
+      "en": "gossip / tea",
+      "canonical": "闲话",
+      "gloss": "lit. eight trigrams",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "凡尔赛",
+      "en": "humblebragging",
+      "canonical": "低调炫耀",
+      "gloss": "meme: Versailles literature",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "打工人",
+      "en": "working stiff / corporate grinder",
+      "canonical": "上班族",
+      "gloss": "self-deprecating internet identity",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "搬砖",
+      "en": "working / grinding at the office",
+      "canonical": "辛苦工作",
+      "gloss": "lit. moving bricks",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "氪金",
+      "en": "spending money in a game / pay-to-win",
+      "canonical": "在游戏中花钱",
+      "gloss": "from Japanese 課金",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "熬夜",
+      "en": "pulling an all-nighter / staying up late",
+      "canonical": "很晚不睡",
+      "gloss": "lit. boiling the night",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "上头",
+      "en": "obsessed / hooked / hit hard",
+      "canonical": "非常着迷",
+      "gloss": "lit. goes to the head",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "下头",
+      "en": "total turn-off / buzzkill",
+      "canonical": "瞬间失去兴趣",
+      "gloss": "opposite of 上头",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "靠谱",
+      "en": "reliable / dependable / makes sense",
+      "canonical": "可靠",
+      "gloss": "lit. on the score/chart",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不靠谱",
+      "en": "unreliable / sketchy",
+      "canonical": "不可靠",
+      "gloss": "lit. off the score/chart",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "离谱",
+      "en": "ridiculous / out of line",
+      "canonical": "荒谬",
+      "gloss": "lit. off the musical score",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "太离谱了",
+      "en": "that's wild / ridiculous",
+      "canonical": "太荒谬了",
+      "gloss": "strong disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "真的假的",
+      "en": "for real / really?",
+      "canonical": "是真的吗",
+      "gloss": "lit. true or false",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "真的假的？",
+      "en": "for real?",
+      "canonical": "是真的吗？",
+      "gloss": "question disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不会吧",
+      "en": "no way / you're kidding",
+      "canonical": "不会是真的吧",
+      "gloss": "mild disbelief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不会吧？",
+      "en": "no way?",
+      "canonical": "不会是真的吧？",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "开玩笑的",
+      "en": "just kidding",
+      "canonical": "只是在开玩笑",
+      "gloss": "lit. spoken as a joke",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "别开玩笑了",
+      "en": "stop kidding / come on",
+      "canonical": "不要开玩笑了",
+      "gloss": "disbelief or urging",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "你是认真的吗？",
+      "en": "are you serious?",
+      "canonical": "你是认真的吗？",
+      "gloss": "disbelief question",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "小菜一碟",
+      "en": "piece of cake",
+      "canonical": "非常简单",
+      "gloss": "lit. one small plate of vegetables",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "一言为定",
+      "en": "it's a deal / settled",
+      "canonical": "说定了",
+      "gloss": "lit. one word settles it",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "说曹操曹操到",
+      "en": "speak of the devil",
+      "canonical": "刚提到他就来了",
+      "gloss": "lit. speak of Cao Cao and Cao Cao arrives",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "马上到",
+      "en": "on my way / be there in a sec",
+      "canonical": "马上就到达",
+      "gloss": "lit. on horseback arriving",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "马上",
+      "en": "right away / in a sec",
+      "canonical": "立刻",
+      "gloss": "lit. on horseback",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "等一下",
+      "en": "hold on / wait a second",
+      "canonical": "请稍等一下",
+      "gloss": "everyday pause request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "等我一下",
+      "en": "wait for me a sec",
+      "canonical": "请稍等我一下",
+      "gloss": "casual request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "稍等",
+      "en": "just a moment",
+      "canonical": "请稍等",
+      "gloss": "concise polite wait",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "怪不得",
+      "en": "no wonder / makes sense",
+      "canonical": "难怪",
+      "gloss": "lit. cannot blame",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "差不多",
+      "en": "more or less / pretty much",
+      "canonical": "大概相同",
+      "gloss": "lit. differ not much",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "有道理",
+      "en": "good point / makes sense",
+      "canonical": "很有道理",
+      "gloss": "lit. has reason",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "说的也是",
+      "en": "fair enough / true that",
+      "canonical": "说得有道理",
+      "gloss": "agreeing with a point",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "确实",
+      "en": "for sure / indeed / facts",
+      "canonical": "的确如此",
+      "gloss": "affirmation in chat",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "没错",
+      "en": "exactly / that's right",
+      "canonical": "没有错",
+      "gloss": "lit. no error",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "算我一个",
+      "en": "count me in",
+      "canonical": "算我一份",
+      "gloss": "lit. count me as one",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我加入",
+      "en": "I'm in / I'm down",
+      "canonical": "我同意参加",
+      "gloss": "casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "行吧",
+      "en": "alright then / fine",
+      "canonical": "好吧",
+      "gloss": "reluctant or casual agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "好嘞",
+      "en": "sure thing / got it",
+      "canonical": "好的",
+      "gloss": "warm cheerful northern-origin reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "收到",
+      "en": "got it / copy that",
+      "canonical": "已收到并了解",
+      "gloss": "concise work & chat confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "明白",
+      "en": "understood / got it",
+      "canonical": "明白了",
+      "gloss": "clear confirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "嗯嗯",
+      "en": "yeah / okay / gotcha",
+      "canonical": "好的",
+      "gloss": "doubled warm WeChat affirmative",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "拜拜",
+      "en": "bye-bye",
+      "canonical": "再见",
+      "gloss": "loan from English bye-bye",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "回头见",
+      "en": "catch you later",
+      "canonical": "待会儿再见",
+      "gloss": "lit. turn-head see",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "改天聊",
+      "en": "talk soon / catch up another day",
+      "canonical": "改天再聊",
+      "gloss": "warm chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "保持联系",
+      "en": "keep me posted / stay in touch",
+      "canonical": "请保持联系",
+      "gloss": "polite closing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "告诉我一声",
+      "en": "let me know",
+      "canonical": "请告诉我",
+      "gloss": "casual update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "到了告诉我",
+      "en": "text me when you get home",
+      "canonical": "到了以后告诉我",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "晚安",
+      "en": "good night",
+      "canonical": "祝你晚安",
+      "gloss": "standard night farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "早安",
+      "en": "good morning",
+      "canonical": "早上好",
+      "gloss": "warm morning greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "做个好梦",
+      "en": "sweet dreams",
+      "canonical": "祝你做个好梦",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "睡个好觉",
+      "en": "sleep tight",
+      "canonical": "好好睡一觉",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我困了",
+      "en": "I'm sleepy",
+      "canonical": "我感到很困",
+      "gloss": "casual",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我饿扁了",
+      "en": "I'm starving",
+      "canonical": "我非常饿",
+      "gloss": "lit. hungry flat",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我累瘫了",
+      "en": "I'm exhausted",
+      "canonical": "我非常累",
+      "gloss": "lit. tired paralyzed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我请客",
+      "en": "my treat / it's on me",
+      "canonical": "由我来付款",
+      "gloss": "lit. I invite the guest",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "AA制",
+      "en": "splitting the bill",
+      "canonical": "各付各的",
+      "gloss": "Dutch treat / split check",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "慢用",
+      "en": "enjoy your meal",
+      "canonical": "请慢慢享用",
+      "gloss": "lit. use slowly",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "早日康复",
+      "en": "get well soon",
+      "canonical": "祝你早日康复",
+      "gloss": "classic recovery wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "保重",
+      "en": "take care of yourself",
+      "canonical": "请多保重身体",
+      "gloss": "warm farewell",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "祝你好运",
+      "en": "good luck",
+      "canonical": "祝你一切顺利",
+      "gloss": "standard good-luck wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "生日快乐",
+      "en": "happy birthday",
+      "canonical": "祝你生日快乐",
+      "gloss": "standard birthday wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "太可惜了",
+      "en": "what a shame / too bad",
+      "canonical": "真可惜",
+      "gloss": "sympathetic regret",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "真遗憾",
+      "en": "that's a pity",
+      "canonical": "真是遗憾",
+      "gloss": "polite regret",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "没办法",
+      "en": "it is what it is / can't help it",
+      "canonical": "没有办法",
+      "gloss": "acceptance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "就这样吧",
+      "en": "it is what it is / let's leave it at that",
+      "canonical": "就这样决定了",
+      "gloss": "resigned closure",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "顺其自然",
+      "en": "go with the flow",
+      "canonical": "让事情自然发展",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "不急",
+      "en": "no rush",
+      "canonical": "不用着急",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "慢慢来",
+      "en": "take your time",
+      "canonical": "不要着急，慢慢做",
+      "gloss": "warm reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "冷静点",
+      "en": "calm down",
+      "canonical": "请冷静一点",
+      "gloss": "soothing directive",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "放轻松",
+      "en": "take it easy / chill out",
+      "canonical": "放松一下",
+      "gloss": "friendly reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "别太紧张",
+      "en": "relax / don't stress",
+      "canonical": "不要太紧张",
+      "gloss": "friendly reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "别想太多",
+      "en": "don't overthink it",
+      "canonical": "不要胡思乱想",
+      "gloss": "reassurance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "说白了",
+      "en": "to be blunt / basically",
+      "canonical": "坦白地说",
+      "gloss": "clause opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "老实说",
+      "en": "to be honest",
+      "canonical": "说实话",
+      "gloss": "candid opener",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "说实话",
+      "en": "to be honest / ngl",
+      "canonical": "坦白说",
+      "gloss": "lit. speak real words",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "顺便说一下",
+      "en": "by the way",
+      "canonical": "顺便提一下",
+      "gloss": "topic shift",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "说起来",
+      "en": "speaking of which / btw",
+      "canonical": "说起来的话",
+      "gloss": "conversational transition",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "总之",
+      "en": "long story short / anyway",
+      "canonical": "总而言之",
+      "gloss": "summary marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "长话短说",
+      "en": "long story short",
+      "canonical": "简短地说",
+      "gloss": "lit. long words short speak",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "简而言之",
+      "en": "in a nutshell",
+      "canonical": "简单来说",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "迟到总比不到好",
+      "en": "better late than never",
+      "canonical": "晚来也比不来好",
+      "gloss": "proverbial idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "说起来容易做起来难",
+      "en": "easier said than done",
+      "canonical": "说易行难",
+      "gloss": "everyday proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "偷工减料",
+      "en": "cut corners",
+      "canonical": "为了省力而草率做事",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "半途而废",
+      "en": "give up halfway",
+      "canonical": "做到一半就放弃",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "一举两得",
+      "en": "kill two birds with one stone",
+      "canonical": "一件事同时得到两个好处",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "千载难逢",
+      "en": "once in a blue moon / rare chance",
+      "canonical": "极其难得",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "晴天霹雳",
+      "en": "out of the blue (shock)",
+      "canonical": "突如其来的打击",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "莫名其妙",
+      "en": "baffling / for no reason",
+      "canonical": "无法理解",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "哭笑不得",
+      "en": "don't know whether to laugh or cry",
+      "canonical": "又好气又好笑",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "迫不及待",
+      "en": "can't wait",
+      "canonical": "非常急切地期待",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "大吃一惊",
+      "en": "shocked / mind blown",
+      "canonical": "非常惊讶",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "目瞪口呆",
+      "en": "stunned / speechless",
+      "canonical": "惊讶得说不出话",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "不约而同",
+      "en": "on the same page / coinciding",
+      "canonical": "想法一致",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "心照不宣",
+      "en": "on the same page (unspoken)",
+      "canonical": "彼此心里明白",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "守口如瓶",
+      "en": "my lips are sealed",
+      "canonical": "严格保密",
+      "gloss": "lit. guard mouth like a bottle",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "光阴似箭",
+      "en": "time flies",
+      "canonical": "时间过得非常快",
+      "gloss": "lit. time like an arrow",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "时间过得真快",
+      "en": "time flies",
+      "canonical": "时间流逝得很快",
+      "gloss": "everyday phrasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "目前为止一切顺利",
+      "en": "so far so good",
+      "canonical": "到现在为止都很顺利",
+      "gloss": "reassuring update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "太好了松了口气",
+      "en": "what a relief",
+      "canonical": "终于安心了",
+      "gloss": "relief",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我洗耳恭听",
+      "en": "I'm all ears",
+      "canonical": "我在认真听你说",
+      "gloss": "idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "咬紧牙关",
+      "en": "bite the bullet",
+      "canonical": "忍耐困难坚持下去",
+      "gloss": "4-char idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "贵得离谱",
+      "en": "costs an arm and a leg",
+      "canonical": "价格非常昂贵",
+      "gloss": "hyperbolic expense",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "狮子大开口",
+      "en": "asking way too much",
+      "canonical": "要价过高",
+      "gloss": "lit. lion opens big mouth",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "身体不太舒服",
+      "en": "under the weather",
+      "canonical": "感觉有点不舒服",
+      "gloss": "mild illness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "洗洗睡吧",
+      "en": "hit the sack / go to bed",
+      "canonical": "去睡觉吧",
+      "gloss": "jocular chat dismissal or bedtime",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "收工",
+      "en": "call it a day",
+      "canonical": "结束今天的工作",
+      "gloss": "lit. wrap up work",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "下班了",
+      "en": "done for the day / off work",
+      "canonical": "今天的工作结束了",
+      "gloss": "everyday status",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "逗你玩呢",
+      "en": "just pulling your leg",
+      "canonical": "在跟你开玩笑呢",
+      "gloss": "playful teasing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "你太厉害了",
+      "en": "way to go / you nailed it",
+      "canonical": "你做得非常出色",
+      "gloss": "encouragement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "干得漂亮",
+      "en": "good job / nailed it",
+      "canonical": "做得非常好",
+      "gloss": "praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "为你骄傲",
+      "en": "so proud of you",
+      "canonical": "为你感到骄傲",
+      "gloss": "warm praise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "想你了",
+      "en": "miss you",
+      "canonical": "很想念你",
+      "gloss": "warm affection",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "我也一样",
+      "en": "same here",
+      "canonical": "我也有同样的感觉",
+      "gloss": "agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "当然",
+      "en": "of course",
+      "canonical": "当然可以",
+      "gloss": "affirmation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "没准",
+      "en": "maybe / you never know",
+      "canonical": "说不定",
+      "gloss": "casual speculation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "说不定",
+      "en": "maybe / possibly",
+      "canonical": "也许",
+      "gloss": "casual speculation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "谁知道呢",
+      "en": "beats me / who knows",
+      "canonical": "我不知道",
+      "gloss": "shrug",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "完全不知道",
+      "en": "no idea",
+      "canonical": "一点也不知道",
+      "gloss": "emphatic ignorance",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "太夸张了",
+      "en": "that's wild / over the top",
+      "canonical": "太超出常理了",
+      "gloss": "surprise",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "别闹了",
+      "en": "cut it out / knock it off",
+      "canonical": "别再胡闹了",
+      "gloss": "mild scolding",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "饶了我吧",
+      "en": "give me a break",
+      "canonical": "请放过我吧",
+      "gloss": "exasperation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "有什么猫腻？",
+      "en": "what's the catch?",
+      "canonical": "背后有什么问题？",
+      "gloss": "slang 猫腻 hidden trick",
+      "register": "slang",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "多谢",
+      "en": "thanks a ton",
+      "canonical": "非常感谢",
+      "gloss": "concise warm thanks",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "干杯",
+      "en": "cheers",
+      "canonical": "祝贺并举杯",
+      "gloss": "lit. dry cup",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "沒問題",
+      "en": "no problem",
+      "canonical": "沒有問題",
+      "gloss": "Traditional variant of 没问题",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "沒事",
+      "en": "all good / no worries",
+      "canonical": "沒有關係",
+      "gloss": "Traditional variant of 没事",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "沒關係",
+      "en": "it doesn't matter / no problem",
+      "canonical": "沒有關係",
+      "gloss": "Traditional variant of 没关系",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不客氣",
+      "en": "you're welcome",
+      "canonical": "不用客氣",
+      "gloss": "Traditional variant of 不客气",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "別客氣",
+      "en": "don't mention it",
+      "canonical": "不用客氣",
+      "gloss": "Traditional variant of 别客气",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "對不起",
+      "en": "I'm sorry",
+      "canonical": "非常抱歉",
+      "gloss": "Traditional variant of 对不起",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "不會吧",
+      "en": "no way / you're kidding",
+      "canonical": "不會是真的吧",
+      "gloss": "Traditional variant of 不会吧",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "好久不見",
+      "en": "long time no see",
+      "canonical": "很久沒有見面了",
+      "gloss": "Traditional variant of 好久不见",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "隨便",
+      "en": "up to you / whatever",
+      "canonical": "由你決定",
+      "gloss": "Traditional variant of 随便",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "無所謂",
+      "en": "doesn't matter",
+      "canonical": "沒有關係",
+      "gloss": "Traditional variant of 无所谓",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "絕絕子",
+      "en": "absolute perfection / 10/10",
+      "canonical": "非常好",
+      "gloss": "Traditional variant of 绝绝子",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "內卷",
+      "en": "hyper-competition / rat race",
+      "canonical": "過度競爭",
+      "gloss": "Traditional variant of 内卷",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "給力",
+      "en": "awesome / super helpful",
+      "canonical": "非常給力",
+      "gloss": "Traditional variant of 给力",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "厲害",
+      "en": "impressive / awesome",
+      "canonical": "非常出色",
+      "gloss": "Traditional variant of 厉害",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "一言為定",
+      "en": "it's a deal",
+      "canonical": "說定了",
+      "gloss": "Traditional variant of 一言为定",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "說曹操曹操到",
+      "en": "speak of the devil",
+      "canonical": "剛提到他就來了",
+      "gloss": "Traditional variant of 说曹操曹操到",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "馬上到",
+      "en": "on my way",
+      "canonical": "馬上就到達",
+      "gloss": "Traditional variant of 马上到",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "開玩笑的",
+      "en": "just kidding",
+      "canonical": "只是在開玩笑",
+      "gloss": "Traditional variant of 开玩笑的",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "太誇張了",
+      "en": "that's wild / over the top",
+      "canonical": "太超出常理了",
+      "gloss": "Traditional variant of 太夸张了",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "沒辦法",
+      "en": "it is what it is",
+      "canonical": "沒有辦法",
+      "gloss": "Traditional variant of 没办法",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "早日康復",
+      "en": "get well soon",
+      "canonical": "祝你早日康復",
+      "gloss": "Traditional variant of 早日康复",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "生日快樂",
+      "en": "happy birthday",
+      "canonical": "祝你生日快樂",
+      "gloss": "Traditional variant of 生日快乐",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "謝謝",
+      "en": "thank you",
+      "canonical": "非常感謝",
+      "gloss": "Traditional variant of 谢谢",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "誇張",
+      "en": "wild / exaggerated",
+      "canonical": "非常誇張",
+      "gloss": "Traditional slang reaction",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "傻眼",
+      "en": "stunned / speechless",
+      "canonical": "惊讶得愣住了",
+      "gloss": "Taiwan/pan-Chinese colloquialism",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "yyds",
+      "canonical": "永远的神",
+      "gloss": "pinyin acronym: yǒngyuǎn de shén (GOAT / forever the best)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "xswl",
+      "canonical": "笑死我了",
+      "gloss": "pinyin acronym: xiào sǐ wǒ le (dying laughing / LMAO)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "awsl",
+      "canonical": "啊我死了",
+      "gloss": "pinyin acronym: ā wǒ sǐ le (OMG I'm dying of cuteness/hype)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_sqlite"
+    },
+    {
+      "key": "nsdd",
+      "canonical": "你说得对",
+      "gloss": "pinyin acronym: nǐ shuō de duì (you're right)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "u1s1",
+      "canonical": "有一说一",
+      "gloss": "rebus shorthand: to be completely honest",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "bdjw",
+      "canonical": "不懂就问",
+      "gloss": "pinyin acronym: genuinely asking",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "dbq",
+      "canonical": "对不起",
+      "gloss": "pinyin acronym: duìbuqǐ (sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "blx",
+      "canonical": "玻璃心",
+      "gloss": "pinyin acronym: bōlixīn (thin-skinned / easily hurt)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "srds",
+      "canonical": "虽然但是",
+      "gloss": "pinyin acronym: though/even so (pivot)",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yjgj",
+      "canonical": "有句讲句",
+      "gloss": "pinyin acronym: honestly speaking",
+      "register": "internet",
+      "clause_opener_only": true,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "tql",
+      "canonical": "太强了",
+      "gloss": "pinyin acronym: tài qiáng le (too strong / awesome)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "zqsg",
+      "canonical": "真情实感",
+      "gloss": "pinyin acronym: genuinely invested",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "yygq",
+      "canonical": "阴阳怪气",
+      "gloss": "pinyin acronym: passive-aggressive / sarcastic",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bhys",
+      "canonical": "不好意思",
+      "gloss": "pinyin acronym: bùhǎoyìsi (excuse me / sorry)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gkd",
+      "canonical": "搞快点",
+      "gloss": "pinyin acronym: gǎo kuài diǎn (hurry up)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "plmm",
+      "canonical": "漂亮妹妹",
+      "gloss": "pinyin acronym: pretty girl",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "pyq",
+      "canonical": "朋友圈",
+      "gloss": "pinyin acronym: péngyǒuquān (WeChat Moments)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "666",
+      "canonical": "厉害",
+      "gloss": "numeric homophone with 溜 (slick/skilled): awesome!",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "886",
+      "canonical": "拜拜了",
+      "gloss": "numeric homophone: bābā-liù (bye-bye)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "2333",
+      "canonical": "哈哈哈哈",
+      "gloss": "classic forum emote #233 (rolling laughing)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "520",
+      "canonical": "我爱你",
+      "gloss": "numeric homophone: wǔ èr líng ≈ wǒ ài nǐ (I love you)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "3q",
+      "canonical": "谢谢",
+      "gloss": "English homophone: thank you",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "nb",
+      "canonical": "牛逼",
+      "gloss": "pinyin acronym: awesome / incredible",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "gg",
+      "canonical": "结束了",
+      "gloss": "gaming shorthand: good game / it's over",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "orz",
+      "canonical": "佩服得五体投地",
+      "gloss": "emoticon of bowing down in awe/defeat",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "99",
+      "canonical": "久久",
+      "gloss": "numeric homophone: wishing a couple lasts forever",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "1314",
+      "canonical": "一生一世",
+      "gloss": "numeric homophone: forever / whole lifetime",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "88",
+      "canonical": "拜拜",
+      "gloss": "numeric homophone: bābā (bye-bye)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "cp",
+      "canonical": "情侣组合",
+      "gloss": "internet slang: ship / couple pairing",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "bgm",
+      "canonical": "背景音乐",
+      "gloss": "background music",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "emo",
+      "canonical": "情绪低落",
+      "gloss": "feeling down / moody in Chinese chat",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "不会吧",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my bad",
+      "local": "我的错",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "听起来不错",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "没事，一切都好",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "没事",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "没问题",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no big deal",
+      "local": "没什么大不了的",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "马上到",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "马上回来",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "说真的",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "真的假的？",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "真不骗你",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "算了，没事",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "坚持住",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "小菜一碟",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "break a leg",
+      "local": "祝你马到成功",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "好久不见",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "保重",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "最近怎么样",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up?",
+      "local": "怎么了？",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "how's it going?",
+      "local": "最近过得怎么样？",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fair enough",
+      "local": "说得也对",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "有道理",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "不客气，我的荣幸",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "don't mention it",
+      "local": "别客气",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "希望能顺利",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "好主意",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "算我一个",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "我加入",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "开玩笑的",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "随你便",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "告诉我一声",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "有消息告诉我",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "回头见",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "改天聊",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "睡个好觉",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "做个好梦",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "我也一样",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "祝你好运",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it is what it is",
+      "local": "就这样吧，没办法",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "等一下",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "wait a second",
+      "local": "等我一下",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "稍等一下",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "拜托，别这样",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "那是当然",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "我也搞不懂",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no idea",
+      "local": "完全不知道",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "我饿扁了",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "我累瘫了",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "说实话",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "老实说",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "顺便说一下",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "太谢谢你了",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "不客气",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "保佑你，注意别感冒",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cheers",
+      "local": "干杯",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a shame",
+      "local": "太可惜了",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "真遗憾",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "太夸张了",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "太棒了",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "当然",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "没问题，行啊",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "收到",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "我请客",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "这顿算我的",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "随便你",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "慢慢来",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "不急",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "到家告诉我一声",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "路上小心",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "一路平安",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "早日康复",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "生日快乐",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "慢用",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good morning",
+      "local": "早安",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good night",
+      "local": "晚安",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you soon",
+      "local": "待会儿见",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "明天见",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "想你了",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "爱你",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "真为你骄傲",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "干得漂亮",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "nailed it",
+      "local": "太厉害了，完美",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "做得好",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "说得有道理",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "那肯定",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "加油，你可以的",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "冷静点",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "放轻松",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "别紧张，放松点",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "我守口如瓶",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "快说说什么瓜",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "别闹了",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "别这样了",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "饶了我吧",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "你在开玩笑吧",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "你开什么玩笑？",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "有什么猫腻？",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "长话短说",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "better late than never",
+      "local": "迟到总比不到好",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "说起来容易做起来难",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "说曹操曹操到",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "身体有点不舒服",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "千载难逢",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "贵得离谱",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "去睡觉了",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "今天就到这吧",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "咬紧牙关坚持一下",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "偷工减料",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "逗你玩呢",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "想到一块去了",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "突然之间",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "目前为止一切顺利",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "时间过得真快",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "太好了，松了口气",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "一定要顺利啊！",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "我洗耳恭听",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "太震撼了",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "就这么定了",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "简而言之",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

@@ -78,6 +78,18 @@ extension FriendConversationView {
                 compactTopStatusPill
                 LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
                     .padding(.horizontal, 18)
+                if !isMessageRequest {
+                    DeepImmersionTooltipBanner(
+                        mode: state.immersionMode,
+                        onSwitchToShallow: {
+                            state.immersionMode = .incremental
+                        },
+                        onDismissed: {
+                            state.gestureCoach.markDeepImmersionTooltipDismissed()
+                        }
+                    )
+                    .padding(.horizontal, 18)
+                }
                 if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,
@@ -135,6 +147,10 @@ extension FriendConversationView {
                 }
                 let dayStarts = TimelineDayGrouping.dividerIDs(for: ui.messages, id: \.id, date: messageDate)
                 let restingHintID = restingReactionCornerMessageID
+                let coachTargetMessageID =
+                    !isMessageRequest && !blocked
+                    ? ui.messages.last(where: { !$0.outgoing && !$0.hasMediaOnlyPlaceholder })?.id
+                    : nil
                 ForEach(ui.messages) { item in
                     let reactionEntries = messageReactions(item)
                     let hasReactions = reactionEntries.contains { $0.emoji != nil }
@@ -231,10 +247,12 @@ extension FriendConversationView {
                             isAvailable: directGrammar != nil,
                             onExpandInline: {
                                 ui.overlayRegistry.inlineGrammarMessageID = item.id
+                                state.gestureCoach.markLearnedPinchForGrammar()
                             },
                             onExpandFull: {
                                 guard let resolved = directGrammar else { return }
                                 ui.overlayRegistry.inlineGrammarMessageID = item.id
+                                state.gestureCoach.markLearnedPinchForGrammar()
                                 ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
                                     id: item.id,
                                     text: resolved.text,
@@ -301,6 +319,17 @@ extension FriendConversationView {
                             if item.id == ui.textSizeAnchorID { textSizeAnchorFrame = frame }
                         }
                         directRowBottomAccessories(for: item)
+                        if item.id == coachTargetMessageID {
+                            AnchoredGestureTooltip(
+                                coach: state.gestureCoach,
+                                reading: state.chatReading,
+                                mode: state.immersionMode,
+                                nativeLanguageCode: state.knownLanguage,
+                                composing: ui.composing,
+                                voiceActive: ui.voice.active,
+                                onOpenGuide: { ui.showGesturesGuide = true }
+                            )
+                        }
                     }
                     .zIndex(isActionTarget ? 10 : 0)
                     .vipiMessageInsertionTransition(active: ui.animateMessageInsertions, outgoing: item.outgoing)

@@ -588,6 +588,8 @@ internal class AccountDeletion(
                 .remove("pendingNotificationPreviews")
                 .remove("invitationUsername")
                 .apply()
+            co.fallsoft.vipi.chat.DeepImmersionTooltipStore.clear(context)
+            co.fallsoft.vipi.chat.ChatGestureDiscoveryStore.resetAll(context)
             NativePronunciationStore.notifyOfflineOnlyReset()
             SessionKeepAliveWorker.cancel(context)
             MessageReminderWorker.cancelAll(context)
@@ -610,6 +612,7 @@ internal class AccountDeletion(
             AloneTimeLocalStore.clearForAccountDeletion(context)
             BroadcastsLocalStore.clearForAccountDeletion(context)
             runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }
+            runCatching { co.fallsoft.vipi.immersion.SlangPackStore.deleteAll(context) }
             HistoryTransferFiles.erase(context, record.account)
             co.fallsoft.vipi.media.AttachmentRepository.cleanupAllTransientCaches(context)
             co.fallsoft.vipi.media.ShareInboxStorage.wipeAll(context)

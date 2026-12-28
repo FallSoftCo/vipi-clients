@@ -163,4 +163,77 @@ class FriendInvitationLinkTest {
             assertFalse(nonInvite, FriendInvitationLink.isInviteUrl(nonInvite))
         }
     }
+
+    @Test
+    fun extractsSanitizesAndAppendsZeroMetadataInviterFragment() {
+        val token = "Cc_-" + "z".repeat(39)
+        val base = "https://api.mambovipi.app/invite/join/$token"
+
+        // Round-trip via fragment (never hits server).
+        val shared = FriendInvitationLink.appendInviterFragment(base, "Maya Lin")
+        assertTrue(shared.startsWith("$base#from="))
+        assertEquals("Maya Lin", FriendInvitationLink.inviterName(shared))
+        assertEquals(token, FriendInvitationLink.token(shared))
+
+        // Fragment preferred over query fallback.
+        assertEquals(
+            "Maya",
+            FriendInvitationLink.inviterName("$base?from=Fallback#from=Maya"),
+        )
+        // Query fallback supported when fragment absent.
+        assertEquals(
+            "Kenji",
+            FriendInvitationLink.inviterName("$base?utm_source=sms&from=Kenji"),
+        )
+        // Custom scheme supported.
+        assertEquals(
+            "Amara",
+            FriendInvitationLink.inviterName("co.fallsoft.vipi://invite/join/$token#from=Amara"),
+        )
+
+        // Control chars, newlines, tabs, format chars stripped and collapsed to single line.
+        val dirty =
+            FriendInvitationLink.inviterName("$base#from=Maya%0A%0D%09%E2%80%8B%20%20Lin%00")
+        assertEquals("Maya Lin", dirty)
+        assertFalse(dirty!!.contains('\n'))
+        assertFalse(dirty.contains('\r'))
+
+        // Capped at 24 Unicode code points without splitting emoji surrogate pairs.
+        val longName = "A".repeat(22) + "🌊🌟✨"
+        val capped = FriendInvitationLink.sanitizeInviterName(longName)
+        assertNotNull(capped)
+        assertEquals(
+            FriendInvitationLink.MAX_INVITER_NAME_LENGTH,
+            capped!!.codePointCount(0, capped.length),
+        )
+        assertTrue(capped.startsWith("A".repeat(22) + "🌊🌟"))
+
+        // Empty/control-only returns null and leaves URL untouched when appending.
+        assertNull(FriendInvitationLink.inviterName("$base#from=%0A%20%09"))
+        assertEquals(base, FriendInvitationLink.appendInviterFragment(base, "\n\t  \u200B"))
+
+        // Untrusted host or non-invite path rejected.
+        assertNull(
+            FriendInvitationLink.inviterName("https://evil.example/invite/join/$token#from=Maya")
+        )
+        assertNull(FriendInvitationLink.inviterName("https://api.mambovipi.app/privacy#from=Maya"))
+        assertNull(
+            FriendInvitationLink.inviterName(
+                "https://api.mambovipi.app/invite/../privacy#from=Evil"
+            )
+        )
+        assertNull(
+            FriendInvitationLink.inviterName("https://api.mambovipi.app/invite/admin#from=Evil")
+        )
+        assertNull(
+            FriendInvitationLink.inviterName(
+                "https://api.mambovipi.app/invite/join/short#from=Evil"
+            )
+        )
+
+        // Existing fragment replaced instead of double '#'.
+        val replaced = FriendInvitationLink.appendInviterFragment("$base#old=1", "Sofia")
+        assertEquals(1, replaced.count { it == '#' })
+        assertEquals("Sofia", FriendInvitationLink.inviterName(replaced))
+    }
 }

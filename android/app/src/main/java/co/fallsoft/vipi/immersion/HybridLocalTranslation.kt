@@ -1,6 +1,9 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
+import co.fallsoft.vipi.core.slang.SlangAugmentResult
+import co.fallsoft.vipi.core.slang.SlangTranslationAugmenter
+import co.fallsoft.vipi.core.slang.Vsl1PackReader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,12 +28,15 @@ internal constructor(
     private val genAi: GenAiTranslator? = GenAiTranslationEngine.createDefault(),
     private val bergamot: BergamotTranslationEngine? = BergamotEnginePool.defaultOrNull(),
     private val mlKitSupportedCodesProvider: () -> Set<String> = { mlKitTranslationCodes },
+    private val slangPackProvider: ((String) -> Vsl1PackReader?)? =
+        SlangPackStore.defaultProviderOrNull(),
 ) : LanguageTranslation {
     constructor() :
         this(
             fallback = LocalTranslation(),
             genAi = GenAiTranslationEngine.createDefault(),
             bergamot = BergamotEnginePool.defaultOrNull(),
+            slangPackProvider = SlangPackStore.defaultProviderOrNull(),
         )
 
     constructor(
@@ -39,12 +45,14 @@ internal constructor(
         fallback = LocalTranslation(),
         genAi = GenAiTranslationEngine.createDefault(),
         bergamot = BergamotEnginePool.defaultOrNull(context.applicationContext),
+        slangPackProvider = SlangPackStore.defaultProviderOrNull(context.applicationContext),
     )
 
     override suspend fun prepare(source: String, target: String, cellularAllowed: Boolean) {
         val src = canonicalLanguageTag(source)
         val dst = canonicalLanguageTag(target)
         if (src == dst) return
+        SlangPackStore.prefetchForPairInBackground(src, dst, cellularAllowed)
         val activeBergamot = bergamot?.takeIf { it.isSupported }
         if (activeBergamot == null) {
             fallback.prepare(src, dst, cellularAllowed)
@@ -98,7 +106,20 @@ internal constructor(
         require(src != dst)
         require(text.length <= 65_536)
         if (!MessageSegmentation.containsAnyLetter(text)) return text
-        genAi?.translateOrNull(text, src, dst)?.let {
+        val effectiveText =
+            if (slangPackProvider != null) {
+                when (
+                    val result =
+                        SlangTranslationAugmenter.augment(text, src, dst, slangPackProvider)
+                ) {
+                    is SlangAugmentResult.DirectBypass -> return result.translated
+                    is SlangAugmentResult.CanonicalizedForNmt -> result.rewritten
+                    SlangAugmentResult.Passthrough -> text
+                }
+            } else {
+                text
+            }
+        genAi?.translateOrNull(effectiveText, src, dst)?.let {
             return it
         }
         val activeBergamot = bergamot?.takeIf { it.isSupported }
@@ -106,12 +127,12 @@ internal constructor(
             check(fallback.isReady(src, dst)) {
                 "Local translation fallback model is not prepared; no download fallback"
             }
-            return fallback.translate(text, src, dst)
+            return fallback.translate(effectiveText, src, dst)
         }
         val plan =
             planOfflineRoute(src, dst, activeBergamot)
                 ?: error("Local translation model is not prepared; no download fallback")
-        return executePlan(text, plan, activeBergamot)
+        return executePlan(effectiveText, plan, activeBergamot)
     }
 
     override suspend fun translateWordInContext(

@@ -10,8 +10,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,11 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,7 +39,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
@@ -63,15 +58,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -786,252 +778,5 @@ private fun GrammarDownloadPrompt(
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun GrammarInlineGlossCard(
-    messageId: String,
-    messageText: String,
-    lang: String,
-    data: UniversalMessage,
-    selectedTokIdx: Int,
-    palette: VipiPalette,
-    onSelectTok: (Int) -> Unit,
-    onExpandFull: () -> Unit,
-    onSpeak: () -> Unit,
-    onSpeakPhrase: (String) -> Unit = {},
-) {
-    val dir = if (data.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-    val wordIndices = data.tokens.mapIndexedNotNull { i, t -> if (t.kind == "word") i else null }
-    val truncated = wordIndices.size > GRAMMAR_MAX_INLINE_WORDS
-    val lastIdx =
-        if (truncated) wordIndices[GRAMMAR_MAX_INLINE_WORDS - 1] else data.tokens.lastIndex
-    val hdr =
-        when {
-            data.registerFlags.isNotEmpty() ->
-                "${data.registerFlags.first().variety}: ${data.registerFlags.joinToString(", ") { it.localForm.substringBefore('/') }}"
-            data.phrases.isNotEmpty() -> "“${data.phrases.first().meaning}”"
-            else -> "${lang.uppercase(Locale.ROOT)} · ${data.registerStatus}"
-        }
-    val speakDesc = stringResource(R.string.grammar_speak)
-    val expandDesc = stringResource(R.string.grammar_expand_2x)
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag("grammar-inline-zoom-$messageId"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = hdr,
-                color = if (data.registerFlags.isNotEmpty()) palette.failed else palette.secondary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            GrammarIconAction(
-                Icons.AutoMirrored.Outlined.VolumeUp,
-                speakDesc,
-                palette.action,
-                onSpeak,
-            )
-            GrammarIconAction(
-                Icons.Outlined.OpenInFull,
-                expandDesc,
-                palette.action,
-                onExpandFull,
-                tag = "grammar-expand-2x-$messageId",
-            )
-        }
-        if (data.phrases.isNotEmpty()) {
-            data.phrases.take(3).forEachIndexed { pIdx, phrase ->
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(palette.practiceFill.copy(alpha = 0.42f))
-                            .padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp)
-                            .testTag("grammar-inline-phrase-$messageId-$pIdx"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = phrase.displayForm,
-                            color = palette.practiceInk,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = phrase.meaning,
-                            color = palette.secondary,
-                            fontSize = 11.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    GrammarIconAction(
-                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                        description = "$speakDesc: ${phrase.displayForm}",
-                        tint = palette.action,
-                        onClick = { onSpeakPhrase(phrase.displayForm) },
-                        tag = "grammar-phrase-speak-$messageId-$pIdx",
-                    )
-                }
-            }
-        }
-        CompositionLocalProvider(LocalLayoutDirection provides dir) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (idx in 0..lastIdx) {
-                    val tok = data.tokens[idx]
-                    if (tok.kind == "punct") continue
-                    GrammarInlineTokenChip(
-                        lang = lang,
-                        tok = tok,
-                        active = idx == selectedTokIdx,
-                        dial =
-                            data.registerFlags.firstOrNull {
-                                it.surface == tok.raw && it.localForm != "ما ... ش"
-                            },
-                        palette = palette,
-                        onClick = { onSelectTok(idx) },
-                        tag = "grammar-inline-tok-$messageId-$idx",
-                    )
-                }
-            }
-        }
-        if (truncated) {
-            Box(
-                modifier =
-                    Modifier.heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClick = onExpandFull)
-                        .padding(horizontal = 4.dp)
-                        .testTag("grammar-full-breakdown-$messageId"),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    text = stringResource(R.string.grammar_expand_2x_count, wordIndices.size),
-                    color = palette.action,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        } else if (messageText.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
-        }
-    }
-}
-
-@Composable
-private fun GrammarInlineTokenChip(
-    lang: String,
-    tok: UniversalToken,
-    active: Boolean,
-    dial: UniversalRegisterFlag?,
-    palette: VipiPalette,
-    onClick: () -> Unit,
-    tag: String,
-) {
-    val p = tok.primary
-    val topWord =
-        when {
-            lang == "ar" && p != null && p.dialectTag.isEmpty() && dial == null -> p.reading
-            tok.kind == "word" -> tok.raw
-            else -> isolateGrammarLtr(tok.raw)
-        }
-    val readingSub =
-        if (lang in setOf("ja", "zh", "ko") && p != null && p.reading.isNotEmpty()) {
-            p.reading.substringBefore(" (")
-        } else ""
-    val gloss =
-        when {
-            tok.kind != "word" -> ""
-            dial != null && (p == null || p.dialectTag.isEmpty()) ->
-                "≈ ${dial.stdEquiv.substringBefore('/').trim()}"
-            p != null -> p.shortGloss
-            else -> "?"
-        }
-    val isWord = tok.kind == "word"
-    val desc = if (gloss.isNotEmpty()) "$topWord: $gloss" else topWord
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier =
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    if (active) palette.practiceFill else palette.subdued.copy(alpha = 0.45f)
-                )
-                .then(
-                    if (isWord) {
-                        Modifier.clickable(role = Role.Button, onClick = onClick)
-                            .semantics { contentDescription = desc }
-                            .testTag(tag)
-                    } else Modifier
-                )
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        if (readingSub.isNotEmpty()) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    readingSub,
-                    color = palette.secondary,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    maxLines = 1,
-                )
-            }
-        }
-        Text(
-            topWord,
-            color = if (active) palette.practiceInk else palette.ink,
-            fontSize = if (lang in setOf("ar", "ja", "zh")) 18.sp else 15.5.sp,
-            lineHeight = if (lang == "ar") 24.sp else 20.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-        )
-        if (gloss.isNotEmpty()) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    gloss,
-                    color =
-                        when {
-                            active -> palette.practiceInk
-                            dial != null && (p == null || p.dialectTag.isEmpty()) -> palette.failed
-                            else -> palette.secondary
-                        },
-                    fontSize = 10.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun GrammarIconAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    tint: Color,
-    onClick: () -> Unit,
-    tag: String? = null,
-) {
-    Box(
-        modifier =
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = description }
-                .then(if (tag != null) Modifier.testTag(tag) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
     }
 }

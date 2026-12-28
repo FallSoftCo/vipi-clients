@@ -1,0 +1,2845 @@
+{
+  "schema": "vipi-slang-source-1",
+  "lang": "he",
+  "language_name": "Hebrew",
+  "sources_checked": [
+    "https://en.wiktionary.org/wiki/Category:Hebrew_idioms",
+    "https://en.wiktionary.org/wiki/Category:Hebrew_slang",
+    "https://en.wiktionary.org/wiki/Category:Hebrew_colloquialisms",
+    "https://en.wiktionary.org/wiki/Category:Hebrew_phrasebook",
+    "https://www.itsbaba.com/hebrew-slang/",
+    "https://www.learnhebrewfromzero.com/hebrew-slang/",
+    "https://hebrewglot.com/hebrew-texting-slang/",
+    "local://vipi-grammar-lab/hebrew-grammar-v1.sqlite"
+  ],
+  "whole_utterances": [
+    {
+      "key": "סבבה",
+      "en": "cool / sounds good / fine",
+      "canonical": "בסדר גמור",
+      "gloss": "from Arabic sababa (Israel's universal 'cool / okay')",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "סבבה לגמרי",
+      "en": "totally fine / sounds awesome",
+      "canonical": "בסדר גמור לחלוטין",
+      "gloss": "emphatic 'totally cool'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "יאללה",
+      "en": "let's go / come on",
+      "canonical": "קדימה, בוא נצא",
+      "gloss": "from Arabic yalla (hurry up / let's move)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "יאללה ביי",
+      "en": "alright, bye!",
+      "canonical": "טוב, להתראות",
+      "gloss": "Israel's #1 casual chat sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אחלה",
+      "en": "awesome / great",
+      "canonical": "מצוין, נהדר",
+      "gloss": "from Arabic ahla (cool / wonderful)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "אין בעיה",
+      "en": "no problem",
+      "canonical": "אין שום בעיה",
+      "gloss": "lit. there is no problem",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "אין על מה",
+      "en": "don't mention it / you're welcome",
+      "canonical": "על לא דבר",
+      "gloss": "lit. there is nothing for [which to thank]",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בכיף",
+      "en": "my pleasure / gladly",
+      "canonical": "בשמחה רבה",
+      "gloss": "lit. with fun (warm reply to thanks or invite)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "בשמחה",
+      "en": "gladly / with pleasure",
+      "canonical": "בשמחה רבה",
+      "gloss": "warm polite reply to thanks or requests",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מה קורה",
+      "en": "what's up?",
+      "canonical": "מה שלומך?",
+      "gloss": "lit. what is happening? (#1 Israeli greeting)",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "מה נשמע",
+      "en": "how's it going?",
+      "canonical": "מה שלומך?",
+      "gloss": "lit. what is heard?",
+      "register": "neutral",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "מה המצב",
+      "en": "what's up? / how are things?",
+      "canonical": "מה שלומך?",
+      "gloss": "lit. what is the situation?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מה עניינים",
+      "en": "what's going on?",
+      "canonical": "מה שלומך?",
+      "gloss": "lit. what matters/business?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "הכל טוב",
+      "en": "all good",
+      "canonical": "הכול בסדר גמור",
+      "gloss": "lit. everything is good",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "הכל בסדר",
+      "en": "everything's fine / all good",
+      "canonical": "הכול תקין ובסדר",
+      "gloss": "standard reassuring reply or check-in",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "הכל דבש",
+      "en": "everything's sweet / awesome",
+      "canonical": "הכול נהדר",
+      "gloss": "lit. everything is honey",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בסדר גמור",
+      "en": "all good / completely fine",
+      "canonical": "תקין לחלוטין",
+      "gloss": "lit. in complete order",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חבל על הזמן",
+      "en": "amazing! / out of this world!",
+      "canonical": "מדהים, יוצא מן הכלל",
+      "gloss": "lit. waste of time (iconic Israeli slang for 'incredible!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "בקטנה",
+      "en": "no big deal / don't sweat it",
+      "canonical": "לא נורא, דבר פעוט",
+      "gloss": "lit. in the small (no biggie!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "אין עליך",
+      "en": "you're the best! / legend!",
+      "canonical": "אתה נהדר ואין כמוך",
+      "gloss": "lit. there is nobody above you",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "כל הכבוד",
+      "en": "well done! / way to go!",
+      "canonical": "יישר כוח, כל הכבוד",
+      "gloss": "lit. all the honor (enthusiastic praise)",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "שטויות",
+      "en": "no big deal / nonsense / forget it",
+      "canonical": "לא נורא, דבר חסר חשיבות",
+      "gloss": "lit. nonsense (also used warmly to brush off apologies)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עזוב",
+      "en": "never mind / drop it",
+      "canonical": "הנח לזה, לא משנה",
+      "gloss": "lit. leave [it] (forget about it)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עזבי",
+      "en": "never mind / drop it (to a woman)",
+      "canonical": "הניחי לזה, לא משנה",
+      "gloss": "feminine imperative 'forget it'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עזוב אותך",
+      "en": "give me a break / forget about it",
+      "canonical": "אל תתייחס לזה, עזוב",
+      "gloss": "lit. leave yourself [from it]",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מגניב",
+      "en": "cool! / awesome!",
+      "canonical": "נהדר, מרשים",
+      "gloss": "classic Israeli 'cool!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "תכלס",
+      "en": "honestly / bottom line / to be fair",
+      "canonical": "למען האמת, בשורה התחתונה",
+      "gloss": "from Yiddish tachles (real talk / frankly)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "דוגרי",
+      "en": "straight up / to be honest",
+      "canonical": "בכנות גמורה, ישירות",
+      "gloss": "from Arabic/Turkish dogru (frankly / no sugarcoating)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אין מצב",
+      "en": "no way! / impossible!",
+      "canonical": "אין שום סיכוי",
+      "gloss": "lit. there is no situation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "יש מצב",
+      "en": "maybe / could be / I'm down",
+      "canonical": "יש סיכוי, אולי",
+      "gloss": "lit. there is a situation (possibly / sure)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "יש מצב?",
+      "en": "any chance? / are you down?",
+      "canonical": "האם יש אפשרות?",
+      "gloss": "friendly way to propose a plan",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "סגור",
+      "en": "deal! / locked in! / sounds like a plan",
+      "canonical": "מוסכם לחלוטין",
+      "gloss": "lit. closed (confirmed!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "סתם",
+      "en": "just kidding / nothing much",
+      "canonical": "בצחוק בלבד, ללא סיבה",
+      "gloss": "versatile Israeli 'jk / randomly / just because'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "סתם צוחק",
+      "en": "just kidding!",
+      "canonical": "אני רק מתלוצץ",
+      "gloss": "lit. just laughing",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "באסה",
+      "en": "what a bummer / too bad",
+      "canonical": "אכזבה, חבל מאוד",
+      "gloss": "from Arabic ba'sa (drag / bummer)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "איזה באסה",
+      "en": "what a shame / that sucks",
+      "canonical": "כמה חבל",
+      "gloss": "emphatic 'what a bummer!'",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "וואלה",
+      "en": "huh, fair enough / really",
+      "canonical": "באמת, אכן כך",
+      "gloss": "from Arabic wallah (flat acknowledgment or realization)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "וואלה?",
+      "en": "really? / for real?",
+      "canonical": "באמת? האומנם?",
+      "gloss": "rising surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "באמת?",
+      "en": "really? / for real?",
+      "canonical": "האומנם?",
+      "gloss": "everyday surprise check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "ברצינות?",
+      "en": "are you serious?",
+      "canonical": "האם אתה רציני?",
+      "gloss": "disbelief check",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אתה רציני?",
+      "en": "are you kidding me?",
+      "canonical": "האם אתה מתכוון לזה ברצינות?",
+      "gloss": "casual disbelief",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אתה צוחק עליי?",
+      "en": "are you kidding me?",
+      "canonical": "האם אתה מתלוצץ איתי?",
+      "gloss": "lit. are you laughing at me?",
+      "register": "casual",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אין לי מושג",
+      "en": "I have no idea / beats me",
+      "canonical": "אינני יודע כלל",
+      "gloss": "lit. I have no concept",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "לא יודע",
+      "en": "I don't know",
+      "canonical": "אינני יודע",
+      "gloss": "casual 'no idea'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ברור",
+      "en": "of course / obviously!",
+      "canonical": "בוודאי, מובן מאליו",
+      "gloss": "lit. clear (obviously / sure thing!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בטח",
+      "en": "sure thing / you bet!",
+      "canonical": "בוודאי, כמובן",
+      "gloss": "warm enthusiastic 'definitely!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "לגמרי",
+      "en": "totally / for sure",
+      "canonical": "לחלוטין, בהחלט",
+      "gloss": "strong agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חד משמעית",
+      "en": "100% / definitely",
+      "canonical": "באופן מוחלט",
+      "gloss": "lit. unambiguously (totally!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ממש לא",
+      "en": "definitely not / no way",
+      "canonical": "בהחלט לא",
+      "gloss": "strong casual negation",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "הגיוני",
+      "en": "makes sense / fair enough",
+      "canonical": "סביר ומובן",
+      "gloss": "lit. logical",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "צודק",
+      "en": "good point / you're right",
+      "canonical": "אתה צודק",
+      "gloss": "everyday agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "צודקת",
+      "en": "good point / you're right (f.)",
+      "canonical": "את צודקת",
+      "gloss": "feminine agreement",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "יכול להיות",
+      "en": "could be / maybe",
+      "canonical": "ייתכן",
+      "gloss": "everyday possibility",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תלוי",
+      "en": "it depends",
+      "canonical": "זה תלוי בנסיבות",
+      "gloss": "concise conversational reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "איך שבא לך",
+      "en": "up to you / suit yourself",
+      "canonical": "כפי שאתה מעדיף",
+      "gloss": "lit. however it comes to you",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מה שבא לך",
+      "en": "whatever you want / up to you",
+      "canonical": "כל מה שתבחר",
+      "gloss": "friendly 'your choice'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תזרום",
+      "en": "go with the flow / come on, join in",
+      "canonical": "זרום עם זה, אל תהיה נוקשה",
+      "gloss": "lit. flow! (be spontaneous / chill)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "זורם",
+      "en": "I'm down / sounds good",
+      "canonical": "אני מצטרף בשמחה",
+      "gloss": "lit. flowing (I'm in!)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אני בפנים",
+      "en": "count me in!",
+      "canonical": "אני מצטרף אליכם",
+      "gloss": "lit. I'm inside",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חופשי",
+      "en": "feel free / go right ahead",
+      "canonical": "בלי היסוס, בכיף",
+      "gloss": "lit. free (by all means / don't hesitate!)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "קח את הזמן",
+      "en": "take your time",
+      "canonical": "אל תמהר, קח את הזמן שלך",
+      "gloss": "no rush",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בלי לחץ",
+      "en": "no rush / no pressure",
+      "canonical": "אל תילחץ, אין מה למהר",
+      "gloss": "lit. without pressure",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תירגע",
+      "en": "calm down / chill out",
+      "canonical": "הירגע בבקשה",
+      "gloss": "casual 'relax!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תנשום עמוק",
+      "en": "take it easy / take a breath",
+      "canonical": "הירגע וקח נשימה",
+      "gloss": "calming advice",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "שנייה",
+      "en": "wait a second / hold on",
+      "canonical": "המתן רגע אחד",
+      "gloss": "lit. a second",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "רגע",
+      "en": "hold on / wait a sec",
+      "canonical": "המתן רגע",
+      "gloss": "lit. a moment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "רק רגע",
+      "en": "just a second",
+      "canonical": "המתן רגע בבקשה",
+      "gloss": "polite brief pause",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אני בדרך",
+      "en": "on my way",
+      "canonical": "אני כבר בדרכי אליך",
+      "gloss": "chat ETA update",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "כבר חוזר",
+      "en": "be right back",
+      "canonical": "אחזור מיד",
+      "gloss": "lit. already returning",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "כבר בא",
+      "en": "coming right now",
+      "canonical": "אני מגיע מיד",
+      "gloss": "quick chat reply",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תעדכן אותי",
+      "en": "keep me posted / let me know",
+      "canonical": "עדכן אותי במה שקורה",
+      "gloss": "friendly update request",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תגיד לי",
+      "en": "let me know",
+      "canonical": "אמור לי כשתדע",
+      "gloss": "everyday 'tell me / let me know'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תשלח הודעה כשאתה מגיע",
+      "en": "text me when you get home",
+      "canonical": "שלח לי הודעה כשתגיע הביתה בשלום",
+      "gloss": "caring check-in",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תחזור הביתה בשלום",
+      "en": "get home safe",
+      "canonical": "הגע הביתה בשלום",
+      "gloss": "warm send-off",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נסיעה טובה",
+      "en": "safe travels!",
+      "canonical": "נסיעה בטוחה ונעימה",
+      "gloss": "universal travel wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "טיסה נעימה",
+      "en": "have a safe flight!",
+      "canonical": "טיסה בטוחה ומהנה",
+      "gloss": "flight send-off",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תרגיש טוב",
+      "en": "get well soon!",
+      "canonical": "החלמה מהירה",
+      "gloss": "lit. feel good",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "רפואה שלמה",
+      "en": "get well soon! (full recovery)",
+      "canonical": "החלמה מלאה ומהירה",
+      "gloss": "warm traditional get-well wish",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מזל טוב",
+      "en": "congratulations! / happy birthday!",
+      "canonical": "ברכות חמות",
+      "gloss": "lit. good fortune",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "יום הולדת שמח",
+      "en": "happy birthday!",
+      "canonical": "יום הולדת שמח ומאושר",
+      "gloss": "standard birthday wish",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "בתיאבון",
+      "en": "enjoy your meal!",
+      "canonical": "ארוחה מהנה",
+      "gloss": "lit. with appetite (bon appétit)",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "לחיים",
+      "en": "cheers!",
+      "canonical": "לחיים טובים",
+      "gloss": "lit. to life! (toast)",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "לבריאות",
+      "en": "bless you! (after sneezing)",
+      "canonical": "בריאות שלמה",
+      "gloss": "lit. to health!",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "בוקר טוב",
+      "en": "good morning",
+      "canonical": "בוקר טוב",
+      "gloss": "standard morning greeting",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "לילה טוב",
+      "en": "good night",
+      "canonical": "לילה טוב",
+      "gloss": "standard night farewell",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "חלומות פז",
+      "en": "sweet dreams!",
+      "canonical": "חלומות מתוקים ונעימים",
+      "gloss": "lit. dreams of fine gold",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חלומות מתוקים",
+      "en": "sweet dreams",
+      "canonical": "שינה מתוקה ונעימה",
+      "gloss": "warm bedtime wish",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "שינה מתוקה",
+      "en": "sleep tight",
+      "canonical": "שינה טובה ורגועה",
+      "gloss": "warm goodnight",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נתראה בקרוב",
+      "en": "see you soon",
+      "canonical": "ניפגש בקרוב",
+      "gloss": "warm farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נתראה מחר",
+      "en": "see you tomorrow",
+      "canonical": "ניפגש מחר",
+      "gloss": "casual farewell",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נדבר",
+      "en": "talk soon! / catch you later!",
+      "canonical": "נשוחח בקרוב",
+      "gloss": "lit. we'll talk (#1 Israeli phone/chat sign-off)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נדבר בקרוב",
+      "en": "talk soon",
+      "canonical": "נשוחח בקרוב",
+      "gloss": "friendly closer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "שמור על עצמך",
+      "en": "take care of yourself",
+      "canonical": "השמר ושמור על עצמך",
+      "gloss": "warm farewell",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מתגעגע",
+      "en": "miss you (m.)",
+      "canonical": "אני מתגעגע אליך",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מתגעגעת",
+      "en": "miss you (f.)",
+      "canonical": "אני מתגעגעת אליך",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אוהב אותך",
+      "en": "love you (m.)",
+      "canonical": "אני אוהב אותך",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אוהבת אותך",
+      "en": "love you (f.)",
+      "canonical": "אני אוהבת אותך",
+      "gloss": "warm affection",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "גאה בך",
+      "en": "so proud of you!",
+      "canonical": "אני גאה בך מאוד",
+      "gloss": "warm encouragement",
+      "register": "warm",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בהצלחה",
+      "en": "good luck!",
+      "canonical": "הצלחה רבה",
+      "gloss": "universal good-luck wish",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "שבור רגל",
+      "en": "break a leg!",
+      "canonical": "בהצלחה רבה בהופעה",
+      "gloss": "theatrical good luck idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מחזיק אצבעות",
+      "en": "fingers crossed",
+      "canonical": "מקווה מאוד שיצליח",
+      "gloss": "lit. holding fingers",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "המון תודה",
+      "en": "thanks a ton!",
+      "canonical": "תודה רבה מאוד",
+      "gloss": "warm gratitude",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תודה רבה",
+      "en": "thank you very much",
+      "canonical": "תודה רבה",
+      "gloss": "standard polite gratitude",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "על לא דבר",
+      "en": "you're welcome / don't mention it",
+      "canonical": "אין בעד מה",
+      "gloss": "polite reply to thanks",
+      "register": "polite",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "אין בעד מה",
+      "en": "you're welcome",
+      "canonical": "על לא דבר",
+      "gloss": "lit. there is nothing for [it]",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "טעות שלי",
+      "en": "my bad",
+      "canonical": "זו הייתה טעות שלי, סליחה",
+      "gloss": "casual apology",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "סליחה",
+      "en": "sorry / excuse me",
+      "canonical": "אני מתנצל",
+      "gloss": "everyday apology",
+      "register": "neutral",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "אש",
+      "en": "lit! / awesome!",
+      "canonical": "מצוין, מדהים",
+      "gloss": "lit. fire (modern youth approval)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "פצצה",
+      "en": "awesome! / killer!",
+      "canonical": "מעולה, נהדר",
+      "gloss": "lit. bomb (upbeat slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "טירוף",
+      "en": "that's wild! / insane!",
+      "canonical": "מדהים, בלתי נתפס",
+      "gloss": "lit. madness (amazing/wild)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אלוף",
+      "en": "champion! / nailed it!",
+      "canonical": "מצוין, עשית עבודה נהדרת",
+      "gloss": "lit. champion (high praise for a guy)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אלופה",
+      "en": "champion! / nailed it! (f.)",
+      "canonical": "מצוינת, עשית עבודה נהדרת",
+      "gloss": "high praise for a woman",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "שיחקת אותה",
+      "en": "nailed it! / you crushed it!",
+      "canonical": "הצלחת בענק, כל הכבוד",
+      "gloss": "lit. you played it (classic Israeli praise)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "קטן עליך",
+      "en": "you got this! / piece of cake for you",
+      "canonical": "אתה מסוגל לזה בקלות",
+      "gloss": "lit. [it's] small on you",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בקלי קלות",
+      "en": "piece of cake / effortlessly",
+      "canonical": "בקלות רבה מאוד",
+      "gloss": "Wiktionary-verified colloquial 'very easily'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "עליי",
+      "en": "it's on me / my treat",
+      "canonical": "אני משלם הפעם",
+      "gloss": "lit. upon me (I've got the bill)",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "החשבון עליי",
+      "en": "it's on me",
+      "canonical": "אני אשלם את החשבון",
+      "gloss": "friendly treat offer",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "גם אצלי",
+      "en": "same here",
+      "canonical": "גם אצלי זה בדיוק כך",
+      "gloss": "lit. with me too",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בדיוק אותו דבר",
+      "en": "same here / exact same",
+      "canonical": "זהה לחלוטין אצלי",
+      "gloss": "shared experience",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מה יש לעשות",
+      "en": "it is what it is",
+      "canonical": "אין מה לעשות, זה המצב",
+      "gloss": "lit. what is there to do",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "זה מה יש",
+      "en": "it is what it is",
+      "canonical": "זה המצב הקיים",
+      "gloss": "classic clipped Israeli acceptance",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נו באמת",
+      "en": "come on! / give me a break!",
+      "canonical": "די כבר, לא יכול להיות",
+      "gloss": "exasperated 'oh come on!'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "די כבר",
+      "en": "cut it out! / knock it off!",
+      "canonical": "הפסק עם זה מיד",
+      "gloss": "lit. enough already",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תפסיק עם זה",
+      "en": "knock it off / stop doing that",
+      "canonical": "חדל ממעשה זה",
+      "gloss": "direct 'cut it out'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תן לי מנוחה",
+      "en": "give me a break",
+      "canonical": "הנח לי בבקשה",
+      "gloss": "lit. give me rest",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "גווע ברעב",
+      "en": "I'm starving",
+      "canonical": "אני רעב מאוד",
+      "gloss": "idiomatic 'starving'",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מת מרעב",
+      "en": "I'm starving",
+      "canonical": "אני רעב ביותר",
+      "gloss": "lit. dying of hunger",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "גמור מעייפות",
+      "en": "I'm exhausted",
+      "canonical": "אני עייף ומותש לחלוטין",
+      "gloss": "lit. finished from tiredness",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "שפוך",
+      "en": "I'm wiped out / exhausted",
+      "canonical": "אני מותש לגמרי",
+      "gloss": "lit. poured out (Israeli slang for dead tired)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אגב",
+      "en": "by the way",
+      "canonical": "דרך אגב",
+      "gloss": "concise 'btw'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "דרך אגב",
+      "en": "by the way",
+      "canonical": "אגב",
+      "gloss": "everyday side-note marker",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "לא אשקר",
+      "en": "not gonna lie",
+      "canonical": "למען האמת",
+      "gloss": "modern conversational candor",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "האמת ש",
+      "en": "to be honest",
+      "canonical": "למען האמת",
+      "gloss": "conversational opener 'honestly...'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בקיצור",
+      "en": "long story short / anyway",
+      "canonical": "בקצרה, בשורה התחתונה",
+      "gloss": "storytelling wrap-up",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "בשורה התחתונה",
+      "en": "in a nutshell / bottom line",
+      "canonical": "לסיכום העניין",
+      "gloss": "lit. in the bottom line",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "על קצה המזלג",
+      "en": "in a nutshell / briefly",
+      "canonical": "בתמציתיות רבה",
+      "gloss": "lit. on the tip of the fork",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "הפוך על הפוך",
+      "en": "reverse psychology / plot twist",
+      "canonical": "באופן הפוך מהמצופה",
+      "gloss": "lit. upside-down on upside-down",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אכל סרטים",
+      "en": "overthinking / freaking out",
+      "canonical": "דאג והגזים במחשבותיו",
+      "gloss": "lit. ate movies (Wiktionary-verified Israeli slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "חי בסרט",
+      "en": "delusional / out of touch",
+      "canonical": "מנותק מהמציאות",
+      "gloss": "lit. living in a movie (Wiktionary-verified Israeli slang)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "בוקר טוב אליהו",
+      "en": "no kidding / about time you noticed!",
+      "canonical": "נזכרת מאוחר מדי",
+      "gloss": "lit. good morning Elijah (Wiktionary-verified sarcastic idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "בארבע עיניים",
+      "en": "one-on-one / privately",
+      "canonical": "בשיחה אישית בינינו",
+      "gloss": "lit. in four eyes (Wiktionary-verified idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "wiktionary_api"
+    },
+    {
+      "key": "ראש גדול",
+      "en": "taking initiative / proactive",
+      "canonical": "מגלה אחריות ויוזמה",
+      "gloss": "lit. big head (classic Israeli idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ראש קטן",
+      "en": "doing the bare minimum / slacking",
+      "canonical": "מתחמק מאחריות",
+      "gloss": "lit. small head (classic Israeli idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "לעשות חיים",
+      "en": "having a great time",
+      "canonical": "ליהנות מאוד",
+      "gloss": "lit. to make life",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בלאגן",
+      "en": "total mess / chaos",
+      "canonical": "אי-סדר ומהומה",
+      "gloss": "from Russian/Yiddish balagan",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "השפתיים שלי חתומות",
+      "en": "my lips are sealed",
+      "canonical": "לא אספר לאף אחד",
+      "gloss": "idiomatic promise of secrecy",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ספר הכל",
+      "en": "spill the tea / tell me everything",
+      "canonical": "שתף אותי בכל הפרטים",
+      "gloss": "eagerly asking for gossip/news",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מה הקאץ׳?",
+      "en": "what's the catch?",
+      "canonical": "מה החיסרון הנסתר כאן?",
+      "gloss": "colloquial 'what's the hidden catch?'",
+      "register": "idiom",
+      "polarity": "question",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "כמה זמן לא התראינו",
+      "en": "long time no see!",
+      "canonical": "עבר זמן רב מאז נפגשנו",
+      "gloss": "warm reunion greeting",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מוטב מאוחר מאשר אף פעם",
+      "en": "better late than never",
+      "canonical": "עדיף להגיע מאוחר מאשר כלל לא",
+      "gloss": "classic proverb",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "קל לדבר, קשה לבצע",
+      "en": "easier said than done",
+      "canonical": "הדיבור קל בהרבה מהביצוע",
+      "gloss": "classic idiom",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מדברים על החמור",
+      "en": "speak of the devil",
+      "canonical": "הזכרנו אותו והוא הופיע",
+      "gloss": "lit. speaking of the donkey (classic Hebrew idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "לא מרגיש משהו",
+      "en": "under the weather",
+      "canonical": "מרגיש קצת לא טוב היום",
+      "gloss": "colloquial 'feeling a bit sick'",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "פעם ביובל",
+      "en": "once in a blue moon",
+      "canonical": "לעיתים רחוקות ביותר",
+      "gloss": "lit. once in a jubilee (50 years)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עולה הון תועפות",
+      "en": "cost an arm and a leg",
+      "canonical": "יקר ביותר",
+      "gloss": "lit. costs massive fortunes",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נכנס למיטה",
+      "en": "hit the sack",
+      "canonical": "הולך לישון עכשיו",
+      "gloss": "casual bedtime sign-off",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "נסגור את הבסטה",
+      "en": "call it a day",
+      "canonical": "נסיים את העבודה להיום",
+      "gloss": "lit. let's close the market stall",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "לבלוע את הגלולה",
+      "en": "bite the bullet",
+      "canonical": "להתמודד עם דבר קשה",
+      "gloss": "lit. swallow the pill",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "לעגל פינות",
+      "en": "cut corners",
+      "canonical": "לחסוך במאמץ על חשבון האיכות",
+      "gloss": "lit. to round corners (classic Hebrew idiom)",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עובד עליך",
+      "en": "pulling your leg / messing with you",
+      "canonical": "רק מותח אותך בצחוק",
+      "gloss": "lit. working on you (Israeli slang for teasing)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "באותו ראש",
+      "en": "on the same page",
+      "canonical": "חושבים ומסכימים באותו אופן",
+      "gloss": "lit. in the same head",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "משום מקום",
+      "en": "out of the blue",
+      "canonical": "באופן פתאומי ובלתי צפוי",
+      "gloss": "lit. out of nowhere",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עד כאן הכל טוב",
+      "en": "so far so good",
+      "canonical": "בינתיים הכול מתנהל היטב",
+      "gloss": "upbeat progress check",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "הזמן טס",
+      "en": "time flies",
+      "canonical": "הזמן עובר מהר מאוד",
+      "gloss": "lit. time flies",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "איזו הקלה",
+      "en": "what a relief!",
+      "canonical": "הקלה גדולה",
+      "gloss": "glad a worry passed",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אני כולי אוזן",
+      "en": "I'm all ears",
+      "canonical": "אני מקשיב לך במלוא תשומת הלב",
+      "gloss": "idiomatic attentive listening",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עף לי המוח",
+      "en": "mind blown!",
+      "canonical": "נדהמתי לחלוטין",
+      "gloss": "lit. my brain flew off",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "תחזיק מעמד",
+      "en": "hang in there",
+      "canonical": "החזק מעמד ואל תוותר",
+      "gloss": "encouragement",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בחירה טובה",
+      "en": "good call",
+      "canonical": "החלטה נבונה מאוד",
+      "gloss": "approving a decision",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חתיכת סיפור",
+      "en": "quite a story / wild situation",
+      "canonical": "עניין מורכב ומפתיע",
+      "gloss": "colloquial comment",
+      "register": "casual",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "סוף הדרך",
+      "en": "top-notch! / awesome!",
+      "canonical": "מעולה, הכי טוב שיש",
+      "gloss": "lit. end of the road (Israeli slang for 'amazing!')",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חבל על המאמץ",
+      "en": "not worth the effort",
+      "canonical": "אין טעם להתאמץ על כך",
+      "gloss": "practical advice",
+      "register": "idiom",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אין דברים כאלה",
+      "en": "unbelievable! / nothing like it!",
+      "canonical": "מדהים ובלתי ייאמן",
+      "gloss": "lit. there are no such things",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "יא אללה",
+      "en": "oh my goodness! / wow!",
+      "canonical": "וואו, לא ייאמן",
+      "gloss": "expressive exclamation",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חפיף",
+      "en": "no worries / casual / whatever",
+      "canonical": "בקלילות, לא צריך להקפיד מדי",
+      "gloss": "from Arabic khafif (light/chill)",
+      "register": "slang",
+      "polarity": "neutral",
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "shorthand_rewrites": [
+    {
+      "key": "חבל״ז",
+      "canonical": "חבל על הזמן",
+      "gloss": "Israeli acronym for חבל על הזמן (amazing!)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "חבלז",
+      "canonical": "חבל על הזמן",
+      "gloss": "punct-free chat spelling of חבל״ז",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "key": "סופ״ש",
+      "canonical": "סוף שבוע",
+      "gloss": "standard Israeli abbreviation for weekend",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "סופש",
+      "canonical": "סוף שבוע",
+      "gloss": "chat spelling of סופ״ש (weekend)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אח״כ",
+      "canonical": "אחר כך",
+      "gloss": "standard abbreviation for 'afterwards / later'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אחכ",
+      "canonical": "אחר כך",
+      "gloss": "chat spelling of אח״כ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אחה״צ",
+      "canonical": "אחר הצהריים",
+      "gloss": "standard abbreviation for 'afternoon'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אחהצ",
+      "canonical": "אחר הצהריים",
+      "gloss": "chat spelling of אחה״צ",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ד״ש",
+      "canonical": "דרישת שלום",
+      "gloss": "standard abbreviation for 'regards / say hi'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בע״ה",
+      "canonical": "בעזרת השם",
+      "gloss": "standard abbreviation for 'God willing'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ב״ה",
+      "canonical": "ברוך השם",
+      "gloss": "standard abbreviation for 'thank God'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ח״ו",
+      "canonical": "חס וחלילה",
+      "gloss": "standard abbreviation for 'God forbid'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מזל״ט",
+      "canonical": "מזל טוב",
+      "gloss": "chat abbreviation for 'congratulations!'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אמל״ק",
+      "canonical": "ארוך מדי, לא קראתי",
+      "gloss": "Israeli internet acronym for TL;DR",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "אמלק",
+      "canonical": "ארוך מדי, לא קראתי",
+      "gloss": "punct-free chat spelling of אמל״ק (TL;DR)",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בלת״ק",
+      "canonical": "בלי לקרוא תגובות קודמות",
+      "gloss": "Israeli forum/chat acronym for commenting without reading prior replies",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ע״פ",
+      "canonical": "על פי",
+      "gloss": "abbreviation for 'according to'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "עפ״י",
+      "canonical": "על פי",
+      "gloss": "abbreviation for 'according to'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "כמו״כ",
+      "canonical": "כמו כן",
+      "gloss": "abbreviation for 'likewise / also'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "חו״ל",
+      "canonical": "חוץ לארץ",
+      "gloss": "universal abbreviation for 'abroad'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "בקיצר",
+      "canonical": "בקיצור",
+      "gloss": "colloquial clipped chat spelling of בקיצור",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "ממצב",
+      "canonical": "מה המצב",
+      "gloss": "fused WhatsApp greeting for 'what's up?'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מנשמע",
+      "canonical": "מה נשמע",
+      "gloss": "fused WhatsApp greeting for 'how's it going?'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "מקורה",
+      "canonical": "מה קורה",
+      "gloss": "fused WhatsApp greeting for 'what's up?'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "סבבוש",
+      "canonical": "סבבה",
+      "gloss": "playful affectionate chat diminutive of סבבה",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    },
+    {
+      "key": "שבועטוב",
+      "canonical": "שבוע טוב",
+      "gloss": "fused chat wish for 'good week!'",
+      "register": "internet",
+      "clause_opener_only": false,
+      "accent_fold_safe": true,
+      "origin": "web_crossref"
+    }
+  ],
+  "en_to_local": [
+    {
+      "en": "no way",
+      "local": "אין מצב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "my bad",
+      "local": "טעות שלי",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds good",
+      "local": "נשמע סבבה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "all good",
+      "local": "הכל טוב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no worries",
+      "local": "בקטנה, אין בעיה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no problem",
+      "local": "אין בעיה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no big deal",
+      "local": "בקטנה, שטויות",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on my way",
+      "local": "אני בדרך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "be right back",
+      "local": "כבר חוזר",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real",
+      "local": "תכלס, ברצינות",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for real?",
+      "local": "וואלה? באמת?",
+      "polarity": "question",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no cap",
+      "local": "דוגרי, בלי צחוק",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "never mind",
+      "local": "עזוב, לא משנה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang in there",
+      "local": "תחזיק מעמד",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "piece of cake",
+      "local": "בקלי קלות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "break a leg",
+      "local": "שבור רגל, בהצלחה!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long time no see",
+      "local": "כמה זמן לא התראינו!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take care",
+      "local": "שמור על עצמך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's up",
+      "local": "מה קורה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what's up?",
+      "local": "מה קורה?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "how's it going?",
+      "local": "מה נשמע?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "fair enough",
+      "local": "וואלה, הגיוני",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "makes sense",
+      "local": "הגיוני לגמרי",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my pleasure",
+      "local": "בכיף",
+      "polarity": "neutral",
+      "register": "polite",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "don't mention it",
+      "local": "אין על מה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed",
+      "local": "מחזיק אצבעות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good call",
+      "local": "בחירה טובה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "count me in",
+      "local": "אני בפנים",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm down",
+      "local": "זורם",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "just kidding",
+      "local": "סתם צוחק",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "suit yourself",
+      "local": "איך שבא לך",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "let me know",
+      "local": "תעדכן אותי",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "keep me posted",
+      "local": "תמשיך לעדכן אותי",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "catch you later",
+      "local": "נדבר אחר כך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "talk soon",
+      "local": "נדבר בקרוב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sleep tight",
+      "local": "שינה מתוקה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sweet dreams",
+      "local": "חלומות פז",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "same here",
+      "local": "גם אצלי",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good luck",
+      "local": "בהצלחה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "it is what it is",
+      "local": "זה מה יש",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hold on",
+      "local": "רגע",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "wait a second",
+      "local": "שנייה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hang on",
+      "local": "רק רגע",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "come on",
+      "local": "נו באמת",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you bet",
+      "local": "בטח",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "beats me",
+      "local": "אין לי מושג",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "no idea",
+      "local": "אין לי שמץ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm starving",
+      "local": "אני מת מרעב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm exhausted",
+      "local": "אני גמור מעייפות",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "not gonna lie",
+      "local": "לא אשקר",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "to be honest",
+      "local": "תכלס, האמת ש",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "by the way",
+      "local": "דרך אגב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "thanks a ton",
+      "local": "המון תודה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're welcome",
+      "local": "בכיף, אין בעד מה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bless you",
+      "local": "לבריאות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "cheers",
+      "local": "לחיים",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "what a shame",
+      "local": "איזה באסה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "too bad",
+      "local": "חבל מאוד",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's wild",
+      "local": "טירוף!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "that's awesome",
+      "local": "אחלה, מגניב!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "of course",
+      "local": "ברור",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sure thing",
+      "local": "בטח, סבבה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "got it",
+      "local": "הבנתי, סגור",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my treat",
+      "local": "עליי הפעם",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "it's on me",
+      "local": "החשבון עליי",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "up to you",
+      "local": "מה שבא לך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take your time",
+      "local": "קח את הזמן",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "no rush",
+      "local": "בלי לחץ",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "text me when you get home",
+      "local": "תשלח הודעה כשאתה מגיע הביתה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get home safe",
+      "local": "תחזור הביתה בשלום",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "safe travels",
+      "local": "נסיעה טובה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "get well soon",
+      "local": "תרגיש טוב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "happy birthday",
+      "local": "יום הולדת שמח",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "enjoy your meal",
+      "local": "בתיאבון",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "good morning",
+      "local": "בוקר טוב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "wiktionary_api"
+    },
+    {
+      "en": "good night",
+      "local": "לילה טוב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "see you soon",
+      "local": "נתראה בקרוב",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "see you tomorrow",
+      "local": "נתראה מחר",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "miss you",
+      "local": "מתגעגע אליך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "love you",
+      "local": "אוהב אותך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so proud of you",
+      "local": "גאה בך כל כך",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "way to go",
+      "local": "כל הכבוד!",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "nailed it",
+      "local": "שיחקת אותה!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good job",
+      "local": "אחלה עבודה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "good point",
+      "local": "נקודה טובה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "for sure",
+      "local": "לגמרי, בטח",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you got this",
+      "local": "קטן עליך!",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "calm down",
+      "local": "תירגע",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "take it easy",
+      "local": "קח את זה בקלות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "chill out",
+      "local": "תירגע, הכל טוב",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "my lips are sealed",
+      "local": "השפתיים שלי חתומות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "spill the tea",
+      "local": "נו, ספר הכל",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut it out",
+      "local": "די כבר",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "knock it off",
+      "local": "תפסיק עם זה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "give me a break",
+      "local": "עזוב אותך, נו באמת",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "you're kidding",
+      "local": "אתה בטח צוחק",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "are you kidding me?",
+      "local": "אתה צוחק עליי?",
+      "polarity": "question",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what's the catch?",
+      "local": "מה הקאץ׳?",
+      "polarity": "question",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "long story short",
+      "local": "בקיצור",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "grammar_seed_verified"
+    },
+    {
+      "en": "better late than never",
+      "local": "מוטב מאוחר מאשר אף פעם",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "easier said than done",
+      "local": "קל לדבר, קשה לבצע",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "speak of the devil",
+      "local": "מדברים על החמור",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "under the weather",
+      "local": "לא מרגיש משהו היום",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "once in a blue moon",
+      "local": "פעם ביובל",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cost an arm and a leg",
+      "local": "עולה הון תועפות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "hit the sack",
+      "local": "נכנס למיטה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "call it a day",
+      "local": "נסגור את הבסטה להיום",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "bite the bullet",
+      "local": "לבלוע את הגלולה",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "cut corners",
+      "local": "לעגל פינות",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "pulling your leg",
+      "local": "סתם עובד עליך",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "on the same page",
+      "local": "אנחנו באותו ראש",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "out of the blue",
+      "local": "לגמרי משום מקום",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "so far so good",
+      "local": "עד כאן הכל טוב",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "time flies",
+      "local": "הזמן טס",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "what a relief",
+      "local": "איזו הקלה",
+      "polarity": "neutral",
+      "register": "casual",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "fingers crossed!",
+      "local": "מחזיק אצבעות!",
+      "polarity": "exclamation",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "i'm all ears",
+      "local": "אני כולי אוזן",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "mind blown",
+      "local": "עף לי המוח!",
+      "polarity": "neutral",
+      "register": "slang",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "sounds like a plan",
+      "local": "סגור, נשמע כמו אחלה תכנית",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    },
+    {
+      "en": "in a nutshell",
+      "local": "על קצה המזלג",
+      "polarity": "neutral",
+      "register": "idiom",
+      "origin": "web_crossref"
+    }
+  ]
+}

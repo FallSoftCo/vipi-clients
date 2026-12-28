@@ -66,17 +66,36 @@ struct NotificationEnvelope: Decodable {
         acceptedAt.isFinite && acceptedAt + consentClockSkewToleranceSeconds >= consent.since
     }
 
-    static func attachmentPreviewLabel(for attachments: [AttachmentManifest]) -> String {
+    static func isVoicePlaceholderText(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return true }
+        return ChatItem.voiceTitles.contains(trimmed)
+            || trimmed == "Voice walkie"
+            || trimmed == String(localized: "Voice message")
+            || trimmed == String(localized: "Voice walkie")
+    }
+
+    static func attachmentPreviewLabel(
+        for attachments: [AttachmentManifest],
+        allowTranscriptPreview: Bool = true
+    ) -> String {
         guard let first = attachments.first else { return "" }
         switch first.kind {
         case .photo:
-            return String(localized: "Photo")
+            return NotificationAccess.line(String(localized: "Photo"))
         case .voice:
-            return String(localized: "Voice message")
+            let fallback = NotificationAccess.line(String(localized: "Voice message"))
+            guard allowTranscriptPreview,
+                let voice = attachments.first(where: { $0.kind == .voice })
+            else { return fallback }
+            return VoiceNoteTranscriptCore.formatVoiceNotificationBody(
+                transcriptPreview: voice.transcript_preview,
+                fallback: fallback
+            )
         case .video:
-            return String(localized: "Video")
+            return NotificationAccess.line(String(localized: "Video"))
         case .file:
-            return String(localized: "Attachment")
+            return NotificationAccess.line(String(localized: "Attachment"))
         }
     }
 
@@ -108,6 +127,7 @@ struct NotificationEnvelope: Decodable {
         trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
         nowMs: Int64? = nil,
         soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
+        allowTranscriptPreview: Bool = true,
         onStage: ((String) -> Void)? = nil,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> DirectPreviewCard {
@@ -171,7 +191,8 @@ struct NotificationEnvelope: Decodable {
                 vault: vault,
                 effectiveNowMs: effectiveNowMs,
                 serverDisplayName: display_name,
-                soundDirectories: soundDirectories
+                soundDirectories: soundDirectories,
+                allowTranscriptPreview: allowTranscriptPreview
             )
         }
     }
@@ -205,6 +226,7 @@ struct NotificationEnvelope: Decodable {
         hintedMessageID: UUID? = nil,
         nowMs: Int64? = nil,
         soundDirectories: [URL] = CustomSoundStore.defaultCacheDirectories(),
+        allowTranscriptPreview: Bool = true,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> (card: LocalFallbackCard?, dropReason: String?) {
         guard grant.account == vault.account else { return (nil, "fallback_account_mismatch") }
@@ -287,7 +309,8 @@ struct NotificationEnvelope: Decodable {
                     vault: vault,
                     effectiveNowMs: effectiveNowMs,
                     serverDisplayName: nil,
-                    soundDirectories: soundDirectories
+                    soundDirectories: soundDirectories,
+                    allowTranscriptPreview: allowTranscriptPreview
                 )
             } catch let suppression as CallNotificationSuppression {
                 throw suppression
@@ -319,7 +342,8 @@ struct NotificationEnvelope: Decodable {
         vault: MessageVault,
         effectiveNowMs: Int64,
         serverDisplayName: String?,
-        soundDirectories: [URL]
+        soundDirectories: [URL],
+        allowTranscriptPreview: Bool
     ) throws -> DirectPreviewCard {
         let id = saved.envelope.id
         let idKey = id.uuidString.lowercased()
@@ -385,7 +409,12 @@ struct NotificationEnvelope: Decodable {
         let allowReply = trusted && !blocked
         let displaySender = try resolveDisplaySender(
             vault: vault, peerKey: peerKey, serverDisplayName: serverDisplayName)
-        let rawText = NotificationAccess.line(saved.text)
+        let attachments = saved.attachments ?? []
+        let isVoicePlaceholder =
+            attachments.count == 1
+            && attachments[0].kind == .voice
+            && Self.isVoicePlaceholderText(saved.text)
+        let rawText = isVoicePlaceholder ? "" : NotificationAccess.line(saved.text)
         if !rawText.isEmpty {
             let immersion = try? NotificationImmersion.plan(
                 vault: vault, peer: targetPeer, id: id, original: saved.text)
@@ -394,8 +423,11 @@ struct NotificationEnvelope: Decodable {
                 immersion: immersion, peer: targetPeer, allowReply: allowReply,
                 resolvedSound: resolvedSound)
         }
-        if let attachments = saved.attachments, !attachments.isEmpty {
-            let label = NotificationAccess.line(attachmentPreviewLabel(for: attachments))
+        if !attachments.isEmpty {
+            let label = attachmentPreviewLabel(
+                for: attachments,
+                allowTranscriptPreview: allowTranscriptPreview
+            )
             guard !label.isEmpty else { throw MessageVault.Failure.invalidRecord }
             return DirectPreviewCard(
                 sender: displaySender, body: label, repeated: repeated,

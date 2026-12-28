@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
@@ -82,6 +83,7 @@ import co.fallsoft.vipi.media.VoiceNoteTranscriptEngine
 import co.fallsoft.vipi.media.VoiceTranscriptMetadata
 import co.fallsoft.vipi.media.VoiceTranscriptSync
 import co.fallsoft.vipi.media.VoiceTranscriptUiState
+import co.fallsoft.vipi.media.sanitizeTranscriptPreview
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -147,9 +149,18 @@ internal fun VoiceNoteCaptionSection(
     translation: ConversationTranslation?,
     globalShowingMeaning: Boolean = false,
     motionEnabled: Boolean = rememberVipiMotionEnabled(),
+    instantTranscriptPreview: String? = null,
+    instantTranscriptLang: String? = null,
     openAudio: suspend () -> ParcelFileDescriptor,
 ) {
-    if (!controller.canShowTrigger) return
+    val instantPreview =
+        remember(instantTranscriptPreview) { sanitizeTranscriptPreview(instantTranscriptPreview) }
+    val showInstantPreview =
+        controller.hasTrustedPeer &&
+            instantPreview != null &&
+            !controller.expanded &&
+            controller.uiState !is VoiceTranscriptUiState.Ready
+    if (!controller.canShowTrigger && !showInstantPreview) return
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -161,71 +172,114 @@ internal fun VoiceNoteCaptionSection(
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val toggleLabel =
-                stringResource(
-                    if (controller.expanded) R.string.voice_captions_hide
-                    else R.string.voice_captions_show
-                )
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f),
-                border =
-                    BorderStroke(
-                        0.75.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    ),
-                modifier =
-                    Modifier.testTag("voice-captions-toggle-${controller.attachmentId}")
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = toggleLabel) {
-                            controller.onCaptionTriggerClick(openAudio)
-                        }
-                        .semantics(mergeDescendants = true) { contentDescription = toggleLabel },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+            if (showInstantPreview) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
+                    border =
+                        BorderStroke(
+                            0.75.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        ),
+                    modifier =
+                        Modifier.widthIn(max = 300.dp)
+                            .testTag("voice-instant-caption-${controller.attachmentId}"),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ClosedCaption,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = toggleLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ClosedCaption,
+                            contentDescription =
+                                instantTranscriptLang
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let {
+                                        languageName(it)
+                                    },
+                            modifier = Modifier.padding(top = 1.dp).size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = instantPreview,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
+            if (controller.canShowTrigger) {
+                val toggleLabel =
+                    stringResource(
+                        if (controller.expanded) R.string.voice_captions_hide
+                        else R.string.voice_captions_show
+                    )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f),
+                    border =
+                        BorderStroke(
+                            0.75.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        ),
+                    modifier =
+                        Modifier.testTag("voice-captions-toggle-${controller.attachmentId}")
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = toggleLabel) {
+                                controller.onCaptionTriggerClick(openAudio)
+                            }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = toggleLabel
+                            },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ClosedCaption,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = toggleLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
 
-            AnimatedVisibility(
-                visible = controller.expanded,
-                enter =
-                    expandVertically(VipiMotion.smoothIntSize(motionEnabled)) +
-                        fadeIn(VipiMotion.fadeSpec(motionEnabled)),
-                exit =
-                    shrinkVertically(VipiMotion.exitFastIntSize(motionEnabled)) +
-                        fadeOut(VipiMotion.fadeSpec(motionEnabled)),
-            ) {
-                VoiceNoteTranscriptCard(
-                    controller = controller,
-                    elapsedMs = elapsedMs,
-                    practiceLanguage = practiceLanguage,
-                    nativeLanguage = nativeLanguage,
-                    translation = translation,
-                    globalShowingMeaning = globalShowingMeaning,
-                    motionEnabled = motionEnabled,
-                    openAudio = openAudio,
-                )
+                AnimatedVisibility(
+                    visible = controller.expanded,
+                    enter =
+                        expandVertically(VipiMotion.smoothIntSize(motionEnabled)) +
+                            fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+                    exit =
+                        shrinkVertically(VipiMotion.exitFastIntSize(motionEnabled)) +
+                            fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+                ) {
+                    VoiceNoteTranscriptCard(
+                        controller = controller,
+                        elapsedMs = elapsedMs,
+                        practiceLanguage = practiceLanguage,
+                        nativeLanguage = nativeLanguage,
+                        translation = translation,
+                        globalShowingMeaning = globalShowingMeaning,
+                        motionEnabled = motionEnabled,
+                        openAudio = openAudio,
+                    )
+                }
             }
         }
         if (!outgoing) Spacer(Modifier.width(32.dp))
     }
 
-    if (controller.optInPromptVisible) {
+    if (controller.canShowTrigger && controller.optInPromptVisible) {
         VoiceCaptionsOptInDialog(
             onConfirm = { controller.confirmOptInAndTranscribe(openAudio) },
             onDismiss = { controller.dismissOptInPrompt() },

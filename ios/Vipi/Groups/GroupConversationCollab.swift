@@ -115,6 +115,16 @@ extension GroupConversationView {
             } else {
                 LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
                     .padding(.horizontal, 18)
+                DeepImmersionTooltipBanner(
+                    mode: state.immersionMode,
+                    onSwitchToShallow: {
+                        state.immersionMode = .incremental
+                    },
+                    onDismissed: {
+                        state.gestureCoach.markDeepImmersionTooltipDismissed()
+                    }
+                )
+                .padding(.horizontal, 18)
                 if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,

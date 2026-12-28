@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -17,8 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -178,10 +181,12 @@ internal fun GrammarFullScreenPane(
             onSpeak = { onSpeak(messageText) },
         )
         GrammarSentenceRail(
+            lang = engine.lang,
             data = data,
             hiSet = hiSet,
             compact = scrollState.value > 60,
             palette = palette,
+            onSpeak = { onSpeak(messageText) },
             onSelectToken = { idx ->
                 activeConstrIdx = -1
                 navStack.clear()
@@ -283,7 +288,7 @@ private fun GrammarPaneScrollBody(
     val altIndex = paneState.altIndex
     val showExtras = paneState.showExtras
     val scope = rememberCoroutineScope()
-    val speakDesc = stringResource(R.string.grammar_speak)
+    val isDark = isDarkGrammarPalette(palette)
     Column(
         modifier =
             modifier
@@ -303,52 +308,20 @@ private fun GrammarPaneScrollBody(
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .testTag("grammar-entry-pane-2x"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (data.phrases.isNotEmpty()) {
             data.phrases.forEachIndexed { pIdx, phrase ->
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.practiceFill.copy(alpha = 0.45f))
-                            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
-                            .testTag("grammar-2x-phrase-$pIdx"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = phrase.displayForm,
-                            color = palette.practiceInk,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = phrase.meaning,
-                            color = palette.ink,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        if (phrase.explanation.isNotEmpty()) {
-                            Text(
-                                text = phrase.explanation,
-                                color = palette.secondary,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                            )
-                        }
-                    }
-                    GrammarIconAction(
-                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                        description = "$speakDesc: ${phrase.displayForm}",
-                        tint = palette.action,
-                        onClick = { onSpeak(phrase.displayForm) },
-                        tag = "grammar-2x-phrase-speak-$pIdx",
-                    )
-                }
+                GrammarPhraseAccentCard(
+                    title = phrase.displayForm,
+                    subtitle = phrase.meaning,
+                    explanation = phrase.explanation,
+                    isDark = isDark,
+                    palette = palette,
+                    onSpeak = { onSpeak(phrase.displayForm) },
+                    tag = "grammar-2x-phrase-$pIdx",
+                    speakTag = "grammar-2x-phrase-speak-$pIdx",
+                )
             }
         }
         when (current) {
@@ -499,77 +472,119 @@ private fun GrammarFullHeader(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GrammarSentenceRail(
+    lang: String,
     data: UniversalMessage,
     hiSet: Set<Int>,
     compact: Boolean,
     palette: VipiPalette,
+    onSpeak: () -> Unit,
     onSelectToken: (Int) -> Unit,
 ) {
-    Box(
+    val isDark = isDarkGrammarPalette(palette)
+    val presentRoles = presentPosRoles(data)
+    val speakDesc = stringResource(R.string.grammar_speak)
+    val summary =
+        when {
+            data.registerFlags.isNotEmpty() ->
+                data.registerFlags.first().let {
+                    "${it.variety} · ≈ ${it.stdEquiv.substringBefore('/').trim()}"
+                }
+            data.phrases.isNotEmpty() -> "“${data.phrases.first().meaning}”"
+            else -> ""
+        }
+    Column(
         modifier =
             Modifier.fillMaxWidth()
-                .heightIn(max = if (compact) 76.dp else 172.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .testTag("grammar-rail-2x")
+                .background(palette.subdued.copy(alpha = if (isDark) 0.42f else 0.48f))
+                .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp)
+                .testTag("grammar-rail-2x"),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
-        CompositionLocalProvider(
-            LocalLayoutDirection provides
-                if (data.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(max = if (compact) 76.dp else 184.dp)
+                    .verticalScroll(rememberScrollState())
         ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            CompositionLocalProvider(
+                LocalLayoutDirection provides
+                    if (data.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
-                data.tokens.forEachIndexed { idx, tok ->
-                    if (tok.kind == "punct") return@forEachIndexed
-                    val hi = idx in hiSet
-                    val p = tok.primary
-                    val top =
-                        if (data.isRtl && p != null && p.dialectTag.isEmpty()) p.reading
-                        else tok.raw
-                    val gloss = p?.shortGloss ?: "?"
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier =
-                            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (hi) palette.practiceFill else palette.surface)
-                                .then(
-                                    if (tok.kind == "word") {
-                                        Modifier.clickable(role = Role.Button) {
-                                                onSelectToken(idx)
-                                            }
-                                            .semantics { contentDescription = "$top: $gloss" }
-                                            .testTag("grammar-rail-tok-$idx")
-                                    } else Modifier
-                                )
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            top,
-                            color = if (hi) palette.practiceInk else palette.ink,
-                            fontSize = 16.sp,
-                            lineHeight = 22.sp,
-                            fontWeight = if (hi) FontWeight.SemiBold else FontWeight.Normal,
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    data.tokens.forEachIndexed { idx, tok ->
+                        if (tok.kind == "punct") return@forEachIndexed
+                        GrammarAnatomyTokenPill(
+                            lang = lang,
+                            tok = tok,
+                            active = idx in hiSet,
+                            dial =
+                                data.registerFlags.firstOrNull {
+                                    it.surface == tok.raw && it.localForm != "ما ... ش"
+                                },
+                            isDark = isDark,
+                            palette = palette,
+                            onClick = { onSelectToken(idx) },
+                            tag = "grammar-rail-tok-$idx",
+                            heroScale = !compact,
                         )
-                        if (tok.kind == "word") {
-                            CompositionLocalProvider(
-                                LocalLayoutDirection provides LayoutDirection.Ltr
-                            ) {
-                                Text(
-                                    gloss,
-                                    color = if (hi) palette.practiceInk else palette.secondary,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
                     }
                 }
+            }
+        }
+        if (!compact) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GrammarPosLegendRow(
+                    roles = presentRoles,
+                    isDark = isDark,
+                    palette = palette,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    color = palette.action.copy(alpha = if (isDark) 0.22f else 0.12f),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(0.75.dp, palette.action.copy(alpha = 0.35f)),
+                    modifier =
+                        Modifier.heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button, onClick = onSpeak)
+                            .semantics { contentDescription = speakDesc },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                            contentDescription = null,
+                            tint = palette.action,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = speakDesc,
+                            color = palette.action,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            if (summary.isNotEmpty()) {
+                Text(
+                    text = summary,
+                    color = palette.secondary,
+                    fontSize = 12.5.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -583,15 +598,16 @@ private fun GrammarClauseStrip(
     onToggle: (Int) -> Unit,
     onSpeakClause: (String) -> Unit = {},
 ) {
+    val isDark = isDarkGrammarPalette(palette)
+    val plum = GrammarPosRole.PHRASE.accent(isDark)
     val active = constructions.getOrNull(activeIdx)
     val speakDesc = stringResource(R.string.grammar_speak)
     Column(
         modifier =
             Modifier.fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 6.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
                 .testTag("grammar-clause-strip-2x"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -601,47 +617,73 @@ private fun GrammarClauseStrip(
             constructions.take(5).forEachIndexed { ci, con ->
                 val sel = ci == activeIdx
                 val label = "${con.shortLabel}  ${con.surface}".trim()
-                Box(
+                Surface(
+                    color = GrammarPosRole.PHRASE.tintSurface(isDark, active = sel),
+                    shape = RoundedCornerShape(10.dp),
+                    border =
+                        BorderStroke(
+                            if (sel) 1.5.dp else 0.75.dp,
+                            GrammarPosRole.PHRASE.borderColor(isDark, active = sel),
+                        ),
                     modifier =
                         Modifier.heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (sel) palette.practiceFill else palette.subdued)
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable(role = Role.Button) { onToggle(ci) }
                             .semantics { contentDescription = con.label }
-                            .padding(horizontal = 10.dp)
                             .testTag("grammar-clause-pill-${con.type}"),
-                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = label,
-                        color = if (sel) palette.practiceInk else palette.action,
-                        fontSize = 12.sp,
-                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier =
+                                Modifier.width(3.dp)
+                                    .height(26.dp)
+                                    .background(if (sel) plum else plum.copy(alpha = 0.65f))
+                        )
+                        Text(
+                            text = label,
+                            color = if (sel || isDark) plum else palette.ink,
+                            fontSize = 12.sp,
+                            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                        )
+                    }
                 }
             }
         }
         if (active != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                color = GrammarPosRole.PHRASE.tintSurface(isDark, active = false),
+                shape = RoundedCornerShape(10.dp),
+                border =
+                    BorderStroke(
+                        0.75.dp,
+                        GrammarPosRole.PHRASE.borderColor(isDark, active = false),
+                    ),
             ) {
-                Text(
-                    text = active.explanation,
-                    color = palette.secondary,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.weight(1f).testTag("grammar-clause-expl-2x"),
-                )
-                if (active.surface.isNotBlank()) {
-                    GrammarIconAction(
-                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                        description = "$speakDesc: ${active.surface}",
-                        tint = palette.action,
-                        onClick = { onSpeakClause(active.surface) },
-                        tag = "grammar-clause-speak-2x",
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = active.explanation,
+                        color = palette.secondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        modifier =
+                            Modifier.weight(1f)
+                                .padding(vertical = 8.dp)
+                                .testTag("grammar-clause-expl-2x"),
                     )
+                    if (active.surface.isNotBlank()) {
+                        GrammarIconAction(
+                            icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                            description = "$speakDesc: ${active.surface}",
+                            tint = plum,
+                            onClick = { onSpeakClause(active.surface) },
+                            tag = "grammar-clause-speak-2x",
+                        )
+                    }
                 }
             }
         }

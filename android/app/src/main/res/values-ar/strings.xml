@@ -1398,9 +1398,9 @@
     <string name="chat_tap_to_retry" formatted="false">انقر لإعادة المحاولة</string>
     <string name="mambo_hero_headline" formatted="false">دردش مع أصدقائك. واكتسب لغة جديدة.</string>
     <string name="mambo_hero_subtitle" formatted="false">مراسلات ومكالمات خاصة مشفّرة من طرف إلى طرف — وتتحوّل محادثاتك اليومية إلى انغماس لغوي مباشرة على جهازك.</string>
-    <string name="mambo_hero_maya_message" formatted="false">هل نحتسي coffee غدًا؟</string>
-    <string name="mambo_hero_maya_word" formatted="false">coffee</string>
-    <string name="mambo_hero_you_reply" formatted="false">ممتاز! أراك الساعة 6</string>
+    <string name="mambo_hero_maya_message" formatted="false">انتظر — هل لحقت حقًا بـ last train؟ احكِ لي كل شيء عند عودتك، أبقيت لك عشاءً دافئًا.</string>
+    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_you_reply" formatted="false">بصعوبة! ما زلت ألتقط أنفاسي — أراك بعد عشر دقائق.</string>
     <string name="mambo_hero_encryption_caption" formatted="false">محادثات ورسائل صوتية ومكالمات مشفّرة من طرف إلى طرف</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">انقر مرتين على الرسالة لإظهار دليل النطق.</string>
     <string name="inbox_find_by_username" formatted="false">البحث باسم المستخدم</string>
@@ -1512,7 +1512,7 @@
     <string name="battery_guidance_body" formatted="false">تسببت قيود البطارية في Android في تأخير فحص الرسائل في الخلفية على هذا الجهاز. اسمح باستخدام البطارية دون قيود لتطبيق Vipi لتصل الردود سريعاً.</string>
     <string name="battery_guidance_action" formatted="false">إعدادات البطارية</string>
     <string name="battery_guidance_dismiss" formatted="false">إغلاق</string>
-    <string name="guest_try_it_now" formatted="false">جرّب الآن</string>
+    <string name="guest_try_it_now" formatted="false">ابدأ الدردشة</string>
     <string name="guest_start_chatting" formatted="false">ابدأ الدردشة</string>
     <string name="guest_save_account" formatted="false">احفظ حسابك</string>
     <string name="guest_save_account_short" formatted="false">حفظ الحساب</string>
@@ -1942,7 +1942,7 @@
     <string name="atlas_sheet_subtitle">انتقل إلى أي مكان في Vipi بلمسة واحدة — كل المزايا مجانية للجميع.</string>
     <string name="atlas_dest_grammar">القواعد</string>
     <string name="atlas_dest_etiquette">آداب التواصل</string>
-    <string name="atlas_dest_share_target">المشاركة السريعة</string>
+    <string name="atlas_dest_share_target">المكان والطقوس</string>
     <string name="atlas_parcels_title">الطرود المؤرشفة</string>
     <string name="atlas_parcels_subtitle">إصدارات الجمعة الأولى الشهرية التي يمكنك استكشافها في أي وقت.</string>
 
@@ -2280,4 +2280,52 @@
     <string name="reaction_label_clap">تصفيق</string>
     <string name="reaction_label_sparkles">بريق</string>
     <string name="reaction_label_hundred">مئة بالمئة</string>
+    <string name="guest_join_to_chat" formatted="false">انضم للدردشة</string>
+    <string name="guest_join_to_chat_with_friend">انضم للدردشة مع %1$s</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">الانغماس العميق قيد التشغيل</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">تظهر الرسائل بلغة صديقك أولًا. اضغط مطولًا لرؤيتها بلغتك — أو بدّل إلى الخفيف للترجمة المتقابلة.</string>
+    <string name="deep_immersion_tooltip_switch_shallow" formatted="false">التبديل إلى الخفيف</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">إبقاء العميق</string>
+    <string name="horizon_sun_ritual_a11y">طقس الشروق متوهج، %1$s. اضغط للفتح أو اسحب لضبط الوقت.</string>
+    <string name="horizon_moon_ritual_a11y">فانوس المساء متوهج، %1$s. اضغط للفتح أو اسحب لضبط الوقت.</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">فتح الطقس</string>
+    <string name="home_place_pill_a11y">%1$s. فتح المكان والطقوس. %2$s</string>
+    <string name="place_studio_title" formatted="false">المكان والطقوس</string>
+    <string name="place_studio_vibe_section" formatted="false">أجواؤك الآن</string>
+    <string name="place_vibe_home" formatted="false">المنزل</string>
+    <string name="place_vibe_cafe" formatted="false">مقهى</string>
+    <string name="place_vibe_walking" formatted="false">مشي</string>
+    <string name="place_vibe_studio" formatted="false">استوديو</string>
+    <string name="place_vibe_traveling" formatted="false">سفر</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">قوس الشمس والقمر</string>
+    <string name="place_studio_dawn_label" formatted="false">شمس الفجر</string>
+    <string name="place_studio_moon_label" formatted="false">قمر المساء</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">فتح طقس الصباح</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">فتح طقس المساء</string>
+    <string name="gesture_tooltip_tap_headline" formatted="false">اضغط للاستماع بصوت عالٍ</string>
+    <string name="gesture_tooltip_tap_body" formatted="false">اضغط على الرسالة لسماع النطق الطبيعي.</string>
+    <string name="gesture_tooltip_hold_headline">اضغط مطولًا في أي مكان للمعاينة بلغة %1$s</string>
+    <string name="gesture_tooltip_hold_body" formatted="false">اضغط باستمرار في أي مكان على الشاشة دون الحاجة للتصويب.</string>
+    <string name="gesture_tooltip_pinch_headline" formatted="false">قرّب بإصبعين لعرض القواعد</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">كبّر لاستعراض القواعد كلمة بكلمة (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_your_language" formatted="false">لغتك</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">كل الإيماءات</string>
+    <string name="gesture_disambiguation_headline">معاينة بلغة %1$s — ارفع إصبعك عند الانتهاء</string>
+    <string name="gesture_legend_tap_hear" formatted="false">ضغط ← استماع</string>
+    <string name="gesture_legend_tap_react" formatted="false">ضغط + ← تفاعل</string>
+    <string name="gesture_legend_pinch_grammar" formatted="false">تقرّيب ← قواعد</string>
+    <string name="gesture_guide_title" formatted="false">إيماءات الرسائل</string>
+    <string name="gesture_guide_tile_tap_gesture" formatted="false">اضغط</string>
+    <string name="gesture_guide_tile_tap_outcome" formatted="false">استمع</string>
+    <string name="gesture_guide_tile_tap_detail" formatted="false">اضغط على أي رسالة لسماعها.</string>
+    <string name="gesture_guide_tile_hold_gesture" formatted="false">اضغط مطولًا</string>
+    <string name="gesture_guide_tile_hold_outcome" formatted="false">معاينة</string>
+    <string name="gesture_guide_tile_hold_detail" formatted="false">اضغط مطولًا في أي مكان لكشف الترجمة.</string>
+    <string name="gesture_guide_tile_pinch_gesture" formatted="false">قرّب بإصبعين</string>
+    <string name="gesture_guide_tile_pinch_outcome" formatted="false">قواعد</string>
+    <string name="gesture_guide_tile_pinch_detail" formatted="false">كبّر لعرض ملاحظات القواعد.</string>
+    <string name="gesture_guide_tile_react_gesture" formatted="false">اضغط +</string>
+    <string name="gesture_guide_tile_react_outcome" formatted="false">تفاعل</string>
+    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">اضغط + للتفاعل · اسحب يمينًا للرد.</string>
+    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">اضغط + للتفاعل · اسحب يسارًا للرد.</string>
 </resources>

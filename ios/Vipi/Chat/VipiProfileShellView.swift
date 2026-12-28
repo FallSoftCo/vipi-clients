@@ -26,6 +26,7 @@ struct VipiProfileSelfActions {
     var onOpenRhythmWizard: () -> Void = {}
     var onOpenAloneTime: () -> Void = {}
     var onOpenSettings: () -> Void = {}
+    var onOpenDirectory: (() -> Void)? = nil
 }
 
 /// Footer actions unique to 1:1 Contact profile (`.contact`).
@@ -290,6 +291,25 @@ struct VipiProfileShellView<AvatarHero: View>: View {
             selfChip(title: "Your look", systemImage: "paintbrush", action: actions.onOpenYourLook)
             selfChip(title: "Alone Time", systemImage: "moon", action: actions.onOpenAloneTime)
             selfChip(title: "Settings", systemImage: "gearshape", action: actions.onOpenSettings)
+            if let onOpenDirectory = actions.onOpenDirectory {
+                Button {
+                    VipiHaptics.selectionChanged()
+                    onOpenDirectory()
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiDesign.ink)
+                        .frame(width: 44, height: 44)
+                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(VipiDesign.outline.opacity(0.7), lineWidth: 0.75)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Studio"))
+                .accessibilityIdentifier("vipi-profile-shell-studio")
+            }
         }
         .padding(.horizontal, 20)
     }

@@ -64,6 +64,8 @@ targets:
         buildPhase: resources
       - path: ../data/grammar/grammar-catalog-v1.json
         buildPhase: resources
+      - path: ../data/slang/slang-catalog-v1.json
+        buildPhase: resources
       - path: ../data/tutorial/coffee-lesson.json
         buildPhase: resources
       - path: ../data/scriptcore/IndicXlitEncoder.mlpackage
@@ -255,6 +257,7 @@ targets:
       - path: VipiNotificationService/PrivacyInfo.xcprivacy
         buildPhase: resources
       - path: Vipi/Notifications/NotificationAccess.swift
+      - path: Vipi/Notifications/NotificationCommunicationAvatar.swift
       - path: Vipi/Notifications/NotificationEnvelope.swift
       - path: Vipi/Notifications/NotificationGroupV2Envelope.swift
       - path: Vipi/Notifications/NotificationImmersion.swift
