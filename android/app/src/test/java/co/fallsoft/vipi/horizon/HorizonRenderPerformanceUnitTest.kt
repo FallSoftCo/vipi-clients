@@ -312,6 +312,114 @@ class HorizonRenderPerformanceUnitTest {
     }
 
     @Test
+    fun cyclicSliceFeatherAlpha_matchesAcrossPanoramaWrapSeam() {
+        val segW = 400f
+        val feather = 48f
+        val circ = 1200f
+        // Slice 0 starts at x = 0 and wraps again at x = circ.
+        val alphaAtStart = HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(0f, 0f, feather)
+        val alphaAtWrap =
+            HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(circ, circ, feather)
+        assertEquals(0.5f, alphaAtStart, 0.0001f)
+        assertEquals(0.5f, alphaAtWrap, 0.0001f)
+        assertEquals(
+            0f,
+            HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(
+                circ - feather,
+                circ,
+                feather,
+            ),
+            0.0001f,
+        )
+        assertEquals(
+            1f,
+            HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(feather, 0f, feather),
+            0.0001f,
+        )
+        // Mid-slice stays completely opaque.
+        assertEquals(
+            1f,
+            HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(segW * 0.5f, 0f, feather),
+            0.0001f,
+        )
+    }
+
+    @Test
+    fun panoramaScaleX_invertsToUniformAspectRatioWhenDownsampled() {
+        val circPx = 6_000f
+        val stripW = HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(circPx, 780f)
+        assertEquals(4096, stripW)
+        val recordScaleX = HorizonBackdropCacheKey.panoramaScaleX(circPx, stripW)
+        val drawScaleX = circPx / stripW.toFloat()
+        assertEquals(1f, recordScaleX * drawScaleX, 0.0001f)
+        assertTrue(recordScaleX in 0.5f..1f)
+        assertEquals(1f, HorizonBackdropCacheKey.panoramaScaleX(Float.NaN, stripW), 0.0001f)
+    }
+
+    @Test
+    fun backdropCacheKey_invalidatesWhenTimezoneStopOffsetsChange() {
+        val places = listOf("us/nyc/brooklyn/williamsburg", "uk/london/soho")
+        val sigA =
+            HorizonBackdropCacheKey.timezoneSignature(
+                listOf(
+                    HorizonTimezoneStop(0f, -300, "NYC"),
+                    HorizonTimezoneStop(0.5f, 0, "London"),
+                )
+            )
+        val sigB =
+            HorizonBackdropCacheKey.timezoneSignature(
+                listOf(
+                    HorizonTimezoneStop(0f, -240, "NYC-DST"),
+                    HorizonTimezoneStop(0.5f, 60, "London-BST"),
+                )
+            )
+        val keyA =
+            HorizonBackdropCacheKey.from(
+                HorizonBackdropCacheInput(
+                    widthPx = 1080f,
+                    heightPx = 800f,
+                    localMinuteOfDay = 600,
+                    placeIds = places,
+                    selfBuildingId = null,
+                    peerBuildingIds = emptyMap(),
+                    foregroundBuildingIds = emptyList(),
+                    expandFraction = 0.85f,
+                    darkTheme = false,
+                    aloneTimeActive = false,
+                    panOffsetPx = 0f,
+                    activeStudioScene = true,
+                    activeRitualWindow = false,
+                    hasTimezoneStops = true,
+                    worldCircumferencePx = 2_400f,
+                    timezoneStopsSignature = sigA,
+                )
+            )
+        val keyB =
+            HorizonBackdropCacheKey.from(
+                HorizonBackdropCacheInput(
+                    widthPx = 1080f,
+                    heightPx = 800f,
+                    localMinuteOfDay = 600,
+                    placeIds = places,
+                    selfBuildingId = null,
+                    peerBuildingIds = emptyMap(),
+                    foregroundBuildingIds = emptyList(),
+                    expandFraction = 0.85f,
+                    darkTheme = false,
+                    aloneTimeActive = false,
+                    panOffsetPx = 0f,
+                    activeStudioScene = true,
+                    activeRitualWindow = false,
+                    hasTimezoneStops = true,
+                    worldCircumferencePx = 2_400f,
+                    timezoneStopsSignature = sigB,
+                )
+            )
+        assertNotEquals(keyA, keyB)
+        assertEquals("", HorizonBackdropCacheKey.timezoneSignature(emptyList()))
+    }
+
+    @Test
     fun friendNamePillClampsInsideLandscapeSafeArea() {
         // Pixel 6 landscape (299dp canvas) with no extra nav inset: pill must stay >= 8dp from
         // bottom.

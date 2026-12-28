@@ -183,6 +183,13 @@ enum HorizonForegroundBuildingPainter {
         }
     }
 
+    /// Linear feather alpha (`0 -> 0.5 -> 1`) across `[segLeft - feather, segLeft + feather]`
+    /// with unclipped endpoints so wrap seams match identically (`0.5` at both `x = 0` and `x = circPt`).
+    nonisolated static func cyclicSliceFeatherAlpha(x: CGFloat, segLeft: CGFloat, feather: CGFloat) -> CGFloat {
+        guard feather.isFinite, feather > 0.001 else { return 1 }
+        return min(max((x - (segLeft - feather)) / (2 * feather), 0), 1)
+    }
+
     nonisolated static func drawCyclicTimezoneSkyColumns(
         stops: [HorizonTimezoneStop],
         utcMinutes: Int,
@@ -412,28 +419,30 @@ enum HorizonForegroundBuildingPainter {
                     skyWash: p.skyWash,
                     aloneTimeActive: p.aloneTimeActive,
                     includeSolarGlaze: false,
+                    segmentLeftPt: p.isPanoramicStrip ? p.segLeft : 0,
+                    segmentWidthPt: p.isPanoramicStrip ? p.segW : nil,
                     in: &layerCtx,
                     size: size
                 )
             }
             if p.featherLeftEdge {
-                let fadeStart = max(clipL, p.segLeft - p.featherPt)
-                let fadeEnd = min(clipR, p.segLeft + p.featherPt)
+                // Use unclipped [segLeft - feather, segLeft + feather] gradient endpoints so
+                // wrapped slices meet at exact alpha=0.5 on both x=0 and x=circPt.
+                let fadeStart = p.segLeft - p.featherPt
+                let fadeEnd = p.segLeft + p.featherPt
                 let clipW = max(1, clipR - clipL)
                 if fadeEnd > fadeStart + 1 {
-                    let endStop = min(1.0, max(0.01, (fadeEnd - clipL) / clipW))
                     layerCtx.blendMode = .destinationIn
                     layerCtx.fill(
                         Path(CGRect(x: clipL, y: 0, width: clipW, height: size.height)),
                         with: .linearGradient(
                             Gradient(stops: [
                                 .init(color: .clear, location: 0.0),
-                                .init(color: .black.opacity(0.5), location: endStop * 0.5),
-                                .init(color: .black, location: endStop),
+                                .init(color: .black.opacity(0.5), location: 0.5),
                                 .init(color: .black, location: 1.0)
                             ]),
-                            startPoint: CGPoint(x: clipL, y: 0),
-                            endPoint: CGPoint(x: clipR, y: 0)
+                            startPoint: CGPoint(x: fadeStart, y: 0),
+                            endPoint: CGPoint(x: fadeEnd, y: 0)
                         )
                     )
                 }

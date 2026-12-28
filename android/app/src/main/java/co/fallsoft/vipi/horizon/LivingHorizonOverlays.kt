@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -246,7 +246,7 @@ internal fun HorizonHeldPebbleNode(
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.offset {
+            Modifier.absoluteOffset {
                     IntOffset(
                         with(density) { (pebble.centerXPt - hitW * 0.5f).dp.roundToPx() },
                         with(density) { (pebble.centerYPt - hitH * 0.5f).dp.roundToPx() },
@@ -313,7 +313,7 @@ internal fun HorizonWayfinderTouchTarget(
 
     Box(
         modifier =
-            Modifier.offset {
+            Modifier.absoluteOffset {
                     IntOffset(
                         with(density) { leftPt.dp.roundToPx() },
                         with(density) { (shimmer.baselineYPt - 22f).dp.roundToPx() },
@@ -446,7 +446,7 @@ internal fun HorizonPromenadeFriendHitNode(
     Box(
         contentAlignment = Alignment.BottomCenter,
         modifier =
-            Modifier.offset {
+            Modifier.absoluteOffset {
                     val pose =
                         HorizonArchitectureCatalog.computeWalkPose(
                             orb.peerId,

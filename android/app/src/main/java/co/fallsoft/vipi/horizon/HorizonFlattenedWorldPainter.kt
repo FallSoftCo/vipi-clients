@@ -623,6 +623,8 @@ object HorizonFlattenedWorldPainter {
         aloneTimeActive: Boolean = false,
         buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.BUILDINGS_PACK_V1,
         includeSolarGlaze: Boolean = true,
+        segmentLeftPx: Float = 0f,
+        segmentWidthPx: Float = size.width,
     ) {
         val groundTopPx = (viewport.promenadeFootYPt - 10f) * pxPerPt
         drawBlendedGroundPlane(
@@ -642,11 +644,12 @@ object HorizonFlattenedWorldPainter {
             )
         val selected = List(count) { idx -> pool[idx % pool.size] }
         val glow = computeSolarNightGlow(localMinuteOfDay, aloneTimeActive)
-        val targetWidthPx = (size.width / (count + 0.4f)).coerceIn(72f * pxPerPt, 168f * pxPerPt)
+        val safeSegW = segmentWidthPx.coerceAtLeast(1f)
+        val targetWidthPx = (safeSegW / (count + 0.4f)).coerceIn(72f * pxPerPt, 168f * pxPerPt)
 
         selected.forEachIndexed { idx, bld ->
             val frac = (idx + 0.5f) / count.toFloat()
-            val cx = size.width * (0.08f + frac * 0.84f)
+            val cx = segmentLeftPx + safeSegW * (0.08f + frac * 0.84f)
             drawPackBuilding(
                 building = bld,
                 centerX = cx,

@@ -29,6 +29,22 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
     public let isPanoramicStrip: Bool
     public let stripWidthPx: Int
     public let stripHeightPx: Int
+    public let timezoneStopsSignature: String
+
+    public static func timezoneSignature(_ stops: [HorizonTimezoneStop]) -> String {
+        guard stops.count >= 2 else { return "" }
+        return stops.map { stop in
+            let xMilli = stop.xFrac.isFinite ? Int((stop.xFrac * 1000).rounded()) : 0
+            return "\(xMilli):\(stop.utcOffsetMinutes)"
+        }.joined(separator: ",")
+    }
+
+    public static func panoramaScaleX(worldCircumferencePx: CGFloat, stripWidthPx: Int) -> CGFloat {
+        guard worldCircumferencePx.isFinite, worldCircumferencePx >= 1, stripWidthPx >= 1 else {
+            return 1
+        }
+        return min(max(CGFloat(stripWidthPx) / worldCircumferencePx, 0.5), 1.0)
+    }
 
     public static func canCachePanoramaStrip(worldCircumferencePx: CGFloat, heightPx: CGFloat) -> Bool {
         guard worldCircumferencePx.isFinite, heightPx.isFinite else { return false }
@@ -60,7 +76,8 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         activeStudioScene: Bool,
         activeRitualWindow: Bool,
         hasTimezoneStops: Bool,
-        worldCircumferencePt: CGFloat = 0
+        worldCircumferencePt: CGFloat = 0,
+        timezoneStopsSignature: String = ""
     ) {
         let safeScale = (scale.isFinite && scale > 0) ? min(max(scale, 1), 3) : 2
         let safeW = (widthPt.isFinite && widthPt > 0) ? min(widthPt, CGFloat(Self.maxPanoramaStripPx)) : 1
@@ -108,6 +125,7 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         self.isPanoramicStrip = usePanorama
         self.stripWidthPx = stripW
         self.stripHeightPx = usePanorama ? resolvedHeightPx : 0
+        self.timezoneStopsSignature = timezoneStopsSignature
     }
 }
 
@@ -364,14 +382,27 @@ public final class HorizonRenderCache: @unchecked Sendable {
             ? CGFloat(key.stripHeightPx) / max(1, sizePt.height)
             : CGFloat(key.widthPx) / max(1, sizePt.width)
         let scale = (rawScale.isFinite && rawScale > 0) ? min(max(rawScale, 0.5), 3) : 2
+        let stripScaleX: CGFloat =
+            key.isPanoramicStrip
+            ? HorizonBackdropCacheKey.panoramaScaleX(
+                worldCircumferencePx: sizePt.width * scale,
+                stripWidthPx: key.stripWidthPx
+            )
+            : 1.0
         let renderSizePt: CGSize =
             key.isPanoramicStrip
             ? CGSize(
-                width: min(sizePt.width, CGFloat(key.stripWidthPx) / max(0.5, scale)),
+                width: max(1, sizePt.width * stripScaleX),
                 height: sizePt.height
             )
             : sizePt
-        let rendered = Self.rasterizeSwiftUIGraphics(sizePt: renderSizePt, scale: scale, draw: renderer)
+        let logicalSizePt = sizePt
+        let rendered = Self.rasterizeSwiftUIGraphics(sizePt: renderSizePt, scale: scale) { ctx, _ in
+            if stripScaleX < 0.9999 {
+                ctx.scaleBy(x: stripScaleX, y: 1.0)
+            }
+            renderer(&ctx, logicalSizePt)
+        }
         guard let rendered else { return nil }
 
         lock.lock()

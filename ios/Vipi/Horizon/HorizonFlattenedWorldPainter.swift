@@ -447,6 +447,8 @@ enum HorizonFlattenedWorldPainter {
         aloneTimeActive: Bool = false,
         buildingPack: HorizonBuildingPack = HorizonBuildingPackCodec.buildingsPackV1,
         includeSolarGlaze: Bool = true,
+        segmentLeftPt: CGFloat = 0,
+        segmentWidthPt: CGFloat? = nil,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -466,12 +468,13 @@ enum HorizonFlattenedWorldPainter {
         let maxCount = max(minCount, min(6, profile.maxStructures))
         let count = min(max(pool.count, minCount), maxCount)
         let glow = computeSolarNightGlow(localMinuteOfDay: localMinuteOfDay, aloneTimeActive: aloneTimeActive)
-        let targetWidth = min(max(size.width / (CGFloat(count) + 0.4), 72), 168)
+        let safeSegW = max(1, segmentWidthPt ?? size.width)
+        let targetWidth = min(max(safeSegW / (CGFloat(count) + 0.4), 72), 168)
 
         for idx in 0..<count {
             let bld = pool[idx % pool.count]
             let frac = (CGFloat(idx) + 0.5) / CGFloat(count)
-            let cx = size.width * (0.08 + frac * 0.84)
+            let cx = segmentLeftPt + safeSegW * (0.08 + frac * 0.84)
             HorizonBuildingPackPainter.draw(
                 bld,
                 centerX: cx,

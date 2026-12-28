@@ -156,6 +156,39 @@ public enum LivingHorizonAnimationPolicy: Sendable {
     }
 }
 
+/// Non-reactive phase accumulator preserving the exact paused frame and resuming continuously
+/// across idle/wake transitions with zero visual jump/snap (parity with Android `Animatable`).
+@MainActor
+public final class HorizonPhaseHolder {
+    private static let cycleDurationSeconds: TimeInterval = 3.6
+    private var lastPhase: CGFloat = 0.35
+    private var lastActiveSeconds: TimeInterval?
+
+    public init() {}
+
+    public func resolve(seconds: TimeInterval, paused: Bool) -> CGFloat {
+        guard seconds.isFinite else { return lastPhase }
+        if paused {
+            lastActiveSeconds = nil
+            return lastPhase
+        }
+        if let prev = lastActiveSeconds {
+            let delta = max(0, seconds - prev)
+            let next = (Double(lastPhase) + delta / Self.cycleDurationSeconds)
+                .truncatingRemainder(dividingBy: 1.0)
+            lastPhase = CGFloat(next)
+        }
+        lastActiveSeconds = seconds
+        return lastPhase
+    }
+}
+
+struct HorizonPanGestureState: Equatable {
+    var panDeltaPt: CGFloat = 0
+    var isHorizontal: Bool? = nil
+    var isDragging: Bool = false
+}
+
 /// Immutable cache key for derived Horizon geometry/slot planning across SwiftUI `body` passes.
 struct LivingHorizonDerivedCacheKey: Equatable {
     let widthPt: CGFloat
@@ -211,10 +244,11 @@ public struct LivingHorizonCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var committedPanPt: CGFloat = 0
-    @State private var activeDragPanPt: CGFloat = 0
+    @GestureState private var dragGesture = HorizonPanGestureState()
     @State private var wakeSeq: Int = 0
     @State private var inSettleWindow: Bool = true
     @State private var derivedCache = LivingHorizonDerivedCache()
+    @State private var phaseHolder = HorizonPhaseHolder()
 
     public init(
         state: LivingHorizonUiState,
@@ -265,8 +299,8 @@ public struct LivingHorizonCanvas: View {
     }
 
     public var body: some View {
-        let effectivePanPt = state.panOffsetPt + committedPanPt + activeDragPanPt
-        let isInteracting = activeDragPanPt != 0
+        let effectivePanPt = state.panOffsetPt + committedPanPt + dragGesture.panDeltaPt
+        let isInteracting = dragGesture.isDragging
         let wakeToken = WakeToken(
             sceneActive: scenePhase == .active,
             reduceMotion: reduceMotion,
@@ -282,74 +316,7 @@ public struct LivingHorizonCanvas: View {
         GeometryReader { proxy in
             let width = max(proxy.size.width, 160)
             let bottomSafeInsetPt = proxy.safeAreaInsets.bottom
-            let cacheKey = LivingHorizonDerivedCacheKey(
-                widthPt: width,
-                state: state,
-                effectivePanPt: effectivePanPt,
-                darkTheme: colorScheme == .dark,
-                isRtl: isRtl,
-                reduceMotion: reduceMotion
-            )
-            let derived = derivedCache.resolve(key: cacheKey) {
-                let layout = buildSceneLayout(viewportWidth: width)
-                let distinctPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
-                    primaryPlaceId: state.placeId,
-                    peerPlaceIds: state.peerPlaceIds + Array(state.peerPlaceByPeerId.values)
-                )
-                let resolvedPlaceScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
-                let resolvedGeoBiome =
-                    resolvedPlaceScene == nil
-                    ? HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
-                    : nil
-                let hasSelfStudioPresence =
-                    (state.selfActiveBuildingId?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        == false)
-                    || state.selfMirrorIdentity != nil
-                    || state.forceStudioPlaceScene
-                let activeStudioScene =
-                    (!layout.isCalmEmptyDaySky || state.forcePlaceScene || hasSelfStudioPresence)
-                    && (distinctPlaces.count >= 2 || resolvedPlaceScene != nil || resolvedGeoBiome != nil)
-                let placeViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
-                    canvasWidthPt: width,
-                    canvasHeightPt: layout.canvasHeightPt,
-                    expandFraction: layout.expandFraction,
-                    viewBoxW: CGFloat(resolvedPlaceScene?.viewBoxW ?? 960),
-                    viewBoxH: CGFloat(resolvedPlaceScene?.viewBoxH ?? 320),
-                    sceneGroundY: CGFloat(resolvedPlaceScene?.groundY ?? 232)
-                )
-                let foregroundPlan = HorizonForegroundBuildingPainter.buildForegroundPlan(
-                    state: state,
-                    layout: layout,
-                    placeViewport: placeViewport,
-                    distinctPlaceIds: distinctPlaces,
-                    activeStudioScene: activeStudioScene,
-                    effectivePanOffsetPt: effectivePanPt
-                )
-                let orderedDistinctPlaces =
-                    foregroundPlan.orderedPlaceIds.count >= 2
-                    ? foregroundPlan.orderedPlaceIds
-                    : distinctPlaces
-                let alignedPeerOrbs = HorizonForegroundBuildingPainter.alignPeerOrbs(
-                    layout.peerOrbs,
-                    plan: foregroundPlan
-                )
-                let timezoneStops = HorizonWatercolorBackdropCanvas.computeTimezoneStops(
-                    stateStops: state.timezoneStops,
-                    distinctPlaceIds: orderedDistinctPlaces
-                )
-                return LivingHorizonDerivedBundle(
-                    layout: layout,
-                    distinctPlaces: distinctPlaces,
-                    orderedDistinctPlaces: orderedDistinctPlaces,
-                    resolvedPlaceScene: resolvedPlaceScene,
-                    resolvedGeoBiome: resolvedGeoBiome,
-                    activeStudioScene: activeStudioScene,
-                    placeViewport: placeViewport,
-                    foregroundPlan: foregroundPlan,
-                    alignedPeerOrbs: alignedPeerOrbs,
-                    timezoneStops: timezoneStops
-                )
-            }
+            let derived = resolveDerivedBundle(width: width, effectivePanPt: effectivePanPt)
             let layout = derived.layout
             let orderedDistinctPlaces = derived.orderedDistinctPlaces
             let resolvedPlaceScene = derived.resolvedPlaceScene
@@ -377,7 +344,8 @@ public struct LivingHorizonCanvas: View {
                     isInteracting: isInteracting,
                     inSettleWindow: inSettleWindow,
                     reduceMotion: reduceMotion,
-                    forcePauseAmbient: forcePauseAmbient
+                    forcePauseAmbient: forcePauseAmbient,
+                    phaseHolder: phaseHolder
                 )
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -386,6 +354,7 @@ public struct LivingHorizonCanvas: View {
                 }
                 HorizonLampInteractiveOverlay(
                     layout: layout,
+                    onWake: { wakeSeq &+= 1 },
                     onRoutineAdjusted: actions.onRoutineAdjusted
                 )
                 ForEach(alignedPeerOrbs, id: \.peerId) { orb in
@@ -408,6 +377,7 @@ public struct LivingHorizonCanvas: View {
                         snippetsBySender: state.broadcastSnippetsBySender,
                         canvasHeightPt: layout.canvasHeightPt,
                         expandFraction: layout.expandFraction,
+                        onWake: { wakeSeq &+= 1 },
                         onItemTap: { senderId in
                             if let onSender = actions.onBroadcastSenderTapped {
                                 onSender(senderId)
@@ -420,12 +390,14 @@ public struct LivingHorizonCanvas: View {
                 if let pebble = layout.heldEnvelopePebble {
                     HorizonHeldPebbleOverlay(
                         pebble: pebble,
+                        onWake: { wakeSeq &+= 1 },
                         onTap: actions.onHeldAlertsPebbleTapped
                     )
                 }
                 if let shimmer = layout.wayfinderShimmer {
                     HorizonWayfinderOverlay(
                         shimmer: shimmer,
+                        onWake: { wakeSeq &+= 1 },
                         onTap: actions.onWayfinderShimmerTapped
                     )
                 }
@@ -445,22 +417,23 @@ public struct LivingHorizonCanvas: View {
             .environment(\.layoutDirection, .leftToRight)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 16)
-                    .onChanged { value in
+                    .updating($dragGesture) { value, dragState, _ in
                         guard state.enableWrapAroundPan, activeStudioScene else { return }
-                        if abs(value.translation.width) > abs(value.translation.height) * 1.2 {
-                            activeDragPanPt = -value.translation.width
+                        if dragState.isHorizontal == nil {
+                            dragState.isHorizontal =
+                                abs(value.translation.width) > abs(value.translation.height) * 1.2
+                        }
+                        if dragState.isHorizontal == true {
+                            dragState.isDragging = true
+                            dragState.panDeltaPt = -value.translation.width
                         }
                     }
                     .onEnded { value in
                         wakeSeq &+= 1
-                        guard state.enableWrapAroundPan, activeStudioScene else {
-                            activeDragPanPt = 0
-                            return
-                        }
+                        guard state.enableWrapAroundPan, activeStudioScene else { return }
                         if abs(value.translation.width) > abs(value.translation.height) * 1.2 {
                             committedPanPt -= value.translation.width
                         }
-                        activeDragPanPt = 0
                     }
             )
         }
@@ -482,6 +455,80 @@ public struct LivingHorizonCanvas: View {
             reduceMotion ? VipiMotion.reducedFade : .interactiveSpring(response: 0.20, dampingFraction: 0.92),
             value: state.expandFraction
         )
+    }
+
+    private func resolveDerivedBundle(
+        width: CGFloat,
+        effectivePanPt: CGFloat
+    ) -> LivingHorizonDerivedBundle {
+        let cacheKey = LivingHorizonDerivedCacheKey(
+            widthPt: width,
+            state: state,
+            effectivePanPt: effectivePanPt,
+            darkTheme: colorScheme == .dark,
+            isRtl: isRtl,
+            reduceMotion: reduceMotion
+        )
+        return derivedCache.resolve(key: cacheKey) {
+            let layout = buildSceneLayout(viewportWidth: width)
+            let distinctPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
+                primaryPlaceId: state.placeId,
+                peerPlaceIds: state.peerPlaceIds + Array(state.peerPlaceByPeerId.values)
+            )
+            let resolvedPlaceScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
+            let resolvedGeoBiome =
+                resolvedPlaceScene == nil
+                ? HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId)
+                : nil
+            let hasSelfStudioPresence =
+                (state.selfActiveBuildingId?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    == false)
+                || state.selfMirrorIdentity != nil
+                || state.forceStudioPlaceScene
+            let activeStudioScene =
+                (!layout.isCalmEmptyDaySky || state.forcePlaceScene || hasSelfStudioPresence)
+                && (distinctPlaces.count >= 2 || resolvedPlaceScene != nil || resolvedGeoBiome != nil)
+            let placeViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+                canvasWidthPt: width,
+                canvasHeightPt: layout.canvasHeightPt,
+                expandFraction: layout.expandFraction,
+                viewBoxW: CGFloat(resolvedPlaceScene?.viewBoxW ?? 960),
+                viewBoxH: CGFloat(resolvedPlaceScene?.viewBoxH ?? 320),
+                sceneGroundY: CGFloat(resolvedPlaceScene?.groundY ?? 232)
+            )
+            let foregroundPlan = HorizonForegroundBuildingPainter.buildForegroundPlan(
+                state: state,
+                layout: layout,
+                placeViewport: placeViewport,
+                distinctPlaceIds: distinctPlaces,
+                activeStudioScene: activeStudioScene,
+                effectivePanOffsetPt: effectivePanPt
+            )
+            let orderedDistinctPlaces =
+                foregroundPlan.orderedPlaceIds.count >= 2
+                ? foregroundPlan.orderedPlaceIds
+                : distinctPlaces
+            let alignedPeerOrbs = HorizonForegroundBuildingPainter.alignPeerOrbs(
+                layout.peerOrbs,
+                plan: foregroundPlan
+            )
+            let timezoneStops = HorizonWatercolorBackdropCanvas.computeTimezoneStops(
+                stateStops: state.timezoneStops,
+                distinctPlaceIds: orderedDistinctPlaces
+            )
+            return LivingHorizonDerivedBundle(
+                layout: layout,
+                distinctPlaces: distinctPlaces,
+                orderedDistinctPlaces: orderedDistinctPlaces,
+                resolvedPlaceScene: resolvedPlaceScene,
+                resolvedGeoBiome: resolvedGeoBiome,
+                activeStudioScene: activeStudioScene,
+                placeViewport: placeViewport,
+                foregroundPlan: foregroundPlan,
+                alignedPeerOrbs: alignedPeerOrbs,
+                timezoneStops: timezoneStops
+            )
+        }
     }
 
     private func buildSceneLayout(viewportWidth: CGFloat) -> HorizonSceneLayout {
@@ -547,6 +594,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
     let inSettleWindow: Bool
     let reduceMotion: Bool
     let forcePauseAmbient: Bool
+    let phaseHolder: HorizonPhaseHolder
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
@@ -612,7 +660,8 @@ private struct HorizonWatercolorBackdropCanvas: View {
             activeStudioScene: activeStudioScene,
             activeRitualWindow: state.activeRitualWindow,
             hasTimezoneStops: tzStops.count >= 2,
-            worldCircumferencePt: isMultiPlace ? circPt : 0
+            worldCircumferencePt: isMultiPlace ? circPt : 0,
+            timezoneStopsSignature: HorizonBackdropCacheKey.timezoneSignature(tzStops)
         )
         let usePanorama = cacheKey.isPanoramicStrip
         let backdropSizePt =
@@ -632,11 +681,10 @@ private struct HorizonWatercolorBackdropCanvas: View {
             )
         }
         TimelineView(.animation(minimumInterval: interval, paused: shouldPause)) { timeline in
-            let seconds = timeline.date.timeIntervalSinceReferenceDate
-            let phase: CGFloat =
-                shouldPause
-                ? 0.35
-                : CGFloat((seconds.truncatingRemainder(dividingBy: 3.6)) / 3.6)
+            let phase = phaseHolder.resolve(
+                seconds: timeline.date.timeIntervalSinceReferenceDate,
+                paused: shouldPause
+            )
             Canvas { context, size in
                 if let staticBackdrop {
                     if usePanorama {

@@ -313,6 +313,181 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         )
     }
 
+    func testCyclicSliceFeatherAlphaMatchesAtWrapSeamAndPixelsStayContinuous() {
+        let feather: CGFloat = 48
+        let circ: CGFloat = 1200
+        let alphaAtStart = HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(
+            x: 0, segLeft: 0, feather: feather)
+        let alphaAtWrap = HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(
+            x: circ, segLeft: circ, feather: feather)
+        XCTAssertEqual(alphaAtStart, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(alphaAtWrap, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(
+            HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(
+                x: circ - feather, segLeft: circ, feather: feather),
+            0.0, accuracy: 0.0001)
+        XCTAssertEqual(
+            HorizonForegroundBuildingPainter.cyclicSliceFeatherAlpha(
+                x: feather, segLeft: 0, feather: feather),
+            1.0, accuracy: 0.0001)
+
+        // Real ImageRenderer pixel continuity proof across the wrapped multi-city strip seam.
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let places = ["us/nyc/brooklyn/williamsburg", "uk/london/soho", "jp/tokyo/shibuya"]
+        let vp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+            canvasWidthPt: 375, canvasHeightPt: 220, expandFraction: 0.85)
+        let skyWash = HorizonSceneGeometry.resolveSkyWash(
+            localMinuteOfDay: 600, darkTheme: false, aloneTimeActive: false, activeRitualWindow: false)
+        let key = HorizonBackdropCacheKey(
+            widthPt: 375, heightPt: 220, scale: 2, localMinuteOfDay: 600,
+            placeIds: places, selfBuildingId: nil, peerBuildingIds: [:], foregroundBuildingIds: [],
+            expandFraction: 0.85, darkTheme: false, aloneTimeActive: false, panOffsetPt: 0,
+            activeStudioScene: true, activeRitualWindow: false, hasTimezoneStops: true,
+            worldCircumferencePt: 900, timezoneStopsSignature: "0:-300,333:0,667:540"
+        )
+        let strip = cache.resolveBackdropImage(key: key, sizePt: CGSize(width: 900, height: 220)) { ctx, sz in
+            HorizonForegroundBuildingPainter.drawCyclicMultiPlacePanorama(
+                placeIds: places, viewport: vp, localMinuteOfDay: 600, expandFraction: 0.85,
+                skyWash: skyWash, aloneTimeActive: false, worldCircumferencePt: 900,
+                panOffsetPt: 0, isPanoramicStrip: true, in: &ctx, size: sz
+            )
+        }
+        XCTAssertNotNil(strip)
+        if let strip, let data = strip.dataProvider?.data, let ptr = CFDataGetBytePtr(data) {
+            let w = strip.width
+            let bpr = strip.bytesPerRow
+            let bpp = max(4, strip.bitsPerPixel / 8)
+            var totalDiff = 0.0
+            let sampleRows = stride(from: strip.height / 4, to: (strip.height * 3) / 4, by: 4)
+            var rowCount = 0
+            for y in sampleRows {
+                let leftOff = y * bpr
+                let rightOff = y * bpr + (w - 1) * bpp
+                let dr = abs(Int(ptr[leftOff]) - Int(ptr[rightOff]))
+                let dg = abs(Int(ptr[leftOff + 1]) - Int(ptr[rightOff + 1]))
+                let db = abs(Int(ptr[leftOff + 2]) - Int(ptr[rightOff + 2]))
+                totalDiff += Double(dr + dg + db) / 3.0
+                rowCount += 1
+            }
+            let meanDiff = totalDiff / Double(max(1, rowCount))
+            XCTAssertLessThan(
+                meanDiff, 18.0,
+                "Expected smooth wrap seam across x=0 and x=w-1, got mean diff \(meanDiff)"
+            )
+        }
+    }
+
+    func testDownsampledPanoramaStripPreservesRoundAspectRatio() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let circPt: CGFloat = 2000
+        let heightPt: CGFloat = 200
+        let scale: CGFloat = 3
+        let key = HorizonBackdropCacheKey(
+            widthPt: 390, heightPt: heightPt, scale: scale, localMinuteOfDay: 600,
+            placeIds: ["us/nyc/brooklyn/williamsburg", "jp/tokyo/shibuya"],
+            selfBuildingId: nil, peerBuildingIds: [:], foregroundBuildingIds: [],
+            expandFraction: 0.85, darkTheme: false, aloneTimeActive: false, panOffsetPt: 0,
+            activeStudioScene: true, activeRitualWindow: false, hasTimezoneStops: false,
+            worldCircumferencePt: circPt
+        )
+        XCTAssertTrue(key.isPanoramicStrip)
+        XCTAssertEqual(key.stripWidthPx, HorizonBackdropCacheKey.maxPanoramaStripPx)
+        let stripScaleX = HorizonBackdropCacheKey.panoramaScaleX(
+            worldCircumferencePx: circPt * scale, stripWidthPx: key.stripWidthPx)
+        XCTAssertEqual(stripScaleX * ((circPt * scale) / CGFloat(key.stripWidthPx)), 1.0, accuracy: 0.001)
+
+        // Render a perfect 100×100 circle centered in logical space into the downsampled strip.
+        let strip = cache.resolveBackdropImage(key: key, sizePt: CGSize(width: circPt, height: heightPt)) { ctx, sz in
+            let rect = CGRect(x: sz.width * 0.5 - 50, y: sz.height * 0.5 - 50, width: 100, height: 100)
+            ctx.fill(Path(ellipseIn: rect), with: .color(.red))
+        }
+        XCTAssertNotNil(strip)
+        if let strip {
+            XCTAssertLessThanOrEqual(strip.width, HorizonBackdropCacheKey.maxPanoramaStripPx)
+            // Measure rendered ellipse aspect ratio when stretched back to circPt.
+            let stretchedRenderer = ImageRenderer(
+                content: Canvas { ctx, sz in
+                    ctx.draw(Image(decorative: strip, scale: scale), in: CGRect(origin: .zero, size: sz))
+                }
+                .frame(width: circPt, height: heightPt)
+            )
+            stretchedRenderer.scale = 1
+            if let out = stretchedRenderer.cgImage,
+                let data = out.dataProvider?.data,
+                let ptr = CFDataGetBytePtr(data)
+            {
+                let bpr = out.bytesPerRow
+                let bpp = max(4, out.bitsPerPixel / 8)
+                var minX = out.width, maxX = 0, minY = out.height, maxY = 0
+                for y in 0..<out.height {
+                    for x in 0..<out.width {
+                        let a = ptr[y * bpr + x * bpp + 3]
+                        if a > 128 {
+                            if x < minX { minX = x }
+                            if x > maxX { maxX = x }
+                            if y < minY { minY = y }
+                            if y > maxY { maxY = y }
+                        }
+                    }
+                }
+                let measuredW = CGFloat(maxX - minX + 1)
+                let measuredH = CGFloat(maxY - minY + 1)
+                let ratio = measuredW / max(1, measuredH)
+                XCTAssertEqual(
+                    ratio, 1.0, accuracy: 0.08,
+                    "Downsampled strip must preserve 1:1 round aspect ratio, got \(ratio)"
+                )
+            }
+        }
+    }
+
+    func testPhaseHolderPausesWithoutJumpAndResumesSmoothly() {
+        let holder = HorizonPhaseHolder()
+        let p0 = holder.resolve(seconds: 100.0, paused: false)
+        let p1 = holder.resolve(seconds: 100.9, paused: false)
+        XCTAssertEqual(Double(p1 - p0), 0.25, accuracy: 0.001)
+
+        // Pausing holds the exact current phase instead of snapping to 0.35.
+        let pPaused = holder.resolve(seconds: 120.0, paused: true)
+        XCTAssertEqual(pPaused, p1, accuracy: 0.0001)
+
+        // Resuming after a long idle period continues seamlessly from the held phase.
+        let pResume0 = holder.resolve(seconds: 150.0, paused: false)
+        XCTAssertEqual(pResume0, p1, accuracy: 0.0001)
+        let pResume1 = holder.resolve(seconds: 150.36, paused: false)
+        XCTAssertEqual(Double(pResume1 - p1), 0.10, accuracy: 0.001)
+    }
+
+    func testBackdropCacheKeyInvalidatesOnTimezoneStopOffsetChange() {
+        let places = ["us/nyc/brooklyn/williamsburg", "uk/london/soho"]
+        let sigA = HorizonBackdropCacheKey.timezoneSignature([
+            HorizonTimezoneStop(xFrac: 0, utcOffsetMinutes: -300, cityLabel: "NYC"),
+            HorizonTimezoneStop(xFrac: 0.5, utcOffsetMinutes: 0, cityLabel: "London")
+        ])
+        let sigB = HorizonBackdropCacheKey.timezoneSignature([
+            HorizonTimezoneStop(xFrac: 0, utcOffsetMinutes: -240, cityLabel: "NYC-DST"),
+            HorizonTimezoneStop(xFrac: 0.5, utcOffsetMinutes: 60, cityLabel: "London-BST")
+        ])
+        let keyA = HorizonBackdropCacheKey(
+            widthPt: 375, heightPt: 260, scale: 2, localMinuteOfDay: 600,
+            placeIds: places, selfBuildingId: nil, peerBuildingIds: [:], foregroundBuildingIds: [],
+            expandFraction: 0.85, darkTheme: false, aloneTimeActive: false, panOffsetPt: 0,
+            activeStudioScene: true, activeRitualWindow: false, hasTimezoneStops: true,
+            worldCircumferencePt: 900, timezoneStopsSignature: sigA
+        )
+        let keyB = HorizonBackdropCacheKey(
+            widthPt: 375, heightPt: 260, scale: 2, localMinuteOfDay: 600,
+            placeIds: places, selfBuildingId: nil, peerBuildingIds: [:], foregroundBuildingIds: [],
+            expandFraction: 0.85, darkTheme: false, aloneTimeActive: false, panOffsetPt: 0,
+            activeStudioScene: true, activeRitualWindow: false, hasTimezoneStops: true,
+            worldCircumferencePt: 900, timezoneStopsSignature: sigB
+        )
+        XCTAssertNotEqual(keyA, keyB)
+        XCTAssertEqual(HorizonBackdropCacheKey.timezoneSignature([]), "")
+    }
+
     func testFriendNamePillClampsInsideLandscapeSafeArea() {
         let hitH: CGFloat = 84
         let centerLandscape = HorizonOverlayBounds.clampedFriendHitCenterYPt(

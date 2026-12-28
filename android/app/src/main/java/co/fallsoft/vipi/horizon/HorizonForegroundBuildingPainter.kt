@@ -151,12 +151,23 @@ object HorizonForegroundBuildingPainter {
      * so panning past the last place wraps smoothly back into the first place's sky with zero
      * seam!).
      */
+    /**
+     * Evaluates the linear feather alpha (`0 -> 0.5 -> 1`) across `[segLeft - feather, segLeft +
+     * feather]` without clipping the gradient endpoints to the viewport edges, so panoramic wrap
+     * seams match identically (`0.5` at both `x = 0` and `x = circPx`).
+     */
+    internal fun cyclicSliceFeatherAlpha(x: Float, segLeft: Float, feather: Float): Float {
+        if (!feather.isFinite() || feather <= 0.001f) return 1f
+        return ((x - (segLeft - feather)) / (2f * feather)).coerceIn(0f, 1f)
+    }
+
     fun DrawScope.drawCyclicTimezoneSkyColumns(
         stops: List<HorizonTimezoneStop>,
         utcMinutes: Int,
         worldCircumferencePx: Float,
         panOffsetPx: Float,
         columnWidthPx: Float = 8f,
+        logicalWidthPx: Float = size.width,
     ) {
         if (stops.isEmpty()) return
         val sorted = stops.sortedBy { it.xFrac }
@@ -173,9 +184,10 @@ object HorizonForegroundBuildingPainter {
             } else {
                 sorted
             }
-        val circ = worldCircumferencePx.coerceAtLeast(size.width.coerceAtLeast(1f))
+        val targetW = logicalWidthPx.coerceAtLeast(1f)
+        val circ = worldCircumferencePx.coerceAtLeast(targetW)
         var x = 0f
-        while (x < size.width) {
+        while (x < targetW) {
             val ringPx =
                 HorizonForegroundBuildingPlanner.positiveMod(
                     x + columnWidthPx * 0.5f + panOffsetPx,
@@ -217,9 +229,14 @@ object HorizonForegroundBuildingPainter {
     ) {
         if (placeIds.isEmpty()) return
         val count = placeIds.size
+        val worldW =
+            if (isPanoramicStrip) {
+                (worldCircumferencePt * pxPerPt).coerceAtLeast(size.width.coerceAtLeast(1f))
+            } else {
+                size.width.coerceAtLeast(1f)
+            }
         val circPx =
-            if (isPanoramicStrip) size.width.coerceAtLeast(1f)
-            else (worldCircumferencePt * pxPerPt).coerceAtLeast(size.width.coerceAtLeast(1f))
+            if (isPanoramicStrip) worldW else (worldCircumferencePt * pxPerPt).coerceAtLeast(worldW)
         val wrappedPanPx =
             if (isPanoramicStrip) 0f
             else HorizonForegroundBuildingPlanner.positiveMod(panOffsetPt * pxPerPt, circPx)
@@ -248,7 +265,7 @@ object HorizonForegroundBuildingPainter {
             val baseStart = idx * segW - wrappedPanPx
             for (shift in listOf(-circPx, 0f, circPx)) {
                 val segLeft = baseStart + shift
-                if (segLeft + segW + featherPx < -8f || segLeft - featherPx > size.width + 8f) {
+                if (segLeft + segW + featherPx < -8f || segLeft - featherPx > worldW + 8f) {
                     continue
                 }
                 visibleSlices.add(
@@ -267,6 +284,7 @@ object HorizonForegroundBuildingPainter {
                         layerOrder = store.layerOrder,
                         featherLeftEdge = false,
                         isPanoramicStrip = isPanoramicStrip,
+                        worldWidthPx = worldW,
                     )
                 )
             }
@@ -281,9 +299,7 @@ object HorizonForegroundBuildingPainter {
         val groundYPx = viewport.promenadeFootYPt * pxPerPt
         val connWidthPx = (88f * pxPerPt).coerceAtMost(segW * 0.55f)
         for (seamIdx in 0 until count) {
-            if (
-                !isPanoramicStrip && seamIdx == 0 && wrappedPanPx < 1f && circPx <= size.width + 1f
-            ) {
+            if (!isPanoramicStrip && seamIdx == 0 && wrappedPanPx < 1f && circPx <= worldW + 1f) {
                 continue
             }
             val prevIdx = (seamIdx - 1 + count) % count
@@ -298,7 +314,7 @@ object HorizonForegroundBuildingPainter {
             val baseSeamX = seamIdx * segW - wrappedPanPx
             for (shift in listOf(-circPx, 0f, circPx)) {
                 val sx = baseSeamX + shift
-                if (sx < -connWidthPx || sx > size.width + connWidthPx) continue
+                if (sx < -connWidthPx || sx > worldW + connWidthPx) continue
                 with(HorizonFlattenedWorldPainter) {
                     drawConnector(
                         resolved = resolvedConn,
@@ -328,20 +344,21 @@ object HorizonForegroundBuildingPainter {
         val layerOrder: List<String>,
         val featherLeftEdge: Boolean = false,
         val isPanoramicStrip: Boolean = false,
+        val worldWidthPx: Float = 0f,
     )
 
     private fun DrawScope.drawCyclicPlaceSlice(p: CyclicSliceParams) {
+        val worldW = if (p.worldWidthPx > 0f) p.worldWidthPx else size.width
         val clipL = (p.segLeft - p.featherPx).coerceAtLeast(0f)
-        val clipR = (p.segLeft + p.segW + p.featherPx).coerceAtMost(size.width)
+        val clipR = (p.segLeft + p.segW + p.featherPx).coerceAtMost(worldW)
         if (clipR <= clipL) return
         val safePx = p.pxPerPt.coerceAtLeast(0.5f)
         val segCenterPt = (p.segLeft + p.segW * 0.5f) / safePx
-        val segCenterOffsetPt = (p.segLeft + p.segW * 0.5f - size.width * 0.5f) / safePx
+        val segCenterOffsetPt = (p.segLeft + p.segW * 0.5f - worldW * 0.5f) / safePx
         val alignedBaseVp =
             if (p.scene != null) {
                 HorizonFlattenedWorldPainter.computePlaceSceneViewport(
-                    canvasWidthPt =
-                        if (p.isPanoramicStrip) p.segW / safePx else size.width / safePx,
+                    canvasWidthPt = if (p.isPanoramicStrip) p.segW / safePx else worldW / safePx,
                     canvasHeightPt = size.height / safePx,
                     expandFraction = p.expandFraction,
                     viewBoxW = p.scene.viewBoxW,
@@ -392,24 +409,26 @@ object HorizonForegroundBuildingPainter {
                             skyWash = p.skyWash,
                             aloneTimeActive = p.aloneTimeActive,
                             includeSolarGlaze = false,
+                            segmentLeftPx = if (p.isPanoramicStrip) p.segLeft else 0f,
+                            segmentWidthPx = if (p.isPanoramicStrip) p.segW else worldW,
                         )
                     }
                 }
                 if (p.featherLeftEdge) {
-                    val fadeStart = (p.segLeft - p.featherPx).coerceAtLeast(clipL)
-                    val fadeEnd = (p.segLeft + p.featherPx).coerceAtMost(clipR)
+                    // Use unclipped [segLeft - feather, segLeft + feather] gradient endpoints so
+                    // wrapped slices meet at exact alpha=0.5 on both x=0 and x=circPx.
+                    val fadeStart = p.segLeft - p.featherPx
+                    val fadeEnd = p.segLeft + p.featherPx
                     val clipW = (clipR - clipL).coerceAtLeast(1f)
                     if (fadeEnd > fadeStart + 1f) {
-                        val endStop = ((fadeEnd - clipL) / clipW).coerceIn(0.01f, 1f)
                         drawRect(
                             brush =
                                 Brush.horizontalGradient(
                                     0f to Color.Transparent,
-                                    (endStop * 0.5f) to Color.Black.copy(alpha = 0.5f),
-                                    endStop to Color.Black,
+                                    0.5f to Color.Black.copy(alpha = 0.5f),
                                     1f to Color.Black,
-                                    startX = clipL,
-                                    endX = clipR,
+                                    startX = fadeStart,
+                                    endX = fadeEnd,
                                 ),
                             topLeft = Offset(clipL, 0f),
                             size = Size(clipW, size.height),

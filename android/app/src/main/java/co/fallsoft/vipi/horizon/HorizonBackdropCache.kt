@@ -21,6 +21,7 @@ internal data class HorizonBackdropCacheInput(
     val activeRitualWindow: Boolean,
     val hasTimezoneStops: Boolean,
     val worldCircumferencePx: Float = 0f,
+    val timezoneStopsSignature: String = "",
 )
 
 /**
@@ -47,6 +48,7 @@ internal data class HorizonBackdropCacheKey(
     val isPanoramicStrip: Boolean = false,
     val stripWidthPx: Int = 0,
     val stripHeightPx: Int = 0,
+    val timezoneStopsSignature: String = "",
 ) {
     companion object {
         const val MAX_PANORAMA_STRIP_PX: Int = 4096
@@ -54,6 +56,21 @@ internal data class HorizonBackdropCacheKey(
 
         private fun safeRoundToInt(value: Float, fallback: Int = 0): Int =
             if (value.isFinite()) value.roundToInt() else fallback
+
+        fun timezoneSignature(stops: List<HorizonTimezoneStop>): String =
+            if (stops.size < 2) ""
+            else
+                stops.joinToString(",") { stop ->
+                    val xMilli = if (stop.xFrac.isFinite()) (stop.xFrac * 1000f).roundToInt() else 0
+                    "$xMilli:${stop.utcOffsetMinutes}"
+                }
+
+        fun panoramaScaleX(worldCircumferencePx: Float, stripWidthPx: Int): Float {
+            if (!worldCircumferencePx.isFinite() || worldCircumferencePx < 1f || stripWidthPx < 1) {
+                return 1f
+            }
+            return (stripWidthPx.toFloat() / worldCircumferencePx).coerceIn(0.5f, 1f)
+        }
 
         fun canCachePanoramaStrip(worldCircumferencePx: Float, heightPx: Float): Boolean {
             if (!worldCircumferencePx.isFinite() || !heightPx.isFinite()) return false
@@ -117,6 +134,7 @@ internal data class HorizonBackdropCacheKey(
                 isPanoramicStrip = usePanorama,
                 stripWidthPx = stripW,
                 stripHeightPx = if (usePanorama) safeHeightPx else 0,
+                timezoneStopsSignature = input.timezoneStopsSignature,
             )
         }
     }

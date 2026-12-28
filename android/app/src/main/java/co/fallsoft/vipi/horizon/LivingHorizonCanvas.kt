@@ -8,10 +8,10 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
@@ -391,6 +392,9 @@ fun LivingHorizonCanvas(
             }
         val promenadeFootYPt = if (activeStudioScene) placeViewport.promenadeFootYPt else null
         val characterHeightPt = if (activeStudioScene) placeViewport.characterHeightPt else null
+        LaunchedEffect(state.enableWrapAroundPan, activeStudioScene) {
+            if (!state.enableWrapAroundPan || !activeStudioScene) isActivelyPanning = false
+        }
         val panGestureMod =
             if (state.enableWrapAroundPan && activeStudioScene) {
                 Modifier.pointerInput(foregroundPlan.worldCircumferencePt) {
@@ -552,6 +556,10 @@ private fun HorizonBackdropCanvas(
                             activeRitualWindow = state.activeRitualWindow,
                             hasTimezoneStops = model.effectiveTimezoneStops.size >= 2,
                             worldCircumferencePx = if (isMultiPlace) circPx else 0f,
+                            timezoneStopsSignature =
+                                HorizonBackdropCacheKey.timezoneSignature(
+                                    model.effectiveTimezoneStops
+                                ),
                         )
                     )
                 val usePanorama = cacheKey.isPanoramicStrip
@@ -683,95 +691,101 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHorizonStaticBa
             isNightWash(layout.skyWash),
             layout.skyWash.isSanctuaryDesaturated,
         )
-    val stripScaleX = if (usePanorama) cacheKey.stripWidthPx.toFloat() / circPx else 1f
-    val stripPxPerPt = pxPerPt * stripScaleX
-    val stripViewport =
-        if (usePanorama && stripScaleX != 1f) {
-            model.placeViewport.copy(
-                promenadeFootYPt = model.placeViewport.promenadeFootYPt * (pxPerPt / stripPxPerPt)
-            )
-        } else {
-            model.placeViewport
-        }
-    if (model.effectiveTimezoneStops.size >= 2) {
-        val anchorUtc =
-            model.effectiveTimezoneStops.first().let {
-                state.localMinuteOfDay - it.utcOffsetMinutes
-            }
-        with(HorizonForegroundBuildingPainter) {
-            drawCyclicTimezoneSkyColumns(
-                stops = model.effectiveTimezoneStops,
-                utcMinutes = anchorUtc,
-                worldCircumferencePx =
-                    if (usePanorama) cacheKey.stripWidthPx.toFloat()
-                    else model.foregroundPlan.worldCircumferencePt * pxPerPt,
-                panOffsetPx = if (usePanorama) 0f else model.effectivePanOffsetPt * pxPerPt,
-            )
-        }
-    } else if (!hasDynamicSkyShader) {
-        drawWatercolorAtmosphereAndHillsStatic(
-            layout = layout,
-            grainBrush = model.grainBrush,
-            skyShaderBrush = null,
-            includeProceduralHills = !model.activeStudioScene,
-            includePaperGrain = !model.activeStudioScene,
-        )
-    } else if (!model.activeStudioScene) {
-        drawWatercolorAtmosphereAndHillsStatic(
-            layout = layout,
-            grainBrush = model.grainBrush,
-            skyShaderBrush = null,
-            includeProceduralHills = true,
-            includePaperGrain = true,
-            skipSkyBaseWash = true,
-        )
-    }
-    if (model.activeStudioScene) {
-        if (isMultiPlace) {
+    val stripScaleX =
+        if (usePanorama) HorizonBackdropCacheKey.panoramaScaleX(circPx, cacheKey.stripWidthPx)
+        else 1f
+    val logicalWidthPx = if (usePanorama) circPx else size.width
+    val drawWorldContent: DrawScope.() -> Unit = {
+        if (model.effectiveTimezoneStops.size >= 2) {
+            val anchorUtc =
+                model.effectiveTimezoneStops.first().let {
+                    state.localMinuteOfDay - it.utcOffsetMinutes
+                }
             with(HorizonForegroundBuildingPainter) {
-                drawCyclicMultiPlacePanorama(
-                    placeIds = model.distinctPlaceIds,
-                    viewport = stripViewport,
-                    pxPerPt = stripPxPerPt,
-                    localMinuteOfDay = state.localMinuteOfDay,
-                    expandFraction = layout.expandFraction,
-                    skyWash = layout.skyWash,
-                    aloneTimeActive = state.aloneTimeActive,
-                    worldCircumferencePt = model.foregroundPlan.worldCircumferencePt,
-                    panOffsetPt = if (usePanorama) 0f else model.effectivePanOffsetPt,
-                    isPanoramicStrip = usePanorama,
+                drawCyclicTimezoneSkyColumns(
+                    stops = model.effectiveTimezoneStops,
+                    utcMinutes = anchorUtc,
+                    worldCircumferencePx =
+                        if (usePanorama) circPx
+                        else model.foregroundPlan.worldCircumferencePt * pxPerPt,
+                    panOffsetPx = if (usePanorama) 0f else model.effectivePanOffsetPt * pxPerPt,
+                    logicalWidthPx = logicalWidthPx,
                 )
             }
-        } else {
-            with(HorizonFlattenedWorldPainter) {
-                if (model.resolvedPlaceScene != null) {
-                    drawResponsivePlaceScene(
-                        scene = model.resolvedPlaceScene,
+        } else if (!hasDynamicSkyShader) {
+            drawWatercolorAtmosphereAndHillsStatic(
+                layout = layout,
+                grainBrush = model.grainBrush,
+                skyShaderBrush = null,
+                includeProceduralHills = !model.activeStudioScene,
+                includePaperGrain = !model.activeStudioScene,
+            )
+        } else if (!model.activeStudioScene) {
+            drawWatercolorAtmosphereAndHillsStatic(
+                layout = layout,
+                grainBrush = model.grainBrush,
+                skyShaderBrush = null,
+                includeProceduralHills = true,
+                includePaperGrain = true,
+                skipSkyBaseWash = true,
+            )
+        }
+        if (model.activeStudioScene) {
+            if (isMultiPlace) {
+                with(HorizonForegroundBuildingPainter) {
+                    drawCyclicMultiPlacePanorama(
+                        placeIds = model.distinctPlaceIds,
                         viewport = model.placeViewport,
                         pxPerPt = pxPerPt,
                         localMinuteOfDay = state.localMinuteOfDay,
                         expandFraction = layout.expandFraction,
                         skyWash = layout.skyWash,
                         aloneTimeActive = state.aloneTimeActive,
-                    )
-                } else if (model.resolvedGeoBiome != null) {
-                    drawGeoBiomeFallbackScene(
-                        place = model.resolvedGeoBiome,
-                        viewport = model.placeViewport,
-                        pxPerPt = pxPerPt,
-                        localMinuteOfDay = state.localMinuteOfDay,
-                        skyWash = layout.skyWash,
-                        aloneTimeActive = state.aloneTimeActive,
+                        worldCircumferencePt = model.foregroundPlan.worldCircumferencePt,
+                        panOffsetPt = if (usePanorama) 0f else model.effectivePanOffsetPt,
+                        isPanoramicStrip = usePanorama,
                     )
                 }
+            } else {
+                with(HorizonFlattenedWorldPainter) {
+                    if (model.resolvedPlaceScene != null) {
+                        drawResponsivePlaceScene(
+                            scene = model.resolvedPlaceScene,
+                            viewport = model.placeViewport,
+                            pxPerPt = pxPerPt,
+                            localMinuteOfDay = state.localMinuteOfDay,
+                            expandFraction = layout.expandFraction,
+                            skyWash = layout.skyWash,
+                            aloneTimeActive = state.aloneTimeActive,
+                        )
+                    } else if (model.resolvedGeoBiome != null) {
+                        drawGeoBiomeFallbackScene(
+                            place = model.resolvedGeoBiome,
+                            viewport = model.placeViewport,
+                            pxPerPt = pxPerPt,
+                            localMinuteOfDay = state.localMinuteOfDay,
+                            skyWash = layout.skyWash,
+                            aloneTimeActive = state.aloneTimeActive,
+                        )
+                    }
+                }
             }
+            if (isMultiPlace && !usePanorama) {
+                drawForegroundBuildingsWithGlaze(state, layout, model)
+            }
+        } else {
+            drawHorizonLegacyBackdrop(layout = layout, metrics = metrics, atmo = atmo)
         }
-        if (isMultiPlace && !usePanorama) {
-            drawForegroundBuildingsWithGlaze(state, layout, model)
+    }
+    if (stripScaleX != 1f) {
+        withTransform({ scale(scaleX = stripScaleX, scaleY = 1f, pivot = Offset.Zero) }) {
+            drawWorldContent()
         }
-        drawRect(brush = model.grainBrush)
     } else {
-        drawHorizonLegacyBackdrop(layout = layout, metrics = metrics, atmo = atmo)
+        drawWorldContent()
+    }
+    if (model.activeStudioScene) {
+        drawRect(brush = model.grainBrush)
     }
 }
 
@@ -889,7 +903,7 @@ private fun HorizonInteractiveOverlayLayer(
         Box(
             contentAlignment = Alignment.Center,
             modifier =
-                Modifier.offset {
+                Modifier.absoluteOffset {
                         IntOffset(
                             with(density) {
                                 (parcelBox.centerXPt - parcelBox.widthPt * 0.5f).dp.roundToPx()
@@ -1000,7 +1014,7 @@ private fun HorizonInteractiveLampNode(
     val hitDiameterDp = (lamp.haloRadiusPt * 2f).coerceAtLeast(48f)
     Box(
         modifier =
-            Modifier.offset {
+            Modifier.absoluteOffset {
                     IntOffset(
                         with(density) { (lamp.centerXPt - hitDiameterDp * 0.5f).dp.roundToPx() },
                         with(density) { (lamp.centerYPt - hitDiameterDp * 0.5f).dp.roundToPx() },

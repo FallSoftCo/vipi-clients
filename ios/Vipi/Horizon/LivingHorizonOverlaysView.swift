@@ -3,6 +3,7 @@ import VipiCore
 
 struct HorizonLampInteractiveOverlay: View {
     let layout: HorizonSceneLayout
+    var onWake: (() -> Void)? = nil
     let onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Void
 
     @State private var lastHapticMinute: Int?
@@ -17,6 +18,7 @@ struct HorizonLampInteractiveOverlay: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
+                        onWake?()
                         let canvasX = lamp.centerXPt - hitDiameter * 0.5 + value.location.x
                         let adj = HorizonSceneGeometry.mapDragXToRoutineAdjustment(
                             touchXPt: canvasX,
@@ -144,6 +146,7 @@ struct HorizonSpatialBroadcastStrip: View {
     let snippetsBySender: [String: String]
     let canvasHeightPt: CGFloat
     let expandFraction: CGFloat
+    var onWake: (() -> Void)? = nil
     let onItemTap: (String) -> Void
 
     var body: some View {
@@ -164,6 +167,7 @@ struct HorizonSpatialBroadcastStrip: View {
                         : VipiDesign.ink.opacity(0.16)
 
                     Button {
+                        onWake?()
                         onItemTap(item.senderId)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
@@ -233,10 +237,14 @@ struct HorizonSpatialBroadcastStrip: View {
 
 struct HorizonHeldPebbleOverlay: View {
     let pebble: HorizonEnvelopePebbleLayout
+    var onWake: (() -> Void)? = nil
     let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
+        Button {
+            onWake?()
+            onTap()
+        } label: {
             Canvas { context, size in
                 let rect = CGRect(origin: .zero, size: size)
                 let rounded = Path(roundedRect: rect, cornerRadius: size.height * 0.36)
@@ -275,12 +283,16 @@ struct HorizonHeldPebbleOverlay: View {
 
 struct HorizonWayfinderOverlay: View {
     let shimmer: HorizonWayfinderShimmerLayout
+    var onWake: (() -> Void)? = nil
     let onTap: () -> Void
 
     var body: some View {
         let width = max(abs(shimmer.endXPt - shimmer.startXPt), 56)
         let centerX = (shimmer.startXPt + shimmer.endXPt) * 0.5
-        Button(action: onTap) {
+        Button {
+            onWake?()
+            onTap()
+        } label: {
             Color.clear
                 .frame(width: width, height: 44)
                 .contentShape(Rectangle())
