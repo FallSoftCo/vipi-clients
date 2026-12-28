@@ -816,4 +816,43 @@ final class SpatialShellHardwareTests: XCTestCase {
             XCTAssertEqual(shell.currentFloor, .zeroChats)
         }
     }
+
+    func testHorizonPanOffsetPersistsAcrossFloor0AndPlus05AndResetsOnSignOut() throws {
+        try withCoordinator { harness in
+            let shell = harness.shell
+            XCTAssertEqual(shell.horizonPanOffsetPt, 0, accuracy: 0.0001)
+
+            // Pan from NYC to Tokyo on Floor 0.
+            shell.updateHorizonPanOffset(640.5)
+            XCTAssertEqual(shell.horizonPanOffsetPt, 640.5, accuracy: 0.0001)
+
+            // Expand to Floor +0.5 -> stays on Tokyo.
+            shell.unfoldToHorizon()
+            XCTAssertEqual(shell.currentFloor, .plus05Horizon)
+            XCTAssertEqual(shell.horizonPanOffsetPt, 640.5, accuracy: 0.0001)
+
+            // Pan further on Floor +0.5 and return to Floor 0 -> preserved.
+            shell.updateHorizonPanOffset(1024)
+            shell.jumpToChats()
+            XCTAssertEqual(shell.currentFloor, .zeroChats)
+            XCTAssertEqual(shell.horizonPanOffsetPt, 1024, accuracy: 0.0001)
+
+            // Non-finite input sanitizes to 0.
+            shell.updateHorizonPanOffset(.nan)
+            XCTAssertEqual(shell.horizonPanOffsetPt, 0, accuracy: 0.0001)
+
+            // Sign-out / erasure strictly resets pan offset to 0.
+            shell.updateHorizonPanOffset(312)
+            shell.resetForSignOutOrErasure(
+                baseDirectory: harness.tempRoot,
+                defaults: harness.testDefaults
+            )
+            XCTAssertEqual(shell.horizonPanOffsetPt, 0, accuracy: 0.0001)
+
+            // Signed-out tier sync also clears pan offset.
+            shell.updateHorizonPanOffset(220)
+            shell.syncAuthTier(userId: nil, isGuest: false)
+            XCTAssertEqual(shell.horizonPanOffsetPt, 0, accuracy: 0.0001)
+        }
+    }
 }

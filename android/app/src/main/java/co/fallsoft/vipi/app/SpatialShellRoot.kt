@@ -656,6 +656,7 @@ private fun rememberLiveHorizonUiState(
         placeId = selfRoutine.neighborhoodId,
         selfActiveBuildingId = if (showSelfOnHorizon) selfRoutine.buildingId else null,
         selfMirrorIdentity = selfIdentity,
+        panOffsetPt = coordinator.horizonPanOffsetPt,
         sessionSeed = daySeed,
     )
 }
@@ -686,6 +687,7 @@ private fun rememberLiveHorizonActions(
                     coordinator.jumpToChats()
                 else coordinator.unfoldToHorizon()
             },
+            onPanOffsetChanged = { coordinator.updateHorizonPanOffset(it) },
             parcelActions =
                 HorizonParcelActions(
                     onUnwrap = { coordinator.unwrapParcel(reduceMotion) },

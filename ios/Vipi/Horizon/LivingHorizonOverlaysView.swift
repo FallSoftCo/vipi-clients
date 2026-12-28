@@ -4,9 +4,11 @@ import VipiCore
 struct HorizonLampInteractiveOverlay: View {
     let layout: HorizonSceneLayout
     var onWake: (() -> Void)? = nil
+    var onDragActiveChanged: ((Bool) -> Void)? = nil
     let onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Void
 
     @State private var lastHapticMinute: Int?
+    @GestureState private var isLampGestureActive = false
 
     var body: some View {
         let lamp = layout.lamp
@@ -17,8 +19,12 @@ struct HorizonLampInteractiveOverlay: View {
             .position(x: lamp.centerXPt, y: lamp.centerYPt)
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($isLampGestureActive) { _, active, _ in
+                        active = true
+                    }
                     .onChanged { value in
                         onWake?()
+                        onDragActiveChanged?(true)
                         let canvasX = lamp.centerXPt - hitDiameter * 0.5 + value.location.x
                         let adj = HorizonSceneGeometry.mapDragXToRoutineAdjustment(
                             touchXPt: canvasX,
@@ -31,7 +37,16 @@ struct HorizonLampInteractiveOverlay: View {
                         }
                         onRoutineAdjusted(adj)
                     }
+                    .onEnded { _ in
+                        onDragActiveChanged?(false)
+                    }
             )
+            .onChange(of: isLampGestureActive) { _, active in
+                onDragActiveChanged?(active)
+            }
+            .onDisappear {
+                onDragActiveChanged?(false)
+            }
             .accessibilityElement()
             .accessibilityLabel(
                 lamp.isMoonLamp

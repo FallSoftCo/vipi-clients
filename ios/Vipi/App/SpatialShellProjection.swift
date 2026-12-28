@@ -85,6 +85,7 @@ enum SpatialShellProjection {
             placeId: selfRoutine.neighborhoodId,
             selfActiveBuildingId: showSelfOnHorizon ? selfRoutine.buildingId : nil,
             selfMirrorIdentity: selfIdentity,
+            panOffsetPt: coordinator.horizonPanOffsetPt,
             sessionSeed: daySeed
         )
     }
@@ -119,6 +120,7 @@ enum SpatialShellProjection {
                     coordinator.unfoldToHorizon()
                 }
             },
+            onPanOffsetChanged: { coordinator.updateHorizonPanOffset($0) },
             parcelActions: HorizonParcelActions(
                 onUnwrap: { coordinator.unwrapParcel(reduceMotion: reduceMotion) },
                 onSelectCard: { coordinator.selectParcelCard($0) },

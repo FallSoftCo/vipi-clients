@@ -1047,7 +1047,8 @@ struct HomeView: View {
             coordinator: state.spatialShell,
             chat: chat,
             callbacks: spatialHostCallbacks,
-            topSafeAreaInset: topSafeAreaInset
+            topSafeAreaInset: topSafeAreaInset,
+            forcePauseAmbient: !path.isEmpty || state.spatialShell.currentFloor != .zeroChats
         )
     }
 

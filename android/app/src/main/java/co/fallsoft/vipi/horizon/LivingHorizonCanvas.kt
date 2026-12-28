@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,6 +112,7 @@ data class LivingHorizonActions(
     val onWayfinderShimmerTapped: () -> Unit = {},
     val onToggleHorizonStage: () -> Unit = {},
     val onCanvasTapped: (() -> Unit)? = null,
+    val onPanOffsetChanged: ((Float) -> Unit)? = null,
     val parcelActions: HorizonParcelActions = HorizonParcelActions(),
 )
 
@@ -396,25 +398,18 @@ fun LivingHorizonCanvas(
             if (!state.enableWrapAroundPan || !activeStudioScene) isActivelyPanning = false
         }
         val panGestureMod =
-            if (state.enableWrapAroundPan && activeStudioScene) {
-                Modifier.pointerInput(foregroundPlan.worldCircumferencePt) {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            isActivelyPanning = true
-                            wakeSeq++
-                        },
-                        onDragEnd = { isActivelyPanning = false },
-                        onDragCancel = { isActivelyPanning = false },
-                        onHorizontalDrag = { change, dragAmountPx ->
-                            change.consume()
-                            val deltaPt = dragAmountPx / density.density.coerceAtLeast(1f)
-                            interactivePanPt -= deltaPt
-                        },
-                    )
-                }
-            } else {
-                Modifier
-            }
+            rememberHorizonPanGestureModifier(
+                enabled = state.enableWrapAroundPan && activeStudioScene,
+                worldCircumferencePt = foregroundPlan.worldCircumferencePt,
+                density = density.density.coerceAtLeast(1f),
+                panOffsetPt = state.panOffsetPt,
+                interactivePanPtProvider = { interactivePanPt },
+                onInteractivePanDelta = { deltaPt -> interactivePanPt -= deltaPt },
+                onResetInteractivePan = { interactivePanPt = 0f },
+                onPanActiveChanged = { isActivelyPanning = it },
+                onWake = { wakeSeq++ },
+                onPanOffsetChanged = actions.onPanOffsetChanged,
+            )
         val tapGestureMod =
             if (actions.onCanvasTapped != null) {
                 Modifier.pointerInput(actions.onCanvasTapped) {
@@ -471,6 +466,58 @@ fun LivingHorizonCanvas(
                 avatarContent = avatarContent,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberHorizonPanGestureModifier(
+    enabled: Boolean,
+    worldCircumferencePt: Float,
+    density: Float,
+    panOffsetPt: Float,
+    interactivePanPtProvider: () -> Float,
+    onInteractivePanDelta: (Float) -> Unit,
+    onResetInteractivePan: () -> Unit,
+    onPanActiveChanged: (Boolean) -> Unit,
+    onWake: () -> Unit,
+    onPanOffsetChanged: ((Float) -> Unit)?,
+): Modifier {
+    val currentPanOffsetPt by rememberUpdatedState(panOffsetPt)
+    val currentOnPanOffsetChanged by rememberUpdatedState(onPanOffsetChanged)
+    val currentReadInteractive by rememberUpdatedState(interactivePanPtProvider)
+    val currentOnDelta by rememberUpdatedState(onInteractivePanDelta)
+    val currentOnReset by rememberUpdatedState(onResetInteractivePan)
+    val currentOnActive by rememberUpdatedState(onPanActiveChanged)
+    val currentOnWake by rememberUpdatedState(onWake)
+    if (!enabled) return Modifier
+    return Modifier.pointerInput(worldCircumferencePt, density) {
+        val commitPan = {
+            val callback = currentOnPanOffsetChanged
+            val delta = currentReadInteractive()
+            if (callback != null && delta != 0f) {
+                val nextPan = currentPanOffsetPt + delta
+                currentOnReset()
+                callback(nextPan)
+            }
+        }
+        detectHorizontalDragGestures(
+            onDragStart = {
+                currentOnActive(true)
+                currentOnWake()
+            },
+            onDragEnd = {
+                currentOnActive(false)
+                commitPan()
+            },
+            onDragCancel = {
+                currentOnActive(false)
+                commitPan()
+            },
+            onHorizontalDrag = { change, dragAmountPx ->
+                change.consume()
+                currentOnDelta(dragAmountPx / density)
+            },
+        )
     }
 }
 

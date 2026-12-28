@@ -294,6 +294,42 @@ class HomeHorizonHeaderPolicyUnitTest {
         }
     }
 
+    @Test
+    fun `pull state tracker resets to 0dp when reversing pull past zero instead of freezing`() {
+        val tracker = HomeHorizonHeaderPolicy.PullStateTracker()
+        val density = 3f
+
+        // Initial upward drag (before any positive pull) is ignored and never builds negative debt.
+        assertEquals(null, tracker.onDragDelta(-24f, density))
+        assertEquals(0f, tracker.pullPx, 0f)
+        assertFalse(tracker.hadPositivePull)
+
+        // Pull down +90px -> emits 30dp.
+        assertEquals(30, tracker.onDragDelta(90f, density))
+        assertTrue(tracker.hadPositivePull)
+
+        // Partial reverse -30px -> emits 20dp.
+        assertEquals(20, tracker.onDragDelta(-30f, density))
+        assertTrue(tracker.hadPositivePull)
+
+        // Reverse past 0 (-75px -> -15px) -> clamps to 0px, emits 0 ONCE, clears flag.
+        assertEquals(0, tracker.onDragDelta(-75f, density))
+        assertEquals(0f, tracker.pullPx, 0f)
+        assertFalse(tracker.hadPositivePull)
+
+        // Continuing upward emits null and does not accumulate negative dead-zone.
+        assertEquals(null, tracker.onDragDelta(-40f, density))
+        assertEquals(0f, tracker.pullPx, 0f)
+
+        // Immediate pull down +18px responds immediately with 6dp.
+        assertEquals(6, tracker.onDragDelta(18f, density))
+        assertTrue(tracker.hadPositivePull)
+
+        // Exact zero crossing (-18px) also emits 0 cleanly.
+        assertEquals(0, tracker.onDragDelta(-18f, density))
+        assertFalse(tracker.hadPositivePull)
+    }
+
     private class InMemoryPrefs : android.content.SharedPreferences {
         private val map = java.util.concurrent.ConcurrentHashMap<String, Any?>()
 

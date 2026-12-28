@@ -27,7 +27,7 @@ internal data class HorizonBackdropCacheInput(
 /**
  * Immutable cache key invalidating the offscreen static Horizon world backdrop strictly when visual
  * inputs change — NEVER on ambient animation phase ticks. For multi-place cyclic worlds whose ring
- * fits within [MAX_PANORAMA_STRIP_PX] (or safe 2× downsample), the full cyclic panorama strip is
+ * fits within [MAX_PANORAMA_STRIP_PX] (or safe 4× downsample), the full cyclic panorama strip is
  * cached ONCE and `panBucketPx` is forced to `0` so horizontal drags translate/wrap on the GPU with
  * zero re-rasterizations. All float inputs are sanitized against `NaN`/`Infinity` before rounding
  * so `roundToInt()` can never throw.
@@ -52,7 +52,7 @@ internal data class HorizonBackdropCacheKey(
 ) {
     companion object {
         const val MAX_PANORAMA_STRIP_PX: Int = 4096
-        const val MAX_PANORAMA_CIRCUMFERENCE_SCALE: Float = 2f
+        const val MAX_PANORAMA_CIRCUMFERENCE_SCALE: Float = 4f
 
         private fun safeRoundToInt(value: Float, fallback: Int = 0): Int =
             if (value.isFinite()) value.roundToInt() else fallback
@@ -69,7 +69,7 @@ internal data class HorizonBackdropCacheKey(
             if (!worldCircumferencePx.isFinite() || worldCircumferencePx < 1f || stripWidthPx < 1) {
                 return 1f
             }
-            return (stripWidthPx.toFloat() / worldCircumferencePx).coerceIn(0.5f, 1f)
+            return (stripWidthPx.toFloat() / worldCircumferencePx).coerceIn(0.25f, 1f)
         }
 
         fun canCachePanoramaStrip(worldCircumferencePx: Float, heightPx: Float): Boolean {
@@ -124,7 +124,7 @@ internal data class HorizonBackdropCacheKey(
                 minuteBucket = Math.floorMod(input.localMinuteOfDay, 1440) / 2,
                 placeIds = input.placeIds,
                 buildingIds = bldIds,
-                expandBucket = (safeExpand.coerceIn(0f, 1f) * 100f).roundToInt(),
+                expandBucket = (safeExpand.coerceIn(0f, 1f) * 4f).roundToInt(),
                 darkTheme = input.darkTheme,
                 aloneTimeActive = input.aloneTimeActive,
                 panBucketPx = panBucket,

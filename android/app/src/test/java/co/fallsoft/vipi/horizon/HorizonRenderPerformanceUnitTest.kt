@@ -280,7 +280,8 @@ class HorizonRenderPerformanceUnitTest {
         assertNotEquals(base, base.copy(aloneTimeActive = true))
         assertNotEquals(base, base.copy(placeIds = places.reversed()))
 
-        // Oversized (> 2x MAX_PANORAMA_STRIP_PX) or non-finite circumference falls back safely.
+        // Oversized (> 4x MAX_PANORAMA_STRIP_PX = 16,384px) or non-finite circumference falls back
+        // safely.
         val fallback =
             HorizonBackdropCacheKey.from(
                 HorizonBackdropCacheInput(
@@ -298,7 +299,7 @@ class HorizonRenderPerformanceUnitTest {
                     activeStudioScene = true,
                     activeRitualWindow = false,
                     hasTimezoneStops = true,
-                    worldCircumferencePx = 12_000f,
+                    worldCircumferencePx = 20_000f,
                 )
             )
         assertFalse(fallback.isPanoramicStrip)
@@ -306,9 +307,11 @@ class HorizonRenderPerformanceUnitTest {
         assertFalse(HorizonBackdropCacheKey.canCachePanoramaStrip(Float.NaN, 800f))
         assertFalse(HorizonBackdropCacheKey.canCachePanoramaStrip(2_400f, 5_000f))
 
-        // 4096..8192px downsamples cleanly to MAX_PANORAMA_STRIP_PX (4096px cap).
+        // 4096..16384px downsamples cleanly to MAX_PANORAMA_STRIP_PX (4096px cap).
         val capped = HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(6_000f, 800f)
         assertEquals(HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX, capped)
+        val cappedFourX = HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(14_000f, 800f)
+        assertEquals(HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX, cappedFourX)
     }
 
     @Test
@@ -352,8 +355,10 @@ class HorizonRenderPerformanceUnitTest {
         val recordScaleX = HorizonBackdropCacheKey.panoramaScaleX(circPx, stripW)
         val drawScaleX = circPx / stripW.toFloat()
         assertEquals(1f, recordScaleX * drawScaleX, 0.0001f)
-        assertTrue(recordScaleX in 0.5f..1f)
+        assertTrue(recordScaleX in 0.25f..1f)
         assertEquals(1f, HorizonBackdropCacheKey.panoramaScaleX(Float.NaN, stripW), 0.0001f)
+        val fourXScale = HorizonBackdropCacheKey.panoramaScaleX(16_384f, 4096)
+        assertEquals(0.25f, fourXScale, 0.0001f)
     }
 
     @Test
@@ -589,5 +594,103 @@ class HorizonRenderPerformanceUnitTest {
         val startCycle1 = StaticWaterLayerKey.from(template.copy(seconds = 92.0f))!!
         assertEquals(endCycle0.secondsDeci, startCycle1.secondsDeci)
         assertNotEquals(endCycle0, startCycle1)
+    }
+
+    @Test
+    fun expandBucketQuantizesToFourCoarseStepsAcross100Frames() {
+        val cache = HorizonBackdropStripCache(maxEntries = 10)
+        val places = listOf("us/nyc/brooklyn/williamsburg", "uk/london/soho", "jp/tokyo/shibuya")
+        val buckets = mutableSetOf<Int>()
+        for (i in 0 until 100) {
+            val expand = i / 99f
+            val key =
+                HorizonBackdropCacheKey.from(
+                    HorizonBackdropCacheInput(
+                        widthPx = 1080f,
+                        heightPx = 800f,
+                        localMinuteOfDay = 600,
+                        placeIds = places,
+                        selfBuildingId = "brownstone_home",
+                        peerBuildingIds = mapOf("p1" to "cafe_corner"),
+                        foregroundBuildingIds = listOf("brownstone_home", "cafe_corner"),
+                        expandFraction = expand,
+                        darkTheme = false,
+                        aloneTimeActive = false,
+                        panOffsetPx = 0f,
+                        activeStudioScene = true,
+                        activeRitualWindow = false,
+                        hasTimezoneStops = true,
+                        worldCircumferencePx = 3_600f,
+                    )
+                )
+            assertTrue("expandBucket must be in 0..4", key.expandBucket in 0..4)
+            buckets.add(key.expandBucket)
+            cache.resolve(key)
+        }
+        assertEquals(setOf(0, 1, 2, 3, 4), buckets)
+        assertTrue(
+            "Expected <= 5 misses across 100 expand frames, got ${cache.misses}",
+            cache.misses <= 5L,
+        )
+        assertTrue(cache.hits >= 95L)
+    }
+
+    @Test
+    fun largeFourCityWorldAt35xDpiStaysPanoramicWithZeroPanMisses() {
+        val cache = HorizonBackdropStripCache()
+        val cities =
+            listOf(
+                "us/nyc/brooklyn/williamsburg",
+                "uk/london/soho",
+                "jp/tokyo/shibuya",
+                "fr/paris/marais",
+            )
+        // 21 lots × ~172pt stride ≈ 3612pt -> 12,642px at 3.5× DPI (fits inside 4 × 4096 =
+        // 16,384px).
+        val dpi = 3.5f
+        val lots = 21
+        val circPt = lots * 172f
+        val circPx = circPt * dpi
+        val peerBuildings = (1..20).associate { "p$it" to "cafe_corner" }
+        val expectedScaleX =
+            HorizonBackdropCacheKey.panoramaScaleX(
+                circPx,
+                HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX,
+            )
+        assertTrue("Expected scaleX >= 0.25f, got $expectedScaleX", expectedScaleX >= 0.25f)
+        assertEquals(
+            1f,
+            expectedScaleX * (circPx / HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX.toFloat()),
+            0.0001f,
+        )
+
+        for (step in 0 until 10) {
+            val key =
+                HorizonBackdropCacheKey.from(
+                    HorizonBackdropCacheInput(
+                        widthPx = 412f * dpi,
+                        heightPx = 300f * dpi,
+                        localMinuteOfDay = 600,
+                        placeIds = cities,
+                        selfBuildingId = "brownstone_home",
+                        peerBuildingIds = peerBuildings,
+                        foregroundBuildingIds = listOf("brownstone_home", "cafe_corner"),
+                        expandFraction = 1f,
+                        darkTheme = false,
+                        aloneTimeActive = false,
+                        panOffsetPx = step * 180f,
+                        activeStudioScene = true,
+                        activeRitualWindow = false,
+                        hasTimezoneStops = true,
+                        worldCircumferencePx = circPx,
+                    )
+                )
+            assertTrue("21 lots × 4 cities at 3.5× DPI must stay panoramic", key.isPanoramicStrip)
+            assertEquals(HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX, key.stripWidthPx)
+            assertEquals(0, key.panBucketPx)
+            cache.resolve(key)
+        }
+        assertEquals(1L, cache.misses)
+        assertEquals(9L, cache.hits)
     }
 }

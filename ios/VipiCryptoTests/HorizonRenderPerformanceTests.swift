@@ -287,7 +287,7 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertEqual(cache.backdropCacheMisses, 1)
         XCTAssertEqual(cache.backdropCacheHits, 9)
 
-        // Exceeding 2x maxPanoramaStripPx or non-finite falls back to pan-keyed viewport cache.
+        // Exceeding 4x maxPanoramaStripPx (16,384px) or non-finite falls back to pan-keyed viewport cache.
         let fallback = HorizonBackdropCacheKey(
             widthPt: 375, heightPt: 260, scale: 2,
             localMinuteOfDay: 600,
@@ -302,13 +302,17 @@ final class HorizonRenderPerformanceTests: XCTestCase {
             activeStudioScene: true,
             activeRitualWindow: false,
             hasTimezoneStops: true,
-            worldCircumferencePt: 6_000
+            worldCircumferencePt: 9_000
         )
         XCTAssertFalse(fallback.isPanoramicStrip)
         XCTAssertEqual(fallback.panBucketPt, 135)
         XCTAssertFalse(HorizonBackdropCacheKey.canCachePanoramaStrip(worldCircumferencePx: .nan, heightPx: 520))
         XCTAssertEqual(
             HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(worldCircumferencePx: 6_000, heightPx: 520),
+            HorizonBackdropCacheKey.maxPanoramaStripPx
+        )
+        XCTAssertEqual(
+            HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(worldCircumferencePx: 14_000, heightPx: 520),
             HorizonBackdropCacheKey.maxPanoramaStripPx
         )
     }
@@ -729,6 +733,156 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertEqual(oversized?.height, 300)
         // LRU cache stays strictly bounded at maxEntries == 4.
         XCTAssertLessThanOrEqual(cache.cachedCount, 4)
+    }
+
+    func testExpandBucketQuantizesToFourCoarseStepsAcross100Frames() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let places = ["us/nyc/brooklyn/williamsburg", "uk/london/soho", "jp/tokyo/shibuya"]
+        var buckets = Set<Int>()
+        for i in 0..<100 {
+            let expand = CGFloat(i) / 99.0
+            let key = HorizonBackdropCacheKey(
+                widthPt: 390, heightPt: 260, scale: 3,
+                localMinuteOfDay: 600,
+                placeIds: places,
+                selfBuildingId: "brownstone_home",
+                peerBuildingIds: ["p1": "cafe_corner"],
+                foregroundBuildingIds: ["brownstone_home", "cafe_corner"],
+                expandFraction: expand,
+                darkTheme: false,
+                aloneTimeActive: false,
+                panOffsetPt: 0,
+                activeStudioScene: true,
+                activeRitualWindow: false,
+                hasTimezoneStops: true,
+                worldCircumferencePt: 1_200
+            )
+            XCTAssertTrue((0...4).contains(key.expandBucket))
+            buckets.insert(key.expandBucket)
+            _ = cache.resolveBackdropImage(key: key, sizePt: CGSize(width: 1_200, height: 260)) { ctx, sz in
+                ctx.fill(Path(CGRect(origin: .zero, size: sz)), with: .color(.blue))
+            }
+        }
+        XCTAssertEqual(buckets, Set(0...4))
+        XCTAssertLessThanOrEqual(cache.backdropCacheMisses, 5)
+        XCTAssertGreaterThanOrEqual(cache.backdropCacheHits, 95)
+    }
+
+    func testLargeFourCityWorldAt3xDpiStaysPanoramicWithZeroPanMisses() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let cities = [
+            "us/nyc/brooklyn/williamsburg",
+            "uk/london/soho",
+            "jp/tokyo/shibuya",
+            "fr/paris/marais"
+        ]
+        // 21 lots × ~172pt stride ≈ 3,612pt -> 10,836px at @3x (fits inside 4 × 4096 = 16,384px).
+        let scale: CGFloat = 3.0
+        let circPt: CGFloat = 21 * 172
+        let peerBuildings = Dictionary(uniqueKeysWithValues: (1...20).map { ("p\($0)", "cafe_corner") })
+        let scaleX = HorizonBackdropCacheKey.panoramaScaleX(
+            worldCircumferencePx: circPt * scale,
+            stripWidthPx: HorizonBackdropCacheKey.maxPanoramaStripPx
+        )
+        XCTAssertGreaterThanOrEqual(scaleX, 0.25)
+        XCTAssertEqual(
+            scaleX * ((circPt * scale) / CGFloat(HorizonBackdropCacheKey.maxPanoramaStripPx)),
+            1.0,
+            accuracy: 0.001
+        )
+        var firstImg: CGImage?
+        for step in 0..<10 {
+            let key = HorizonBackdropCacheKey(
+                widthPt: 430, heightPt: 300, scale: scale,
+                localMinuteOfDay: 600,
+                placeIds: cities,
+                selfBuildingId: "brownstone_home",
+                peerBuildingIds: peerBuildings,
+                foregroundBuildingIds: ["brownstone_home", "cafe_corner"],
+                expandFraction: 1.0,
+                darkTheme: false,
+                aloneTimeActive: false,
+                panOffsetPt: CGFloat(step * 180),
+                activeStudioScene: true,
+                activeRitualWindow: false,
+                hasTimezoneStops: true,
+                worldCircumferencePt: circPt
+            )
+            XCTAssertTrue(key.isPanoramicStrip)
+            XCTAssertEqual(key.stripWidthPx, HorizonBackdropCacheKey.maxPanoramaStripPx)
+            XCTAssertEqual(key.panBucketPt, 0)
+            let img = cache.resolveBackdropImage(key: key, sizePt: CGSize(width: circPt, height: 300)) { ctx, sz in
+                ctx.fill(Path(CGRect(origin: .zero, size: sz)), with: .color(.teal))
+            }
+            XCTAssertNotNil(img)
+            if step == 0 {
+                firstImg = img
+            } else {
+                XCTAssertTrue(img === firstImg)
+            }
+        }
+        XCTAssertEqual(cache.backdropCacheMisses, 1)
+        XCTAssertEqual(cache.backdropCacheHits, 9)
+    }
+
+    func testBuildingSpriteCacheHitsAndEvictsAt32Entries() {
+        let cache = HorizonPackRenderCache.shared
+        cache.clearForTests()
+        guard let building = HorizonBuildingPackCodec.buildingsPackV1.buildings.first else {
+            XCTFail("Expected non-empty buildings pack")
+            return
+        }
+        let s1 = cache.resolveBuildingSprite(
+            building: building, targetWidthPx: 120, nightGlow: 0.5, opacity: 1.0
+        )
+        let s2 = cache.resolveBuildingSprite(
+            building: building, targetWidthPx: 120, nightGlow: 0.5, opacity: 1.0
+        )
+        XCTAssertNotNil(s1)
+        XCTAssertTrue(s1?.image === s2?.image)
+        XCTAssertEqual(cache.buildingSpriteCacheMisses, 1)
+        XCTAssertEqual(cache.buildingSpriteCacheHits, 1)
+
+        // Changing glow bucket creates a distinct cached sprite entry.
+        let sNight = cache.resolveBuildingSprite(
+            building: building, targetWidthPx: 120, nightGlow: 1.0, opacity: 1.0
+        )
+        XCTAssertNotNil(sNight)
+        XCTAssertFalse(s1?.image === sNight?.image)
+        XCTAssertEqual(cache.buildingSpriteCacheMisses, 2)
+
+        // Insert > 32 distinct width buckets to verify LRU eviction bounds cache at 32.
+        for i in 0..<40 {
+            _ = cache.resolveBuildingSprite(
+                building: building, targetWidthPx: CGFloat(40 + i * 4), nightGlow: 0.0, opacity: 1.0
+            )
+        }
+        XCTAssertEqual(cache.cachedBuildingSpriteCount, 32)
+    }
+
+    func testPanoramaPanRejectedWhileDraggingLamp() {
+        XCTAssertFalse(
+            HorizonPanGestureState.shouldAcceptPan(
+                enabled: true, activeStudioScene: true, isDraggingLamp: true
+            )
+        )
+        XCTAssertFalse(
+            HorizonPanGestureState.shouldAcceptPan(
+                enabled: false, activeStudioScene: true, isDraggingLamp: false
+            )
+        )
+        XCTAssertFalse(
+            HorizonPanGestureState.shouldAcceptPan(
+                enabled: true, activeStudioScene: false, isDraggingLamp: false
+            )
+        )
+        XCTAssertTrue(
+            HorizonPanGestureState.shouldAcceptPan(
+                enabled: true, activeStudioScene: true, isDraggingLamp: false
+            )
+        )
     }
 }
 

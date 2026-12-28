@@ -50,6 +50,9 @@ internal class SpatialShellCoordinator(
     var horizonExpandFraction by mutableFloatStateOf(0f)
         private set
 
+    var horizonPanOffsetPt by mutableFloatStateOf(0f)
+        private set
+
     var climbToBroadcastsPullFraction by mutableFloatStateOf(0f)
         private set
 
@@ -102,14 +105,21 @@ internal class SpatialShellCoordinator(
                 isGuest -> SpatialAuthTier.GUEST_STARTER
                 else -> SpatialAuthTier.FULL_ACCOUNT
             }
-        if (authTier == SpatialAuthTier.SIGNED_OUT && currentFloor != SpatialFloor.ZERO_CHATS) {
-            setFloor(SpatialFloor.ZERO_CHATS, 0f)
+        if (authTier == SpatialAuthTier.SIGNED_OUT) {
+            horizonPanOffsetPt = 0f
+            if (currentFloor != SpatialFloor.ZERO_CHATS) {
+                setFloor(SpatialFloor.ZERO_CHATS, 0f)
+            }
         } else if (
             authTier == SpatialAuthTier.GUEST_STARTER &&
                 currentFloor == SpatialFloor.PLUS_1_BROADCASTS
         ) {
             setFloor(SpatialFloor.PLUS_0_5_HORIZON, 1f)
         }
+    }
+
+    fun updateHorizonPanOffset(offsetPt: Float) {
+        horizonPanOffsetPt = if (offsetPt.isFinite()) offsetPt else 0f
     }
 
     fun onRiverScroll(
@@ -601,6 +611,7 @@ internal class SpatialShellCoordinator(
         omnibar.dismissAtlas()
         setFloor(SpatialFloor.ZERO_CHATS, 0f)
         horizonSnapshot = LivingHorizonPhysics.initial()
+        horizonPanOffsetPt = 0f
         parcelSession = HorizonParcelSessionState()
         pendingOpenPeerId = null
         pendingAuxiliaryDestination = null
