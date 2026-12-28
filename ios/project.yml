@@ -129,12 +129,10 @@ targets:
               echo "error: Vipi Release requires VIPI_PUSH_ENVIRONMENT=production." >&2
               exit 1
           fi
-          case " ${SWIFT_ACTIVE_COMPILATION_CONDITIONS:-} ${OTHER_SWIFT_FLAGS:-} " in
-              *" VIPI_MESH_BOOTSTRAP "*|*" -DVIPI_MESH_BOOTSTRAP "*|*"-DVIPI_MESH_BOOTSTRAP="*)
-                  echo "error: VIPI_MESH_BOOTSTRAP is strictly forbidden in Vipi Release." >&2
-                  exit 1
-                  ;;
-          esac
+          if printf '%s %s\n' "${SWIFT_ACTIVE_COMPILATION_CONDITIONS:-}" "${OTHER_SWIFT_FLAGS:-}" | grep -Eq '(^|[^A-Za-z0-9_])(-D[[:space:]]*)?VIPI_MESH_BOOTSTRAP([^A-Za-z0-9_]|$)'; then
+              echo "error: VIPI_MESH_BOOTSTRAP is strictly forbidden in Vipi Release." >&2
+              exit 1
+          fi
     info:
       path: Vipi/Info.plist
       properties:

@@ -28,16 +28,15 @@ val meshBootstrap =
 
 if (meshBootstrap) {
     gradle.taskGraph.whenReady {
-        val forbidden =
-            allTasks.firstOrNull { task ->
-                task.project == project &&
-                    (task.name.contains("release", ignoreCase = true) ||
-                        task.name.equals("bundle", ignoreCase = true) ||
-                        task.name.equals("bundleDebug", ignoreCase = true) ||
-                        task.name.endsWith("Bundle") ||
-                        task.name.equals("bundleDebugResources", ignoreCase = true) ||
-                        task.name.endsWith("ForBundle"))
-            }
+        val forbidden = allTasks.firstOrNull { task ->
+            task.project == project &&
+                (task.name.contains("release", ignoreCase = true) ||
+                    task.name.equals("bundle", ignoreCase = true) ||
+                    task.name.equals("bundleDebug", ignoreCase = true) ||
+                    task.name.endsWith("Bundle") ||
+                    task.name.equals("bundleDebugResources", ignoreCase = true) ||
+                    task.name.endsWith("ForBundle"))
+        }
         if (forbidden != null) {
             throw GradleException(
                 "VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds (task: ${forbidden.path})"
