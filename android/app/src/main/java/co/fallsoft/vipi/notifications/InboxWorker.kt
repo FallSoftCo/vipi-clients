@@ -1082,9 +1082,15 @@ internal constructor(
             withContext(Dispatchers.Main.immediate) {
                 DeliverySessions.acquire(applicationContext, auth, user).also(onAcquired)
             }
-        val (ready, cachedVaultLoadFailed) =
-            withContext(Dispatchers.Main.immediate) { active.ready to active.cachedVaultLoadFailed }
-        if (ready) return true
+        val (ready, cachedVaultLoadFailed, profileReady) =
+            withContext(Dispatchers.Main.immediate) {
+                Triple(
+                    active.ready,
+                    active.cachedVaultLoadFailed,
+                    !active.needsProfile && !active.needsIdentitySetup && active.profile != null,
+                )
+            }
+        if (ready && profileReady) return true
         return if (shouldRetryWhenSessionNotReady(userUnlocked, cachedVaultLoadFailed)) null
         else false
     }

@@ -247,4 +247,27 @@ import XCTest
         XCTAssertFalse(manager.active)
         XCTAssertEqual(attempts, 2)
     }
+    func testNeedsSignInOffersForceClearEscapeAndCancelsUnconfirmedDeletion() async throws {
+        let store = Store(), api = Transport()
+        var erased = false
+        let manager = AccountDeletion(
+            store: store, service: api, erase: { _ in erased = true }, signOut: { _ in })
+        try manager.begin(account: UUID(), userID: "user_locked") {}
+        api.statusBlock = { _ in throw ServiceFailure(status: 401, code: "recent_sign_in_required") }
+        await manager.resume()
+        XCTAssertTrue(manager.needsSignIn)
+        XCTAssertTrue(manager.canOfferForceClearEscape)
+        XCTAssertTrue(manager.cancelPendingDeletionIfUnconfirmed())
+        XCTAssertFalse(manager.active)
+        XCTAssertFalse(manager.needsSignIn)
+        XCTAssertFalse(erased)
+
+        // Server-accepted requests MUST refuse local cancellation.
+        try manager.begin(account: UUID(), userID: "user_accepted") {}
+        api.statusBlock = { DeletionReply(account_id: $0.account, status: "deletion_requested") }
+        await manager.resume()
+        XCTAssertEqual(manager.pending?.phase, .requested)
+        XCTAssertFalse(manager.cancelPendingDeletionIfUnconfirmed())
+        XCTAssertTrue(manager.active)
+    }
 }

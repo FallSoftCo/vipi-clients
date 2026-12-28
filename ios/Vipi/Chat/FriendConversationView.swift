@@ -193,7 +193,15 @@ struct FriendConversationView: View {
             selfPlaceId: inputs.selfPlaceId,
             selfActiveBuildingId: inputs.selfActiveBuildingId,
             selfMirrorIdentity: inputs.selfMirrorIdentity,
-            participants: inputs.participants
+            participants: inputs.participants,
+            onPublishBroadcast: { content, store in
+                await CircleBroadcastPublisher.publish(
+                    content: content, chat: chat, store: store,
+                    selfId: inputs.selfUserId, selfName: inputs.selfDisplayName)
+            },
+            onSyncBroadcasts: { store in
+                await CircleBroadcastPublisher.sync(chat: chat, store: store, force: true)
+            }
         ) {
             HorizonFloatingBackButton { dismiss() }
         } identityControl: {

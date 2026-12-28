@@ -203,8 +203,13 @@ enum SpatialShellProjection {
                     )
                 )
             }
-        ingestLocalBroadcast(store: store, selfId: selfId, selfName: selfName, content: content)
-        coordinator.completeContextualRitualMoment(moment.momentKey)
+        Task { @MainActor in
+            let published = await CircleBroadcastPublisher.publish(
+                content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
+            if published {
+                coordinator.completeContextualRitualMoment(moment.momentKey)
+            }
+        }
     }
 
     static func ingestLocalBroadcast(

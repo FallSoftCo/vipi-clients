@@ -99,6 +99,7 @@ internal data class Floor1BroadcastsUiState(
     val placeId: String = HorizonFlattenedWorldPainter.DEFAULT_PLACE_ID,
     val peerPlaceIds: List<String> = emptyList(),
     val peerPlaceLabels: Map<String, String> = emptyMap(),
+    val syncErrorCode: String? = null,
 ) {
     val localMinuteOfDay: Int
         get() {
@@ -117,6 +118,7 @@ internal data class Floor1BroadcastsUiState(
 internal data class Floor1BroadcastsActions(
     val onReturnToHorizon: () -> Unit = {},
     val onCardSeen: (String) -> Unit = {},
+    val onDismissSyncError: () -> Unit = {},
     val onSendPrivateDmReply: (String, String) -> Unit = { _, _ -> },
     val onToggleVoicePlayback: (String) -> Unit = {},
     val onPublishStatusNote: (String, String?) -> Unit = { _, _ -> },
@@ -331,66 +333,155 @@ internal fun Floor1BroadcastsScreen(
         )
 
         // 3. Bottom "toolbar"-style Broadcasts overlay dock anchored cleanly at thumb reach.
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier =
-                Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 14.dp),
+        Floor1BottomOverlayDock(
+            state = state,
+            actions = actions,
+            dockState =
+                Floor1DockState(
+                    cards = cards,
+                    toolbarContacts = toolbarContacts,
+                    focusedSenderId = focusedSenderId,
+                    pagerState = pagerState,
+                    anchorXFrac = anchorXFrac,
+                    composerOpen = composerOpen,
+                    motionEnabled = motionEnabled,
+                    onComposerOpenChange = { composerOpen = it },
+                    onSelectContact = { jumpToPage(it.cardIndex) },
+                    onToggleComposer = {
+                        VipiHaptics.selectionTick(view)
+                        composerOpen = !composerOpen
+                    },
+                ),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+private data class Floor1DockState(
+    val cards: List<BroadcastDeckCard>,
+    val toolbarContacts: List<BroadcastToolbarContact>,
+    val focusedSenderId: String?,
+    val pagerState: PagerState,
+    val anchorXFrac: Float,
+    val composerOpen: Boolean,
+    val motionEnabled: Boolean,
+    val onComposerOpenChange: (Boolean) -> Unit,
+    val onSelectContact: (BroadcastToolbarContact) -> Unit,
+    val onToggleComposer: () -> Unit,
+)
+
+@Composable
+private fun Floor1BottomOverlayDock(
+    state: Floor1BroadcastsUiState,
+    actions: Floor1BroadcastsActions,
+    dockState: Floor1DockState,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 14.dp),
+    ) {
+        Floor1SyncErrorBanner(
+            visible = !state.syncErrorCode.isNullOrBlank(),
+            motionEnabled = dockState.motionEnabled,
+            onDismiss = actions.onDismissSyncError,
+        )
+        AnimatedVisibility(
+            visible = dockState.composerOpen,
+            enter = VipiMotion.bannerEnter(dockState.motionEnabled),
+            exit = VipiMotion.bannerExit(dockState.motionEnabled),
         ) {
-            AnimatedVisibility(
-                visible = composerOpen,
-                enter = VipiMotion.bannerEnter(motionEnabled),
-                exit = VipiMotion.bannerExit(motionEnabled),
-            ) {
-                BroadcastComposerCard(
-                    onPublishStatusNote = { text, emoji ->
-                        actions.onPublishStatusNote(text, emoji)
-                        composerOpen = false
-                    },
-                    onPublishVoicePostcard = { dur, wave ->
-                        actions.onPublishVoicePostcard(dur, wave)
-                        composerOpen = false
-                    },
-                    onDismiss = { composerOpen = false },
+            BroadcastComposerCard(
+                onPublishStatusNote = { text, emoji ->
+                    actions.onPublishStatusNote(text, emoji)
+                    dockState.onComposerOpenChange(false)
+                },
+                onPublishVoicePostcard = { dur, wave ->
+                    actions.onPublishVoicePostcard(dur, wave)
+                    dockState.onComposerOpenChange(false)
+                },
+                onDismiss = { dockState.onComposerOpenChange(false) },
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+        }
+        if (!dockState.composerOpen) {
+            if (dockState.cards.isEmpty()) {
+                Floor1CalmHorizonEmptyDockCard(
+                    onOpenComposer = { dockState.onComposerOpenChange(true) },
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
+            } else {
+                Floor1PointerTetherBeam(
+                    anchorXFrac = dockState.anchorXFrac,
+                    showTether = dockState.focusedSenderId != null,
+                )
+                Floor1BroadcastCardPager(
+                    pagerState = dockState.pagerState,
+                    cards = dockState.cards,
+                    toolbarContacts = dockState.toolbarContacts,
+                    state = state,
+                    actions = actions,
+                    motionEnabled = dockState.motionEnabled,
+                )
             }
+        }
+        Floor1BroadcastBottomToolbar(
+            contacts = dockState.toolbarContacts,
+            focusedSenderId = dockState.focusedSenderId,
+            composerOpen = dockState.composerOpen,
+            onSelectContact = dockState.onSelectContact,
+            onToggleComposer = dockState.onToggleComposer,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+}
 
-            if (!composerOpen) {
-                if (cards.isEmpty()) {
-                    Floor1CalmHorizonEmptyDockCard(
-                        onOpenComposer = { composerOpen = true },
-                        modifier = Modifier.padding(horizontal = 18.dp),
+@Composable
+private fun Floor1SyncErrorBanner(
+    visible: Boolean,
+    motionEnabled: Boolean,
+    onDismiss: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF4B1D24L).copy(alpha = 0.92f))
+                    .border(
+                        1.dp,
+                        Color(0xFFFFB4ABL).copy(alpha = 0.45f),
+                        RoundedCornerShape(14.dp),
                     )
-                } else {
-                    Floor1PointerTetherBeam(
-                        anchorXFrac = anchorXFrac,
-                        showTether = focusedSenderId != null,
-                    )
-                    Floor1BroadcastCardPager(
-                        pagerState = pagerState,
-                        cards = cards,
-                        toolbarContacts = toolbarContacts,
-                        state = state,
-                        actions = actions,
-                        motionEnabled = motionEnabled,
-                    )
-                }
-            }
-
-            Floor1BroadcastBottomToolbar(
-                contacts = toolbarContacts,
-                focusedSenderId = focusedSenderId,
-                composerOpen = composerOpen,
-                onSelectContact = { jumpToPage(it.cardIndex) },
-                onToggleComposer = {
-                    VipiHaptics.selectionTick(view)
-                    composerOpen = !composerOpen
-                },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.broadcasts_sync_error_banner),
+                color = Color(0xFFFFEDEAL),
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f),
             )
+            val dismissA11y = stringResource(R.string.broadcasts_sync_error_dismiss_a11y)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.size(36.dp)
+                        .clip(CircleShape)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = dismissA11y
+                        }
+                        .clickable { onDismiss() },
+            ) {
+                Text(text = "×", color = Color(0xFFFFEDEAL), fontSize = 16.sp)
+            }
         }
     }
 }

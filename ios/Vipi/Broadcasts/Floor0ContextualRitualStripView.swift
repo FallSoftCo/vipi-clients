@@ -75,66 +75,84 @@ public struct Floor0ContextualRitualStripView: View {
             fallbackKind: moment.ritualKind ?? .morning
         )
 
-        VStack(spacing: 0) {
+        let ritualBadge = DailyRitualCanvasView(spec: spec)
+            .frame(width: 36, height: 36)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(borderColor, lineWidth: 1)
+            )
+        let promptBlock = VStack(alignment: .leading, spacing: 2) {
+            Text(promptText(isNight: isNight))
+                .font(.system(size: 13.5, weight: .medium, design: .serif))
+                .foregroundStyle(inkColor)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let abroad = moment.abroadClockLabel, !abroad.isEmpty {
+                Text(verbatim: abroad)
+                    .font(.system(size: 11))
+                    .foregroundStyle(subColor)
+                    .lineLimit(1)
+            }
+        }
+        let ctaButton = Button {
+            VipiHaptics.selectionChanged()
+            onSendMoment(moment)
+        } label: {
+            Text(ctaText)
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(pillInk)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .background(pillFill, in: Capsule())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(VipiPressStyle())
+        .layoutPriority(1)
+        let dismissButton = Button {
+            VipiHaptics.selectionChanged()
+            onDismissMoment(moment.momentKey)
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(subColor)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(String(localized: "Dismiss daily greeting")))
+
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                DailyRitualCanvasView(spec: spec)
-                    .frame(width: 36, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(borderColor, lineWidth: 1)
-                    )
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(promptText(isNight: isNight))
-                        .font(.system(size: 14, weight: .medium, design: .serif))
-                        .foregroundStyle(inkColor)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let abroad = moment.abroadClockLabel, !abroad.isEmpty {
-                        Text(verbatim: abroad)
-                            .font(.system(size: 11))
-                            .foregroundStyle(subColor)
-                            .lineLimit(1)
-                    }
-                }
-
+                ritualBadge
+                promptBlock
                 Spacer(minLength: 4)
-
-                Button {
-                    VipiHaptics.selectionChanged()
-                    onSendMoment(moment)
-                } label: {
-                    Text(ctaText)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(pillInk)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(pillFill, in: Capsule())
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(VipiPressStyle())
-                .layoutPriority(1)
-
-                Button {
-                    VipiHaptics.selectionChanged()
-                    onDismissMoment(moment.momentKey)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(subColor)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(String(localized: "Dismiss daily greeting")))
+                ctaButton
+                dismissButton
             }
             .padding(.leading, 10)
-            .padding(.trailing, 2)
-            .padding(.vertical, 6)
+            .padding(.trailing, 4)
+            .padding(.vertical, 8)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    ritualBadge
+                    promptBlock
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    dismissButton
+                }
+                HStack {
+                    Spacer(minLength: 44)
+                    ctaButton
+                }
+            }
+            .padding(.leading, 10)
+            .padding(.trailing, 4)
+            .padding(.vertical, 8)
         }
         .background(LinearGradient(colors: bgColors, startPoint: .leading, endPoint: .trailing))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

@@ -375,21 +375,73 @@ public struct DailyRitualCanvasView: View {
     }
 
     private func drawPaperLanterns(in context: inout GraphicsContext, size: CGSize) {
+        let minDim = min(size.width, size.height)
         let water = CGRect(x: 0, y: size.height * 0.74, width: size.width, height: size.height * 0.26)
         context.fill(
             Path(water),
             with: .color(DailyRitualProceduralCatalog.color(spec.silhouetteArgb, opacity: 0.34))
         )
+        let glowR = minDim * 0.22
+        let bodyW = minDim * 0.19
+        let bodyH = minDim * 0.27
+        let capH = max(1.0, bodyH * 0.16)
+        let capW = bodyW * 0.62
+        let cordWidth = max(0.75, minDim * 0.025)
+        let cornerR = bodyW * 0.38
         for pt in spec.motifPoints {
             let cx = size.width * pt.x
             let cy = size.height * pt.y
+            // Hanging string from top sky edge
+            var cord = Path()
+            cord.move(to: CGPoint(x: cx, y: 0))
+            cord.addLine(to: CGPoint(x: cx, y: cy - bodyH * 0.5))
+            context.stroke(
+                cord,
+                with: .color(DailyRitualProceduralCatalog.color(spec.silhouetteArgb, opacity: 0.55)),
+                style: StrokeStyle(lineWidth: cordWidth, lineCap: .round)
+            )
+            // Soft outer halo scaled cleanly for both 36pt badges and 176pt cards
             context.fill(
-                Path(ellipseIn: CGRect(x: cx - 26, y: cy - 26, width: 52, height: 52)),
-                with: .color(DailyRitualProceduralCatalog.color(spec.accentSecondaryArgb, opacity: 0.24))
+                Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR, width: glowR * 2, height: glowR * 2)),
+                with: .color(DailyRitualProceduralCatalog.color(spec.accentSecondaryArgb, opacity: 0.28))
+            )
+            // Warm glowing paper body
+            context.fill(
+                Path(
+                    roundedRect: CGRect(x: cx - bodyW * 0.5, y: cy - bodyH * 0.5, width: bodyW, height: bodyH),
+                    cornerRadius: cornerR),
+                with: .color(DailyRitualProceduralCatalog.color(spec.accentPrimaryArgb))
+            )
+            // Inner candle core highlight
+            let coreW = bodyW * 0.48
+            let coreH = bodyH * 0.56
+            context.fill(
+                Path(ellipseIn: CGRect(x: cx - coreW * 0.5, y: cy - coreH * 0.5, width: coreW, height: coreH)),
+                with: .color(DailyRitualProceduralCatalog.color(spec.accentSecondaryArgb, opacity: 0.72))
+            )
+            // Top & bottom lantern caps
+            context.fill(
+                Path(
+                    roundedRect: CGRect(
+                        x: cx - capW * 0.5, y: cy - bodyH * 0.5 - capH * 0.45, width: capW, height: capH),
+                    cornerRadius: capH * 0.3),
+                with: .color(DailyRitualProceduralCatalog.color(spec.silhouetteArgb, opacity: 0.85))
             )
             context.fill(
-                Path(roundedRect: CGRect(x: cx - 12, y: cy - 17, width: 24, height: 34), cornerRadius: 9),
-                with: .color(DailyRitualProceduralCatalog.color(spec.accentPrimaryArgb))
+                Path(
+                    roundedRect: CGRect(
+                        x: cx - capW * 0.5, y: cy + bodyH * 0.5 - capH * 0.55, width: capW, height: capH),
+                    cornerRadius: capH * 0.3),
+                with: .color(DailyRitualProceduralCatalog.color(spec.silhouetteArgb, opacity: 0.85))
+            )
+            // Subtle water reflection shimmer
+            let refW = bodyW * 0.9
+            let refH = max(1.5, minDim * 0.045)
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: cx - refW * 0.5, y: size.height * 0.84 - refH * 0.5, width: refW, height: refH)),
+                with: .color(DailyRitualProceduralCatalog.color(spec.accentSecondaryArgb, opacity: 0.24))
             )
         }
     }

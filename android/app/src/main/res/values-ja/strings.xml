@@ -1863,7 +1863,10 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">リビングホライゾン、静かな空</string>
-    <string name="horizon_canvas_live_a11y">リビングホライゾン、%1$d人の友だちが滞在中</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="one">リビングホライゾン、%1$d人の友だちが滞在中</item>
+        <item quantity="other">リビングホライゾン、%1$d人の友だちが滞在中</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">ひとりの時間のサンクチュアリ空</string>
     <string name="horizon_sun_lamp_a11y">太陽ランプ、ルーティン %1$s。ドラッグまたは調整して時間帯を変更します。</string>
     <string name="horizon_moon_lamp_a11y">月ランプ、静かなルーティン %1$s。ドラッグまたは調整して時間帯を変更します。</string>
@@ -2175,4 +2178,6 @@
     <string name="profile_section_privacy_safety" formatted="false">プライバシーと安全</string>
     <string name="contact_profile_open_desc" formatted="false">プロフィールを開く</string>
     <string name="floor0_swipe_call_me">電話して</string>
+    <string name="broadcasts_sync_error_banner">現在送信できませんでした。接続を確認してもう一度お試しください。</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">エラーを閉じる</string>
 </resources>

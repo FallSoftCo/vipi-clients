@@ -72,6 +72,22 @@ public final class BroadcastsLocalStore {
     public private(set) var localState = BroadcastsLocalState()
     public private(set) var lastSyncError: String?
     public private(set) var isSyncing = false
+    public private(set) var lastServerSyncUptime: TimeInterval = 0
+    public static let routineSyncCooldownSeconds: TimeInterval = 15.0
+
+    public func setLastSyncError(_ message: String?) {
+        lastSyncError = message
+    }
+
+    public func shouldSyncFromServer(
+        force: Bool,
+        nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime,
+        cooldown: TimeInterval = BroadcastsLocalStore.routineSyncCooldownSeconds
+    ) -> Bool {
+        if force { return true }
+        if lastServerSyncUptime <= 0 || nowUptime < lastServerSyncUptime { return true }
+        return (nowUptime - lastServerSyncUptime) >= cooldown
+    }
 
     public var storeDirectoryURL: URL {
         baseDirectory.appendingPathComponent(Self.directoryName, isDirectory: true)
@@ -272,6 +288,24 @@ public final class BroadcastsLocalStore {
         ackConsumed: Bool = true,
         nowMs: Int64? = nil
     ) async throws -> Int {
+        try await syncFromServerAsync(
+            apiClient: apiClient,
+            device: device,
+            decryptor: { item, now in decryptor(item, now) },
+            ackConsumed: ackConsumed,
+            nowMs: nowMs
+        )
+    }
+
+    /// Async-decryptor variant of `syncFromServer` allowing callers to run Signal `SealedSender`
+    /// decryption off `@MainActor` (e.g. via `ChatSession.runSyncVaultWork`).
+    public func syncFromServerAsync(
+        apiClient: BroadcastsApiClient,
+        device: BroadcastsDeviceHeaders,
+        decryptor: @Sendable (BroadcastWireItem, Int64) async -> DecryptedBroadcastRecord?,
+        ackConsumed: Bool = true,
+        nowMs: Int64? = nil
+    ) async throws -> Int {
         let now = nowMs ?? clockMs()
         isSyncing = true
         lastSyncError = nil
@@ -292,7 +326,7 @@ public final class BroadcastsLocalStore {
                 {
                     continue
                 }
-                if let decrypted = decryptor(item, now) {
+                if let decrypted = await decryptor(item, now) {
                     if decrypted.envelope.broadcastId.lowercased() != item.broadcastId.lowercased() {
                         continue
                     }
@@ -315,6 +349,7 @@ public final class BroadcastsLocalStore {
                     idx = end
                 }
             }
+            lastServerSyncUptime = ProcessInfo.processInfo.systemUptime
             return ingestedCount
         } catch let apiError as BroadcastsApiError {
             lastSyncError = apiError.code
@@ -438,6 +473,131 @@ public final class BroadcastsLocalStore {
             nowMs: now
         )
         return receipt
+    }
+
+    /// Encrypts an inner broadcast envelope using `BroadcastE2eeCodec` (`VB1\0` + AES-256-GCM),
+    /// asks `wrapRecipients` to seal the per-recipient `BroadcastSealedHeader` JSON with Signal
+    /// `SealedSender`, submits `POST /v1/broadcasts`, and ONLY ingests the sender's local copy
+    /// after `200 OK` (or immediately when there are 0 eligible circle recipients).
+    @discardableResult
+    public func publishEncryptedBroadcast(
+        content: BroadcastInnerContent,
+        apiClient: BroadcastsApiClient?,
+        device: BroadcastsDeviceHeaders?,
+        selfUserIdOverride: String? = nil,
+        selfDisplayNameOverride: String? = nil,
+        audienceSubsetId: String = "circle.close",
+        circleSlot: Int = 0,
+        keyEpoch: Int = 1,
+        ttlSeconds: Int = BroadcastsPolicy.defaultTtlSeconds,
+        mediaBlobId: String? = nil,
+        nowMs: Int64? = nil,
+        wrapRecipients: (
+            _ broadcastId: String,
+            _ keyB64: String,
+            _ senderName: String?
+        ) async throws -> [BroadcastRecipientWireTarget]
+    ) async throws -> BroadcastSendReceipt? {
+        let now = nowMs ?? clockMs()
+        lastSyncError = nil
+        guard let clampedTtl = BroadcastsPolicy.clampTtlSeconds(ttlSeconds) else {
+            let err = BroadcastsApiError(status: 400, code: "invalid_broadcast_ttl")
+            lastSyncError = err.code
+            throw err
+        }
+        let effectiveSelfId = selfUserIdOverride ?? selfUserId
+        let effectiveSelfName = selfDisplayNameOverride ?? selfDisplayName
+        let bid = UUID().uuidString.lowercased()
+        let envelope = BroadcastInnerEnvelope(
+            broadcastId: bid,
+            sentAtMs: now,
+            expiresAtMs: now + Int64(clampedTtl) * 1_000,
+            audienceSubsetId: audienceSubsetId,
+            keyEpoch: keyEpoch,
+            content: content
+        )
+        let validEnv: BroadcastInnerEnvelope
+        switch BroadcastsInnerCodec.validateEnvelope(envelope) {
+        case .err(let code):
+            let err = BroadcastsApiError(status: 400, code: code)
+            lastSyncError = code
+            throw err
+        case .ok(let validated):
+            validEnv = validated
+        }
+        let contentKey = BroadcastE2eeCodec.generateKey()
+        let innerJson = BroadcastsInnerCodec.encodeInnerEnvelopeJson(validEnv)
+        guard
+            let ciphertext = BroadcastE2eeCodec.encrypt(
+                plaintext: Data(innerJson.utf8),
+                broadcastId: validEnv.broadcastId,
+                key: contentKey
+            )
+        else {
+            let err = BroadcastsApiError(status: 500, code: "broadcast_encrypt_failed")
+            lastSyncError = err.code
+            throw err
+        }
+        let keyB64 = BroadcastsPolicy.encodeBase64(contentKey)
+        let recipients = try await wrapRecipients(validEnv.broadcastId, keyB64, effectiveSelfName)
+        if recipients.isEmpty {
+            _ = ingestDecryptedRecord(
+                DecryptedBroadcastRecord(
+                    authenticatedSenderId: effectiveSelfId,
+                    senderDisplayName: effectiveSelfName,
+                    envelope: validEnv,
+                    receivedAtMs: now,
+                    isSeen: true
+                ),
+                nowMs: now
+            )
+            return nil
+        }
+        guard let apiClient, let device else {
+            let err = BroadcastsApiError(status: 503, code: "broadcast_transport_unavailable")
+            lastSyncError = err.code
+            throw err
+        }
+        do {
+            let receipt = try await apiClient.buildAndSendBroadcast(
+                broadcastId: validEnv.broadcastId,
+                ciphertext: ciphertext,
+                recipients: recipients,
+                actorId: effectiveSelfId,
+                actorDevice: device,
+                distributionId: audienceSubsetId,
+                circleSlot: circleSlot,
+                kind: validEnv.content.wireType,
+                mediaBlobId: mediaBlobId,
+                ttlSeconds: clampedTtl
+            )
+            let effectiveEnv = BroadcastInnerEnvelope(
+                version: validEnv.version,
+                broadcastId: validEnv.broadcastId,
+                sentAtMs: validEnv.sentAtMs,
+                expiresAtMs: min(validEnv.expiresAtMs, receipt.expiresAtMs),
+                audienceSubsetId: validEnv.audienceSubsetId,
+                keyEpoch: validEnv.keyEpoch,
+                content: validEnv.content
+            )
+            _ = ingestDecryptedRecord(
+                DecryptedBroadcastRecord(
+                    authenticatedSenderId: effectiveSelfId,
+                    senderDisplayName: effectiveSelfName,
+                    envelope: effectiveEnv,
+                    receivedAtMs: now,
+                    isSeen: true
+                ),
+                nowMs: now
+            )
+            return receipt
+        } catch let apiError as BroadcastsApiError {
+            lastSyncError = apiError.code
+            throw apiError
+        } catch {
+            lastSyncError = "broadcast_publish_failed"
+            throw error
+        }
     }
 
     /// Builds a validated `<= 8 KB` private 1:1 E2EE DM reply stub (`target_thread_kind ==

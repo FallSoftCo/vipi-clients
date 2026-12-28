@@ -202,7 +202,7 @@ internal fun buildIncomingGroupBanner(
 internal suspend fun ChatSession.registerDevicePushToken(token: String) {
     require(token.length in 1..4096 && token.none(Char::isISOControl))
     val activeCore = sessionCore ?: return
-    if (!ready || isSessionClosed) return
+    if (!ready || isSessionClosed || needsProfile || needsIdentitySetup || profile == null) return
     sessionRequest(
         "PUT",
         "/v1/devices/push",

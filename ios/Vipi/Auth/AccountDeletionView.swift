@@ -130,12 +130,24 @@ struct AccountDeletionProgressView: View {
                                 Button("Sign in to confirm") { authentication.signIn(expectedUser: record.userID) }
                                     .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight).disabled(
                                         authentication.busy)
+                                if record.phase == .prepared {
+                                    Button("Cancel") {
+                                        _ = deletion.cancelPendingDeletionIfUnconfirmed()
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .accessibilityIdentifier("deletion-cancel")
+                                }
                             }
                             Button(accepted ? "Check status" : "Continue deletion") { Task { await deletion.resume() } }
                                 .buttonStyle(.bordered).accessibilityIdentifier("deletion-retry")
                         }
                         if deletion.canOfferForceClearEscape {
-                            Button("Clear this device & sign out", role: .destructive) {
+                            Button(
+                                deletion.needsSignIn
+                                    ? String(localized: "Sign out & clear this device")
+                                    : String(localized: "Clear this device & sign out"),
+                                role: .destructive
+                            ) {
                                 confirmForceClear = true
                             }
                             .buttonStyle(.bordered)

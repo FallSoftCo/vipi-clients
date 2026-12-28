@@ -33,9 +33,12 @@ import os
     var revision = 0
     @ObservationIgnored private var performWaiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
     @ObservationIgnored private var refreshAgain = false
-    @ObservationIgnored private var lastRefreshUptime: TimeInterval = 0
+    @ObservationIgnored var lastRefreshUptime: TimeInterval = 0
+    @ObservationIgnored var lastSKDMPollUptime: TimeInterval = 0
+    @ObservationIgnored var lastBroadcastSyncUptime: [UUID: TimeInterval] = [:]
     @ObservationIgnored var synchronizingGroups = false
     @ObservationIgnored var syncGroupsAgain = false
+    static let backgroundSyncMinIntervalSeconds: TimeInterval = 15
     static let maxCachedMessageGroups = 6
     private final class WeakSessionRef {
         weak var value: GroupsSession?
@@ -943,6 +946,8 @@ import os
         }
         refreshAgain = false
         syncGroupsAgain = false
+        lastSKDMPollUptime = 0
+        lastBroadcastSyncUptime.removeAll()
         for task in inFlightSendTasks.values { task.cancel() }
         inFlightSendTasks.removeAll()
         inFlightSendGroups.removeAll()

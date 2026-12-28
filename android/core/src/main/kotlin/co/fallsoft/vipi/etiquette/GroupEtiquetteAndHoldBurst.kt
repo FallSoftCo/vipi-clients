@@ -156,8 +156,10 @@ object DirectEtiquetteWirePlanner {
         urgency: String? = null,
     ): DirectDeliveryWirePlan {
         if (isNonTimelineControl || (urgency != null && urgency != "normal")) {
+            val forcedSilent =
+                if (urgency == "call") false else (transportSilent || isNonTimelineControl)
             return DirectDeliveryWirePlan(
-                silent = transportSilent || isNonTimelineControl,
+                silent = forcedSilent,
                 deliveryMode = null,
                 wakeBucketAtMs = null,
                 burstHoldSeconds = null,

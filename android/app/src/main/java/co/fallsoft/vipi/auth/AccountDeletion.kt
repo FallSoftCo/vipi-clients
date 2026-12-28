@@ -480,6 +480,21 @@ internal class AccountDeletion(
      * with web/second-device deletion (`404`/`409`): clears local Vipi data on this device, signs
      * out locally, and removes the stranded deletion receipt.
      */
+    /** Cancels an unsubmitted local `PREPARED` deletion attempt without erasing device data. */
+    fun cancelPrepared(): Boolean {
+        if (busy) return false
+        val record = pending ?: return false
+        if (record.phase != DeletionRecord.Phase.PREPARED) return false
+        initialLoadModified = true
+        runCatching { store.remove() }
+        pending = null
+        loadFailed = false
+        terminalRecoveryAvailable = false
+        needsSignIn = false
+        notice = null
+        return true
+    }
+
     fun forceClearDeviceAndSignOut() {
         if (busy) return
         initialLoadModified = true

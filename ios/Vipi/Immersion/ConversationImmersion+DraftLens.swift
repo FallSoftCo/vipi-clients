@@ -684,7 +684,9 @@ extension ConversationImmersion {
                 let rawTarget = try await enqueue(
                     candidate.text, pair: direction, epoch: activeEpoch, timeout: timeout, priority: true
                 )
-                let target = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
+                let strippedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
+                let target = TranslationIntegrityGuard.matchSourceCasing(
+                    source: candidate.text, translation: strippedTarget, targetLanguage: activePair.target)
                 guard valid(), !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else { continue }
                 guard
                     target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(

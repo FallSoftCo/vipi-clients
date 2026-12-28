@@ -150,8 +150,9 @@ public enum DirectEtiquetteWirePlanner: Sendable {
         urgency: String? = nil
     ) -> DirectDeliveryWirePlan {
         if isNonTimelineControl || (urgency != nil && urgency != "normal") {
+            let silent = urgency == "call" ? false : (transportSilent || isNonTimelineControl)
             return DirectDeliveryWirePlan(
-                silent: transportSilent || isNonTimelineControl,
+                silent: silent,
                 deliveryMode: nil,
                 wakeBucketAtMs: nil,
                 burstHoldSeconds: nil

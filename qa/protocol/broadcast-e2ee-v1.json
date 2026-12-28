@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "format": "Base64(magic(\"VB1\\0\") || iv_12B || AES256GCM(key_32B, iv_12B, plaintext_utf8, aad=\"vipi-broadcast-v1:\" + broadcast_id.lowercase()))",
+  "header_schema": {
+    "v": 1,
+    "broadcast_id": "lowercase UUID",
+    "key_b64": "standard base64 of 32-byte AES-256 key",
+    "sender_name": "optional display name"
+  },
+  "valid_vectors": [
+    {
+      "name": "status_note_brooklyn",
+      "broadcast_id": "4e289f2e-f894-4e4a-951e-14d41db54811",
+      "key_b64": "ABEiM0RVZneImaq7zN3u/wARIjNEVWZ3iJmqu8zd7v8=",
+      "iv_b64": "obLD1OX2BxgpOktc",
+      "plaintext_utf8": "{\"broadcast_id\":\"4e289f2e-f894-4e4a-951e-14d41db54811\",\"kind\":\"status_note\",\"created_at_ms\":1798437600000,\"expires_at_ms\":1798524000000,\"text\":\"Quiet coffee over Brooklyn\"}",
+      "ciphertext_b64": "VkIxAKGyw9Tl9gcYKTpLXJCRBgTyhjperQ4ZVWDM8YVBX+7Ucz98dFL5KP7Npcm1UK3TkAAiYX4Ko6HsByAFgX1a3lyxV1XeUvikDXvUQYhrKLGUTHo7UN+Y2QSQGo1Y9G1Rh6SxOokBr/wg/rJCiTukjHV/OvuXlq66ngMXBEy3HEkCcKZJ6fHRGHUzFGgdS/gnA6kxtHZpUVi9dtiyyUs2z/LK4GfXUQ/PgZMmzMWnLpou+gJ1wbG6buaWTapn/PGcQ7wvbcZljxWI",
+      "header_json": "{\"v\":1,\"broadcast_id\":\"4e289f2e-f894-4e4a-951e-14d41db54811\",\"key_b64\":\"ABEiM0RVZneImaq7zN3u/wARIjNEVWZ3iJmqu8zd7v8=\",\"sender_name\":\"Quiet Oyster\"}"
+    },
+    {
+      "name": "greeting_ritual_lantern",
+      "broadcast_id": "9b71c2a0-41fd-4c0c-8d19-2f44b8f19002",
+      "key_b64": "/+7dzLuqmYh3ZlVEMyIRAP/u3cy7qpmId2ZVRDMiEQA=",
+      "iv_b64": "ESIzRFVmd4iZAKq7",
+      "plaintext_utf8": "{\"broadcast_id\":\"9b71c2a0-41fd-4c0c-8d19-2f44b8f19002\",\"kind\":\"greeting_ritual\",\"created_at_ms\":1798437600000,\"expires_at_ms\":1798524000000,\"ritual_kind\":\"goodnight_lantern\",\"caption\":\"Goodnight from Williamsburg\"}",
+      "ciphertext_b64": "VkIxABEiM0RVZneImQCquxr5JqdwMhP6fME6WqQBZTI2mhk1TgUskN+v/8ML/5A+KY01Q3egr4rOeu7a+ux+MjLvLHzSe7Z1ZnFqaoMyc+HlAtTkHfKQuM2ky15hl6ad7VSwcl9AmuRBJjPZNtkkOTUaQlyui11rCB7yk32EkTJkpDww7WI8uu3OCOHniPBau+OIDOV+sq0PFVe4I/Zj7xf7VZTJmrLKMcIaYENCPD/NSdD09xgN9QQ7Nj/12twrP6a18zqMqLrAfdMMxFidttHufmUbjkFaBcvMJ/LN6uxTXcwxYMQRUEoRGKcS+i0MQvvSeVHi",
+      "header_json": "{\"v\":1,\"broadcast_id\":\"9b71c2a0-41fd-4c0c-8d19-2f44b8f19002\",\"key_b64\":\"/+7dzLuqmYh3ZlVEMyIRAP/u3cy7qpmId2ZVRDMiEQA=\",\"sender_name\":\"Diverse Sunset\"}"
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "name": "tampered_gcm_tag",
+      "broadcast_id": "4e289f2e-f894-4e4a-951e-14d41db54811",
+      "key_b64": "ABEiM0RVZneImaq7zN3u/wARIjNEVWZ3iJmqu8zd7v8=",
+      "ciphertext_b64": "VkIxAKGyw9Tl9gcYKTpLXJCRBgTyhjperQ4ZVWDM8YVBX+7Ucz98dFL5KP7Npcm1UK3TkAAiYX4Ko6HsByAFgX1a3lyxV1XeUvikDXvUQYhrKLGUTHo7UN+Y2QSQGo1Y9G1Rh6SxOokBr/wg/rJCiTukjHV/OvuXlq66ngMXBEy3HEkCcKZJ6fHRGHUzFGgdS/gnA6kxtHZpUVi9dtiyyUs2z/LK4GfXUQ/PgZMmzMWnLpou+gJ1wbG6buaWTapn/PGcQ7wvbcZljxWJ"
+    },
+    {
+      "name": "wrong_broadcast_id_aad",
+      "broadcast_id": "9b71c2a0-41fd-4c0c-8d19-2f44b8f19002",
+      "key_b64": "ABEiM0RVZneImaq7zN3u/wARIjNEVWZ3iJmqu8zd7v8=",
+      "ciphertext_b64": "VkIxAKGyw9Tl9gcYKTpLXJCRBgTyhjperQ4ZVWDM8YVBX+7Ucz98dFL5KP7Npcm1UK3TkAAiYX4Ko6HsByAFgX1a3lyxV1XeUvikDXvUQYhrKLGUTHo7UN+Y2QSQGo1Y9G1Rh6SxOokBr/wg/rJCiTukjHV/OvuXlq66ngMXBEy3HEkCcKZJ6fHRGHUzFGgdS/gnA6kxtHZpUVi9dtiyyUs2z/LK4GfXUQ/PgZMmzMWnLpou+gJ1wbG6buaWTapn/PGcQ7wvbcZljxWI"
+    },
+    {
+      "name": "bad_magic_prefix",
+      "broadcast_id": "4e289f2e-f894-4e4a-951e-14d41db54811",
+      "key_b64": "ABEiM0RVZneImaq7zN3u/wARIjNEVWZ3iJmqu8zd7v8=",
+      "ciphertext_b64": "VkI5AKGyw9Tl9gcYKTpLXJCRBgTyhjperQ4ZVWDM8YVBX+7Ucz98dFL5KP7Npcm1UK3TkAAiYX4Ko6HsByAFgX1a3lyxV1XeUvikDXvUQYhrKLGUTHo7UN+Y2QSQGo1Y9G1Rh6SxOokBr/wg/rJCiTukjHV/OvuXlq66ngMXBEy3HEkCcKZJ6fHRGHUzFGgdS/gnA6kxtHZpUVi9dtiyyUs2z/LK4GfXUQ/PgZMmzMWnLpou+gJ1wbG6buaWTapn/PGcQ7wvbcZljxWI"
+    }
+  ]
+}

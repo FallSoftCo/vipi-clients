@@ -244,29 +244,66 @@ extension GroupsSession {
     }
     func pendingReceipts() throws -> [UUID] { try crypto.receipts() }
     func receiptAccepted(_ id: UUID) throws { try crypto.receiptAccepted(id) }
-    func synchronize() async {
+    private func isSyncIntervalElapsed(
+        lastUptime: TimeInterval, nowUptime: TimeInterval, force: Bool
+    ) -> Bool {
+        force || lastUptime <= 0 || nowUptime < lastUptime
+            || (nowUptime - lastUptime) >= Self.backgroundSyncMinIntervalSeconds
+    }
+
+    private func pollSKDMRequestsIfDue(nowUptime: TimeInterval, force: Bool) async {
+        guard isSyncIntervalElapsed(lastUptime: lastSKDMPollUptime, nowUptime: nowUptime, force: force) else {
+            return
+        }
+        let didSucceed = await v2.pollSKDMRequests(groups: groups)
+        if didSucceed && !closed && !Task.isCancelled {
+            lastSKDMPollUptime = ProcessInfo.processInfo.systemUptime
+        }
+    }
+
+    private func syncGroupsIfDue(nowUptime: TimeInterval, force: Bool) async {
+        for group in groups {
+            let lastGroupSync = lastBroadcastSyncUptime[group.id] ?? 0
+            guard isSyncIntervalElapsed(lastUptime: lastGroupSync, nowUptime: nowUptime, force: force) else {
+                continue
+            }
+            let didSync = await synchronizeSingleGroup(group)
+            if didSync && !closed && !Task.isCancelled {
+                lastBroadcastSyncUptime[group.id] = ProcessInfo.processInfo.systemUptime
+            }
+        }
+    }
+
+    private func retryQueuedMessages() async {
+        let activeIDs = Set(groups.map(\.id))
+        let queued = await queuedMessagesOffMainActor(for: activeIDs, account: account, limit: 50)
+        for message in queued {
+            guard !closed, !Task.isCancelled else { return }
+            if inFlightSendTasks[message.id] != nil { continue }
+            await retry(message, suppressTransientNotice: true)
+        }
+    }
+
+    func synchronize(force: Bool = false) async {
         guard !closed else { return }
         if synchronizingGroups {
-            syncGroupsAgain = true
+            if force { syncGroupsAgain = true }
             return
         }
         synchronizingGroups = true
         defer { synchronizingGroups = false }
         repeat {
             syncGroupsAgain = false
-            await refresh()
-            guard !closed else { return }
-            await v2.pollSKDMRequests(groups: groups)
-            for group in groups {
-                await synchronizeSingleGroup(group)
+            let nowUptime = ProcessInfo.processInfo.systemUptime
+            if force || !loaded
+                || isSyncIntervalElapsed(lastUptime: lastRefreshUptime, nowUptime: nowUptime, force: false)
+            {
+                await refresh()
+                guard !closed else { return }
             }
-            let activeIDs = Set(groups.map(\.id))
-            let queued = await queuedMessagesOffMainActor(for: activeIDs, account: account, limit: 50)
-            for message in queued {
-                guard !closed, !Task.isCancelled else { return }
-                if inFlightSendTasks[message.id] != nil { continue }
-                await retry(message, suppressTransientNotice: true)
-            }
+            await pollSKDMRequestsIfDue(nowUptime: nowUptime, force: force)
+            await syncGroupsIfDue(nowUptime: nowUptime, force: force)
+            await retryQueuedMessages()
         } while syncGroupsAgain && !closed && !Task.isCancelled
     }
 
@@ -297,7 +334,7 @@ extension GroupsSession {
         }
     }
 
-    private func synchronizeSingleGroup(_ group: GroupSnapshot) async {
+    private func synchronizeSingleGroup(_ group: GroupSnapshot) async -> Bool {
         if group.isV2 {
             let unbootstrapped = isUnbootstrapped(group.id)
             if unbootstrapped {
@@ -308,7 +345,7 @@ extension GroupsSession {
                         try put(fresh)
                     } catch {
                         if !handleNonFatalV2SyncError(error, logEvent: "groups_v2_roster_cache_put_failed") {
-                            return
+                            return false
                         }
                     }
                     detailGroup = snapshot(group.id) ?? fresh
@@ -326,12 +363,13 @@ extension GroupsSession {
                 try await flushPendingV2Controls(for: group)
                 return true
             }
-            guard await syncV2BroadcastsAndNotify(for: snapshot(group.id) ?? group) else { return }
+            guard await syncV2BroadcastsAndNotify(for: snapshot(group.id) ?? group) else { return false }
             if !unbootstrapped && !isUnbootstrapped(group.id) {
                 _ = await v2.reRequestQuarantinedSenders(for: snapshot(group.id) ?? group)
             }
         }
         retryHeld(group.id)
+        return !closed && !Task.isCancelled
     }
     func heldMessages(_ group: UUID) -> [GroupIncoming] {
         _ = revision

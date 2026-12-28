@@ -266,7 +266,9 @@ extension ConversationImmersion {
                         candidate.text, pair: direction, epoch: active, timeout: remaining,
                         priority: visibleTranslations[identity] != nil
                     )
-                    let translated = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTranslated)
+                    let strippedTranslated = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTranslated)
+                    let translated = TranslationIntegrityGuard.matchSourceCasing(
+                        source: candidate.text, translation: strippedTranslated, targetLanguage: pair.target)
                     guard valid() else { return nil }
                     guard !translated.isEmpty, translated.utf8.count <= FullMessageBudget.recordBytes else {
                         continue
@@ -373,8 +375,10 @@ extension ConversationImmersion {
             let cleanedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(rawTarget)
             guard valid() else { return .aborted }
             let sourcePrefix = (identity.text as NSString).substring(to: candidate.range.location)
-            let target = TranslationIntegrityGuard.stripRedundantLeadingArticle(
+            let strippedArticle = TranslationIntegrityGuard.stripRedundantLeadingArticle(
                 sourcePrefix: sourcePrefix, translation: cleanedTarget, targetLanguage: pair.target)
+            let target = TranslationIntegrityGuard.matchSourceCasing(
+                source: candidate.text, translation: strippedArticle, targetLanguage: pair.target)
             guard !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else {
                 continue
             }

@@ -376,15 +376,18 @@ private fun MamboAccountTermsSection(
             .toggleable(
                 value = accepted,
                 role = Role.Checkbox,
-                onValueChange = {
+                onValueChange = { checked ->
                     VipiHaptics.selectionTick(view)
-                    onAcceptedChange(it)
+                    onAcceptedChange(checked)
                 },
             )
             .testTag("mambo-terms"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = accepted, onCheckedChange = null)
+        Checkbox(
+            checked = accepted,
+            onCheckedChange = null,
+        )
         Spacer(Modifier.width(10.dp))
         Text(
             stringResource(R.string.mambo_terms_agree),

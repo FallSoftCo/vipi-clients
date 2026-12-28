@@ -475,7 +475,8 @@ struct LiveComposerLensInput: View {
                 hideVisualText: showLens,
                 accessibilityHintText: editorHint,
                 accessibilityIdentifier: accessibilityIdentifier,
-                contentInsets: UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14),
+                contentInsets: UIEdgeInsets(
+                    top: 12, left: 14, bottom: 12, right: showSpeaker ? 48 : 14),
                 minimumHeight: minimumHeight
             )
             .disabled(!enabled)
@@ -610,7 +611,7 @@ struct LiveComposerLensInput: View {
             )
             .lineSpacing(
                 ArabicTypography.lineSpacing(
-                    base: 4, for: preview.displayText, language: preview.translation.practiceLanguage)
+                    base: 1, for: preview.displayText, language: preview.translation.practiceLanguage)
             )
             .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .lineLimit(maxLines)
@@ -624,7 +625,7 @@ struct LiveComposerLensInput: View {
                     ArabicTypography.dynamicFont(
                         textStyle: .body, typeSize: typeSize, for: preview.displayText, language: dominant)
                 )
-                .lineSpacing(ArabicTypography.lineSpacing(base: 4, for: preview.displayText, language: dominant))
+                .lineSpacing(ArabicTypography.lineSpacing(base: 1, for: preview.displayText, language: dominant))
                 .foregroundStyle(VipiDesign.practiceInk)
                 .environment(\.layoutDirection, baseDirection == .rightToLeft ? .rightToLeft : .leftToRight)
                 .lineLimit(maxLines)

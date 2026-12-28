@@ -158,6 +158,7 @@ internal class GroupsSession(
     private var syncRunning = false
     private var syncPending = false
     private var syncDone: CompletableDeferred<Boolean>? = null
+    @Volatile private var lastCompletedSyncMonoMs: Long = 0L
     private var refreshRunning = false
     private var refreshPending = false
     private var refreshDone: CompletableDeferred<Boolean>? = null
@@ -606,7 +607,9 @@ internal class GroupsSession(
                             false
                         }
                     }
-                if (!shouldRepeat) return succeeded && !closed
+                if (!shouldRepeat) {
+                    return succeeded && !closed
+                }
             }
             return false
         } finally {
@@ -994,8 +997,22 @@ internal class GroupsSession(
 
     fun receiptAccepted(id: UUID) = crypto.receiptAccepted(id)
 
-    suspend fun synchronize(): Boolean {
+    internal fun shouldSkipCoalescedSync(
+        force: Boolean,
+        nowMonoMs: Long,
+        minIntervalMs: Long = MIN_SILENT_SYNC_INTERVAL_MS,
+    ): Boolean {
+        if (force || !loaded || hasQueuedMessages()) return false
+        val last = lastCompletedSyncMonoMs
+        return last > 0L && nowMonoMs >= last && (nowMonoMs - last) < minIntervalMs
+    }
+
+    suspend fun synchronize(
+        force: Boolean = false,
+        nowMonoMs: Long = System.nanoTime() / 1_000_000L,
+    ): Boolean {
         if (closed) return false
+        if (shouldSkipCoalescedSync(force, nowMonoMs)) return true
         val waitFor =
             synchronized(syncStateLock) {
                 if (syncRunning) {
@@ -1024,7 +1041,12 @@ internal class GroupsSession(
                             false
                         }
                     }
-                if (!shouldRepeat) return succeeded && !closed
+                if (!shouldRepeat) {
+                    if (succeeded && !closed) {
+                        lastCompletedSyncMonoMs = System.nanoTime() / 1_000_000L
+                    }
+                    return succeeded && !closed
+                }
             }
             return false
         } finally {
@@ -1466,6 +1488,8 @@ internal class GroupsSession(
     }
 
     companion object {
+        internal const val MIN_SILENT_SYNC_INTERVAL_MS = 30_000L
+
         fun explanation(error: Exception, context: Context? = null): String {
             fun text(resId: Int, fallback: String): String = context?.getString(resId) ?: fallback
             if (error is PeerIdentityChanged) {

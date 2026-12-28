@@ -407,7 +407,7 @@ public enum BroadcastsPolicy: Sendable {
     public static let minCiphertextBytes = 32
     public static let maxCiphertextBytes = 65_536
     public static let minSealedHeaderBytes = 32
-    public static let maxSealedHeaderBytes = 2_048
+    public static let maxSealedHeaderBytes = 4_096
     public static let minCircleSlot = 0
     public static let maxCircleSlot = 63
     public static let maxDistributionIdLen = 128

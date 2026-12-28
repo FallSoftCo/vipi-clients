@@ -16,6 +16,7 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
     public let placeId: String
     public let peerPlaceIds: [String]
     public let peerPlaceLabels: [String: String]
+    public let syncError: String?
 
     public init(
         deck: BroadcastDeckResult,
@@ -30,7 +31,8 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
         horizonPeers: [HorizonPeerPresence] = [],
         placeId: String = "us/ny/nyc/brooklyn/williamsburg",
         peerPlaceIds: [String] = [],
-        peerPlaceLabels: [String: String] = [:]
+        peerPlaceLabels: [String: String] = [:],
+        syncError: String? = nil
     ) {
         self.deck = deck
         self.keepsakeLedger = keepsakeLedger
@@ -45,6 +47,7 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
         self.placeId = placeId
         self.peerPlaceIds = peerPlaceIds
         self.peerPlaceLabels = peerPlaceLabels
+        self.syncError = syncError
     }
 
     public var localMinuteOfDay: Int {
@@ -249,6 +252,30 @@ public struct Floor1BroadcastsView: View {
                 }
 
                 VStack(spacing: 10) {
+                    if let syncError = state.syncError, !syncError.isEmpty {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.45))
+                            Text(String(localized: "Couldn’t reach your circle right now. Please try again."))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Color(red: 0.99, green: 0.96, blue: 0.91))
+                                .lineLimit(2)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(
+                            Color(red: 0.25, green: 0.14, blue: 0.16).opacity(0.92),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(Color(red: 0.99, green: 0.80, blue: 0.45).opacity(0.35), lineWidth: 1)
+                        )
+                        .padding(.horizontal, 18)
+                        .accessibilityIdentifier("floor1-broadcast-sync-error")
+                    }
                     if composerOpen {
                         BroadcastComposerCardView(
                             onPublishStatusNote: { text, emoji in

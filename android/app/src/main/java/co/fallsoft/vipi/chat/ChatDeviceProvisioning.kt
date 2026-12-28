@@ -171,6 +171,7 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
         }
         ensureSessionOpen()
         ready = true
+        onDeviceReady?.invoke()
     }
     scheduleMediaRegistration()
     scheduleChatFeaturesRefresh()
@@ -329,6 +330,7 @@ internal suspend fun ChatSession.runDeviceReplacement() {
         groups = newGroups
         ready = true
         needsDeviceRecovery = false
+        onDeviceReady?.invoke()
         checkInboxProtocol()
         provisionDeviceAndKeys()
         reloadSessionAsync()

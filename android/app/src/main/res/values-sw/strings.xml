@@ -1880,7 +1880,10 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">Upeo Hai, anga tulivu</string>
-    <string name="horizon_canvas_live_a11y">Upeo Hai, marafiki %1$d wapo</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="one">Upeo Hai, rafiki %1$d yupo</item>
+        <item quantity="other">Upeo Hai, marafiki %1$d wapo</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">Anga tulivu la Wakati wa Pekee</string>
     <string name="horizon_sun_lamp_a11y">Taa ya jua, ratiba saa %1$s. Buruta au rekebisha kubadili ratiba yako.</string>
     <string name="horizon_moon_lamp_a11y">Taa ya mwezi, ratiba tulivu saa %1$s. Buruta au rekebisha kubadili ratiba yako.</string>
@@ -2192,4 +2195,6 @@
     <string name="profile_section_privacy_safety" formatted="false">Faragha na Usalama</string>
     <string name="contact_profile_open_desc" formatted="false">Fungua wasifu</string>
     <string name="floor0_swipe_call_me">Nipigie</string>
+    <string name="broadcasts_sync_error_banner">Haikuweza kutumwa sasa. Angalia muunganisho wako na ujaribu tena.</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">Funga hitilafu</string>
 </resources>

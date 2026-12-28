@@ -282,6 +282,83 @@ public enum TranslationIntegrityGuard {
         return String(trimmed[start..<end])
     }
 
+    /// Aligns an isolated single-word/short-phrase translation's leading letter casing to the
+    /// source token's casing so mid-sentence substitutions stay lowercase (e.g. `"tomorrow"` +
+    /// `"Mañana"` -> `"mañana"`, `"live"` + `"En vivo"` -> `"en vivo"`), while preserving German
+    /// capitalized nouns, ALL-CAPS acronyms (e.g. `"API"`), and non-cased scripts.
+    public static func matchSourceCasing(
+        source: String,
+        translation: String,
+        targetLanguage: String
+    ) -> String {
+        guard !source.isEmpty, !translation.isEmpty else { return translation }
+        let sourceLetters = source.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        let targetLetters = translation.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard !sourceLetters.isEmpty, !targetLetters.isEmpty else { return translation }
+        // Skip non-cased scripts (Arabic, Hebrew, CJK, Kana, Hangul, Devanagari, Thai, etc.).
+        let hasCasedTarget = targetLetters.contains {
+            let s = String($0)
+            return s.lowercased() != s.uppercased()
+        }
+        guard hasCasedTarget else { return translation }
+        let locale = Locale(identifier: targetLanguage)
+        let sourceAllUpper =
+            sourceLetters.count >= 2
+            && sourceLetters.allSatisfy {
+                let s = String($0)
+                return s.lowercased() != s.uppercased() && s == s.uppercased()
+            }
+        if sourceAllUpper {
+            return translation.uppercased(with: locale)
+        }
+        guard let firstSourceChar = source.first(where: { $0.isLetter }),
+            let firstTargetIdx = translation.firstIndex(where: { $0.isLetter })
+        else {
+            return translation
+        }
+        let firstSourceScalar = String(firstSourceChar)
+        let sourceIsUpper =
+            firstSourceScalar.lowercased() != firstSourceScalar.uppercased()
+            && firstSourceScalar == firstSourceScalar.uppercased()
+        let sourceIsLower =
+            firstSourceScalar.lowercased() != firstSourceScalar.uppercased()
+            && firstSourceScalar == firstSourceScalar.lowercased()
+        let firstTargetChar = translation[firstTargetIdx]
+        let firstTargetStr = String(firstTargetChar)
+        let isEnglishSingularI =
+            sourceLetters.count == 1
+            && firstSourceScalar == "I"
+            && RomanizedScriptShield.canonicalBase(targetLanguage) != "en"
+        if sourceIsUpper && !isEnglishSingularI {
+            let upperFirst = firstTargetStr.uppercased(with: locale)
+            guard upperFirst != firstTargetStr else { return translation }
+            var out = translation
+            out.replaceSubrange(firstTargetIdx...firstTargetIdx, with: upperFirst)
+            return out
+        }
+        if sourceIsLower {
+            // Preserve German noun capitalization (e.g. "coffee" -> "Kaffee").
+            if RomanizedScriptShield.canonicalBase(targetLanguage) == "de" {
+                return translation
+            }
+            // Preserve all-uppercase acronyms (e.g. "API", "TV", "Wi-Fi" first token).
+            let firstWord = translation[firstTargetIdx...].prefix(while: { $0.isLetter })
+            let isAcronym =
+                firstWord.count >= 2
+                && firstWord.allSatisfy {
+                    let s = String($0)
+                    return s.lowercased() != s.uppercased() && s == s.uppercased()
+                }
+            if isAcronym { return translation }
+            let lowerFirst = firstTargetStr.lowercased(with: locale)
+            guard lowerFirst != firstTargetStr else { return translation }
+            var out = translation
+            out.replaceSubrange(firstTargetIdx...firstTargetIdx, with: lowerFirst)
+            return out
+        }
+        return translation
+    }
+
     /// Strips a redundant leading definite article when the preceding source token is `"the"`.
     public static func stripRedundantLeadingArticle(
         sourcePrefix: String,

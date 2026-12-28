@@ -1863,7 +1863,10 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">動態天際線，寧靜天空</string>
-    <string name="horizon_canvas_live_a11y">動態天際線，%1$d 位好友在線</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="one">動態天際線，%1$d 位好友在線</item>
+        <item quantity="other">動態天際線，%1$d 位好友在線</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">獨處時光靜謐天空</string>
     <string name="horizon_sun_lamp_a11y">太陽燈，作息時間 %1$s。拖曳或調整以變更作息。</string>
     <string name="horizon_moon_lamp_a11y">月亮燈，靜謐作息 %1$s。拖曳或調整以變更作息。</string>
@@ -2175,4 +2178,6 @@
     <string name="profile_section_privacy_safety" formatted="false">隱私與安全</string>
     <string name="contact_profile_open_desc" formatted="false">開啟個人資料</string>
     <string name="floor0_swipe_call_me">打給我</string>
+    <string name="broadcasts_sync_error_banner">暫時無法傳送，請檢查網路連線後重試。</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">關閉錯誤</string>
 </resources>

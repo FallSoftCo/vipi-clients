@@ -277,7 +277,7 @@ final class MessagingCore {
     ) -> DirectDeliveryWirePlan {
         let isControl =
             saved.features?.reaction != nil || saved.collabObj?.op == .patch
-            || saved.callMe != nil || saved.callSignal != nil
+            || saved.callMe != nil || (saved.callSignal != nil && saved.callSignal?.type != .offer)
         return DirectEtiquetteWirePlanner.planDirect(
             etiquette: saved.etiquette,
             createdAtMs: saved.envelope.createdAt,
@@ -617,6 +617,27 @@ final class MessagingCore {
                 usmc, peerKey: senderUUID.uuidString.lowercased(), certIdentityData: certIdentityData)
             try vault.put("sealed-opaque-cache", cacheKey, clear)
             return clear
+        }
+    }
+
+    /// Decrypts an opaque Signal `SealedSender` envelope (`cipher_type = 4`) without caching or
+    /// expecting a specific sender. Validates trust roots, rejects self-spoofing, checks blocked
+    /// status, and enforces pinned peer identity BEFORE touching Double Ratchet state.
+    func decryptOpaqueSealed(
+        _ ciphertext: Data,
+        now: Int64,
+        isBlocked: (UUID) -> Bool = { _ in false }
+    ) throws -> (sender: UUID, plaintext: Data)? {
+        try vault.transaction {
+            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(ciphertext, now: now)
+            let peerKey = senderUUID.uuidString.lowercased()
+            let blockedInVault = try vault.get("blocked", peerKey) != nil
+            if isBlocked(senderUUID) || blockedInVault {
+                return nil
+            }
+            let clear = try decryptSealedContentInTransaction(
+                usmc, peerKey: peerKey, certIdentityData: certIdentityData)
+            return (sender: senderUUID, plaintext: clear)
         }
     }
 

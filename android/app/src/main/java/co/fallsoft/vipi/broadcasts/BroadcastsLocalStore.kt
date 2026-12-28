@@ -11,6 +11,7 @@ import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,6 +25,22 @@ fun interface BroadcastPayloadDecryptor {
 fun interface BroadcastPayloadEncryptor {
     fun encrypt(envelopeJson: String, distributionId: String, circleSlot: Int?): ByteArray
 }
+
+/** Immutable request bundle for [BroadcastsLocalStore.publishPreparedBroadcast]. */
+internal data class PreparedBroadcastPublishRequest(
+    val envelope: BroadcastInnerEnvelope,
+    val ciphertext: ByteArray,
+    val recipients: List<BroadcastRecipientWireTarget>,
+    val apiClient: BroadcastsApiClient,
+    val device: DeviceCredential,
+    val audienceSubsetId: String = envelope.audienceSubsetId,
+    val circleSlot: Int = 0,
+    val ttlSeconds: Int = BroadcastsPolicy.DEFAULT_TTL_SECONDS,
+    val mediaBlobId: String? = null,
+    val nowMs: Long = System.currentTimeMillis(),
+    val selfUserIdOverride: String? = null,
+    val selfDisplayNameOverride: String? = null,
+)
 
 /**
  * Ephemeral local state & persistence coordinator for Floor `+1 Broadcasts & Daily Rituals`.
@@ -311,6 +328,52 @@ internal class BroadcastsLocalStore(
         return truncated to BroadcastGraphemes.count(truncated)
     }
 
+    /**
+     * Publishes a pre-encrypted broadcast envelope with per-recipient sealed headers to `POST
+     * /v1/broadcasts`. Only ingests the sender's own local card AFTER the relay returns 2xx.
+     */
+    suspend fun publishPreparedBroadcast(
+        request: PreparedBroadcastPublishRequest
+    ): BroadcastSendReceipt {
+        val clampedTtl =
+            BroadcastsPolicy.clampTtlSeconds(request.ttlSeconds)
+                ?: throw BroadcastsApiException(400, "invalid_broadcast_ttl")
+        val validEnv =
+            when (val res = BroadcastsInnerCodec.validateEnvelope(request.envelope)) {
+                is BroadcastCodecResult.Err -> throw BroadcastsApiException(400, res.errorCode)
+                is BroadcastCodecResult.Ok -> res.value
+            }
+        val effectiveSelfId = request.selfUserIdOverride?.takeIf { it.isNotBlank() } ?: selfUserId
+        val effectiveSelfName =
+            request.selfDisplayNameOverride?.takeIf { it.isNotBlank() } ?: selfDisplayName
+        val receipt =
+            request.apiClient.buildAndSendBroadcast(
+                broadcastId = validEnv.broadcastId,
+                ciphertext = request.ciphertext,
+                recipients = request.recipients,
+                actorId = effectiveSelfId,
+                actorDevice = request.device,
+                distributionId = request.audienceSubsetId,
+                circleSlot = request.circleSlot,
+                kind = validEnv.content.wireType,
+                mediaBlobId = request.mediaBlobId,
+                ttlSeconds = clampedTtl,
+            )
+        lastSyncError = null
+        ingestDecryptedRecord(
+            DecryptedBroadcastRecord(
+                authenticatedSenderId = effectiveSelfId,
+                senderDisplayName = effectiveSelfName,
+                envelope =
+                    validEnv.copy(expiresAtMs = minOf(validEnv.expiresAtMs, receipt.expiresAtMs)),
+                receivedAtMs = request.nowMs,
+                isSeen = true,
+            ),
+            nowMs = request.nowMs,
+        )
+        return receipt
+    }
+
     /** Publishes an encrypted personal-circle broadcast (`silent = true`, `ttl <= 24h`). */
     suspend fun publishBroadcast(
         content: BroadcastInnerContent,
@@ -351,31 +414,20 @@ internal class BroadcastsLocalStore(
             } else {
                 ciphertext + ByteArray(BroadcastsPolicy.MIN_CIPHERTEXT_BYTES - ciphertext.size)
             }
-        val receipt =
-            apiClient.buildAndSendBroadcast(
-                broadcastId = validEnv.broadcastId,
+        return publishPreparedBroadcast(
+            PreparedBroadcastPublishRequest(
+                envelope = validEnv,
                 ciphertext = paddedCiphertext,
                 recipients = recipients,
-                actorId = selfUserId,
-                actorDevice = device,
-                distributionId = audienceSubsetId,
+                apiClient = apiClient,
+                device = device,
+                audienceSubsetId = audienceSubsetId,
                 circleSlot = circleSlot,
-                kind = validEnv.content.wireType,
-                mediaBlobId = mediaBlobId,
                 ttlSeconds = clampedTtl,
+                mediaBlobId = mediaBlobId,
+                nowMs = nowMs,
             )
-        ingestDecryptedRecord(
-            DecryptedBroadcastRecord(
-                authenticatedSenderId = selfUserId,
-                senderDisplayName = selfDisplayName,
-                envelope =
-                    validEnv.copy(expiresAtMs = minOf(validEnv.expiresAtMs, receipt.expiresAtMs)),
-                receivedAtMs = nowMs,
-                isSeen = true,
-            ),
-            nowMs = nowMs,
         )
-        return receipt
     }
 
     /**
@@ -419,6 +471,10 @@ internal class BroadcastsLocalStore(
     fun wipePeer(peerId: String, nowMs: Long = clockMs()) {
         localState = localState.wipePeer(peerId = peerId, nowMs = nowMs)
         persistAll(nowMs)
+    }
+
+    internal fun recordSyncError(code: String?) {
+        lastSyncError = code
     }
 
     internal fun resetInMemoryForErasure() {
@@ -590,6 +646,17 @@ internal class BroadcastsLocalStore(
 
         private val registryLock = Any()
         private val liveStores = ArrayList<WeakReference<BroadcastsLocalStore>>()
+        private val lastIncomingSyncMono = AtomicLong(0L)
+
+        internal fun lastIncomingSyncMonoMs(): Long = lastIncomingSyncMono.get()
+
+        internal fun markIncomingSyncCompleted() {
+            lastIncomingSyncMono.set(System.nanoTime() / 1_000_000L)
+        }
+
+        internal fun resetIncomingSyncCooldown() {
+            lastIncomingSyncMono.set(0L)
+        }
 
         fun fromContext(
             context: Context,
@@ -634,6 +701,7 @@ internal class BroadcastsLocalStore(
         }
 
         fun clearForAccountDeletion(noBackupFilesDir: File, prefs: SharedPreferences?) {
+            resetIncomingSyncCooldown()
             val active =
                 synchronized(registryLock) {
                     val list = liveStores.mapNotNull { it.get() }

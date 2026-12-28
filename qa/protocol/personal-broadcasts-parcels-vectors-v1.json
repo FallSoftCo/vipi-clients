@@ -11,7 +11,7 @@
     "min_ciphertext_bytes": 32,
     "max_ciphertext_bytes": 65536,
     "min_sealed_header_bytes": 32,
-    "max_sealed_header_bytes": 2048,
+    "max_sealed_header_bytes": 4096,
     "min_circle_slot": 0,
     "max_circle_slot": 63,
     "max_recipients": 128,
@@ -236,12 +236,12 @@
       "expected_error": "invalid_sealed_header_size"
     },
     {
-      "name": "send_accepts_sealed_header_exact_2048_bytes",
+      "name": "send_accepts_sealed_header_exact_4096_bytes",
       "op": "send_request",
       "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
       "synthetic_ciphertext_bytes": 48,
-      "synthetic_sealed_header_bytes": 2048,
+      "synthetic_sealed_header_bytes": 4096,
       "synthetic_recipient_count": 1,
       "valid": true,
       "expected_ttl_seconds": 86400,
@@ -249,12 +249,12 @@
       "expected_distribution_hash": "c998fdc55705852a060583aa821df0d1f10bfa3a96e3ebe740728e3f09dfc0c3"
     },
     {
-      "name": "send_rejects_sealed_header_2049_bytes",
+      "name": "send_rejects_sealed_header_4097_bytes",
       "op": "send_request",
       "actor_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "actor_device_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
       "synthetic_ciphertext_bytes": 48,
-      "synthetic_sealed_header_bytes": 2049,
+      "synthetic_sealed_header_bytes": 4097,
       "synthetic_recipient_count": 1,
       "valid": false,
       "expected_error": "invalid_sealed_header_size"

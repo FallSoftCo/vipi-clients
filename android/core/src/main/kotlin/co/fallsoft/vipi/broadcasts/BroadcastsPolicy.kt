@@ -536,7 +536,7 @@ object BroadcastsPolicy {
     const val MIN_CIPHERTEXT_BYTES = 32
     const val MAX_CIPHERTEXT_BYTES = 65_536
     const val MIN_SEALED_HEADER_BYTES = 32
-    const val MAX_SEALED_HEADER_BYTES = 2_048
+    const val MAX_SEALED_HEADER_BYTES = 4_096
     const val MIN_CIRCLE_SLOT = 0
     const val MAX_CIRCLE_SLOT = 63
     const val MAX_DISTRIBUTION_ID_LEN = 128

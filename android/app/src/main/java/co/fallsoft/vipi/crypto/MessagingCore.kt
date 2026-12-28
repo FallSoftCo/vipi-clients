@@ -225,14 +225,17 @@ internal class MessagingCore(
         val etiquette = saved.features.etiquette
         val resolvedDeliverAtMs =
             resolveDirectDeliverAtMs(peer, saved.envelope.createdAt, etiquette)
+        val isCallOffer = resolvedUrgency == "call"
         val wirePlan =
             DirectEtiquetteWirePlanner.planDirect(
                 etiquette = etiquette,
                 createdAtMs = saved.envelope.createdAt,
                 resolvedDeliverAtMs = resolvedDeliverAtMs,
-                transportSilent = saved.silent || saved.features.isNonTimelineEvent,
+                transportSilent =
+                    if (isCallOffer) false else (saved.silent || saved.features.isNonTimelineEvent),
                 isNonTimelineControl =
-                    saved.features.isNonTimelineEvent || saved.features.reaction != null,
+                    if (isCallOffer) false
+                    else (saved.features.isNonTimelineEvent || saved.features.reaction != null),
                 urgency = resolvedUrgency,
             )
         return RoutedMessage(
@@ -511,6 +514,36 @@ internal class MessagingCore(
         val bytes = requireNotNull(clear)
         vault.put("sealed-opaque-cache", cacheKey, bytes)
         bytes
+    }
+
+    /**
+     * Decrypts a sealed-sender opaque payload from any non-blocked, pinned, non-self sender. Reuses
+     * [GuardedCertificateValidator] so invalid certificates, blocked peers, identity mismatches,
+     * and self-spoofing are rejected BEFORE Signal ratchet state is mutated.
+     */
+    fun decryptOpaqueSealed(
+        ciphertext: ByteArray,
+        now: Long,
+        isBlocked: (UUID) -> Boolean = { false },
+        stampedAtMs: Long? = null,
+        maxStampAgeMs: Long = PENDING_CERT_MAX_AGE_MS,
+        certNow: Long? = null,
+    ): Pair<UUID, ByteArray>? = vault.transaction {
+        try {
+            val validationMs =
+                resolveCertValidationTimeMs(certNow ?: now, stampedAtMs, maxStampAgeMs)
+            val (senderUUID, clear) =
+                decryptSealedCheckedInTransaction(
+                    sealed = ciphertext,
+                    validationTimeMs = validationMs,
+                    expectedSender = null,
+                    isBlocked = blockedCheckInTransaction(isBlocked),
+                )
+            val bytes = clear ?: return@transaction null
+            senderUUID to bytes
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun receiveNonSealedIncoming(

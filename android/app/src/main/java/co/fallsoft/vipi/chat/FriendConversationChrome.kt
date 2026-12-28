@@ -314,6 +314,7 @@ internal fun FriendConversationTopBar(
     val (selfMeta, selfScene, participants) =
         rememberDirectHorizonProps(chat, peer, isMessageRequest, blocked)
     Column(Modifier.fillMaxWidth().onSizeChanged { onTopBarHeightChanged(it.height) }) {
+        val bStore = co.fallsoft.vipi.broadcasts.BroadcastsLocalStore.activeInstanceOrNull()
         co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
             selfUserId = selfMeta.first,
             selfDisplayName = selfMeta.second,
@@ -321,6 +322,26 @@ internal fun FriendConversationTopBar(
             selfActiveBuildingId = selfScene.first,
             selfMirrorIdentity = selfScene.second,
             participants = participants,
+            broadcastHooks =
+                co.fallsoft.vipi.broadcasts.ParticipantBroadcastHooks(
+                    store = bStore,
+                    onSyncIncoming = {
+                        bStore?.let {
+                            CircleBroadcastPublisher.syncIncoming(chat, it, force = true)
+                        }
+                    },
+                    onPublish = { content ->
+                        bStore?.let {
+                            CircleBroadcastPublisher.publish(
+                                chat = chat,
+                                store = it,
+                                selfId = selfMeta.first,
+                                selfName = selfMeta.second,
+                                content = content,
+                            )
+                        }
+                    },
+                ),
             backControl = { HorizonBackPillButton(onBack) },
             identityControl = {
                 HorizonIdentityPillContent(

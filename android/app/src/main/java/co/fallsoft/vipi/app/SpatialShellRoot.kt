@@ -40,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,43 +102,17 @@ internal fun SpatialShellRoot(
     val view = LocalView.current
     var activeModalSheet by remember { mutableStateOf<SpatialAuxiliaryDestination?>(null) }
 
-    LaunchedEffect(userId, isGuest) { coordinator.syncAuthTier(userId, isGuest) }
-    LaunchedEffect(searchQuery) { coordinator.updateSearchQuery(searchQuery) }
-
-    LaunchedEffect(coordinator.pendingAuxiliaryDestination) {
-        val pending = coordinator.consumePendingAuxiliaryDestination() ?: return@LaunchedEffect
-        when (pending) {
-            SpatialAuxiliaryDestination.GRAMMAR -> model.navigate(Screen.LANGUAGE_DOWNLOAD)
-            SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
-            SpatialAuxiliaryDestination.ETIQUETTE ->
-                if (chat?.streakVault != null) activeModalSheet = pending
-                else model.navigate(Screen.SETTINGS)
-            SpatialAuxiliaryDestination.SHARE_TARGET ->
-                if (isGuest) model.showGuestClaimSheet = true else model.navigate(Screen.NEW_CHAT)
-            SpatialAuxiliaryDestination.BACKUP -> model.navigate(Screen.BACKUP)
-            SpatialAuxiliaryDestination.SETTINGS -> model.navigate(Screen.SETTINGS)
-            SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT ->
-                if (userId == null) model.navigate(Screen.ACCOUNT)
-                else model.showGuestClaimSheet = true
-            SpatialAuxiliaryDestination.WAYFINDER -> activeModalSheet = pending
-        }
-    }
-
-    LaunchedEffect(coordinator.pendingOpenPeerId, chat) {
-        val rawPeer = coordinator.consumePendingOpenPeerId() ?: return@LaunchedEffect
-        resolveSpatialPeerUuid(rawPeer, chat)?.let { resolved ->
-            onSearchQueryChange("")
-            model.openConversation(resolved)
-        }
-    }
-
-    LaunchedEffect(listState, reduceMotion) {
-        snapshotFlow {
-            listState.firstVisibleItemIndex * 96 +
-                (listState.firstVisibleItemScrollOffset / 3).coerceAtLeast(0)
-        }
-            .collect { coordinator.onRiverScroll(it, reduceMotion = reduceMotion) }
-    }
+    SpatialShellEffects(
+        model = model,
+        coordinator = coordinator,
+        listState = listState,
+        userId = userId,
+        isGuest = isGuest,
+        reduceMotion = reduceMotion,
+        searchQuery = searchQuery,
+        onSearchQueryChange = onSearchQueryChange,
+        onOpenAuxiliarySheet = { activeModalSheet = it },
+    )
 
     BackHandler(
         enabled =
@@ -172,12 +147,14 @@ internal fun SpatialShellRoot(
             onHaptic = { VipiHaptics.selectionTick(view) },
         )
 
-    val floorRank: (SpatialFloor) -> Float = { floor ->
-        when (floor) {
-            SpatialFloor.MINUS_1_ME -> -1f
-            SpatialFloor.ZERO_CHATS -> 0f
-            SpatialFloor.PLUS_0_5_HORIZON -> 0.5f
-            SpatialFloor.PLUS_1_BROADCASTS -> 1f
+    val floorRank: (SpatialFloor) -> Float = remember {
+        { floor ->
+            when (floor) {
+                SpatialFloor.MINUS_1_ME -> -1f
+                SpatialFloor.ZERO_CHATS -> 0f
+                SpatialFloor.PLUS_0_5_HORIZON -> 0.5f
+                SpatialFloor.PLUS_1_BROADCASTS -> 1f
+            }
         }
     }
 
@@ -189,49 +166,51 @@ internal fun SpatialShellRoot(
             } else {
                 val movingUp = floorRank(targetState) > floorRank(initialState)
                 val slideIn =
-                    slideInVertically(tween(240, easing = FastOutSlowInEasing)) { fullH ->
-                        if (movingUp) -(fullH / 10) else (fullH / 10)
+                    slideInVertically(tween(220, easing = FastOutSlowInEasing)) { fullH ->
+                        if (movingUp) -(fullH / 12) else (fullH / 12)
                     }
                 val slideOut =
-                    slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { fullH ->
-                        if (movingUp) (fullH / 12) else -(fullH / 12)
+                    slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { fullH ->
+                        if (movingUp) (fullH / 14) else -(fullH / 14)
                     }
-                (slideIn + fadeIn(tween(200))) togetherWith (slideOut + fadeOut(tween(180)))
+                (slideIn + fadeIn(tween(180))) togetherWith (slideOut + fadeOut(tween(150)))
             }
         },
         label = "SpatialFloorTransition",
     ) { floor ->
-        when (floor) {
-            SpatialFloor.ZERO_CHATS ->
-                SpatialFloorZeroChatsContent(
-                    model = model,
-                    coordinator = coordinator,
-                    listState = listState,
-                    waterClock = waterClock,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = onSearchQueryChange,
-                    horizonUiState = horizonUiState,
-                    horizonActions = horizonActions,
-                    reduceMotion = reduceMotion,
-                    topAnchorState = topAnchorState,
-                )
-            SpatialFloor.PLUS_0_5_HORIZON ->
-                SpatialFloorHorizonFullStage(
-                    coordinator,
-                    horizonUiState,
-                    horizonActions,
-                    reduceMotion,
-                )
-            SpatialFloor.PLUS_1_BROADCASTS ->
-                SpatialFloor1BroadcastsStage(
-                    coordinator = coordinator,
-                    chat = chat,
-                    horizonUiState = horizonUiState,
-                    reduceMotion = reduceMotion,
-                    onOpenDirectReply = openPeerFromSpatial,
-                )
-            SpatialFloor.MINUS_1_ME ->
-                SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
+        Box(modifier = Modifier.fillMaxSize().graphicsLayer {}) {
+            when (floor) {
+                SpatialFloor.ZERO_CHATS ->
+                    SpatialFloorZeroChatsContent(
+                        model = model,
+                        coordinator = coordinator,
+                        listState = listState,
+                        waterClock = waterClock,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = onSearchQueryChange,
+                        horizonUiState = horizonUiState,
+                        horizonActions = horizonActions,
+                        reduceMotion = reduceMotion,
+                        topAnchorState = topAnchorState,
+                    )
+                SpatialFloor.PLUS_0_5_HORIZON ->
+                    SpatialFloorHorizonFullStage(
+                        coordinator,
+                        horizonUiState,
+                        horizonActions,
+                        reduceMotion,
+                    )
+                SpatialFloor.PLUS_1_BROADCASTS ->
+                    SpatialFloor1BroadcastsStage(
+                        coordinator = coordinator,
+                        chat = chat,
+                        horizonUiState = horizonUiState,
+                        reduceMotion = reduceMotion,
+                        onOpenDirectReply = openPeerFromSpatial,
+                    )
+                SpatialFloor.MINUS_1_ME ->
+                    SpatialFloorMinus1Stage(coordinator, chat, isRtl, openPeerFromSpatial)
+            }
         }
     }
 
@@ -241,6 +220,86 @@ internal fun SpatialShellRoot(
         wayfinderQuery = coordinator.pendingWayfinderQuery,
         onDismiss = { activeModalSheet = null },
     )
+}
+
+@Composable
+private fun SpatialShellEffects(
+    model: VipiModel,
+    coordinator: SpatialShellCoordinator,
+    listState: LazyListState,
+    userId: String?,
+    isGuest: Boolean,
+    reduceMotion: Boolean,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onOpenAuxiliarySheet: (SpatialAuxiliaryDestination) -> Unit,
+) {
+    val chat = model.chat
+    LaunchedEffect(userId, isGuest) { coordinator.syncAuthTier(userId, isGuest) }
+    LaunchedEffect(searchQuery) { coordinator.updateSearchQuery(searchQuery) }
+    LaunchedEffect(coordinator.currentFloor, chat?.ready, userId, isGuest) {
+        if (
+            coordinator.currentFloor == SpatialFloor.PLUS_1_BROADCASTS &&
+                userId != null &&
+                !isGuest &&
+                chat?.ready == true
+        ) {
+            co.fallsoft.vipi.chat.CircleBroadcastPublisher.syncIncoming(
+                chat = chat,
+                store = coordinator.broadcastsStore,
+                force = true,
+            )
+        }
+    }
+    LaunchedEffect(coordinator.pendingAuxiliaryDestination) {
+        val pending = coordinator.consumePendingAuxiliaryDestination() ?: return@LaunchedEffect
+        routeSpatialAuxiliaryDestination(
+            model,
+            chat,
+            userId,
+            isGuest,
+            pending,
+            onOpenAuxiliarySheet,
+        )
+    }
+    LaunchedEffect(coordinator.pendingOpenPeerId, chat) {
+        val rawPeer = coordinator.consumePendingOpenPeerId() ?: return@LaunchedEffect
+        resolveSpatialPeerUuid(rawPeer, chat)?.let { resolved ->
+            onSearchQueryChange("")
+            model.openConversation(resolved)
+        }
+    }
+    LaunchedEffect(listState, reduceMotion) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex * 96 +
+                (listState.firstVisibleItemScrollOffset / 3).coerceAtLeast(0)
+        }
+            .collect { coordinator.onRiverScroll(it, reduceMotion = reduceMotion) }
+    }
+}
+
+private fun routeSpatialAuxiliaryDestination(
+    model: VipiModel,
+    chat: ChatSession?,
+    userId: String?,
+    isGuest: Boolean,
+    pending: SpatialAuxiliaryDestination,
+    onOpenAuxiliarySheet: (SpatialAuxiliaryDestination) -> Unit,
+) {
+    when (pending) {
+        SpatialAuxiliaryDestination.GRAMMAR -> model.navigate(Screen.LANGUAGE_DOWNLOAD)
+        SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
+        SpatialAuxiliaryDestination.ETIQUETTE ->
+            if (chat?.streakVault != null) onOpenAuxiliarySheet(pending)
+            else model.navigate(Screen.SETTINGS)
+        SpatialAuxiliaryDestination.SHARE_TARGET ->
+            if (isGuest) model.showGuestClaimSheet = true else model.navigate(Screen.NEW_CHAT)
+        SpatialAuxiliaryDestination.BACKUP -> model.navigate(Screen.BACKUP)
+        SpatialAuxiliaryDestination.SETTINGS -> model.navigate(Screen.SETTINGS)
+        SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT ->
+            if (userId == null) model.navigate(Screen.ACCOUNT) else model.showGuestClaimSheet = true
+        SpatialAuxiliaryDestination.WAYFINDER -> onOpenAuxiliarySheet(pending)
+    }
 }
 
 @Composable
@@ -283,13 +342,16 @@ private fun SpatialFloorZeroChatsContent(
                 active = true,
                 nestedScrollConnection = nestedConnection,
                 topHorizonSlot = {
+                    val compactedRiver =
+                        compactLandscape || coordinator.horizonSnapshot.riverScrollOffsetPt >= 72
+                    val expandFraction = coordinator.horizonExpandFraction
                     val restingState =
-                        horizonUiState.copy(
-                            expandFraction = coordinator.horizonExpandFraction,
-                            compactedRiver =
-                                compactLandscape ||
-                                    coordinator.horizonSnapshot.riverScrollOffsetPt >= 72,
-                        )
+                        remember(horizonUiState, expandFraction, compactedRiver) {
+                            horizonUiState.copy(
+                                expandFraction = expandFraction,
+                                compactedRiver = compactedRiver,
+                            )
+                        }
                     HomeHorizonHeader(
                         model = model,
                         state = restingState,
@@ -319,16 +381,16 @@ private fun SpatialFloorZeroChatsContent(
                             )
                         },
                         belowHeaderSlot = {
-                            Box(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Column(modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-                                    SpatialFloorZeroContextualRitualSlot(
-                                        coordinator = coordinator,
-                                        chat = model.chat,
-                                        horizonUiState = restingState,
-                                    )
+                                SpatialFloorZeroContextualRitualSlot(
+                                    coordinator = coordinator,
+                                    chat = model.chat,
+                                    horizonUiState = restingState,
+                                )
+                                Box(modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
                                     HorizonParcelUnwrapSlot(
                                         session = coordinator.parcelSession,
                                         actions = horizonActions.parcelActions,
@@ -539,14 +601,15 @@ private fun SpatialFloorHorizonFullStage(
                     } else {
                         (screenHeightDp - 96f).coerceAtLeast(180f)
                     }
-                LivingHorizonCanvas(
-                    state =
+                val stageExpand = coordinator.horizonExpandFraction.coerceIn(0.35f, 1f)
+                val fullStageState =
+                    remember(horizonUiState, stageExpand, availableHeightDp) {
                         horizonUiState.copy(
-                            expandFraction = coordinator.horizonExpandFraction.coerceIn(0.35f, 1f),
+                            expandFraction = stageExpand,
                             fullFillHeightDp = availableHeightDp,
-                        ),
-                    actions = horizonActions,
-                )
+                        )
+                    }
+                LivingHorizonCanvas(state = fullStageState, actions = horizonActions)
             }
             HorizonParcelUnwrapSlot(
                 session = coordinator.parcelSession,

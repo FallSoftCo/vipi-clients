@@ -1880,7 +1880,10 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">Horizonte vivo, céu calmo</string>
-    <string name="horizon_canvas_live_a11y">Horizonte vivo, %1$d amigos por perto</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="one">Horizonte vivo, %1$d amigo por perto</item>
+        <item quantity="other">Horizonte vivo, %1$d amigos por perto</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">Céu de refúgio do Tempo a sós</string>
     <string name="horizon_sun_lamp_a11y">Lâmpada solar, rotina às %1$s. Arraste ou ajuste para mudar a sua rotina.</string>
     <string name="horizon_moon_lamp_a11y">Lâmpada lunar, rotina silenciosa às %1$s. Arraste ou ajuste para mudar a sua rotina.</string>
@@ -2192,4 +2195,6 @@
     <string name="profile_section_privacy_safety" formatted="false">Privacidade e segurança</string>
     <string name="contact_profile_open_desc" formatted="false">Abrir perfil</string>
     <string name="floor0_swipe_call_me">Liga-me</string>
+    <string name="broadcasts_sync_error_banner">Não foi possível entregar agora. Verifique sua conexão e tente novamente.</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">Dispensar erro</string>
 </resources>

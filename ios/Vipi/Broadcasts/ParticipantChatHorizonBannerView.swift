@@ -157,6 +157,8 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
     let selfMirrorIdentity: MirrorIdentityDescriptor?
     let participants: [ParticipantHorizonMember]
     var broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull()
+    var onPublishBroadcast: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Void)? = nil
+    var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
     @ViewBuilder let backControl: () -> BackContent
     @ViewBuilder let identityControl: () -> IdentityContent
     @ViewBuilder let trailingControls: () -> TrailingContent
@@ -297,6 +299,8 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 peerPlaceIds: peerPlaceIds,
                 initialFocusedSenderId: focusedPeerId,
                 broadcastsStore: broadcastsStore,
+                onPublishBroadcast: onPublishBroadcast,
+                onSyncBroadcasts: onSyncBroadcasts,
                 onClose: { expandedBroadcastsOpen = false }
             )
         }
@@ -388,6 +392,8 @@ struct ParticipantChatHorizonBannerView: View {
     let selfMirrorIdentity: MirrorIdentityDescriptor?
     let participants: [ParticipantHorizonMember]
     var broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull()
+    var onPublishBroadcast: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Void)? = nil
+    var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
 
     @State private var expandedBroadcastsOpen = false
     @State private var focusedPeerId: String?
@@ -476,6 +482,8 @@ struct ParticipantChatHorizonBannerView: View {
                     peerPlaceIds: peerPlaceIds,
                     initialFocusedSenderId: focusedPeerId,
                     broadcastsStore: broadcastsStore,
+                    onPublishBroadcast: onPublishBroadcast,
+                    onSyncBroadcasts: onSyncBroadcasts,
                     onClose: { expandedBroadcastsOpen = false }
                 )
             }
@@ -491,6 +499,8 @@ private struct ParticipantScopedBroadcastsCoverView: View {
     let peerPlaceIds: [String]
     let initialFocusedSenderId: String?
     let broadcastsStore: BroadcastsLocalStore?
+    var onPublishBroadcast: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Void)? = nil
+    var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
     let onClose: () -> Void
 
     var body: some View {
@@ -519,7 +529,8 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 initialFocusedSenderId: initialFocusedSenderId,
                 horizonPeers: horizonPeers,
                 placeId: selfPlaceId,
-                peerPlaceIds: peerPlaceIds
+                peerPlaceIds: peerPlaceIds,
+                syncError: broadcastsStore?.lastSyncError
             ),
             actions: Floor1BroadcastsActions(
                 onReturnToHorizon: onClose,
@@ -527,30 +538,32 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 onPublishStatusNote: { rawText, emoji in
                     guard let store = broadcastsStore else { return }
                     let clean = store.sanitizeStatusDraft(rawText).text
-                    publishLocal(
-                        store: store,
-                        content: .statusNote(StatusNotePayload(text: clean, moodEmoji: emoji))
-                    )
+                    let content = BroadcastInnerContent.statusNote(
+                        StatusNotePayload(text: clean, moodEmoji: emoji))
+                    publish(content: content, to: store)
                 },
                 onPublishVoicePostcard: { durationMs, waveform in
                     guard let store = broadcastsStore else { return }
                     let clamped = min(60_000, max(1_000, durationMs))
-                    publishLocal(
-                        store: store,
-                        content: .voicePostcard(
-                            VoicePostcardPayload(
-                                mediaBlobId: UUID().uuidString.lowercased(),
-                                mediaSha256: String(repeating: "0", count: 64),
-                                mimeType: "audio/ogg",
-                                durationMs: clamped,
-                                waveformSamples: waveform.isEmpty ? [28, 52, 64, 41] : waveform,
-                                transcriptHint: nil
-                            )
+                    let content = BroadcastInnerContent.voicePostcard(
+                        VoicePostcardPayload(
+                            mediaBlobId: UUID().uuidString.lowercased(),
+                            mediaSha256: String(repeating: "0", count: 64),
+                            mimeType: "audio/ogg",
+                            durationMs: clamped,
+                            waveformSamples: waveform.isEmpty ? [28, 52, 64, 41] : waveform,
+                            transcriptHint: nil
                         )
                     )
+                    publish(content: content, to: store)
                 }
             )
         )
+        .task {
+            if let store = broadcastsStore, let onSyncBroadcasts {
+                await onSyncBroadcasts(store)
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat-participant-scoped-broadcasts-modal")
         .simultaneousGesture(
@@ -565,12 +578,18 @@ private struct ParticipantScopedBroadcastsCoverView: View {
         )
     }
 
-    private func publishLocal(store: BroadcastsLocalStore, content: BroadcastInnerContent) {
-        let ts = Int64(Date().timeIntervalSince1970 * 1_000)
+    private func publish(content: BroadcastInnerContent, to store: BroadcastsLocalStore) {
+        if let onPublishBroadcast {
+            Task { @MainActor in
+                await onPublishBroadcast(content, store)
+            }
+            return
+        }
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
         let envelope = BroadcastInnerEnvelope(
             broadcastId: UUID().uuidString.lowercased(),
-            sentAtMs: ts,
-            expiresAtMs: ts + Int64(BroadcastsPolicy.defaultTtlSeconds) * 1_000,
+            sentAtMs: nowMs,
+            expiresAtMs: nowMs + Int64(BroadcastsPolicy.defaultTtlSeconds) * 1_000,
             audienceSubsetId: "circle.close",
             keyEpoch: 1,
             content: content
@@ -580,10 +599,10 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 authenticatedSenderId: selfUserId,
                 senderDisplayName: selfDisplayName,
                 envelope: envelope,
-                receivedAtMs: ts,
+                receivedAtMs: nowMs,
                 isSeen: true
             ),
-            nowMs: ts
+            nowMs: nowMs
         )
     }
 }

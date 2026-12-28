@@ -387,6 +387,69 @@ extension VoiceCallController {
         }
     }
 
+    func handleIncomingCallKitReportError(_ error: Error, callID: UUID, shouldAutoAnswer: Bool) {
+        let canFallbackInApp = (chat?.isInBackground == false)
+        _ = error
+        if canFallbackInApp {
+            callKitReportFailed = true
+            activeCallKitUUID = nil
+            if shouldAutoAnswer {
+                Task { @MainActor [weak self] in
+                    await self?.answerIncomingCallAsync(activateAudioDirectlyOnFallback: true)
+                }
+            } else {
+                startFallbackIncomingRingCue(for: callID)
+            }
+            return
+        }
+        teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
+    }
+
+    func startFallbackIncomingRingCue(for callID: UUID) {
+        stopFallbackIncomingRingCue()
+        fallbackRingCueTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self,
+                    self.callKitReportFailed,
+                    let call = self.activeCall,
+                    call.callID == callID,
+                    call.state == .incomingRinging
+                else { return }
+                self.audioRouter.playFallbackRingCue()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    func stopFallbackIncomingRingCue() {
+        fallbackRingCueTask?.cancel()
+        fallbackRingCueTask = nil
+    }
+
+    func clearStaleCallTracking(callID: UUID?, callKitUUID: UUID?) {
+        let targets = Set([callID, callKitUUID].compactMap { $0 })
+        guard !targets.isEmpty else { return }
+        for uuid in targets {
+            callKit.discardQueuedActions(for: uuid)
+            pendingPushKitCalls.removeValue(forKey: uuid)
+            orphanPendingCallKitAnswers.remove(uuid)
+            orphanPendingCallKitEnds.remove(uuid)
+            orphanPendingCallKitMutes.removeValue(forKey: uuid)
+        }
+        if let callID {
+            let linked = pendingPushKitCalls.values
+                .filter { $0.callID == callID }
+                .map(\.provisionalUUID)
+            for uuid in linked {
+                pendingPushKitCalls.removeValue(forKey: uuid)
+                orphanPendingCallKitAnswers.remove(uuid)
+                orphanPendingCallKitEnds.remove(uuid)
+                orphanPendingCallKitMutes.removeValue(forKey: uuid)
+                callKit.discardQueuedActions(for: uuid)
+            }
+        }
+    }
+
     func handleIncomingIceRestart(_ signal: CallSignalPayload, callID: UUID, from peer: UUID, nowMs: Int64) {
         guard activeCall?.callID == callID, activeCall?.peer == peer,
             let state = activeCall?.state,

@@ -131,6 +131,33 @@ struct NativeMessageEditor: UIViewRepresentable {
         }
         view.textColor = hideVisualText ? .clear : VipiPalette.uiColor(.ink)
         view.tintColor = hideVisualText ? .clear : VipiPalette.uiColor(.focus)
+        // Disable spell-check/autocorrection decorations while the translated overlay is visible so
+        // red UITextChecker squiggles never float above the substituted words at mismatched coordinates.
+        var didChangeInputTraits = false
+        let desiredSpell: UITextSpellCheckingType = hideVisualText ? .no : .default
+        if view.spellCheckingType != desiredSpell {
+            view.spellCheckingType = desiredSpell
+            didChangeInputTraits = true
+        }
+        let desiredAuto: UITextAutocorrectionType = hideVisualText ? .no : .default
+        if view.autocorrectionType != desiredAuto {
+            view.autocorrectionType = desiredAuto
+            didChangeInputTraits = true
+        }
+        if #available(iOS 17.0, *) {
+            let desiredInline: UITextInlinePredictionType = hideVisualText ? .no : .default
+            if view.inlinePredictionType != desiredInline {
+                view.inlinePredictionType = desiredInline
+                didChangeInputTraits = true
+            }
+        }
+        if didChangeInputTraits && view.isFirstResponder {
+            view.reloadInputViews()
+        }
+        let targetAlpha: CGFloat = hideVisualText ? 0.02 : 1.0
+        if abs(view.alpha - targetAlpha) > 0.001 {
+            view.alpha = targetAlpha
+        }
         view.accessibilityLabel = placeholder
         view.accessibilityHint = accessibilityHintText
         if let accessibilityIdentifier {
@@ -178,7 +205,8 @@ struct NativeMessageEditor: UIViewRepresentable {
                 isAccessibilitySize: typeSize.isAccessibilitySize,
                 containerHeight: resolvedHeight
             ))
-        let desired = min(max(floorHeight, measured.height), line * lines + vertical)
+        // Extra 4pt vertical cushion keeps line 1 ascenders and line N descenders unclipped.
+        let desired = min(max(floorHeight, ceil(measured.height) + 4), ceil(line * lines) + vertical + 4)
         // VStack proposes the space left after wrapped validation/recovery
         // copy. Respect it so a longer error cannot push above navigation.
         let available = proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? desired
@@ -218,6 +246,12 @@ struct NativeMessageEditor: UIViewRepresentable {
             if parent.hideVisualText {
                 textView.textColor = VipiPalette.uiColor(.ink)
                 textView.tintColor = VipiPalette.uiColor(.focus)
+                textView.alpha = 1.0
+                textView.spellCheckingType = .default
+                textView.autocorrectionType = .default
+                if #available(iOS 17.0, *) {
+                    textView.inlinePredictionType = .default
+                }
             }
             let nextText = textView.text ?? ""
             parent.text = nextText

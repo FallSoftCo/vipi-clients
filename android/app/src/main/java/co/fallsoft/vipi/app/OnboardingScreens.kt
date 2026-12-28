@@ -223,14 +223,17 @@ internal fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
                         .toggleable(
                             value = accepted,
                             role = Role.Checkbox,
-                            onValueChange = {
+                            onValueChange = { checked ->
                                 VipiHaptics.selectionTick(view)
-                                accepted = it
+                                accepted = checked
                             },
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(checked = accepted, onCheckedChange = null)
+                    Checkbox(
+                        checked = accepted,
+                        onCheckedChange = null,
+                    )
                     Text(
                         stringResource(R.string.onboarding_terms_consent),
                         fontSize = 16.sp,

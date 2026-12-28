@@ -1,3 +1,4 @@
+import AudioToolbox
 import AVFoundation
 import Foundation
 import Network
@@ -136,6 +137,7 @@ struct CallPcmGuardState: Equatable, Sendable {
     func reconfigureForLiveCallAfterClips()
     var isAudioSessionActiveForHealth: Bool { get }
     func playEarcon(_ cue: CallHealthEarconCue)
+    func playFallbackRingCue()
     func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64)
     func ingestMediaSourceTelemetry(
         audioLevel: Double?, energyDelta: Double?, durationDelta: Double?, isMuted: Bool, nowMs: Int64
@@ -152,6 +154,7 @@ extension CallAudioRouting {
     func activateSessionDirectlyForFallback() { prepareForCall() }
     func clearPreferredInput() {}
     func reconfigureForLiveCallAfterClips() {}
+    func playFallbackRingCue() {}
     var isAudioSessionActiveForHealth: Bool { true }
     var onAudioInterruptionEnded: ((Bool) -> Void)? {
         get { nil }
@@ -481,6 +484,11 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
             isMuted: isMuted,
             nowMs: nowMs
         )
+    }
+
+    func playFallbackRingCue() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
     }
 
     func playEarcon(_ cue: CallHealthEarconCue) {

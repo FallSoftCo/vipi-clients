@@ -396,7 +396,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
     func inboxChanged() async -> UIBackgroundFetchResult {
         guard let chat else { return .noData }
         let before = chat.revision
-        await chat.synchronizeWaitingForCompletion()
+        await chat.synchronizeWaitingForCompletion(forceGroupSync: true)
         if UIApplication.shared.applicationState == .background {
             chat.prepareForBackgroundSuspension()
         }

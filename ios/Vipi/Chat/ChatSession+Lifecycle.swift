@@ -1154,14 +1154,14 @@ extension ChatSession {
         scheduleForegroundOutboxRetryIfNeeded()
     }
 
-    func handleEventsConnected(nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime) async {
+    func handleEventsConnected(
+        nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime, sync: Bool = true
+    ) async {
         outboxRetryAttempt = 0
-        if CellRoutingStore.pinnedHomeCellURL() == nil {
-            refreshHomeCellAffinityBestEffort(nowUptime: nowUptime)
-        }
+        if CellRoutingStore.pinnedHomeCellURL() == nil { refreshHomeCellAffinityBestEffort(nowUptime: nowUptime) }
         await PushNotifications.shared.publish()
         await PushKitBridge.shared.publishIfReady()
-        await synchronize()
+        if sync { await synchronize() }
     }
 
     private func ensureEventsStream(core: MessagingCore, api: ServiceClient) {
@@ -1171,7 +1171,7 @@ extension ChatSession {
             connect: { try await api.openEvents(device: device) },
             hint: { [weak self] in await self?.synchronize() },
             onConnected: { [weak self] in
-                await self?.handleEventsConnected()
+                await self?.handleEventsConnected(sync: false)
             },
             activity: { [weak self] in self?.peerActivityEvent($0) },
             authorizationEnded: {},

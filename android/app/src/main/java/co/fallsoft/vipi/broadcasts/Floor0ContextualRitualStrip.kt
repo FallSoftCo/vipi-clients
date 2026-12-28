@@ -7,11 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -118,15 +124,20 @@ internal fun Floor0ContextualRitualStrip(
         }
     val dismissA11y = stringResource(R.string.ritual_strip_dismiss_a11y)
 
-    Column(
+    Box(
         modifier =
-            modifier.fillMaxWidth().background(bgBrush).testTag("floor0-contextual-ritual-strip")
+            modifier.fillMaxWidth().background(bgBrush).testTag("floor0-contextual-ritual-strip"),
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier =
-                Modifier.fillMaxWidth()
+                Modifier.widthIn(max = 680.dp)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    )
                     .padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
         ) {
             DailyRitualCanvas(
@@ -200,6 +211,12 @@ internal fun Floor0ContextualRitualStrip(
                 Text(text = "×", color = subColor, fontSize = 16.sp)
             }
         }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(borderColor))
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(1.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(borderColor)
+        )
     }
 }

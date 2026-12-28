@@ -255,16 +255,16 @@ internal fun HomeHorizonHeader(
             }
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(totalHeightDp)) {
-            LivingHorizonCanvas(
-                state =
+            val canvasState =
+                remember(state, totalHeightPt) {
                     state.copy(
                         expandFraction = 0f,
                         fullFillHeightDp = totalHeightPt,
                         fixedHeightPt = totalHeightPt,
                         enableWrapAroundPan = true,
-                    ),
-                actions = safeActions,
-            )
+                    )
+                }
+            LivingHorizonCanvas(state = canvasState, actions = safeActions)
             if (scrimAlpha > 0f) {
                 Box(
                     modifier =
@@ -330,13 +330,7 @@ internal fun HomeHorizonHeader(
                         .background(Color.Black.copy(alpha = 0.12f))
             )
         }
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                    )
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             belowHeaderSlot()
         }
     }

@@ -1961,7 +1961,10 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">Living Horizon, quiet sky</string>
-    <string name="horizon_canvas_live_a11y">Living Horizon, %1$d friends around</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="one">Living Horizon, %1$d friend around</item>
+        <item quantity="other">Living Horizon, %1$d friends around</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">Alone Time sanctuary sky</string>
     <string name="horizon_sun_lamp_a11y">Sun lamp, routine at %1$s. Drag or adjust to shift your routine.</string>
     <string name="horizon_moon_lamp_a11y">Moon lamp, quiet routine at %1$s. Drag or adjust to shift your routine.</string>
@@ -2052,6 +2055,8 @@
     <string name="broadcasts_voice_record_start">Record up to 60s</string>
     <string name="broadcasts_voice_record_stop">Finish recording</string>
     <string name="broadcasts_voice_publish_cta">Share Voice Postcard</string>
+    <string name="broadcasts_sync_error_banner">Couldn’t deliver right now. Check your connection and try again.</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">Dismiss error</string>
 
     <!-- Floor 0: Inline Walkie/Video & In-Thread Rightward Flow -->
     <string name="floor0_walkie_a11y_action">Walkie-talkie</string>

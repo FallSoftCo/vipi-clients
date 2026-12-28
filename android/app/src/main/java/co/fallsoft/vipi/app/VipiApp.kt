@@ -168,7 +168,12 @@ private fun VipiAppContent(model: VipiModel) {
     LaunchedEffect(
         session,
         session?.ready,
+        session?.profile?.id,
+        session?.needsProfile,
+        session?.needsIdentitySetup,
         session?.needsReauthentication,
+        session?.needsDeviceRecovery,
+        model.notificationPrompts.notificationsAllowed,
         model.authentication.userID,
         model.authentication.isGuest,
         model.deletion.active,

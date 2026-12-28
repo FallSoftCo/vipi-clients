@@ -379,4 +379,40 @@ final class GroupEtiquetteVectorTests: XCTestCase {
         XCTAssertFalse(WireDeliveryMode.control.isAllowedForGroupMember)
         XCTAssertTrue(WireDeliveryMode.holdBurst.isAllowedForGroupMember)
     }
+
+    func testDirectCallOfferUrgencyNeverEmitsSilentConflict() {
+        let offerPlan = DirectEtiquetteWirePlanner.planDirect(
+            etiquette: nil,
+            createdAtMs: 1_768_478_400_000,
+            resolvedDeliverAtMs: nil,
+            transportSilent: false,
+            isNonTimelineControl: true,
+            urgency: "call"
+        )
+        XCTAssertFalse(offerPlan.silent)
+        XCTAssertNil(offerPlan.deliveryMode)
+        XCTAssertNil(offerPlan.wakeBucketAtMs)
+        XCTAssertNil(offerPlan.burstHoldSeconds)
+
+        let offerForcedNonSilent = DirectEtiquetteWirePlanner.planDirect(
+            etiquette: nil,
+            createdAtMs: 1_768_478_400_000,
+            resolvedDeliverAtMs: nil,
+            transportSilent: true,
+            isNonTimelineControl: true,
+            urgency: "call"
+        )
+        XCTAssertFalse(offerForcedNonSilent.silent)
+
+        let cancelPlan = DirectEtiquetteWirePlanner.planDirect(
+            etiquette: nil,
+            createdAtMs: 1_768_478_400_000,
+            resolvedDeliverAtMs: nil,
+            transportSilent: true,
+            isNonTimelineControl: true,
+            urgency: "call_cancel"
+        )
+        XCTAssertTrue(cancelPlan.silent)
+        XCTAssertNil(cancelPlan.deliveryMode)
+    }
 }

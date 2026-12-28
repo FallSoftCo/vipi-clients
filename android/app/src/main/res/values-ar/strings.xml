@@ -1948,7 +1948,14 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">الأفق الحي، سماء هادئة</string>
-    <string name="horizon_canvas_live_a11y">الأفق الحي، %1$d من الأصدقاء بالجوار</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="zero">الأفق الحي، لا يوجد أصدقاء بالجوار</item>
+        <item quantity="one">الأفق الحي، صديق واحد بالجوار</item>
+        <item quantity="two">الأفق الحي، صديقان بالجوار</item>
+        <item quantity="few">الأفق الحي، %1$d من الأصدقاء بالجوار</item>
+        <item quantity="many">الأفق الحي، %1$d من الأصدقاء بالجوار</item>
+        <item quantity="other">الأفق الحي، %1$d من الأصدقاء بالجوار</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">سماء ملاذ وقت الخلوة</string>
     <string name="horizon_sun_lamp_a11y">مصباح الشمس، الروتين عند %1$s. اسحب أو اضبط لتغيير روتينك.</string>
     <string name="horizon_moon_lamp_a11y">مصباح القمر، روتين هادئ عند %1$s. اسحب أو اضبط لتغيير روتينك.</string>
@@ -2260,4 +2267,6 @@
     <string name="profile_section_privacy_safety" formatted="false">الخصوصية والأمان</string>
     <string name="contact_profile_open_desc" formatted="false">فتح الملف الشخصي</string>
     <string name="floor0_swipe_call_me">اتصل بي</string>
+    <string name="broadcasts_sync_error_banner">تعذّر الإرسال الآن. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">إغلاق الخطأ</string>
 </resources>

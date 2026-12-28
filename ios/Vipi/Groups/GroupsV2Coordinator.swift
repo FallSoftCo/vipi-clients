@@ -1003,14 +1003,15 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
         return sentAny
     }
 
-    func pollSKDMRequests(groups: [GroupSnapshot]) async {
+    @discardableResult
+    func pollSKDMRequests(groups: [GroupSnapshot]) async -> Bool {
         let response: GroupSKDMRequestsListResponse
         do {
             response = try await api.fetchSKDMRequests()
         } catch let failure as ServiceFailure where failure.status == 404 {
-            return
+            return true
         } catch {
-            return
+            return false
         }
         let blocked = blockedPeersProvider()
         var groupByID = Dictionary(
@@ -1018,7 +1019,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             uniquingKeysWith: { _, latest in latest })
         var seen = Set<String>()
         for item in response.requests where item.requester_id != account && !blocked.contains(item.requester_id) {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return false }
             let dedupKey = "\(item.group_id)/\(item.requester_id)/\(item.requester_device_id)"
             guard seen.insert(dedupKey).inserted else { continue }
             guard var group = groupByID[item.group_id] else { continue }
@@ -1030,7 +1031,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
                     group = fetched
                     groupByID[item.group_id] = fetched
                 } catch is CancellationError {
-                    return
+                    return false
                 } catch {
                     continue
                 }
@@ -1039,6 +1040,7 @@ struct GroupBroadcastCursor: Codable, Equatable, Sendable {
             try? await respondToSKDMRequest(
                 group: group, requesterID: item.requester_id, requesterDeviceID: item.requester_device_id)
         }
+        return !Task.isCancelled
     }
 }
 

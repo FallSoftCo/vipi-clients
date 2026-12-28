@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -405,7 +406,12 @@ fun LivingHorizonCanvas(
                 state.aloneTimeActive -> stringResource(R.string.horizon_sanctuary_a11y)
                 layout.isCalmEmptyDaySky && !hasSelfStudioPresence && !state.forcePlaceScene ->
                     stringResource(R.string.horizon_canvas_calm_a11y)
-                else -> stringResource(R.string.horizon_canvas_live_a11y, layout.peerOrbs.size)
+                else ->
+                    pluralStringResource(
+                        R.plurals.horizon_canvas_live_a11y,
+                        layout.peerOrbs.size,
+                        layout.peerOrbs.size,
+                    )
             }
         val promenadeFootYPt = if (activeStudioScene) placeViewport.promenadeFootYPt else null
         val characterHeightPt = if (activeStudioScene) placeViewport.characterHeightPt else null

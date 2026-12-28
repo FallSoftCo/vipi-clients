@@ -1863,7 +1863,10 @@
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">살아있는 수평선, 고요한 하늘</string>
-    <string name="horizon_canvas_live_a11y">살아있는 수평선, 주변 친구 %1$d명</string>
+    <plurals name="horizon_canvas_live_a11y">
+        <item quantity="one">살아있는 수평선, 주변 친구 %1$d명</item>
+        <item quantity="other">살아있는 수평선, 주변 친구 %1$d명</item>
+    </plurals>
     <string name="horizon_sanctuary_a11y">나만의 시간 안식처 하늘</string>
     <string name="horizon_sun_lamp_a11y">태양 램프, 루틴 %1$s. 드래그하거나 조절하여 루틴을 변경하세요.</string>
     <string name="horizon_moon_lamp_a11y">달 램프, 조용한 루틴 %1$s. 드래그하거나 조절하여 루틴을 변경하세요.</string>
@@ -2175,4 +2178,6 @@
     <string name="profile_section_privacy_safety" formatted="false">개인정보 및 안전</string>
     <string name="contact_profile_open_desc" formatted="false">프로필 열기</string>
     <string name="floor0_swipe_call_me">전화해 줘</string>
+    <string name="broadcasts_sync_error_banner">지금 전송하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="broadcasts_sync_error_dismiss_a11y">오류 닫기</string>
 </resources>

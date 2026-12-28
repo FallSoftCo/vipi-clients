@@ -82,13 +82,14 @@ extension ChatSession {
 
     /// Runs a full synchronization pass and awaits completion even if another pass (or history work)
     /// is currently in flight, preventing PushKit VoIP handoff from prematurely hanging up.
-    func synchronizeWaitingForCompletion() async {
+    func synchronizeWaitingForCompletion(forceGroupSync: Bool = false) async {
         guard ready, !needsReauthentication, !closed else { return }
         if !syncing && !historyBusy {
-            await synchronize()
+            await synchronize(forceGroupSync: forceGroupSync)
             return
         }
         syncAgain = true
+        if forceGroupSync { pendingForceGroupSync = true }
         let waiterID = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -104,7 +105,9 @@ extension ChatSession {
             }
         }
         if syncAgain && !closed && ready && !needsReauthentication && !syncing && !historyBusy {
-            await synchronize()
+            let shouldForce = pendingForceGroupSync || forceGroupSync
+            pendingForceGroupSync = false
+            await synchronize(forceGroupSync: shouldForce)
         }
     }
 
@@ -126,8 +129,9 @@ extension ChatSession {
             throw ServiceFailure(status: 0, code: "peer_identity_review_required")
         }
     }
-    func synchronize() async {
+    func synchronize(forceGroupSync: Bool = false) async {
         guard ready, !needsReauthentication, !closed, let core else { return }
+        if forceGroupSync { pendingForceGroupSync = true }
         if historyBusy {
             syncAgain = true
             return
@@ -154,11 +158,14 @@ extension ChatSession {
             var fatal = false
             repeat {
                 guard !Task.isCancelled, !self.closed else { break }
+                let passForceGroupSync = self.pendingForceGroupSync
+                self.pendingForceGroupSync = false
                 self.syncAgain = false
                 var passHadNotice = false
                 self.scheduleCapabilityRegistrationIfNeeded()
                 do {
-                    try await self.runSingleSyncPass(core: core, passHadNotice: &passHadNotice)
+                    try await self.runSingleSyncPass(
+                        core: core, passHadNotice: &passHadNotice, forceGroupSync: passForceGroupSync)
                     if !passHadNotice && self.changedIdentities.isEmpty { self.notice = nil }
                     try await self.reloadAsyncRetryingBusy()
                 } catch is CancellationError {
@@ -213,7 +220,8 @@ extension ChatSession {
             if !expired && !hitFatalStorageError && didCompleteNormally && syncAgain && !closed && ready
                 && !needsReauthentication && !historyBusy
             {
-                Task { @MainActor [weak self] in await self?.synchronize() }
+                let nextForce = pendingForceGroupSync
+                Task { @MainActor [weak self] in await self?.synchronize(forceGroupSync: nextForce) }
             } else {
                 scheduleBackgroundSuspensionIfIdle(skipCheckpoint: hitFatalStorageError)
             }
@@ -247,7 +255,9 @@ extension ChatSession {
         }
     }
 
-    private func runSingleSyncPass(core: MessagingCore, passHadNotice: inout Bool) async throws {
+    private func runSingleSyncPass(
+        core: MessagingCore, passHadNotice: inout Bool, forceGroupSync: Bool
+    ) async throws {
         do {
             try await syncPendingInboxPages(core: core, passHadNotice: &passHadNotice)
         } catch is CancellationError {
@@ -272,9 +282,14 @@ extension ChatSession {
         }
         try await drainPendingDrafts(core: core, passHadNotice: &passHadNotice)
         try await drainPendingOutbox(core: core, passHadNotice: &passHadNotice)
-        if let groups, !needsReauthentication, !needsDeviceReplacement, !closed {
-            await groups.synchronize()
+        if let groups, !needsReauthentication, !needsDeviceReplacement, !closed, !hasActiveVoiceCall {
+            await groups.synchronize(force: forceGroupSync)
             try await drainGroupPendingReceipts(groups: groups, core: core)
+        }
+        if !isInBackground, !hasActiveVoiceCall, !isGuestAccount, !needsReauthentication,
+            !needsDeviceReplacement, !closed, let broadcastsStore = BroadcastsLocalStore.activeInstanceOrNull()
+        {
+            await CircleBroadcastPublisher.sync(chat: self, store: broadcastsStore, force: forceGroupSync)
         }
     }
 

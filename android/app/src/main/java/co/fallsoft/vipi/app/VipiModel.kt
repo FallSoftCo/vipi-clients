@@ -308,6 +308,7 @@ internal constructor(
 
     private fun clearChatCallbacks(target: ChatSession?) {
         target?.onPushRegistrationRetired = null
+        target?.onDeviceReady = null
         target?.onVaultOpened = null
         target?.onGuestExpired = null
         target?.onGuestCapReached = null
@@ -543,7 +544,9 @@ internal constructor(
     }
 
     internal fun notificationPermissionChanged() {
-        if (notificationPrompts.refreshAvailability()) requestPush(registration = true)
+        if (notificationPrompts.refreshAvailability()) {
+            ensurePushRegistered(force = true)
+        }
     }
 
     var appearance by
@@ -708,6 +711,7 @@ internal constructor(
                 lastPushAttemptMonoMs = 0L
                 ensurePushRegistered()
             }
+            chat?.onDeviceReady = { ensurePushRegistered(force = true) }
             chat?.onGuestExpired = { applyGuestExpiredIfCurrent(authentication, userID) }
             chat?.onGuestClaimRequested = { requestGuestClaimIfCurrent(userID) }
             // Preserve SavedStateHandle destination across cold process death for the same account;
@@ -814,12 +818,29 @@ internal constructor(
         account: String?,
     ) = queueReminderNotificationNavigation(conversationType, targetId, messageId, account)
 
-    internal fun ensurePushRegistered() {
+    internal fun ensurePushRegistered(force: Boolean = false) {
         if (deletion.active || authentication.isGuest) return
         val current = chat ?: return
         if (current.userID != authentication.userID || current.isGuest) return
         applyPendingNotificationPreviews(current)
+        if (force) {
+            lastPushAttemptKey = null
+            lastPushAttemptMonoMs = 0L
+        }
         val device = current.eventDevice()?.id ?: return
+        if (
+            !canAttemptPushRegistration(
+                ready = current.ready,
+                isSessionClosed = current.isSessionClosed,
+                needsProfile = current.needsProfile,
+                needsIdentitySetup = current.needsIdentitySetup,
+                hasProfile = current.profile != null,
+                needsReauthentication = current.needsReauthentication,
+                needsDeviceRecovery = current.needsDeviceRecovery,
+            )
+        ) {
+            return
+        }
         val appContext: Context = getApplication()
         if (workflow != null) {
             if (PushDelivery.isPushRegistered(appContext, current.userID, device)) return
@@ -841,34 +862,64 @@ internal constructor(
                     PushDelivery.isPushRegistrationCurrent(appContext, user, device, liveToken)
             if (!stillCurrent) {
                 viewModelScope.launch(Dispatchers.Main.immediate) {
-                    val active = chat
-                    if (
-                        !deletion.active &&
-                            authentication.generation == startedGeneration &&
-                            authentication.userID == user &&
-                            active != null &&
-                            active.userID == user &&
-                            active.eventDevice()?.id == device
-                    ) {
-                        val registeredDirectly =
-                            if (
-                                !liveToken.isNullOrBlank() &&
-                                    active.ready &&
-                                    !active.isSessionClosed &&
-                                    !active.needsReauthentication &&
-                                    !active.needsDeviceRecovery
-                            ) {
-                                suspendRunCatching { active.registerPush(liveToken) }.isSuccess
-                            } else {
-                                false
-                            }
-                        if (!registeredDirectly) {
-                            requestPushIfUnthrottled(user, device)
-                        }
-                    }
+                    completeDirectOrQueuedPushRegistration(
+                        user = user,
+                        device = device,
+                        startedGeneration = startedGeneration,
+                        liveToken = liveToken,
+                    )
                 }
             }
         }
+    }
+
+    private suspend fun completeDirectOrQueuedPushRegistration(
+        user: String,
+        device: UUID,
+        startedGeneration: UUID,
+        liveToken: String?,
+    ) {
+        val active = chat ?: return
+        if (
+            deletion.active ||
+                authentication.generation != startedGeneration ||
+                authentication.userID != user ||
+                active.userID != user ||
+                active.eventDevice()?.id != device
+        ) {
+            return
+        }
+        val registeredDirectly = tryRegisterLivePushToken(active, liveToken)
+        if (!registeredDirectly) {
+            requestPushIfUnthrottled(user, device)
+        }
+    }
+
+    private suspend fun tryRegisterLivePushToken(active: ChatSession, liveToken: String?): Boolean {
+        if (liveToken.isNullOrBlank()) return false
+        val allowed =
+            canAttemptPushRegistration(
+                ready = active.ready,
+                isSessionClosed = active.isSessionClosed,
+                needsProfile = active.needsProfile,
+                needsIdentitySetup = active.needsIdentitySetup,
+                hasProfile = active.profile != null,
+                needsReauthentication = active.needsReauthentication,
+                needsDeviceRecovery = active.needsDeviceRecovery,
+            )
+        if (!allowed) return false
+        return suspendRunCatching { active.registerPush(liveToken) }
+            .onFailure { failure ->
+                val code =
+                    (failure as? co.fallsoft.vipi.transport.ServiceFailure)?.let {
+                        "${it.status}:${it.code}"
+                    } ?: failure.javaClass.simpleName
+                android.util.Log.w(
+                    "VipiPush",
+                    "Direct push registration failed ($code); queuing retry",
+                )
+            }
+            .isSuccess
     }
 
     private fun requestPushIfUnthrottled(user: String, device: UUID) {
@@ -1044,6 +1095,7 @@ internal constructor(
         val activeDevice = overrideDevice ?: activeChat?.eventDevice()
         val startedGeneration = authentication.generation
         activeChat?.onPushRegistrationRetired = null
+        activeChat?.onDeviceReady = null
         activeChat?.onVaultOpened = null
         if (workflow == null) PushDelivery.cancel(getApplication())
         else workflow.cancelPush(getApplication())
@@ -1073,6 +1125,7 @@ internal constructor(
                 // Account switched while DELETE was in flight: release only Account A's stale chat
                 // without touching Account B's live authentication session or UI state.
                 activeChat.onPushRegistrationRetired = null
+                activeChat.onDeviceReady = null
                 activeChat.onVaultOpened = null
                 activeChat.immersionQuota.wipeForErasure(QuotaErasureTrigger.SIGN_OUT)
                 DeliverySessions.release(activeChat)
@@ -1116,6 +1169,7 @@ internal constructor(
             return
         }
         activeChat?.onPushRegistrationRetired = null
+        activeChat?.onDeviceReady = null
         activeChat?.onVaultOpened = null
         if (workflow == null) PushDelivery.cancel(getApplication())
         else workflow.cancelPush(getApplication())
@@ -1242,6 +1296,7 @@ internal constructor(
         if (tourSetup.isInitialized()) tourDownloads.close()
         translator.close()
         chat?.onPushRegistrationRetired = null
+        chat?.onDeviceReady = null
         chat?.onVaultOpened = null
         chat?.let(DeliverySessions::release)
     }
@@ -1253,6 +1308,23 @@ internal constructor(
         private const val KEY_INBOX_GROUP = "nav_inbox_group"
         private const val KEY_PENDING_JUMP_MESSAGE_ID = "nav_pending_jump_message_id"
         private const val PUSH_RETRY_THROTTLE_MS = 60_000L
+
+        internal fun canAttemptPushRegistration(
+            ready: Boolean,
+            isSessionClosed: Boolean,
+            needsProfile: Boolean,
+            needsIdentitySetup: Boolean,
+            hasProfile: Boolean,
+            needsReauthentication: Boolean,
+            needsDeviceRecovery: Boolean,
+        ): Boolean =
+            ready &&
+                !isSessionClosed &&
+                !needsProfile &&
+                !needsIdentitySetup &&
+                hasProfile &&
+                !needsReauthentication &&
+                !needsDeviceRecovery
 
         fun deferredStartupFactory(application: Application): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

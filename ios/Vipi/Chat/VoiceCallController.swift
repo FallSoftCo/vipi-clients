@@ -157,6 +157,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
     @ObservationIgnored var activeEngineCallID: UUID?
     @ObservationIgnored var activeCallKitUUID: UUID?
+    @ObservationIgnored var callKitReportFailed = false
+    @ObservationIgnored var fallbackRingCueTask: Task<Void, Never>?
     @ObservationIgnored var pendingPushKitCalls: [UUID: PendingPushKitCall] = [:]
     @ObservationIgnored var orphanPendingCallKitAnswers = Set<UUID>()
     @ObservationIgnored var orphanPendingCallKitEnds = Set<UUID>()
@@ -724,8 +726,8 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             ) { [weak self] error in
                 Task { @MainActor [weak self] in
                     guard let self, self.activeCall?.callID == callID else { return }
-                    if error != nil {
-                        self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
+                    if let error {
+                        self.handleIncomingCallKitReportError(error, callID: callID, shouldAutoAnswer: shouldAutoAnswer)
                         return
                     }
                     if shouldAutoAnswer {
@@ -766,6 +768,12 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     func answerIncomingCall() {
         guard let call = activeCall, call.state == .incomingRinging, !isAnsweringCall else { return }
         let callID = call.callID
+        if callKitReportFailed {
+            Task { @MainActor [weak self] in
+                await self?.answerIncomingCallAsync(activateAudioDirectlyOnFallback: true)
+            }
+            return
+        }
         callKit.requestAnswerCall(callUUID: currentCallKitUUID ?? call.callID) { [weak self] error in
             guard error != nil else { return }
             Task { @MainActor [weak self] in
@@ -795,9 +803,10 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
+        stopFallbackIncomingRingCue()
         if activateAudioDirectlyOnFallback {
             audioRouter.activateSessionDirectlyForFallback()
-            activeAudioCallID = currentCallKitUUID
+            activeAudioCallID = currentCallKitUUID ?? callID
             engine.audioSessionDidActivate(AVAudioSession.sharedInstance())
         } else {
             audioRouter.prepareForCall()
@@ -877,7 +886,9 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     func toggleMute() {
         guard let call = activeCall else { return }
         setMuted(!call.isMuted)
-        callKit.requestSetMuted(callUUID: currentCallKitUUID ?? call.callID, muted: !call.isMuted)
+        if !callKitReportFailed {
+            callKit.requestSetMuted(callUUID: currentCallKitUUID ?? call.callID, muted: !call.isMuted)
+        }
     }
 
     func setMuted(_ muted: Bool) {
@@ -885,7 +896,6 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         activeCall?.isMuted = muted
         if stateMachine.microphoneEnabled { engine.setLocalAudioEnabled(!muted) }
     }
-
     func toggleSpeaker() {
         guard let call = activeCall else { return }
         setSpeakerEnabled(!call.isSpeakerOn)
@@ -906,7 +916,6 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     }
 
     func dismissMissedCallFollowUp() { missedCallFollowUpPeer = nil }
-
     func close() {
         preRingWarmTask?.cancel()
         preRingWarmTask = nil
@@ -914,6 +923,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         backOnlineDismissTask = nil
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
+        stopFallbackIncomingRingCue()
         connectingTimeoutTask?.cancel()
         connectingTimeoutTask = nil
         reconnectingTimeoutTask?.cancel()
@@ -947,6 +957,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         backOnlineDismissTask = nil
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
+        stopFallbackIncomingRingCue()
         connectingTimeoutTask?.cancel()
         connectingTimeoutTask = nil
         reconnectingTimeoutTask?.cancel()
@@ -968,14 +979,16 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                 let hangup = CallSignalPayload.makeHangup(callID: call.callID, reason: reason, sentAtMs: clockMs())
                 try? dispatchSignal(hangup, to: call.peer)
             }
-            let ckUUID = activeCallKitUUID ?? call.callID
-            switch callKitAction {
-            case .none:
-                callKit.discardQueuedActions(for: ckUUID)
-            case .requestLocalEnd:
-                callKit.requestEndCall(callUUID: ckUUID)
-            case .reportRemoteOrFailure:
-                callKit.reportCallEnded(callUUID: ckUUID, reason: reason)
+            if !callKitReportFailed {
+                let ckUUID = activeCallKitUUID ?? call.callID
+                switch callKitAction {
+                case .none:
+                    callKit.discardQueuedActions(for: ckUUID)
+                case .requestLocalEnd:
+                    callKit.requestEndCall(callUUID: ckUUID)
+                case .reportRemoteOrFailure:
+                    callKit.reportCallEnded(callUUID: ckUUID, reason: reason)
+                }
             }
         }
         clearStaleCallTracking(callID: endedCallID, callKitUUID: endedCallKitUUID)
@@ -983,6 +996,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         _ = stateMachine.apply(.end(reason))
         activeEngineCallID = nil
         activeCallKitUUID = nil
+        callKitReportFailed = false
         activeAudioCallID = nil
         pendingGlareEndedCallIDs.removeAll()
         lastRemoteIceUfrag = nil
@@ -1003,30 +1017,6 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         PushKitBridge.shared.clearCallState(callID: endedCallID, provisionalUUID: endedCallKitUUID)
         chat?.stopEventsIfBackgroundedAndIdle()
         chat?.scheduleBackgroundSuspensionIfIdle()
-    }
-
-    private func clearStaleCallTracking(callID: UUID?, callKitUUID: UUID?) {
-        let targets = Set([callID, callKitUUID].compactMap { $0 })
-        guard !targets.isEmpty else { return }
-        for uuid in targets {
-            callKit.discardQueuedActions(for: uuid)
-            pendingPushKitCalls.removeValue(forKey: uuid)
-            orphanPendingCallKitAnswers.remove(uuid)
-            orphanPendingCallKitEnds.remove(uuid)
-            orphanPendingCallKitMutes.removeValue(forKey: uuid)
-        }
-        if let callID {
-            let linked = pendingPushKitCalls.values
-                .filter { $0.callID == callID }
-                .map(\.provisionalUUID)
-            for uuid in linked {
-                pendingPushKitCalls.removeValue(forKey: uuid)
-                orphanPendingCallKitAnswers.remove(uuid)
-                orphanPendingCallKitEnds.remove(uuid)
-                orphanPendingCallKitMutes.removeValue(forKey: uuid)
-                callKit.discardQueuedActions(for: uuid)
-            }
-        }
     }
 
     func closeStaleEngineIfOwned(callID: UUID) {

@@ -492,6 +492,10 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         http.invalidateAndCancel()
         eventHTTP.invalidateAndCancel()
     }
+    var transportProtocolClasses: [AnyClass]? { protocolClasses }
+    func fetchAccessToken(rejectedToken: String?) async throws -> String {
+        try await authentication.accessToken(for: userID, rejected: rejectedToken)
+    }
     func openEvents(device: DeviceCredential) async throws -> any ForegroundEventSocket {
         let activeBase = currentEffectiveEndpoint
         var components = URLComponents(url: activeBase, resolvingAgainstBaseURL: false)!

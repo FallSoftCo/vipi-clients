@@ -31,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -94,24 +96,48 @@ internal fun CustomSoundSettingsSection(chat: ChatSession, vault: MessageVault) 
             }
     }
 
+    val trustedEnabled = globalPolicy != CustomSoundGlobalPolicy.ALWAYS_DEFAULT
+    val policySwitchLabel = stringResource(R.string.custom_sound_settings_title)
     Row(
-        Modifier.fillMaxWidth()
-            .testTag("settings-custom-sound-policy")
-            .clickable(role = Role.Button) { showPolicyDialog = true }
-            .heightIn(min = 52.dp)
-            .padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            stringResource(R.string.custom_sound_settings_title),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            stringResource(globalPolicyLabelRes(globalPolicy)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = secondary,
+        Column(
+            Modifier.weight(1f)
+                .testTag("settings-custom-sound-policy")
+                .clickable(role = Role.Button) { showPolicyDialog = true }
+                .heightIn(min = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        ) {
+            Text(
+                policySwitchLabel,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                stringResource(globalPolicyLabelRes(globalPolicy)),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondary,
+            )
+        }
+        Switch(
+            checked = trustedEnabled,
+            onCheckedChange = { enabled ->
+                val next =
+                    if (enabled) CustomSoundGlobalPolicy.ALLOW_TRUSTED_FRIENDS
+                    else CustomSoundGlobalPolicy.ALWAYS_DEFAULT
+                globalPolicy = next
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        suspendRunCatching { CustomSoundStore.setGlobalPolicy(vault, next) }
+                    }
+                    chat.bumpRevision()
+                }
+            },
+            modifier =
+                Modifier.testTag("settings-custom-sound-policy-switch").semantics {
+                    contentDescription = policySwitchLabel
+                },
         )
     }
     Text(

@@ -620,7 +620,7 @@ internal fun LazyItemScope.InboxEmptyPrompt(
                     Modifier.fillMaxWidth()
                         .widthIn(max = 320.dp)
                         .heightIn(min = 48.dp)
-                        .testTag("inbox-find-username"),
+                        .testTag("inbox-compose"),
             ) {
                 Icon(Icons.Outlined.Search, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

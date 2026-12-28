@@ -344,7 +344,8 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 initialFocusedSenderId: coordinator.focusedBroadcastSenderId,
                 horizonPeers: horizonUi.peers,
                 placeId: horizonUi.placeId,
-                peerPlaceIds: horizonUi.peerPlaceIds),
+                peerPlaceIds: horizonUi.peerPlaceIds,
+                syncError: store.lastSyncError),
             actions: Floor1BroadcastsActions(
                 onReturnToHorizon: { coordinator.stepDownFromBroadcasts() },
                 onCardSeen: { store.markBroadcastSeen($0) },
@@ -358,39 +359,50 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 },
                 onPublishStatusNote: { rawText, emoji in
                     let clean = store.sanitizeStatusDraft(rawText).text
-                    SpatialShellProjection.ingestLocalBroadcast(
-                        store: store, selfId: selfId, selfName: selfName,
-                        content: .statusNote(StatusNotePayload(text: clean, moodEmoji: emoji)))
+                    let content = BroadcastInnerContent.statusNote(StatusNotePayload(text: clean, moodEmoji: emoji))
+                    Task { @MainActor in
+                        await CircleBroadcastPublisher.publish(
+                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
+                    }
                 },
                 onPublishVoicePostcard: { durationMs, waveform in
                     let clampedMs = min(max(durationMs, 1_000), 60_000)
                     let samples = waveform.isEmpty ? [28, 52, 64, 41] : waveform
-                    SpatialShellProjection.ingestLocalBroadcast(
-                        store: store, selfId: selfId, selfName: selfName,
-                        content: .voicePostcard(
-                            VoicePostcardPayload(
-                                mediaBlobId: UUID().uuidString.lowercased(),
-                                mediaSha256: String(repeating: "0", count: 64),
-                                mimeType: "audio/ogg", durationMs: clampedMs,
-                                waveformSamples: samples, transcriptHint: nil)))
+                    let content = BroadcastInnerContent.voicePostcard(
+                        VoicePostcardPayload(
+                            mediaBlobId: UUID().uuidString.lowercased(),
+                            mediaSha256: String(repeating: "0", count: 64),
+                            mimeType: "audio/ogg", durationMs: clampedMs,
+                            waveformSamples: samples, transcriptHint: nil))
+                    Task { @MainActor in
+                        await CircleBroadcastPublisher.publish(
+                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
+                    }
                 },
                 onPublishRitual: { kind, sceneId, note in
                     let scene = sceneId.isEmpty ? kind.defaultSceneId : sceneId
-                    SpatialShellProjection.ingestLocalBroadcast(
-                        store: store, selfId: selfId, selfName: selfName,
-                        content: .greetingRitual(
-                            GreetingRitualPayload(ritualKind: kind, sceneId: scene, note: note)))
+                    let content = BroadcastInnerContent.greetingRitual(
+                        GreetingRitualPayload(ritualKind: kind, sceneId: scene, note: note))
+                    Task { @MainActor in
+                        await CircleBroadcastPublisher.publish(
+                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
+                    }
                 },
                 onReciprocateRitual: { kind, replyToId in
-                    SpatialShellProjection.ingestLocalBroadcast(
-                        store: store, selfId: selfId, selfName: selfName,
-                        content: .greetingRitual(
-                            GreetingRitualPayload(
-                                ritualKind: kind, sceneId: kind.defaultSceneId,
-                                inReplyToBroadcastId: replyToId)))
+                    let content = BroadcastInnerContent.greetingRitual(
+                        GreetingRitualPayload(
+                            ritualKind: kind, sceneId: kind.defaultSceneId,
+                            inReplyToBroadcastId: replyToId))
+                    Task { @MainActor in
+                        await CircleBroadcastPublisher.publish(
+                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
+                    }
                 }
             )
         )
+        .task {
+            await CircleBroadcastPublisher.sync(chat: chat, store: store, force: true)
+        }
         .simultaneousGesture(
             DragGesture(minimumDistance: 24).onEnded { value in
                 let dyPt = Int(value.translation.height)

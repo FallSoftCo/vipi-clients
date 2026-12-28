@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,17 +46,14 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.alonetime.AloneTimeSanctuarySheet
 import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
-import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
-import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
-import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
 import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
-import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
 import co.fallsoft.vipi.broadcasts.Floor0ContextualRitualStrip
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CircleBroadcastPublisher
 import co.fallsoft.vipi.chat.CustomSoundSettingsSection
 import co.fallsoft.vipi.chat.EditDisplayNameDialog
 import co.fallsoft.vipi.chat.VipiLivingProfileData
@@ -78,6 +77,24 @@ import co.fallsoft.vipi.ui.vipiPalette
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+private fun rememberCoarseMinuteTickMs(): Long {
+    var tickMs by remember {
+        androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis())
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            val remainder = 60_000L - (now % 60_000L)
+            delay(remainder.coerceIn(1_000L, 60_000L))
+            tickMs = System.currentTimeMillis()
+        }
+    }
+    return tickMs
+}
 
 @Composable
 internal fun SpatialFloorZeroContextualRitualSlot(
@@ -93,10 +110,12 @@ internal fun SpatialFloorZeroContextualRitualSlot(
         return
     }
     val store = coordinator.broadcastsStore
-    val nowMs = System.currentTimeMillis()
-    val deck = remember(store.localState) { store.currentDeck(nowMs = nowMs) }
+    val publishScope = rememberCoroutineScope()
+    val nowMs = rememberCoarseMinuteTickMs()
+    val deck = remember(store.localState, nowMs) { store.currentDeck(nowMs = nowMs) }
     val moment =
         remember(
+            nowMs,
             deck,
             horizonUiState.aloneTimeActive,
             horizonUiState.commuteDelayMinutes,
@@ -114,7 +133,22 @@ internal fun SpatialFloorZeroContextualRitualSlot(
                 dismissedMomentKeys = coordinator.dismissedRitualMomentKeys,
                 completedMomentKeys = coordinator.completedRitualMomentKeys,
             )
-        } ?: return
+        }
+    if (!store.lastSyncError.isNullOrBlank()) {
+        Text(
+            text =
+                androidx.compose.ui.res.stringResource(
+                    co.fallsoft.vipi.R.string.broadcasts_sync_error_banner
+                ),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+            modifier =
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clickable { store.recordSyncError(null) }
+                    .testTag("floor0-broadcast-sync-error"),
+        )
+    }
+    if (moment == null) return
     val selfId = chat?.profile?.id?.toString() ?: "self"
     val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
     Floor0ContextualRitualStrip(
@@ -134,8 +168,13 @@ internal fun SpatialFloorZeroContextualRitualSlot(
                         moodEmoji = "🚶",
                     )
                 }
-            ingestLocalBroadcastContent(store, selfId, selfName, payload)
-            coordinator.completeContextualRitualMoment(chosen.momentKey)
+            publishScope.launch {
+                val receipt =
+                    CircleBroadcastPublisher.publish(chat, store, selfId, selfName, payload)
+                if (receipt != null || store.lastSyncError == null) {
+                    coordinator.completeContextualRitualMoment(chosen.momentKey)
+                }
+            }
         },
         onDismissMoment = { coordinator.dismissContextualRitualMoment(it) },
     )
@@ -150,8 +189,9 @@ internal fun SpatialFloor1BroadcastsStage(
     onOpenDirectReply: (UUID) -> Unit,
 ) {
     val store = coordinator.broadcastsStore
+    val publishScope = rememberCoroutineScope()
     val view = LocalView.current
-    val nowMs = System.currentTimeMillis()
+    val nowMs = rememberCoarseMinuteTickMs()
     val deck = remember(store.localState, nowMs) { store.currentDeck(nowMs = nowMs) }
     val selfId = chat?.profile?.id?.toString() ?: "self"
     val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
@@ -197,32 +237,35 @@ internal fun SpatialFloor1BroadcastsStage(
                     horizonPeers = horizonUiState.peers,
                     placeId = horizonUiState.placeId,
                     peerPlaceIds = horizonUiState.peerPlaceIds,
+                    syncErrorCode = store.lastSyncError,
                 ),
             actions =
                 Floor1BroadcastsActions(
                     onReturnToHorizon = { coordinator.stepDownFromBroadcasts() },
                     onCardSeen = { store.markBroadcastSeen(it) },
+                    onDismissSyncError = { store.recordSyncError(null) },
                     onSendPrivateDmReply = { broadcastId, replyText ->
                         store.routePrivateDmReply(broadcastId, replyText) { peerId, _ ->
                             resolveSpatialPeerUuid(peerId, chat)?.let(onOpenDirectReply)
                         }
                     },
                     onPublishStatusNote = { rawText, emoji ->
-                        ingestLocalBroadcastContent(
-                            store,
-                            selfId,
-                            selfName,
-                            BroadcastInnerContent.StatusNote(
-                                text = store.sanitizeStatusDraft(rawText).first,
-                                moodEmoji = emoji,
-                            ),
-                        )
+                        val clean = store.sanitizeStatusDraft(rawText).first
+                        publishScope.launch {
+                            CircleBroadcastPublisher.publish(
+                                chat,
+                                store,
+                                selfId,
+                                selfName,
+                                BroadcastInnerContent.StatusNote(
+                                    text = clean,
+                                    moodEmoji = emoji,
+                                ),
+                            )
+                        }
                     },
                     onPublishVoicePostcard = { durationMs, waveform ->
-                        ingestLocalBroadcastContent(
-                            store,
-                            selfId,
-                            selfName,
+                        val content =
                             BroadcastInnerContent.VoicePostcard(
                                 mediaBlobId = UUID.randomUUID().toString(),
                                 mediaSha256 = "0".repeat(64),
@@ -230,64 +273,36 @@ internal fun SpatialFloor1BroadcastsStage(
                                 durationMs = durationMs.coerceIn(1_000L, 60_000L),
                                 waveformSamples = waveform.ifEmpty { listOf(28, 52, 64, 41) },
                                 transcriptHint = null,
-                            ),
-                        )
+                            )
+                        publishScope.launch {
+                            CircleBroadcastPublisher.publish(chat, store, selfId, selfName, content)
+                        }
                     },
                     onPublishRitual = { kind, sceneId, note ->
-                        ingestLocalBroadcastContent(
-                            store,
-                            selfId,
-                            selfName,
+                        val content =
                             BroadcastInnerContent.GreetingRitual(
                                 ritualKind = kind,
                                 sceneId = sceneId.ifBlank { kind.defaultSceneId },
                                 note = note,
-                            ),
-                        )
+                            )
+                        publishScope.launch {
+                            CircleBroadcastPublisher.publish(chat, store, selfId, selfName, content)
+                        }
                     },
                     onReciprocateRitual = { kind: GreetingRitualKind, replyToId: String? ->
-                        ingestLocalBroadcastContent(
-                            store,
-                            selfId,
-                            selfName,
+                        val content =
                             BroadcastInnerContent.GreetingRitual(
                                 ritualKind = kind,
                                 sceneId = kind.defaultSceneId,
                                 inReplyToBroadcastId = replyToId,
-                            ),
-                        )
+                            )
+                        publishScope.launch {
+                            CircleBroadcastPublisher.publish(chat, store, selfId, selfName, content)
+                        }
                     },
                 ),
         )
     }
-}
-
-private fun ingestLocalBroadcastContent(
-    store: BroadcastsLocalStore,
-    selfId: String,
-    selfName: String,
-    content: BroadcastInnerContent,
-) {
-    val nowMs = System.currentTimeMillis()
-    val envelope =
-        BroadcastInnerEnvelope(
-            broadcastId = UUID.randomUUID().toString(),
-            sentAtMs = nowMs,
-            expiresAtMs = nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
-            audienceSubsetId = "circle.close",
-            keyEpoch = 1,
-            content = content,
-        )
-    store.ingestDecryptedRecord(
-        DecryptedBroadcastRecord(
-            authenticatedSenderId = selfId,
-            senderDisplayName = selfName,
-            envelope = envelope,
-            receivedAtMs = nowMs,
-            isSeen = true,
-        ),
-        nowMs = nowMs,
-    )
 }
 
 @Composable

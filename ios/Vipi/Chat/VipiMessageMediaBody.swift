@@ -200,17 +200,58 @@ private func groupSenderSlot(_ id: UUID) -> Int {
 }
 
 private let groupAvatarFills: [Color] = [
-    Color(red: 0.94, green: 0.84, blue: 0.72),
-    Color(red: 0.80, green: 0.88, blue: 0.84),
-    Color(red: 0.84, green: 0.85, blue: 0.94),
-    Color(red: 0.93, green: 0.81, blue: 0.84)
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.36, green: 0.26, blue: 0.20, alpha: 1)
+                : UIColor(red: 0.94, green: 0.84, blue: 0.72, alpha: 1)
+        }),
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.19, green: 0.31, blue: 0.26, alpha: 1)
+                : UIColor(red: 0.80, green: 0.88, blue: 0.84, alpha: 1)
+        }),
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.25, green: 0.27, blue: 0.40, alpha: 1)
+                : UIColor(red: 0.84, green: 0.85, blue: 0.94, alpha: 1)
+        }),
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.37, green: 0.22, blue: 0.27, alpha: 1)
+                : UIColor(red: 0.93, green: 0.81, blue: 0.84, alpha: 1)
+        })
 ]
 
+/// Accessible >= 4.5:1 sender attribution tints for both Light Mode (`#FFF8EF`) and Dark Mode (`#221B22`).
 private let groupNameTints: [Color] = [
-    Color(red: 0.56, green: 0.34, blue: 0.16),
-    Color(red: 0.18, green: 0.42, blue: 0.32),
-    Color(red: 0.28, green: 0.31, blue: 0.54),
-    Color(red: 0.54, green: 0.24, blue: 0.34)
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.965, green: 0.725, blue: 0.510, alpha: 1)  // #F6B982
+                : UIColor(red: 0.557, green: 0.290, blue: 0.114, alpha: 1)  // #8E4A1D
+        }),
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.557, green: 0.847, blue: 0.710, alpha: 1)  // #8ED8B5
+                : UIColor(red: 0.137, green: 0.376, blue: 0.286, alpha: 1)  // #236049
+        }),
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.702, green: 0.749, blue: 1.000, alpha: 1)  // #B3BFFF
+                : UIColor(red: 0.227, green: 0.263, blue: 0.471, alpha: 1)  // #3A4378
+        }),
+    Color(
+        uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.965, green: 0.663, blue: 0.745, alpha: 1)  // #F6A9BE
+                : UIColor(red: 0.510, green: 0.188, blue: 0.298, alpha: 1)  // #82304C
+        })
 ]
 
 /// Wraps an incoming group bubble with Signal / WhatsApp / iMessage outer attribution:

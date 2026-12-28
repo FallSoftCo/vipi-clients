@@ -218,7 +218,7 @@ private suspend fun runRemainingSynchronizeSteps(
     if (backgroundPush) {
         // On cold Doze FCM wakes, sync incoming groups right after direct inbox drain so
         // notifications can post immediately even if later outbox/key work times out.
-        if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
+        if (!session.synchronizeGroupsAndReceipts(activeCore, force = true)) completed = false
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
         if (!session.encryptPendingDrafts(activeCore)) completed = false
         if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
@@ -232,11 +232,20 @@ private suspend fun runRemainingSynchronizeSteps(
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     if (!session.deliverPendingEnvelopes(activeCore)) completed = false
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
-    if (!session.synchronizeGroupsAndReceipts(activeCore)) completed = false
+    if (!session.synchronizeGroupsAndReceipts(activeCore, force = false)) completed = false
     if (!session.storageFaultLatch.canScheduleAutoRetry()) return false
     // Run foreground unknown-sender backfill after group sync so newly synced GV2 members and
     // persisted thread peers from this cycle resolve on the very first open.
     session.resolveUnknownSenders(activeCore, unknownSenders, includeBackfill = true)
+    if (!session.isGuest && !session.needsDeviceRecovery && !session.needsReauthentication) {
+        co.fallsoft.vipi.broadcasts.BroadcastsLocalStore.activeInstanceOrNull()?.let { store ->
+            CircleBroadcastPublisher.syncIncoming(
+                chat = session,
+                store = store,
+                force = false,
+            )
+        }
+    }
     return completed
 }
 
@@ -1201,9 +1210,12 @@ private suspend fun clearFlushedOfflineQuickReplies(
     }
 }
 
-private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: MessagingCore): Boolean {
+private suspend fun ChatSession.synchronizeGroupsAndReceipts(
+    activeCore: MessagingCore,
+    force: Boolean = false,
+): Boolean {
     val controller = groups?.takeIf { it.remoteAvailable } ?: return true
-    var completed = controller.synchronize()
+    var completed = controller.synchronize(force = force)
     if (!storageFaultLatch.canScheduleAutoRetry()) return false
     val pending = withContext(Dispatchers.IO) { controller.pendingReceipts() }
     for (id in pending) {

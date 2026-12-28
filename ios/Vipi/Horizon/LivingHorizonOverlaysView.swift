@@ -118,21 +118,23 @@ struct HorizonPromenadeFriendOverlay: View {
                 Spacer(minLength: 0)
                 if layout.expandFraction > 0.35 {
                     Text(verbatim: String(orb.displayName.split(separator: " ").first ?? Substring(orb.displayName)))
-                        .font(.system(size: isFocused ? 10 : 9, weight: isFocused ? .bold : .medium, design: .rounded))
-                        .foregroundStyle(VipiDesign.ink)
+                        .font(
+                            .system(size: isFocused ? 10 : 9, weight: isFocused ? .semibold : .medium, design: .rounded)
+                        )
+                        .foregroundStyle(Color(red: 0.992, green: 0.961, blue: 0.914))
                         .padding(.horizontal, 7)
-                        .padding(.vertical, 1.5)
+                        .padding(.vertical, 2)
                         .background(
-                            (isFocused
-                                ? Color(red: 1.0, green: 0.988, blue: 0.965).opacity(0.96)
-                                : VipiDesign.surface.opacity(0.74)),
+                            Color(red: 0.141, green: 0.098, blue: 0.133).opacity(isFocused ? 0.92 : 0.82),
                             in: Capsule()
                         )
                         .overlay(
                             Capsule()
                                 .strokeBorder(
-                                    isFocused ? VipiPalette.color(.action).opacity(0.72) : VipiDesign.ink.opacity(0.14),
-                                    lineWidth: isFocused ? 1.2 : 0.6
+                                    isFocused
+                                        ? VipiPalette.color(.action).opacity(0.88)
+                                        : Color.white.opacity(0.28),
+                                    lineWidth: isFocused ? 1.2 : 0.7
                                 )
                         )
                 }

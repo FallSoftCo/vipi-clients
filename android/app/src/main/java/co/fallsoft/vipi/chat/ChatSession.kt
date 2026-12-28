@@ -455,6 +455,7 @@ internal class ChatSession(
     internal var hasCachedGroupProtocolVersion = false
     internal var cachedVaultLoadFailed = false
     internal var onPushRegistrationRetired: (() -> Unit)? = null
+    internal var onDeviceReady: (() -> Unit)? = null
     internal var onVaultOpened: ((ChatSession) -> Unit)? = null
     internal val cellRefreshGate = CellAffinityRefreshGate(PUSH_VERIFY_THROTTLE_MS)
     private var lastPushVerifyMonoMs: Long = 0L
@@ -1579,6 +1580,7 @@ internal class ChatSession(
         newMessageObservers.clear()
         incomingBannerObservers.clear()
         onPushRegistrationRetired = null
+        onDeviceReady = null
         onVaultOpened = null
         onGuestExpired = null
         onGuestCapReached = null

@@ -405,7 +405,7 @@ extension FriendConversationView {
                 }
             }
             .refreshable {
-                await chat.synchronize()
+                await chat.synchronize(forceGroupSync: true)
                 refresh()
             }
             .onChange(of: ui.messages.last?.id) { oldID, _ in

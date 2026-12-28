@@ -304,6 +304,8 @@ struct AuthenticatedChatProfile: Decodable {
     var peerNotices: [UUID: String] = [:]
     var lastProfileErrorCode: String?
     var syncAgain = false
+    @ObservationIgnored var pendingForceGroupSync = false
+    @ObservationIgnored var broadcastsApiOverride: BroadcastsApiClient?
     var isInBackground = false
     @ObservationIgnored var quickReplyActive = false
     @ObservationIgnored var syncWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]

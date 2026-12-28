@@ -420,6 +420,10 @@ struct TopOuterReactionOverlay: ViewModifier {
         (outgoing ? 8 : -8) * (layoutDirection == .rightToLeft ? -1 : 1)
     }
 
+    private var outwardCornerOffsetX: CGFloat {
+        (outgoing ? -8 : 8) * (layoutDirection == .rightToLeft ? -1 : 1)
+    }
+
     func body(content: Content) -> some View {
         content
             .overlay(alignment: outgoing ? .topLeading : .topTrailing) {
@@ -440,7 +444,7 @@ struct TopOuterReactionOverlay: ViewModifier {
                             )
                     } else if isCornerArming {
                         ReactionCornerArmingCue(outgoing: outgoing)
-                            .offset(x: inwardOffsetX, y: -12)
+                            .offset(x: outwardCornerOffsetX, y: -16)
                             .transition(
                                 reduceMotion
                                     ? .opacity
@@ -449,7 +453,7 @@ struct TopOuterReactionOverlay: ViewModifier {
                             )
                     } else if showRestingCornerHint {
                         ReactionCornerRestingMark(outgoing: outgoing)
-                            .offset(x: inwardOffsetX, y: -10)
+                            .offset(x: outwardCornerOffsetX, y: -14)
                             .transition(.opacity)
                     }
                 }

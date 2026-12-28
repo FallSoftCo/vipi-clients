@@ -130,8 +130,11 @@ extension ConversationImmersion {
             guard let word = known[span.key],
                 let range = Range(NSRange(location: span.start, length: span.length), in: identity.text)
             else { throw MessageVault.Failure.invalidRecord }
+            let sourceText = String(identity.text[range])
+            let casedTarget = TranslationIntegrityGuard.matchSourceCasing(
+                source: sourceText, translation: word.translation, targetLanguage: identity.target)
             return WordReplacement(
-                start: span.start, length: span.length, source: String(identity.text[range]), target: word.translation,
+                start: span.start, length: span.length, source: sourceText, target: casedTarget,
                 reading: word.reading)
         }
         return compose(words, input: plan.input, identity: identity)
@@ -388,7 +391,9 @@ extension ConversationImmersion {
         guard let words = value.words, !words.isEmpty else { return value }
         var changed = false
         let cleanedWords = words.map { word -> WordReplacement in
-            let cleanedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(word.target)
+            let strippedTarget = TranslationIntegrityGuard.stripEdgeSentencePunctuation(word.target)
+            let cleanedTarget = TranslationIntegrityGuard.matchSourceCasing(
+                source: word.source, translation: strippedTarget, targetLanguage: value.practiceLanguage)
             let cleanedReading = word.reading.map { TranslationIntegrityGuard.stripEdgeSentencePunctuation($0) }
             if cleanedTarget != word.target || cleanedReading != word.reading {
                 changed = true

@@ -22,10 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,12 +52,20 @@ import co.fallsoft.vipi.ui.VipiHaptics
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 /** Single non-self participant projected onto a 1:1 or Group Chat fixed `92dp` Horizon header. */
 internal data class ParticipantHorizonMember(
     val userId: String,
     val displayName: String,
     val explicitPlaceId: String? = null,
+)
+
+/** Decoupled broadcast store + callbacks so `broadcasts` never depends on `chat`. */
+internal data class ParticipantBroadcastHooks(
+    val store: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
+    val onSyncIncoming: (suspend () -> Unit)? = null,
+    val onPublish: (suspend (BroadcastInnerContent) -> Unit)? = null,
 )
 
 /**
@@ -193,7 +203,7 @@ internal fun ParticipantChatHorizonHeader(
     selfMirrorIdentity: MirrorIdentityDescriptor?,
     participants: List<ParticipantHorizonMember>,
     modifier: Modifier = Modifier,
-    broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
+    broadcastHooks: ParticipantBroadcastHooks = ParticipantBroadcastHooks(),
     backControl: @Composable () -> Unit,
     identityControl: @Composable () -> Unit,
     trailingControls: @Composable RowScope.() -> Unit,
@@ -334,7 +344,7 @@ internal fun ParticipantChatHorizonHeader(
             peerPlaceIds = peerPlaceIds,
             participantIdSet = participantIdSet,
             focusedPeerId = focusedPeerId,
-            broadcastsStore = broadcastsStore,
+            broadcastHooks = broadcastHooks,
             onDismiss = { expandedBroadcastsOpen = false },
         )
     }
@@ -455,7 +465,7 @@ internal fun ParticipantChatHorizonBanner(
     selfMirrorIdentity: MirrorIdentityDescriptor?,
     participants: List<ParticipantHorizonMember>,
     modifier: Modifier = Modifier,
-    broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull(),
+    broadcastHooks: ParticipantBroadcastHooks = ParticipantBroadcastHooks(),
 ) {
     if (participants.isEmpty()) return
     val view = LocalView.current
@@ -548,7 +558,7 @@ internal fun ParticipantChatHorizonBanner(
             peerPlaceIds = peerPlaceIds,
             participantIdSet = participantIdSet,
             focusedPeerId = focusedPeerId,
-            broadcastsStore = broadcastsStore,
+            broadcastHooks = broadcastHooks,
             onDismiss = { expandedBroadcastsOpen = false },
         )
     }
@@ -563,9 +573,12 @@ private fun ParticipantScopedBroadcastsDialog(
     peerPlaceIds: List<String>,
     participantIdSet: Set<String>,
     focusedPeerId: String?,
-    broadcastsStore: BroadcastsLocalStore?,
+    broadcastHooks: ParticipantBroadcastHooks,
     onDismiss: () -> Unit,
 ) {
+    val broadcastsStore = broadcastHooks.store
+    val publishScope = rememberCoroutineScope()
+    LaunchedEffect(broadcastHooks) { broadcastHooks.onSyncIncoming?.invoke() }
     val rawDeck =
         remember(broadcastsStore?.localState) {
             broadcastsStore?.currentDeck()
@@ -621,68 +634,35 @@ private fun ParticipantScopedBroadcastsDialog(
                         horizonPeers = horizonPeers,
                         placeId = selfPlaceId,
                         peerPlaceIds = peerPlaceIds,
+                        syncErrorCode = broadcastsStore?.lastSyncError,
                     ),
                 actions =
                     Floor1BroadcastsActions(
                         onReturnToHorizon = onDismiss,
                         onCardSeen = { broadcastsStore?.markBroadcastSeen(it) },
+                        onDismissSyncError = { broadcastsStore?.recordSyncError(null) },
                         onPublishStatusNote = { rawText, emoji ->
                             val store = broadcastsStore ?: return@Floor1BroadcastsActions
-                            val nowMs = System.currentTimeMillis()
                             val clean = store.sanitizeStatusDraft(rawText).first
-                            val env =
-                                BroadcastInnerEnvelope(
-                                    broadcastId = UUID.randomUUID().toString(),
-                                    sentAtMs = nowMs,
-                                    expiresAtMs =
-                                        nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
-                                    audienceSubsetId = "circle.close",
-                                    keyEpoch = 1,
-                                    content = BroadcastInnerContent.StatusNote(clean, emoji),
-                                )
-                            store.ingestDecryptedRecord(
-                                DecryptedBroadcastRecord(
-                                    authenticatedSenderId = selfUserId,
-                                    senderDisplayName = selfDisplayName,
-                                    envelope = env,
-                                    receivedAtMs = nowMs,
-                                    isSeen = true,
-                                ),
-                                nowMs,
-                            )
+                            val content = BroadcastInnerContent.StatusNote(clean, emoji)
+                            val publisher =
+                                broadcastHooks.onPublish ?: return@Floor1BroadcastsActions
+                            publishScope.launch { publisher(content) }
                         },
                         onPublishVoicePostcard = { durationMs, waveform ->
-                            val store = broadcastsStore ?: return@Floor1BroadcastsActions
-                            val nowMs = System.currentTimeMillis()
-                            val env =
-                                BroadcastInnerEnvelope(
-                                    broadcastId = UUID.randomUUID().toString(),
-                                    sentAtMs = nowMs,
-                                    expiresAtMs =
-                                        nowMs + BroadcastsPolicy.DEFAULT_TTL_SECONDS * 1_000L,
-                                    audienceSubsetId = "circle.close",
-                                    keyEpoch = 1,
-                                    content =
-                                        BroadcastInnerContent.VoicePostcard(
-                                            mediaBlobId = UUID.randomUUID().toString(),
-                                            mediaSha256 = "0".repeat(64),
-                                            mimeType = "audio/ogg",
-                                            durationMs = durationMs.coerceIn(1_000L, 60_000L),
-                                            waveformSamples =
-                                                waveform.ifEmpty { listOf(28, 52, 64, 41) },
-                                            transcriptHint = null,
-                                        ),
+                            if (broadcastsStore == null) return@Floor1BroadcastsActions
+                            val content =
+                                BroadcastInnerContent.VoicePostcard(
+                                    mediaBlobId = UUID.randomUUID().toString(),
+                                    mediaSha256 = "0".repeat(64),
+                                    mimeType = "audio/ogg",
+                                    durationMs = durationMs.coerceIn(1_000L, 60_000L),
+                                    waveformSamples = waveform.ifEmpty { listOf(28, 52, 64, 41) },
+                                    transcriptHint = null,
                                 )
-                            store.ingestDecryptedRecord(
-                                DecryptedBroadcastRecord(
-                                    authenticatedSenderId = selfUserId,
-                                    senderDisplayName = selfDisplayName,
-                                    envelope = env,
-                                    receivedAtMs = nowMs,
-                                    isSeen = true,
-                                ),
-                                nowMs,
-                            )
+                            val publisher =
+                                broadcastHooks.onPublish ?: return@Floor1BroadcastsActions
+                            publishScope.launch { publisher(content) }
                         },
                     ),
             )

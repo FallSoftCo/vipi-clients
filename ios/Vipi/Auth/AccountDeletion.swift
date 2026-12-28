@@ -167,7 +167,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
     private(set) var consecutiveTerminalFailures = 0
     var notice: String?
     var active: Bool { pending != nil || loadFailed }
-    var canOfferForceClearEscape: Bool { loadFailed || consecutiveTerminalFailures >= 2 }
+    var canOfferForceClearEscape: Bool { loadFailed || consecutiveTerminalFailures >= 2 || needsSignIn }
     private let store: any DeletionStore
     private let service: any DeletionTransport
     private let erase: (DeletionRecord) async throws -> Void
@@ -471,6 +471,24 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             try await eraseIfConfirmed()
         } catch {
             await handleResumeFailure(error)
+        }
+    }
+    /// Cancels an unconfirmed (`.prepared`) local deletion request so the user can return cleanly
+    /// without being trapped on the re-authentication screen. Refuses to cancel server-accepted requests.
+    @discardableResult
+    func cancelPendingDeletionIfUnconfirmed() -> Bool {
+        guard !busy, let record = pending, record.phase == .prepared else { return false }
+        do {
+            try store.remove()
+            pending = nil
+            loadFailed = false
+            needsSignIn = false
+            consecutiveTerminalFailures = 0
+            notice = nil
+            return true
+        } catch {
+            notice = String(localized: "Couldn’t cancel the pending request. Try clearing this device instead.")
+            return false
         }
     }
     /// Emergency escape hatch after repeated terminal server failures or corrupt deletion receipt:

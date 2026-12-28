@@ -255,6 +255,7 @@ internal fun GroupConversationTopBar(
             isActiveMember = session.isActive(groupID) && group?.role(session.account) != null,
         )
     Column(Modifier.fillMaxWidth()) {
+        val bStore = co.fallsoft.vipi.broadcasts.BroadcastsLocalStore.activeInstanceOrNull()
         co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
             selfUserId = selfMeta.first,
             selfDisplayName = selfMeta.second,
@@ -262,6 +263,30 @@ internal fun GroupConversationTopBar(
             selfActiveBuildingId = selfScene.first,
             selfMirrorIdentity = selfScene.second,
             participants = participants,
+            broadcastHooks =
+                co.fallsoft.vipi.broadcasts.ParticipantBroadcastHooks(
+                    store = bStore,
+                    onSyncIncoming = {
+                        bStore?.let {
+                            co.fallsoft.vipi.chat.CircleBroadcastPublisher.syncIncoming(
+                                chat,
+                                it,
+                                force = true,
+                            )
+                        }
+                    },
+                    onPublish = { content ->
+                        bStore?.let {
+                            co.fallsoft.vipi.chat.CircleBroadcastPublisher.publish(
+                                chat = chat,
+                                store = it,
+                                selfId = selfMeta.first,
+                                selfName = selfMeta.second,
+                                content = content,
+                            )
+                        }
+                    },
+                ),
             backControl = { co.fallsoft.vipi.chat.HorizonBackPillButton(onBack) },
             identityControl = {
                 co.fallsoft.vipi.chat.HorizonIdentityPillContent(

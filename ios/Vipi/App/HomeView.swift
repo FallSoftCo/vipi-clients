@@ -1077,7 +1077,7 @@ struct HomeView: View {
             onOpenGuestAccount: { showingAccount = true },
             onTriggerQuietSync: {
                 Task {
-                    await chat?.synchronize()
+                    await chat?.synchronize(forceGroupSync: true)
                     await groupSession?.refresh()
                 }
             }

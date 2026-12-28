@@ -803,10 +803,16 @@ internal fun ChatsInbox(
     val searchState =
         rememberInboxSearchState(model.authentication.userID, spatialHooks.active, searchQuery)
     val (searchOpen, setSearchOpen, searchActive) = searchState
+    val hideFabForEmptyOnboarding =
+        !loading && !searchActive && !mgmt.selectMode && canCompose && rows.isEmpty()
     val inviteCardEndPadding =
         inboxInviteCardEndPaddingDp(
                 screenHeightDp = LocalConfiguration.current.screenHeightDp,
-                fabVisible = !searchActive && !mgmt.selectMode && (canCompose || rows.isNotEmpty()),
+                fabVisible =
+                    !searchActive &&
+                        !mgmt.selectMode &&
+                        !hideFabForEmptyOnboarding &&
+                        (canCompose || rows.isNotEmpty()),
             )
             .dp
     InboxInitialTopAnchorEffect(
@@ -859,7 +865,7 @@ internal fun ChatsInbox(
             },
             floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
-                if (!searchActive && !mgmt.selectMode) {
+                if (!searchActive && !mgmt.selectMode && !hideFabForEmptyOnboarding) {
                     InboxComposeFab(
                         canCompose,
                         rows.isNotEmpty(),
@@ -932,12 +938,15 @@ internal fun ChatsInbox(
                     )
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
+                    val compactLandscape = LocalConfiguration.current.screenHeightDp < 480
                     val listBottomPadding =
-                        if (
-                            !searchActive && !mgmt.selectMode && (rows.isNotEmpty() || canCompose)
-                        ) {
-                            88.dp
-                        } else 0.dp
+                        when {
+                            searchActive || mgmt.selectMode -> 0.dp
+                            hideFabForEmptyOnboarding -> 16.dp
+                            spatialHooks.active && compactLandscape -> 96.dp
+                            rows.isNotEmpty() || canCompose -> 88.dp
+                            else -> 0.dp
+                        }
                     InboxLazyListViewport(
                         modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                         listState = listState,
@@ -979,99 +988,48 @@ internal fun ChatsInbox(
                                 devChat.clearError,
                                 motionEnabled,
                             )
-                            val showArchivedRow =
-                                chat != null &&
-                                    !isGuest &&
-                                    !searchActive &&
-                                    !mgmt.selectMode &&
-                                    archivedRows.isNotEmpty()
-                            if (
-                                shouldRenderInboxRowsSection(rows, archivedRows, searchQuery) &&
-                                    chat != null
-                            ) {
-                                val rowCtx =
-                                    buildInboxRowBindingContext(
-                                            model,
-                                            chat,
-                                            groups,
-                                            isGuest,
-                                            acceptedPeerSet,
-                                            activeGroupIds,
-                                            streaks,
-                                            groupStreaks,
-                                            mgmt,
-                                            view,
-                                        ) {
-                                            scope.launch {
-                                                snackbarHost.showSnackbar(pinLimitMessage)
-                                            }
-                                        }
-                                        .withWalkie(walkieHooks)
-                                inboxManagedRowsSection(
-                                    rowCtx,
-                                    visibleRows,
-                                    directPrefs,
-                                    groupPrefs,
-                                    searchQuery,
-                                    matchedKeys,
-                                    mgmt.filterMode,
-                                    mgmt.noAccountOnly,
-                                    motionEnabled,
-                                )
-                                inboxArchivedEntryItem(
-                                    showArchivedRow,
-                                    archivedRows.size,
-                                    motionEnabled,
-                                ) {
-                                    mgmt.showingArchived = true
-                                }
-                                inboxInviteRowIfVisible(
-                                    visible =
-                                        shouldShowInboxInviteCard(canInvite, searchQuery) &&
-                                            !mgmt.selectMode,
-                                    busy = inviteBusy,
-                                    error = inviteError,
+                            inboxMainContentSection(
+                                InboxMainContentInput(
+                                    model = model,
+                                    chat = chat,
+                                    groups = groups,
+                                    rows = rows,
+                                    archivedRows = archivedRows,
+                                    visibleRows = visibleRows,
+                                    directPrefs = directPrefs,
+                                    groupPrefs = groupPrefs,
+                                    matchedKeys = matchedKeys,
+                                    acceptedPeerSet = acceptedPeerSet,
+                                    activeGroupIds = activeGroupIds,
+                                    streaks = streaks,
+                                    groupStreaks = groupStreaks,
+                                    mgmt = mgmt,
+                                    walkieHooks = walkieHooks,
+                                    searchQuery = searchQuery,
+                                    searchActive = searchActive,
+                                    isGuest = isGuest,
+                                    canCompose = canCompose,
+                                    canInvite = canInvite,
+                                    inviteBusy = inviteBusy,
+                                    inviteError = inviteError,
+                                    inviteCardEndPadding = inviteCardEndPadding,
+                                    needsRecovery = needsRecovery,
+                                    needsSignIn = needsSignIn,
+                                    requestThreads = requestThreads,
+                                    devChat = devChat,
+                                    ready = ready,
+                                    newChatLabel = newChatLabel,
                                     motionEnabled = motionEnabled,
-                                    endPadding = inviteCardEndPadding,
-                                    onShare = ::shareInvite,
+                                    emptyMinHeight = emptyMinHeight,
+                                    view = view,
+                                    onPinLimit = {
+                                        scope.launch { snackbarHost.showSnackbar(pinLimitMessage) }
+                                    },
+                                    onShareInvite = ::shareInvite,
+                                    onNewChat = newChat,
+                                    onOpenAccount = { accountSheet = true },
                                 )
-                            } else if (archivedRows.isNotEmpty() && chat != null && !isGuest) {
-                                inboxArchivedEntryItem(
-                                    showArchivedRow,
-                                    archivedRows.size,
-                                    motionEnabled,
-                                ) {
-                                    mgmt.showingArchived = true
-                                }
-                            } else {
-                                inboxFallbackItems(
-                                    model,
-                                    needsRecovery,
-                                    needsSignIn,
-                                    requestThreads,
-                                    canInvite,
-                                    emptyInboxState(
-                                        canCompose,
-                                        canInvite,
-                                        inviteBusy,
-                                        inviteError,
-                                        devChat,
-                                        ready,
-                                        newChatLabel,
-                                        motionEnabled,
-                                        emptyMinHeight,
-                                    ),
-                                    EmptyInboxActions(
-                                        ::shareInvite,
-                                        devChat.start,
-                                        { model.openGroups(create = true, query = "") },
-                                        newChat,
-                                    ),
-                                    inviteCardEndPadding,
-                                ) {
-                                    accountSheet = true
-                                }
-                            }
+                            )
                         }
                     }
                 }
@@ -1092,6 +1050,129 @@ internal fun ChatsInbox(
     InboxCallMeSheetHost(chat, callMePeer, scope, snackbarHost) { callMePeer = null }
     InboxDialogsSlot(chat, groups, mgmt, snackbarHost, ownerSkippedMessage)
     InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+}
+
+private data class InboxMainContentInput(
+    val model: VipiModel,
+    val chat: ChatSession?,
+    val groups: co.fallsoft.vipi.groups.GroupsSession?,
+    val rows: List<InboxEntry>,
+    val archivedRows: List<InboxEntry>,
+    val visibleRows: List<InboxEntry>,
+    val directPrefs: Map<UUID, ChatListPrefs>,
+    val groupPrefs: Map<UUID, co.fallsoft.vipi.groups.GroupPreferences>,
+    val matchedKeys: Set<String>?,
+    val acceptedPeerSet: Set<UUID>,
+    val activeGroupIds: Set<UUID>,
+    val streaks: Map<UUID, Int>,
+    val groupStreaks: Map<UUID, Int>,
+    val mgmt: InboxManagementUiState,
+    val walkieHooks: InboxWalkieHooks,
+    val searchQuery: String,
+    val searchActive: Boolean,
+    val isGuest: Boolean,
+    val canCompose: Boolean,
+    val canInvite: Boolean,
+    val inviteBusy: Boolean,
+    val inviteError: Boolean,
+    val inviteCardEndPadding: androidx.compose.ui.unit.Dp,
+    val needsRecovery: Boolean,
+    val needsSignIn: Boolean,
+    val requestThreads: List<ChatThread>,
+    val devChat: DeveloperContactLauncher,
+    val ready: Boolean,
+    val newChatLabel: String,
+    val motionEnabled: Boolean,
+    val emptyMinHeight: androidx.compose.ui.unit.Dp,
+    val view: android.view.View,
+    val onPinLimit: () -> Unit,
+    val onShareInvite: () -> Unit,
+    val onNewChat: () -> Unit,
+    val onOpenAccount: () -> Unit,
+)
+
+private fun LazyListScope.inboxMainContentSection(input: InboxMainContentInput) {
+    val showArchivedRow =
+        input.chat != null &&
+            !input.isGuest &&
+            !input.searchActive &&
+            !input.mgmt.selectMode &&
+            input.archivedRows.isNotEmpty()
+    if (
+        shouldRenderInboxRowsSection(input.rows, input.archivedRows, input.searchQuery) &&
+            input.chat != null
+    ) {
+        val rowCtx =
+            buildInboxRowBindingContext(
+                    input.model,
+                    input.chat,
+                    input.groups,
+                    input.isGuest,
+                    input.acceptedPeerSet,
+                    input.activeGroupIds,
+                    input.streaks,
+                    input.groupStreaks,
+                    input.mgmt,
+                    input.view,
+                    input.onPinLimit,
+                )
+                .withWalkie(input.walkieHooks)
+        inboxManagedRowsSection(
+            rowCtx,
+            input.visibleRows,
+            input.directPrefs,
+            input.groupPrefs,
+            input.searchQuery,
+            input.matchedKeys,
+            input.mgmt.filterMode,
+            input.mgmt.noAccountOnly,
+            input.motionEnabled,
+        )
+        inboxArchivedEntryItem(showArchivedRow, input.archivedRows.size, input.motionEnabled) {
+            input.mgmt.showingArchived = true
+        }
+        inboxInviteRowIfVisible(
+            visible =
+                shouldShowInboxInviteCard(input.canInvite, input.searchQuery) &&
+                    !input.mgmt.selectMode,
+            busy = input.inviteBusy,
+            error = input.inviteError,
+            motionEnabled = input.motionEnabled,
+            endPadding = input.inviteCardEndPadding,
+            onShare = input.onShareInvite,
+        )
+    } else if (input.archivedRows.isNotEmpty() && input.chat != null && !input.isGuest) {
+        inboxArchivedEntryItem(showArchivedRow, input.archivedRows.size, input.motionEnabled) {
+            input.mgmt.showingArchived = true
+        }
+    } else {
+        inboxFallbackItems(
+            input.model,
+            input.needsRecovery,
+            input.needsSignIn,
+            input.requestThreads,
+            input.canInvite,
+            emptyInboxState(
+                input.canCompose,
+                input.canInvite,
+                input.inviteBusy,
+                input.inviteError,
+                input.devChat,
+                input.ready,
+                input.newChatLabel,
+                input.motionEnabled,
+                input.emptyMinHeight,
+            ),
+            EmptyInboxActions(
+                input.onShareInvite,
+                input.devChat.start,
+                { input.model.openGroups(create = true, query = "") },
+                input.onNewChat,
+            ),
+            input.inviteCardEndPadding,
+            input.onOpenAccount,
+        )
+    }
 }
 
 private fun InboxRowBindingContext.withWalkie(hooks: InboxWalkieHooks) = copy(walkieHooks = hooks)

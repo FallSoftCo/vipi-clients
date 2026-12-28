@@ -85,6 +85,7 @@ internal fun AccountDeletionProgress(
     val record = deletion.pending
     val finished = record?.phase == DeletionRecord.Phase.COMPLETED && record.localErased
     val accepted = record != null && record.phase != DeletionRecord.Phase.PREPARED
+    var confirmForceClear by rememberSaveable { mutableStateOf(false) }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
         Column(
             Modifier.fillMaxSize()
@@ -121,13 +122,26 @@ internal fun AccountDeletionProgress(
                     Text(stringResource(R.string.action_done))
                 }
             else if (!deletion.loadFailed) {
-                if (deletion.needsSignIn && record != null)
+                if (deletion.needsSignIn && record != null) {
                     Button(
                         onClick = { authentication.signIn(context, expectedUser = record.userID) },
                         enabled = !authentication.busy,
                     ) {
                         Text(stringResource(R.string.deletion_sign_in_confirm_action))
                     }
+                    if (!accepted) {
+                        TextButton(
+                            onClick = {
+                                deletion.cancelPrepared()
+                                if (!deletion.active) onFinished()
+                            },
+                            enabled = !authentication.busy,
+                            modifier = Modifier.testTag("deletion-sign-in-cancel"),
+                        ) {
+                            Text(stringResource(R.string.cancel_action))
+                        }
+                    }
+                }
                 OutlinedButton(onClick = { scope.launch { deletion.resume() } }) {
                     Text(
                         if (accepted) stringResource(R.string.deletion_check_status_action)
@@ -138,7 +152,9 @@ internal fun AccountDeletionProgress(
             if (
                 !deletion.busy &&
                     !finished &&
-                    (deletion.terminalRecoveryAvailable || deletion.loadFailed)
+                    (deletion.terminalRecoveryAvailable ||
+                        deletion.loadFailed ||
+                        (deletion.needsSignIn && accepted))
             ) {
                 Text(
                     stringResource(R.string.deletion_force_clear_detail),
@@ -146,10 +162,7 @@ internal fun AccountDeletionProgress(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(
-                    onClick = {
-                        deletion.forceClearDeviceAndSignOut()
-                        if (!deletion.active) onFinished()
-                    },
+                    onClick = { confirmForceClear = true },
                     modifier = Modifier.testTag("deletion-force-clear"),
                 ) {
                     Text(
@@ -157,6 +170,33 @@ internal fun AccountDeletionProgress(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+            }
+            if (confirmForceClear) {
+                AlertDialog(
+                    onDismissRequest = { confirmForceClear = false },
+                    title = { Text(stringResource(R.string.deletion_force_clear_action)) },
+                    text = { Text(stringResource(R.string.deletion_force_clear_detail)) },
+                    dismissButton = {
+                        TextButton(onClick = { confirmForceClear = false }) {
+                            Text(stringResource(R.string.cancel_action))
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            modifier = Modifier.testTag("deletion-force-clear-confirm"),
+                            onClick = {
+                                confirmForceClear = false
+                                deletion.forceClearDeviceAndSignOut()
+                                if (!deletion.active) onFinished()
+                            },
+                        ) {
+                            Text(
+                                stringResource(R.string.deletion_force_clear_action),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    },
+                )
             }
             Text(
                 stringResource(R.string.deletion_fallsoft_retained),

@@ -235,4 +235,76 @@ final class TranslationIntegrityGuardTests: XCTestCase {
         XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation("   "), "")
         XCTAssertEqual(TranslationIntegrityGuard.stripEdgeSentencePunctuation(""), "")
     }
+
+    func testMatchSourceCasingPreservesMidSentenceAndSpecialCases() {
+        // Mid-sentence lowercase source converts standalone Title-Cased ML translations to lowercase
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "tomorrow", translation: "Mañana", targetLanguage: "es"),
+            "mañana")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "umbrella", translation: "Paraguas", targetLanguage: "es"),
+            "paraguas")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "live", translation: "En vivo", targetLanguage: "es"),
+            "en vivo")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "test", translation: "Prueba", targetLanguage: "es"),
+            "prueba")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "background", translation: "Fondo", targetLanguage: "es"),
+            "fondo")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "message", translation: "Mensaje", targetLanguage: "es"),
+            "mensaje")
+
+        // Single-letter English pronoun "I" never capitalizes mid-sentence non-English equivalents
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "I", translation: "yo", targetLanguage: "es"),
+            "yo")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "I", translation: "je", targetLanguage: "fr"),
+            "je")
+
+        // Sentence-start capitalized source capitalizes lowercase translation
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "Tomorrow", translation: "mañana", targetLanguage: "es"),
+            "Mañana")
+
+        // ALL-CAPS source uppercases translation
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "TOMORROW", translation: "Mañana", targetLanguage: "es"),
+            "MAÑANA")
+
+        // German capitalized nouns stay capitalized when source is lowercase
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "coffee", translation: "Kaffee", targetLanguage: "de"),
+            "Kaffee")
+
+        // Acronyms stay uppercase
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "api", translation: "API", targetLanguage: "es"),
+            "API")
+
+        // Non-cased scripts stay untouched
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "tomorrow", translation: "غدا", targetLanguage: "ar"),
+            "غدا")
+        XCTAssertEqual(
+            TranslationIntegrityGuard.matchSourceCasing(
+                source: "tomorrow", translation: "明日", targetLanguage: "ja"),
+            "明日")
+    }
 }
