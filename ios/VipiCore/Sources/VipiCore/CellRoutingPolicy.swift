@@ -16,13 +16,14 @@ import Foundation
 /// - Matches `android/core/src/main/kotlin/co/fallsoft/vipi/auth/CellRoutingPolicy.kt` against
 ///   canonical golden fixture `qa/protocol/cell-routing-vectors-v1.json`.
 public enum CellRoutingPolicy {
-    #if DEBUG && VIPI_MESH_BOOTSTRAP
-    public static let defaultBootstrapBaseURL = "https://mesh.api.mambovipi.app"
-    #else
     public static let defaultBootstrapBaseURL = "https://api.mambovipi.app"
-    #endif
+    public static let meshBootstrapBaseURL = "https://mesh.api.mambovipi.app"
     public static let apiHostSuffix = "api.mambovipi.app"
     public static let meshBootstrapHost = "mesh.api.mambovipi.app"
+
+    public static func bootstrapBaseURL(useMeshBootstrap: Bool) -> String {
+        useMeshBootstrap ? meshBootstrapBaseURL : defaultBootstrapBaseURL
+    }
     public static let appGroupDefaultsKey = "pinnedHomeCellUrl"
     public static let jsonFieldHomePublicURL = "home_public_url"
     public static let pathCell = "/v1/cell"

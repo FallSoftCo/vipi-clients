@@ -92,12 +92,17 @@ final class CellRoutingPolicyTests: XCTestCase {
         )
     }
 
-    func testDefaultBootstrapBaseURLMatchesCompileCondition() {
-        #if DEBUG && VIPI_MESH_BOOTSTRAP
-        XCTAssertEqual(CellRoutingPolicy.defaultBootstrapBaseURL, "https://mesh.api.mambovipi.app")
-        #else
+    func testBootstrapBaseURLHelperSwitchesBetweenDefaultAndMesh() {
         XCTAssertEqual(CellRoutingPolicy.defaultBootstrapBaseURL, "https://api.mambovipi.app")
-        #endif
+        XCTAssertEqual(CellRoutingPolicy.meshBootstrapBaseURL, "https://mesh.api.mambovipi.app")
+        XCTAssertEqual(
+            CellRoutingPolicy.bootstrapBaseURL(useMeshBootstrap: false),
+            "https://api.mambovipi.app"
+        )
+        XCTAssertEqual(
+            CellRoutingPolicy.bootstrapBaseURL(useMeshBootstrap: true),
+            "https://mesh.api.mambovipi.app"
+        )
         XCTAssertEqual(
             CellRoutingPolicy.resolvePinnedHomeCellURL(
                 candidate: "https://eu.api.mambovipi.app/",

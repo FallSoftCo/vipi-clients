@@ -451,7 +451,7 @@ enum GuestFlowState: Equatable, Sendable {
 /// Ephemeral redirect-refusing HTTP client for `/v1/guest/*` routes, reusing
 /// `ServiceClient.makeEphemeralSession` and `BoundedHTTPClient.data`.
 final class GuestSessionAPI: Sendable {
-    static let defaultEndpoint = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+    static let defaultEndpoint = URL(string: CellRoutingStore.activeBootstrapBaseURL)!
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "guest")
     private let endpoint: URL
     private let protocolClasses: [AnyClass]?

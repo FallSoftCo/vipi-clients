@@ -26,14 +26,24 @@ val qualifyGroups =
 val meshBootstrap =
     providers.gradleProperty("VIPI_MESH_BOOTSTRAP").map { it.toBooleanStrict() }.getOrElse(false)
 
-if (
-    meshBootstrap &&
-        gradle.startParameter.taskNames.any { task ->
-            task.contains("release", ignoreCase = true) ||
-                task.contains("bundle", ignoreCase = true)
+if (meshBootstrap) {
+    gradle.taskGraph.whenReady {
+        val forbidden =
+            allTasks.firstOrNull { task ->
+                task.project == project &&
+                    (task.name.contains("release", ignoreCase = true) ||
+                        task.name.equals("bundle", ignoreCase = true) ||
+                        task.name.equals("bundleDebug", ignoreCase = true) ||
+                        task.name.endsWith("Bundle") ||
+                        task.name.equals("bundleDebugResources", ignoreCase = true) ||
+                        task.name.endsWith("ForBundle"))
+            }
+        if (forbidden != null) {
+            throw GradleException(
+                "VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds (task: ${forbidden.path})"
+            )
         }
-) {
-    throw GradleException("VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds")
+    }
 }
 
 val skipBergamotPacks =
@@ -406,6 +416,9 @@ val verifyProductionRelease =
                 "Source-context qualification is a debug-only isolated package."
             }
             check(!qualifyGroups) { "Groups qualification is never a release configuration." }
+            check(!meshBootstrap) {
+                "VIPI_MESH_BOOTSTRAP is strictly forbidden on release/bundle builds."
+            }
             if (qualifyRelease) return@doLast
             check(productionClientId.isNotBlank()) {
                 "Set VIPI_WORKOS_CLIENT_ID (or vipiWorkosClientId) to the production public WorkOS client ID."

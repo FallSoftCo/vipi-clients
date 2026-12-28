@@ -405,7 +405,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         return try JSONDecoder().decode(MagicAuthSessionResponse.self, from: data)
     }
 
-    static let defaultBaseURL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+    static let defaultBaseURL = URL(string: CellRoutingStore.activeBootstrapBaseURL)!
 
     enum CellAffinityOutcome: Equatable, Sendable {
         case pinned(URL)
