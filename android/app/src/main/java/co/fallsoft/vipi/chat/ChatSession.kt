@@ -39,6 +39,7 @@ import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.AudioQualificationHooks
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.CiphertextTransport
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -469,6 +470,9 @@ internal class ChatSession(
             return false
         }
         val activeDevice = sessionCore?.device ?: return false
+        if (CellRoutingStore.getActivePinnedUrl() == null) {
+            refreshHomeCellAffinityBestEffort(this)
+        }
         if (
             !force &&
                 lastPushVerifyMonoMs > 0L &&

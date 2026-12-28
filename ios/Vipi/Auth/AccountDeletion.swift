@@ -12,6 +12,7 @@ struct DeletionRecord: Codable {
     let createdAt: Date
     var phase = Phase.prepared
     var localErased = false
+    var cellOrigin: String? = nil
 }
 struct DeletionReply: Decodable {
     let account_id: UUID
@@ -73,6 +74,15 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         else { return nil }
         return record.deviceCredential
     }
+    private func effectiveBaseURL(for record: DeletionRecord) -> URL {
+        if let origin = CellRoutingPolicy.resolvePinnedHomeCellURL(
+            candidate: record.cellOrigin,
+            bootstrapBaseURL: CellRoutingPolicy.defaultBootstrapBaseURL
+        ), let url = URL(string: origin) {
+            return url
+        }
+        return CellRoutingStore.effectiveAPIBaseURL()
+    }
     func submit(_ record: DeletionRecord) async throws -> DeletionReply {
         let body = try JSONSerialization.data(withJSONObject: [
             "account_id": record.account.uuidString.lowercased(), "receipt_secret": record.secret
@@ -89,11 +99,12 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         return try await ServiceClient(
             authentication: authentication,
             userID: record.userID,
+            endpoint: effectiveBaseURL(for: record),
             protocolClasses: protocolClasses
         ).request("DELETE", "/v1/me", body: body, device: device)
     }
     func status(_ record: DeletionRecord) async throws -> DeletionReply {
-        let base = CellRoutingStore.effectiveAPIBaseURL()
+        let base = effectiveBaseURL(for: record)
         var request = URLRequest(
             url: URL(
                 string: "/v1/account-deletions/" + record.account.uuidString.lowercased(),
@@ -126,6 +137,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             let _: ProbeProfile = try await ServiceClient(
                 authentication: authentication,
                 userID: record.userID,
+                endpoint: effectiveBaseURL(for: record),
                 protocolClasses: protocolClasses
             ).request("GET", "/v1/me", device: guestDevice(for: record.userID))
             return true
@@ -311,7 +323,10 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             of: "/", with: "_"
         ).replacingOccurrences(of: "=", with: "")
         try closeChat()
-        let record = DeletionRecord(account: account, userID: userID, secret: secret, createdAt: Date())
+        let cellOrigin = CellRoutingStore.pinnedHomeCellURL()
+        let record = DeletionRecord(
+            account: account, userID: userID, secret: secret, createdAt: Date(), cellOrigin: cellOrigin
+        )
         try store.save(record)
         pending = record
         notice = nil

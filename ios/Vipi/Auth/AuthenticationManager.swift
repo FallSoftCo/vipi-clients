@@ -163,7 +163,6 @@ import WorkOS
     ) {
         UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
         clearRecentRefresh()
-        CellRoutingStore.clearPinnedHomeCellURL()
         ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()
@@ -246,14 +245,17 @@ import WorkOS
             errorMessage = String(localized: "Sign in to the same account to continue.")
             return false
         }
+        let sameAccountReauth = session?.isBound(to: authority, subject: userID) == true
         let value = VipiSession(
             userID: userID, accessToken: accessToken, refreshToken: refreshToken, authority: authority,
             signInMethod: signInMethod ?? session?.signInMethod,
             suggestedDisplayName: suggestedDisplayName ?? session?.suggestedDisplayName,
             lastRefreshAt: currentDate())
         try saveKeychain(JSONEncoder().encode(value), account: "session")
-        CellRoutingStore.clearPinnedHomeCellURL()
-        ServerClock.shared.reset()
+        if !sameAccountReauth {
+            CellRoutingStore.clearPinnedHomeCellURL()
+            ServerClock.shared.reset()
+        }
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -599,6 +601,7 @@ import WorkOS
                 errorMessage = String(localized: "Sign in to the same account to continue.")
                 return nil
             }
+            let sameAccountReauth = session?.isBound(to: pending.authority, subject: result.userID) == true
             let value = VipiSession(
                 userID: result.userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
                 authority: pending.authority,
@@ -606,8 +609,10 @@ import WorkOS
                 suggestedDisplayName: result.suggestedDisplayName ?? session?.suggestedDisplayName,
                 lastRefreshAt: currentDate())
             try saveKeychain(JSONEncoder().encode(value), account: "session")
-            CellRoutingStore.clearPinnedHomeCellURL()
-            ServerClock.shared.reset()
+            if !sameAccountReauth {
+                CellRoutingStore.clearPinnedHomeCellURL()
+                ServerClock.shared.reset()
+            }
             sessionGeneration = UUID()
             refreshID = UUID()
             refreshTask?.cancel()
@@ -699,16 +704,29 @@ import WorkOS
             "expected_account_id": journal.intent.accountID.uuidString.lowercased(),
             "fallsoft_access_token": next.accessToken
         ])
+        var didRelocateCell = false
+        var didRefreshOldToken = false
         let receiptData: Data
-        do {
-            receiptData = try await linkRequest(
-                "POST", "/v1/identity-links/fallsoft", body: body, token: oldToken, intent: journal.intent)
-        } catch let failure as ServiceFailure
-            where failure.status == 401 && !["device_revoked", "recent_sign_in_required"].contains(failure.code)
-        {
-            oldToken = try await accessToken(for: journal.intent.oldUserID, rejected: oldToken)
-            receiptData = try await linkRequest(
-                "POST", "/v1/identity-links/fallsoft", body: body, token: oldToken, intent: journal.intent)
+        while true {
+            do {
+                receiptData = try await linkRequest(
+                    "POST", "/v1/identity-links/fallsoft", body: body, token: oldToken, intent: journal.intent)
+                break
+            } catch let failure as ServiceFailure
+                where !didRelocateCell && failure.status == 409 && failure.code == "account_exists_on_other_cell"
+                && failure.homePublicURL != nil
+            {
+                didRelocateCell = true
+                if let url = failure.homePublicURL {
+                    _ = CellRoutingStore.savePinnedHomeCellURL(url)
+                }
+            } catch let failure as ServiceFailure
+                where !didRefreshOldToken && failure.status == 401
+                && !["device_revoked", "recent_sign_in_required"].contains(failure.code)
+            {
+                didRefreshOldToken = true
+                oldToken = try await accessToken(for: journal.intent.oldUserID, rejected: oldToken)
+            }
         }
         try JSONDecoder().decode(IdentityLinkReceipt.self, from: receiptData).validate(
             intent: journal.intent, candidate: next)
@@ -781,13 +799,18 @@ import WorkOS
             invalidResponseError: URLError(.badServerResponse)
         )
         guard (200...299).contains(response.statusCode) else {
-            let error =
-                (try? JSONSerialization.jsonObject(with: result) as? [String: Any])?["error"] as? String
-                ?? "service_unavailable"
+            let errorObject = try? JSONSerialization.jsonObject(with: result) as? [String: Any]
+            let error = errorObject?["error"] as? String ?? "service_unavailable"
+            let rawHomeURL = errorObject?[CellRoutingPolicy.jsonFieldHomePublicURL] as? String
+            let homePublicURL = CellRoutingPolicy.resolvePinnedHomeCellURL(
+                candidate: rawHomeURL,
+                bootstrapBaseURL: CellRoutingPolicy.defaultBootstrapBaseURL
+            )
             throw ServiceFailure(
                 status: response.statusCode,
                 code: error,
-                retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+                retryAfterSeconds: ServiceFailure.parseRetryAfter(response),
+                homePublicURL: homePublicURL
             )
         }
         return result

@@ -710,7 +710,7 @@ internal suspend fun ChatSession.startSession() {
     }
 }
 
-private fun refreshHomeCellAffinityBestEffort(session: ChatSession) {
+internal fun refreshHomeCellAffinityBestEffort(session: ChatSession) {
     val client = session.sessionApi as? ServiceClient ?: return
     if (session.isSessionClosed) return
     session.sessionMediaScope.launch {
@@ -742,22 +742,84 @@ internal fun isActionableSessionError(error: Exception): Boolean =
                     "guest_cap_reached",
                 ))
 
+internal suspend fun relocateHomeCellForProfileConflict(
+    sessionApi: ChatTransport,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    device: DeviceCredential?,
+    hint: String?,
+    shouldCommit: () -> Boolean = { true },
+): String? {
+    val serviceClient = sessionApi as? ServiceClient
+    if (serviceClient != null && !serviceClient.useDynamicHomeCell) return null
+    val bootstrap =
+        serviceClient?.bootstrapEndpointUrl
+            ?: co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+    hint
+        ?.let { CellRoutingStore.save(records, it, bootstrapBaseUrl = bootstrap) }
+        ?.let {
+            return it
+        }
+    if (serviceClient == null) return null
+    return when (
+        val outcome =
+            CellRoutingStore.refreshFromService(
+                serviceClient = serviceClient,
+                records = records,
+                device = device,
+                shouldCommit = shouldCommit,
+            )
+    ) {
+        is co.fallsoft.vipi.transport.CellAffinityOutcome.Pinned -> outcome.url
+        is co.fallsoft.vipi.transport.CellAffinityOutcome.Unchanged -> outcome.url
+        else -> null
+    }
+}
+
 internal suspend fun ChatSession.createProfileAccount(username: String, name: String) {
     if (busy || isSessionClosed) return
     busy = true
     notice = null
     lastProfileErrorCode = null
     var profileSaved = false
+    var didRelocateCell = false
     try {
-        applyServerProfile(
-            sessionRequest(
-                "PUT",
-                "/v1/me",
-                JSONObject().put("username", username.trim().lowercase()).put("display_name", name),
-            )
-        )
-        profileSaved = true
-        provisionDeviceAndKeys()
+        while (true) {
+            try {
+                applyServerProfile(
+                    sessionRequest(
+                        "PUT",
+                        "/v1/me",
+                        JSONObject()
+                            .put("username", username.trim().lowercase())
+                            .put("display_name", name),
+                    )
+                )
+                profileSaved = true
+                provisionDeviceAndKeys()
+                break
+            } catch (failure: ServiceFailure) {
+                if (
+                    profileSaved ||
+                        didRelocateCell ||
+                        failure.status != 409 ||
+                        failure.code != "account_exists_on_other_cell"
+                ) {
+                    throw failure
+                }
+                didRelocateCell = true
+                relocateHomeCellForProfileConflict(
+                    sessionApi = sessionApi,
+                    records = sessionRecords,
+                    device = sessionCore?.device,
+                    hint = failure.homePublicUrl,
+                    shouldCommit = { !isSessionClosed },
+                ) ?: throw failure
+                applyServerProfile(sessionRequest("GET", "/v1/me", device = sessionCore?.device))
+                profileSaved = true
+                provisionDeviceAndKeys()
+                break
+            }
+        }
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {

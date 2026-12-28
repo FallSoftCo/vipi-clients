@@ -33,6 +33,7 @@ import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.LegacyUpgradeCleanup
 import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.ServerClock
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
@@ -46,6 +47,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
@@ -56,6 +58,7 @@ internal data class DeletionRecord(
     val createdAt: Long,
     val phase: Phase = Phase.PREPARED,
     val localErased: Boolean = false,
+    val cellOrigin: String? = null,
 ) {
     enum class Phase {
         PREPARED,
@@ -71,6 +74,7 @@ internal data class DeletionRecord(
             .put("createdAt", createdAt)
             .put("phase", phase.name)
             .put("localErased", localErased)
+            .apply { cellOrigin?.let { put("cellOrigin", it) } }
 
     companion object {
         fun parse(value: JSONObject) =
@@ -81,6 +85,11 @@ internal data class DeletionRecord(
                 value.getLong("createdAt"),
                 Phase.valueOf(value.getString("phase")),
                 value.getBoolean("localErased"),
+                cellOrigin =
+                    (if (value.has("cellOrigin") && !value.isNull("cellOrigin")) {
+                            value.opt("cellOrigin") as? String
+                        } else null)
+                        ?.let { CellRoutingPolicy.resolvePinnedHomeCellUrl(it) },
             )
     }
 }
@@ -122,22 +131,15 @@ internal interface DeletionTransport {
 internal class AccountDeletionService(
     private val authentication: Authentication,
     private val endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
-    private val requestMe: suspend (String) -> JSONObject = { userId ->
-        val resolved =
-            if (endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
-                co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl(endpoint)
-            } else {
-                endpoint
-            }
-        ServiceClient(authentication, userId, endpoint = resolved).request("GET", "/v1/me")
-    },
+    private val http: OkHttpClient = VipiHttpClients.apiClient,
+    private val requestMe: (suspend (String) -> JSONObject)? = null,
 ) : DeletionTransport {
-    private val http = VipiHttpClients.apiClient
     private val normalizedEndpoint = endpoint.trimEnd('/')
 
-    private fun effectiveEndpoint(): String =
+    private fun effectiveEndpoint(record: DeletionRecord? = null): String =
         if (normalizedEndpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
-            co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl(normalizedEndpoint)
+            CellRoutingPolicy.resolvePinnedHomeCellUrl(record?.cellOrigin, normalizedEndpoint)
+                ?: CellRoutingStore.effectiveApiBaseUrl(normalizedEndpoint)
         } else {
             normalizedEndpoint
         }
@@ -147,7 +149,12 @@ internal class AccountDeletionService(
             if (GuestSessionStore.isGuestUserId(record.userID)) {
                 GuestSessionStore.loadDeviceCredential(authentication.records, record.userID)
             } else null
-        return ServiceClient(authentication, record.userID, endpoint = effectiveEndpoint())
+        return ServiceClient(
+                authentication,
+                record.userID,
+                endpoint = effectiveEndpoint(record),
+                http = http,
+            )
             .request(
                 "DELETE",
                 "/v1/me",
@@ -158,7 +165,15 @@ internal class AccountDeletionService(
 
     override suspend fun probeAccount(record: DeletionRecord): DeletionProbeResult =
         try {
-            val response = requestMe(record.userID)
+            val response =
+                requestMe?.invoke(record.userID)
+                    ?: ServiceClient(
+                            authentication,
+                            record.userID,
+                            endpoint = effectiveEndpoint(record),
+                            http = http,
+                        )
+                        .request("GET", "/v1/me")
             val id = suspendRunCatching { UUID.fromString(response.getString("id")) }.getOrNull()
             if (id == record.account) DeletionProbeResult.ACCOUNT_ACTIVE
             else DeletionProbeResult.ACCOUNT_GONE
@@ -189,7 +204,7 @@ internal class AccountDeletionService(
         withContext(Dispatchers.IO) {
             val request =
                 Request.Builder()
-                    .url("${effectiveEndpoint()}/v1/account-deletions/${record.account}")
+                    .url("${effectiveEndpoint(record)}/v1/account-deletions/${record.account}")
                     .header("Authorization", "Deletion ${record.secret}")
                     .header("Accept", "application/json")
                     .build()
@@ -298,7 +313,15 @@ internal class AccountDeletion(
         val random = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val secret = Base64.getUrlEncoder().withoutPadding().encodeToString(random)
         closeChat()
-        val record = DeletionRecord(account, userID, secret, System.currentTimeMillis())
+        val cellOrigin = CellRoutingStore.getActivePinnedUrl()
+        val record =
+            DeletionRecord(
+                account,
+                userID,
+                secret,
+                System.currentTimeMillis(),
+                cellOrigin = cellOrigin,
+            )
         store.save(record)
         pending = record
         notice = null

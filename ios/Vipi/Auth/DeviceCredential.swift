@@ -44,14 +44,17 @@ struct ServiceFailure: Error {
     let code: String
     let nextChangeAt: String?
     let retryAfterSeconds: TimeInterval?
+    let homePublicURL: String?
 
     init(
-        status: Int, code: String, nextChangeAt: String? = nil, retryAfterSeconds: TimeInterval? = nil
+        status: Int, code: String, nextChangeAt: String? = nil, retryAfterSeconds: TimeInterval? = nil,
+        homePublicURL: String? = nil
     ) {
         self.status = status
         self.code = code
         self.nextChangeAt = nextChangeAt
         self.retryAfterSeconds = retryAfterSeconds
+        self.homePublicURL = homePublicURL
     }
 
     static func parseRetryAfter(_ response: HTTPURLResponse, now: Date = Date()) -> TimeInterval? {

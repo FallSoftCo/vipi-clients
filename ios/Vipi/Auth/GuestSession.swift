@@ -413,6 +413,19 @@ struct GuestClaimCollision: Identifiable, Sendable {
     let candidateSession: VipiSession
     let displayName: String?
     let username: String?
+    let homePublicURL: String?
+
+    init(
+        candidateSession: VipiSession,
+        displayName: String?,
+        username: String?,
+        homePublicURL: String? = nil
+    ) {
+        self.candidateSession = candidateSession
+        self.displayName = displayName
+        self.username = username
+        self.homePublicURL = homePublicURL
+    }
 }
 
 enum GuestStartOutcome: Sendable {
@@ -667,12 +680,21 @@ final class GuestSessionAPI: Sendable {
                 let (result, profile) = try GuestClaimResult.parse(data: data, expectedAccountID: record.userID)
                 return .claimed(result: result, profile: profile)
             }
-            if status == 409, code == "account_already_exists" {
+            if status == 409, ["account_already_exists", "account_exists_on_other_cell"].contains(code) {
+                let rawHomeURL =
+                    (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?[
+                        CellRoutingPolicy.jsonFieldHomePublicURL
+                    ] as? String
+                let homePublicURL = CellRoutingPolicy.resolvePinnedHomeCellURL(
+                    candidate: rawHomeURL,
+                    bootstrapBaseURL: endpoint.absoluteString
+                )
                 return .alreadyExists(
                     GuestClaimCollision(
                         candidateSession: workOSCandidate,
                         displayName: displayName,
-                        username: username
+                        username: username,
+                        homePublicURL: homePublicURL
                     )
                 )
             }

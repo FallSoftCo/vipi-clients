@@ -62,6 +62,7 @@ internal class ServiceFailure(
     val code: String,
     val nextChangeAt: String? = null,
     val retryAfterMs: Long? = null,
+    val homePublicUrl: String? = null,
 ) : IOException(code)
 
 /**
@@ -458,6 +459,11 @@ internal class ServiceClient(
                         null
                     else result.second.opt("next_change_at") as? String)
                     ?.ifBlank { null }
+            val homePublicUrl =
+                CellRoutingStore.parseHomePublicUrlFromCellObject(
+                    result.second,
+                    bootstrapEndpointUrl,
+                )
             if (
                 authenticated &&
                     attempt == 0 &&
@@ -465,7 +471,8 @@ internal class ServiceClient(
                     error !in NON_REFRESHABLE_401_ERRORS
             )
                 token = resolveAccessToken(rejected = token, budget = budget)
-            else throw ServiceFailure(result.first, error, nextChangeAt, retryAfterMs)
+            else
+                throw ServiceFailure(result.first, error, nextChangeAt, retryAfterMs, homePublicUrl)
         }
         throw Authentication.SignInRequired()
     }
