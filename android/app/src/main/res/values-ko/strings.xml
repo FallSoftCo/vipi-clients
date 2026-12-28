@@ -2180,4 +2180,15 @@
     <string name="floor0_swipe_call_me">전화해 줘</string>
     <string name="broadcasts_sync_error_banner">지금 전송하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.</string>
     <string name="broadcasts_sync_error_dismiss_a11y">오류 닫기</string>
+    <string name="reaction_label_heart">하트</string>
+    <string name="reaction_label_thumbs_up">좋아요</string>
+    <string name="reaction_label_laugh">웃음</string>
+    <string name="reaction_label_wow">놀람</string>
+    <string name="reaction_label_sad">슬픔</string>
+    <string name="reaction_label_pray">감사</string>
+    <string name="reaction_label_fire">불꽃</string>
+    <string name="reaction_label_heart_eyes">정말 좋아요</string>
+    <string name="reaction_label_clap">박수</string>
+    <string name="reaction_label_sparkles">반짝임</string>
+    <string name="reaction_label_hundred">백점</string>
 </resources>

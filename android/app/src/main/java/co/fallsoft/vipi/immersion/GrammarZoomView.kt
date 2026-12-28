@@ -3,6 +3,7 @@ package co.fallsoft.vipi.immersion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -29,10 +30,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -54,7 +58,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -71,6 +78,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.VipiPalette
@@ -91,6 +99,8 @@ internal data class GrammarSheetTarget(
     val messageId: String,
     val text: String,
     val language: String,
+    val initialZoomLevel: Int = GrammarZoomLevel.INLINE.value,
+    val initialTokIdx: Int = -1,
 )
 
 private sealed interface GrammarLoadState {
@@ -104,24 +114,28 @@ private sealed interface GrammarLoadState {
     data class Error(val spec: GrammarPackSpec?) : GrammarLoadState
 }
 
-/**
- * Strictly offline `1× → 2×` grammar overlay invoked from chat message context menus (1:1 and
- * Groups v2). Never hijacks tap or long-press on resting `0×` bubbles, never performs external web
- * searches, and keeps all SQLite I/O and `explain()` work on `Dispatchers.IO`.
- */
+private class GrammarPackSession(
+    val supportedLangs: List<String>,
+    val activeLang: String,
+    val onSelectLang: (String) -> Unit,
+    val loadState: GrammarLoadState,
+    val downloading: Boolean,
+    val downloadProgress: Float,
+    val downloadError: Boolean,
+    val startDownload: (GrammarPackSpec) -> Unit,
+    val onSpeak: (String, String) -> Unit,
+)
+
 @Composable
-internal fun GrammarOverlayHost(
-    target: GrammarSheetTarget?,
-    onDismiss: () -> Unit,
-    conversationSpeech: ConversationSpeech? = null,
-    conversationTarget: String? = null,
-    allowCellularDownloads: Boolean = LocalAllowCellularGrammarDownloads.current,
-    onBeforeSpeak: (() -> Unit)? = null,
-    onSpeakOverride: ((text: String, language: String) -> Unit)? = null,
-) {
-    if (target == null) return
+private fun rememberGrammarPackSession(
+    target: GrammarSheetTarget,
+    conversationSpeech: ConversationSpeech?,
+    conversationTarget: String?,
+    allowCellularDownloads: Boolean,
+    onBeforeSpeak: (() -> Unit)?,
+    onSpeakOverride: ((text: String, language: String) -> Unit)?,
+): GrammarPackSession {
     val context = LocalContext.current
-    val palette = vipiPalette()
     val supportedLangs = remember(context) { GrammarPackStore.supportedLanguages(context) }
     var activeLang by
         remember(target.messageId, target.text.hashCode(), target.language) {
@@ -131,8 +145,6 @@ internal fun GrammarOverlayHost(
                 else supportedLangs.firstOrNull() ?: "es"
             )
         }
-    var zoomLevel by remember(target.messageId) { mutableIntStateOf(1) }
-    var selectedTokIdx by remember(target.messageId, activeLang) { mutableIntStateOf(-1) }
     var packVersion by remember { mutableIntStateOf(0) }
     var downloading by remember(activeLang) { mutableStateOf(false) }
     var downloadProgress by remember(activeLang) { mutableFloatStateOf(0f) }
@@ -159,7 +171,7 @@ internal fun GrammarOverlayHost(
             } else {
                 val utteranceId = "grammar:${target.messageId}:${clean.hashCode()}"
                 val spans = listOf(SpeechSpan(clean, lang))
-                if (useConversationSpeech) conversationSpeech?.toggle(utteranceId, spans)
+                if (useConversationSpeech) conversationSpeech.toggle(utteranceId, spans)
                 else altSpeech?.toggle(utteranceId, spans)
             }
         }
@@ -219,13 +231,295 @@ internal fun GrammarOverlayHost(
         }
     }
 
+    return GrammarPackSession(
+        supportedLangs = supportedLangs,
+        activeLang = activeLang,
+        onSelectLang = {
+            activeLang = it
+            downloadError = false
+        },
+        loadState = loadState,
+        downloading = downloading,
+        downloadProgress = downloadProgress,
+        downloadError = downloadError,
+        startDownload = ::startDownload,
+        onSpeak = onSpeak,
+    )
+}
+
+/**
+ * True zero-Z-layer inline-in-bubble `1×` grammar section. Expands directly inside DM, Group v2,
+ * and Floor `-1` `"Me"` journal items without presenting any modal sheet at `1×`.
+ */
+@Composable
+internal fun GrammarZoomInlineSection(
+    target: GrammarSheetTarget,
+    onExpandFull: (Int) -> Unit,
+    onCollapse: () -> Unit,
+    modifier: Modifier = Modifier,
+    conversationSpeech: ConversationSpeech? = null,
+    conversationTarget: String? = null,
+    allowCellularDownloads: Boolean = LocalAllowCellularGrammarDownloads.current,
+    onBeforeSpeak: (() -> Unit)? = null,
+    onSpeakOverride: ((text: String, language: String) -> Unit)? = null,
+    onInlineBoundsChanged: ((Rect?) -> Unit)? = null,
+) {
+    val palette = vipiPalette()
+    val swipeExclusions = LocalSwipeExclusionRegistry.current
+    val exclusionKey = "inline-grammar:${target.messageId}"
+    DisposableEffect(swipeExclusions, exclusionKey) {
+        onDispose {
+            swipeExclusions?.unregister(exclusionKey)
+            onInlineBoundsChanged?.invoke(null)
+        }
+    }
+    val session =
+        rememberGrammarPackSession(
+            target = target,
+            conversationSpeech = conversationSpeech,
+            conversationTarget = conversationTarget,
+            allowCellularDownloads = allowCellularDownloads,
+            onBeforeSpeak = onBeforeSpeak,
+            onSpeakOverride = onSpeakOverride,
+        )
+    var selectedTokIdx by remember(target.messageId, session.activeLang) { mutableIntStateOf(-1) }
+    val closeDesc = stringResource(R.string.grammar_close)
+
+    Surface(
+        color = palette.surface.copy(alpha = 0.88f),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(0.75.dp, palette.separator.copy(alpha = 0.85f)),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    val bounds = if (coords.isAttached) coords.boundsInWindow() else null
+                    if (bounds != null && bounds.width > 0f && bounds.height > 0f) {
+                        swipeExclusions?.register(exclusionKey, bounds)
+                        onInlineBoundsChanged?.invoke(bounds)
+                    } else {
+                        swipeExclusions?.unregister(exclusionKey)
+                        onInlineBoundsChanged?.invoke(null)
+                    }
+                }
+                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
+                .testTag("grammar-inline-card-${target.messageId}"),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                GrammarLanguageSwitcherChip(
+                    activeLang = session.activeLang,
+                    supportedLangs = session.supportedLangs,
+                    palette = palette,
+                    onSelectLang = session.onSelectLang,
+                )
+                Text(
+                    text = stringResource(R.string.grammar_offline_badge),
+                    color = palette.secondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.weight(1f))
+                GrammarIconAction(
+                    icon = Icons.Outlined.Close,
+                    description = closeDesc,
+                    tint = palette.secondary,
+                    onClick = onCollapse,
+                    tag = "grammar-collapse-1x-${target.messageId}",
+                )
+            }
+            when (val state = session.loadState) {
+                GrammarLoadState.Loading -> GrammarLoadingBox(session.activeLang, palette)
+                is GrammarLoadState.NotInstalled ->
+                    GrammarDownloadPrompt(
+                        spec = state.spec,
+                        downloading = session.downloading,
+                        progress = session.downloadProgress,
+                        failed = session.downloadError,
+                        palette = palette,
+                        onDownload = { session.startDownload(state.spec) },
+                    )
+                is GrammarLoadState.Error ->
+                    GrammarDownloadPrompt(
+                        spec = state.spec,
+                        downloading = session.downloading,
+                        progress = session.downloadProgress,
+                        failed = true,
+                        palette = palette,
+                        onDownload = { state.spec?.let(session.startDownload) },
+                    )
+                is GrammarLoadState.Ready ->
+                    GrammarInlineGlossCard(
+                        messageId = target.messageId,
+                        messageText = target.text,
+                        lang = session.activeLang,
+                        data = state.message,
+                        selectedTokIdx = selectedTokIdx,
+                        palette = palette,
+                        onSelectTok = { idx ->
+                            selectedTokIdx = if (selectedTokIdx == idx) -1 else idx
+                        },
+                        onExpandFull = { onExpandFull(selectedTokIdx) },
+                        onSpeak = { session.onSpeak(target.text, session.activeLang) },
+                        onSpeakPhrase = { phraseText ->
+                            session.onSpeak(phraseText, session.activeLang)
+                        },
+                    )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GrammarLanguageSwitcherChip(
+    activeLang: String,
+    supportedLangs: List<String>,
+    palette: VipiPalette,
+    onSelectLang: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val desc = stringResource(R.string.grammar_language_label, activeLang.uppercase(Locale.ROOT))
+    val canSwitch = supportedLangs.size > 1
+    Box(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier =
+                Modifier.clip(RoundedCornerShape(6.dp))
+                    .background(palette.practiceFill)
+                    .then(
+                        if (canSwitch) {
+                            Modifier.clickable(role = Role.Button) { expanded = true }
+                                .semantics { contentDescription = desc }
+                        } else Modifier
+                    )
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .testTag("grammar-lang-switcher"),
+        ) {
+            Text(
+                text = activeLang.uppercase(Locale.ROOT),
+                color = palette.practiceInk,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (canSwitch) {
+                Icon(
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = palette.practiceInk,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            supportedLangs.forEach { code ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = code.uppercase(Locale.ROOT),
+                            fontWeight =
+                                if (code == activeLang) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectLang(code)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Strictly offline `1× → 2×` grammar overlay invoked from inline `1×` promotion (`⤢` / pinch-out),
+ * context menus, or Atlas Grammar Lab. Never hijacks tap or long-press on resting `0×` bubbles,
+ * never performs external web searches, and keeps all SQLite I/O and `explain()` work on
+ * `Dispatchers.IO`.
+ */
+@Composable
+internal fun GrammarOverlayHost(
+    target: GrammarSheetTarget?,
+    onDismiss: () -> Unit,
+    conversationSpeech: ConversationSpeech? = null,
+    conversationTarget: String? = null,
+    allowCellularDownloads: Boolean = LocalAllowCellularGrammarDownloads.current,
+    onBeforeSpeak: (() -> Unit)? = null,
+    onSpeakOverride: ((text: String, language: String) -> Unit)? = null,
+    onShrinkToInline: (() -> Unit)? = null,
+) {
+    if (target == null) return
+    val palette = vipiPalette()
+    val session =
+        rememberGrammarPackSession(
+            target = target,
+            conversationSpeech = conversationSpeech,
+            conversationTarget = conversationTarget,
+            allowCellularDownloads = allowCellularDownloads,
+            onBeforeSpeak = onBeforeSpeak,
+            onSpeakOverride = onSpeakOverride,
+        )
+    var zoomLevel by
+        remember(target.messageId, target.initialZoomLevel) {
+            mutableIntStateOf(
+                target.initialZoomLevel.coerceIn(
+                    GrammarZoomLevel.INLINE.value,
+                    GrammarZoomLevel.FULL.value,
+                )
+            )
+        }
+    var selectedTokIdx by
+        remember(target.messageId, session.activeLang, target.initialTokIdx) {
+            mutableIntStateOf(target.initialTokIdx)
+        }
+    val shrinkAction: () -> Unit = {
+        if (onShrinkToInline != null) onShrinkToInline() else zoomLevel = 1
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties =
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        val ready = loadState as? GrammarLoadState.Ready
-        if (zoomLevel == 2 && ready != null) {
+        val ready = session.loadState as? GrammarLoadState.Ready
+        if (zoomLevel == 2 && session.loadState is GrammarLoadState.Loading) {
+            Surface(
+                color = palette.surface,
+                modifier = Modifier.fillMaxSize().testTag("grammar-fullscreen-loading-2x"),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                ) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        GrammarIconAction(
+                            icon = Icons.Outlined.Close,
+                            description = stringResource(R.string.grammar_close),
+                            tint = palette.ink,
+                            onClick = onDismiss,
+                            tag = "grammar-close-2x-loading",
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        GrammarLoadingBox(session.activeLang, palette)
+                    }
+                }
+            }
+        } else if (zoomLevel == 2 && ready != null) {
             GrammarFullScreenPane(
                 engine = ready.engine,
                 messageId = target.messageId,
@@ -233,9 +527,11 @@ internal fun GrammarOverlayHost(
                 data = ready.message,
                 palette = palette,
                 initialTokIdx = selectedTokIdx,
-                onShrinkToInline = { zoomLevel = 1 },
+                onShrinkToInline = shrinkAction,
                 onClose = onDismiss,
-                onSpeak = { text -> onSpeak(text, activeLang) },
+                onSpeak = { text -> session.onSpeak(text, session.activeLang) },
+                supportedLangs = session.supportedLangs,
+                onSelectLang = session.onSelectLang,
             )
         } else {
             Box(
@@ -264,41 +560,39 @@ internal fun GrammarOverlayHost(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         GrammarSheetHeader(
-                            langs = supportedLangs,
-                            activeLang = activeLang,
+                            langs = session.supportedLangs,
+                            activeLang = session.activeLang,
                             palette = palette,
-                            onSelectLang = {
-                                activeLang = it
-                                downloadError = false
-                            },
+                            onSelectLang = session.onSelectLang,
                             onClose = onDismiss,
                         )
                         HorizontalDivider(color = palette.separator, thickness = 0.75.dp)
-                        when (val state = loadState) {
-                            GrammarLoadState.Loading -> GrammarLoadingBox(activeLang, palette)
+                        when (val state = session.loadState) {
+                            GrammarLoadState.Loading ->
+                                GrammarLoadingBox(session.activeLang, palette)
                             is GrammarLoadState.NotInstalled ->
                                 GrammarDownloadPrompt(
                                     spec = state.spec,
-                                    downloading = downloading,
-                                    progress = downloadProgress,
-                                    failed = downloadError,
+                                    downloading = session.downloading,
+                                    progress = session.downloadProgress,
+                                    failed = session.downloadError,
                                     palette = palette,
-                                    onDownload = { startDownload(state.spec) },
+                                    onDownload = { session.startDownload(state.spec) },
                                 )
                             is GrammarLoadState.Error ->
                                 GrammarDownloadPrompt(
                                     spec = state.spec,
-                                    downloading = downloading,
-                                    progress = downloadProgress,
+                                    downloading = session.downloading,
+                                    progress = session.downloadProgress,
                                     failed = true,
                                     palette = palette,
-                                    onDownload = { state.spec?.let(::startDownload) },
+                                    onDownload = { state.spec?.let(session.startDownload) },
                                 )
                             is GrammarLoadState.Ready ->
                                 GrammarInlineGlossCard(
                                     messageId = target.messageId,
                                     messageText = target.text,
-                                    lang = activeLang,
+                                    lang = session.activeLang,
                                     data = state.message,
                                     selectedTokIdx = selectedTokIdx,
                                     palette = palette,
@@ -306,9 +600,9 @@ internal fun GrammarOverlayHost(
                                         selectedTokIdx = if (selectedTokIdx == idx) -1 else idx
                                     },
                                     onExpandFull = { zoomLevel = 2 },
-                                    onSpeak = { onSpeak(target.text, activeLang) },
+                                    onSpeak = { session.onSpeak(target.text, session.activeLang) },
                                     onSpeakPhrase = { phraseText ->
-                                        onSpeak(phraseText, activeLang)
+                                        session.onSpeak(phraseText, session.activeLang)
                                     },
                                 )
                         }

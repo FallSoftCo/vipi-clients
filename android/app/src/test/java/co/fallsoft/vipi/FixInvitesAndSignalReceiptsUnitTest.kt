@@ -398,7 +398,7 @@ class FixInvitesAndSignalReceiptsUnitTest {
         val drainIdx = source.indexOf("var drained = session.drainInboxPages")
         val sealedIdx = source.indexOf("if (!session.sendSealedDeliveryReceipts(activeCore))")
         val resolveIdx = source.indexOf("session.resolveUnknownSenders(")
-        val groupIdx = source.indexOf("session.synchronizeGroupsAndReceipts(activeCore)")
+        val groupIdx = source.indexOf("session.synchronizeGroupsAndReceipts(activeCore,")
         val postDrainAckIdx =
             source.indexOf("if (!session.acknowledgeDirectReceipts(activeCore))", sealedIdx)
         assertTrue("drainInboxPages present", drainIdx > 0)

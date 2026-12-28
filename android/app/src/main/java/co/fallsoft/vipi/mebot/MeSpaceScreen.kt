@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -73,9 +74,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.LocalVipiPalette
 import co.fallsoft.vipi.ui.VipiHaptics
 import java.time.Instant
 import java.time.ZoneId
@@ -89,6 +92,21 @@ data class MeSpaceCallbacks(
     val onOpenPeerChat: (String) -> Unit = {},
     val onSelectDirectoryDestination: (MeDirectoryDestination) -> Unit = {},
     val onReturnToChats: (() -> Unit)? = null,
+    val journalGrammarHooks: MeJournalGrammarHooks? = null,
+)
+
+/** Host-injected Grammar pinch-zoom & inline `1×` hooks (keeps `mebot` strictly DAG-clean). */
+data class MeJournalGrammarHooks(
+    val inlineEntryId: String?,
+    val wrapEntry:
+        @Composable
+        (
+            entryId: String,
+            text: String,
+            inlineExpanded: Boolean,
+            content: @Composable () -> Unit,
+        ) -> Unit,
+    val inlineContent: @Composable (entryId: String, text: String) -> Unit,
 )
 
 /**
@@ -184,6 +202,7 @@ fun MeSpaceScreen(
                     store = store,
                     colors = colors,
                     listState = timelineListState,
+                    journalGrammarHooks = callbacks.journalGrammarHooks,
                     modifier = Modifier.weight(1f),
                 )
 
@@ -501,6 +520,7 @@ private fun MeSpaceTimeline(
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
     listState: LazyListState,
+    journalGrammarHooks: MeJournalGrammarHooks?,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -526,6 +546,7 @@ private fun MeSpaceTimeline(
                 entry = entry,
                 store = store,
                 colors = colors,
+                journalGrammarHooks = journalGrammarHooks,
             )
         }
     }
@@ -555,124 +576,153 @@ private fun MeSpaceEditorialTimelineRow(
     entry: MeTimelineEntry,
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
+    journalGrammarHooks: MeJournalGrammarHooks?,
 ) {
     val formatted = remember(entry.timestampMs) { formatMeMarginDate(entry.timestampMs) }
-
-    Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.End,
-            modifier = Modifier.width(42.dp).padding(top = 2.dp, end = 10.dp),
-        ) {
-            Text(
-                text = formatted.monthUpper,
-                color = colors.secondaryInk,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-            )
-            Text(
-                text = formatted.dayNumber,
-                color = colors.ink,
-                fontSize = 19.sp,
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-
-        Box(
+    val hairlineColor = colors.separator.copy(alpha = 0.85f)
+    val hooks = journalGrammarHooks?.takeIf {
+        entry.kind == MeTimelineEntryKind.JOURNAL_NOTE && entry.text.isNotBlank()
+    }
+    val inlineExpanded = hooks != null && hooks.inlineEntryId == entry.id
+    val rowContent: @Composable () -> Unit = {
+        Row(
             modifier =
-                Modifier.width(1.dp)
-                    .fillMaxHeight()
-                    .background(colors.separator.copy(alpha = 0.85f))
-        )
-
-        Column(
-            modifier = Modifier.weight(1f).padding(start = 14.dp, bottom = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = formatted.timeText,
-                color = colors.secondaryInk.copy(alpha = 0.80f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            )
-
-            when (entry.kind) {
-                MeTimelineEntryKind.JOURNAL_NOTE -> {
-                    Text(
-                        text = entry.text,
-                        color = colors.ink,
-                        fontSize = 17.sp,
-                        fontFamily = FontFamily.Serif,
-                        lineHeight = 26.sp,
+                Modifier.fillMaxWidth().drawBehind {
+                    val offset = 42.dp.toPx() + 0.5.dp.toPx()
+                    val x =
+                        if (layoutDirection == LayoutDirection.Rtl) size.width - offset else offset
+                    drawLine(
+                        color = hairlineColor,
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = 1.dp.toPx(),
                     )
-                }
-                MeTimelineEntryKind.CHECKLIST -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        entry.checklistItems.forEachIndexed { idx, item ->
-                            Row(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .defaultMinSize(minHeight = 44.dp)
-                                        .clickable { store.toggleChecklistItem(entry.id, idx) }
-                                        .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector =
-                                        if (item.checked) Icons.Outlined.CheckBox
-                                        else Icons.Outlined.CheckBoxOutlineBlank,
-                                    contentDescription = null,
-                                    tint =
-                                        if (item.checked) colors.accentSwatch
-                                        else colors.secondaryInk,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    text = item.text,
-                                    color = if (item.checked) colors.secondaryInk else colors.ink,
-                                    textDecoration =
-                                        if (item.checked) TextDecoration.LineThrough
-                                        else TextDecoration.None,
-                                    fontSize = 16.5.sp,
-                                    fontFamily = FontFamily.Serif,
-                                    lineHeight = 24.sp,
-                                )
+                },
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.width(42.dp).padding(top = 2.dp, end = 10.dp),
+            ) {
+                Text(
+                    text = formatted.monthUpper,
+                    color = colors.secondaryInk,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp,
+                )
+                Text(
+                    text = formatted.dayNumber,
+                    color = colors.ink,
+                    fontSize = 19.sp,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            Spacer(Modifier.width(1.dp))
+
+            Column(
+                modifier = Modifier.weight(1f).padding(start = 14.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = formatted.timeText,
+                    color = colors.secondaryInk.copy(alpha = 0.80f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+
+                when (entry.kind) {
+                    MeTimelineEntryKind.JOURNAL_NOTE -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = entry.text,
+                                color = colors.ink,
+                                fontSize = 17.sp,
+                                fontFamily = FontFamily.Serif,
+                                lineHeight = 26.sp,
+                            )
+                            if (hooks != null && inlineExpanded) {
+                                val palette = remember(colors) { colors.toVipiPalette() }
+                                CompositionLocalProvider(LocalVipiPalette provides palette) {
+                                    hooks.inlineContent(entry.id, entry.text)
+                                }
                             }
                         }
                     }
-                }
-                MeTimelineEntryKind.PROMPT_CARD -> {
-                    MeSpacePromptInlineBlock(entry = entry, store = store, colors = colors)
-                }
-                MeTimelineEntryKind.COMMAND_RECEIPT -> {
-                    val receiptLabel =
-                        when (entry.intentWire) {
-                            "app_theme_switch" -> {
-                                val theme = MeSpaceAppTheme.fromWire(entry.text)
-                                stringResource(
-                                    R.string.me_receipt_theme_switched,
-                                    stringResource(theme.titleRes),
-                                )
+                    MeTimelineEntryKind.CHECKLIST -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            entry.checklistItems.forEachIndexed { idx, item ->
+                                Row(
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .defaultMinSize(minHeight = 44.dp)
+                                            .clickable { store.toggleChecklistItem(entry.id, idx) }
+                                            .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector =
+                                            if (item.checked) Icons.Outlined.CheckBox
+                                            else Icons.Outlined.CheckBoxOutlineBlank,
+                                        contentDescription = null,
+                                        tint =
+                                            if (item.checked) colors.accentSwatch
+                                            else colors.secondaryInk,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = item.text,
+                                        color =
+                                            if (item.checked) colors.secondaryInk else colors.ink,
+                                        textDecoration =
+                                            if (item.checked) TextDecoration.LineThrough
+                                            else TextDecoration.None,
+                                        fontSize = 16.5.sp,
+                                        fontFamily = FontFamily.Serif,
+                                        lineHeight = 24.sp,
+                                    )
+                                }
                             }
-                            "horizon_rhythm_override" ->
-                                stringResource(R.string.me_receipt_horizon_override, entry.text)
-                            MeBotIntent.UNDO_LAST.wire -> stringResource(R.string.me_receipt_undone)
-                            else -> stringResource(R.string.me_receipt_action_applied, entry.text)
                         }
-                    Text(
-                        text = receiptLabel,
-                        color = colors.secondaryInk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    }
+                    MeTimelineEntryKind.PROMPT_CARD -> {
+                        MeSpacePromptInlineBlock(entry = entry, store = store, colors = colors)
+                    }
+                    MeTimelineEntryKind.COMMAND_RECEIPT -> {
+                        val receiptLabel =
+                            when (entry.intentWire) {
+                                "app_theme_switch" -> {
+                                    val theme = MeSpaceAppTheme.fromWire(entry.text)
+                                    stringResource(
+                                        R.string.me_receipt_theme_switched,
+                                        stringResource(theme.titleRes),
+                                    )
+                                }
+                                "horizon_rhythm_override" ->
+                                    stringResource(R.string.me_receipt_horizon_override, entry.text)
+                                MeBotIntent.UNDO_LAST.wire ->
+                                    stringResource(R.string.me_receipt_undone)
+                                else ->
+                                    stringResource(R.string.me_receipt_action_applied, entry.text)
+                            }
+                        Text(
+                            text = receiptLabel,
+                            color = colors.secondaryInk,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
         }
+    }
+    if (hooks != null) {
+        hooks.wrapEntry(entry.id, entry.text, inlineExpanded, rowContent)
+    } else {
+        rowContent()
     }
 }
 

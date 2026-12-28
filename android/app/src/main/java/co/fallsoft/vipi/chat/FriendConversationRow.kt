@@ -25,6 +25,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
 import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -213,23 +214,39 @@ internal fun FriendConversationRow(
                     menu = false
                 }
             }
+            val msgId = item.id.toString()
+            val grammarEnabled =
+                !isMessageRequest && !bypassImmersionForCallMe && item.text.isNotBlank()
+            val inlineGrammarOpen =
+                grammarEnabled && gestures.actions.inlineGrammarMessageId == msgId
+            val grammarA11yLabel = stringResource(R.string.grammar_menu_action)
+            val grammarCustomAction: (() -> Unit)? =
+                if (grammarEnabled) {
+                    {
+                        if (inlineGrammarOpen) gestures.actions.promoteToFullGrammar(msgId)
+                        else gestures.actions.openInlineGrammar(msgId)
+                    }
+                } else null
             ConversationMessageRow(
                 item.outgoing,
                 bubbleModifier =
-                    Modifier.registerBubblePlayback(gestures, item.id.toString())
+                    Modifier.registerBubblePlayback(gestures, msgId)
                         .then(
                             if (isMessageRequest) Modifier
                             else
                                 Modifier.messageSwipes(
                                     gestures,
-                                    item.id.toString(),
+                                    msgId,
                                     outgoing = item.outgoing,
-                                    quote,
+                                    reply = quote,
+                                    grammarLabel = if (grammarEnabled) grammarA11yLabel else null,
+                                    grammarAction = grammarCustomAction,
                                 ) {
                                     menu = true
                                 }
                         )
                         .testTag("message-row-${item.id}"),
+                bubblePinchModifier = Modifier,
                 highlighted = highlighted,
                 spotlight = spotlight,
                 cornerOverlayModifier =
@@ -238,26 +255,39 @@ internal fun FriendConversationRow(
                         Modifier.reactionCornerAffordance(
                             outgoing = item.outgoing,
                             showRestingCue = false,
-                            arming = gestures.actions.cornerArmingId == item.id.toString(),
+                            arming = gestures.actions.cornerArmingId == msgId,
                         ),
                 topOuterBadge =
-                    if (isMessageRequest) null
-                    else {
+                    if (!isMessageRequest && reactions.isNotEmpty()) {
                         {
-                            val arming = gestures.actions.cornerArmingId == item.id.toString()
-                            if (reactions.isNotEmpty()) {
-                                AppliedReactionsBadge(
-                                    reactions = reactions,
-                                    author = author,
-                                    onOpenBar = { menu = true },
-                                )
-                            } else {
-                                RestingReactionPlusBadge(
-                                    visible = showReactionCornerHint && !arming
-                                )
-                            }
+                            AppliedReactionsBadge(
+                                reactions = reactions,
+                                author = author,
+                                onOpenBar = { menu = true },
+                                modifier =
+                                    Modifier.registerInteractiveCornerBadge(
+                                        gestures.actions,
+                                        "badge:$msgId",
+                                    ),
+                            )
                         }
-                    },
+                    } else null,
+                topOuterHint =
+                    if (!isMessageRequest && reactions.isEmpty()) {
+                        {
+                            val arming = gestures.actions.cornerArmingId == msgId
+                            RestingReactionPlusBadge(
+                                visible = showReactionCornerHint,
+                                arming = arming,
+                                onOpenBar = { menu = true },
+                                modifier =
+                                    Modifier.registerInteractiveCornerBadge(
+                                        gestures.actions,
+                                        "hint:$msgId",
+                                    ),
+                            )
+                        }
+                    } else null,
             ) {
                 BubbleFooterColumn(
                     quote =
@@ -426,6 +456,38 @@ internal fun FriendConversationRow(
                                     onError = onError,
                                 ),
                         )
+                        if (inlineGrammarOpen) {
+                            val inlineTarget =
+                                buildGrammarSheetTarget(
+                                    messageId = msgId,
+                                    text = item.text,
+                                    translationState = translation,
+                                    renderId = msgId,
+                                    fallbackLanguage = chat.targetLanguage(conversation),
+                                )
+                            GrammarZoomInlineSection(
+                                target = inlineTarget,
+                                onExpandFull = { tokIdx ->
+                                    gestures.actions.promoteToFullGrammar(msgId, tokIdx)
+                                },
+                                onCollapse = { gestures.actions.collapseInlineGrammar(msgId) },
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                conversationSpeech = audio?.speech,
+                                conversationTarget =
+                                    translation?.target ?: chat.targetLanguage(conversation),
+                                onBeforeSpeak = {
+                                    if (
+                                        audio != null &&
+                                            (audio.enabled || audio.manualMessage != null)
+                                    ) {
+                                        audio.stopPlayback()
+                                    }
+                                },
+                                onInlineBoundsChanged = { bounds ->
+                                    gestures.registerInlineGrammarBounds(msgId, bounds)
+                                },
+                            )
+                        }
                     },
                     footer = {
                         Box(

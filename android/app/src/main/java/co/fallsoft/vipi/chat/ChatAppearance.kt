@@ -185,6 +185,24 @@ internal fun Modifier.topOuterReactionBadge(outgoing: Boolean): Modifier =
     }
 
 /**
+ * Positions the resting reaction hint chip cleanly outside the top-outer bubble shoulder with zero
+ * layout footprint so it never inflates short bubbles, clips text, or overlaps borders.
+ */
+internal fun Modifier.topOuterReactionHint(outgoing: Boolean): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(0, 0) {
+            val gapPx = REACTION_HINT_OUTER_GAP.roundToPx()
+            val chipDiameterPx = REACTION_HINT_CHIP_DIAMETER.roundToPx()
+            val touchInsetPx = ((placeable.width - chipDiameterPx) / 2).coerceAtLeast(0)
+            val xShift =
+                if (outgoing) -(gapPx + chipDiameterPx + touchInsetPx) else (gapPx - touchInsetPx)
+            val yShift = REACTION_HINT_CENTER_Y_FROM_TOP.roundToPx() - placeable.height / 2
+            placeable.placeRelative(xShift, yShift)
+        }
+    }
+
+/**
  * The conversation row contract: hug the message, cap long text, and reserve the same reachable
  * trailing space for taps and replies.
  */
@@ -193,27 +211,31 @@ internal fun ConversationMessageRow(
     outgoing: Boolean,
     modifier: Modifier = Modifier,
     bubbleModifier: Modifier = Modifier,
+    bubblePinchModifier: Modifier = Modifier,
     highlighted: Boolean = false,
     spotlight: Boolean = false,
     cornerOverlayModifier: Modifier = Modifier,
     topPadding: Dp = 12.dp,
     topOuterBadge: (@Composable () -> Unit)? = null,
+    topOuterHint: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().then(modifier),
         horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start,
     ) {
-        if (outgoing) Spacer(Modifier.width(32.dp))
+        if (outgoing) Spacer(Modifier.width(44.dp))
         Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = topPadding)) {
             Box(bubbleModifier) {
-                ChatBubbleFrame(
-                    outgoing,
-                    highlighted = highlighted,
-                    spotlight = spotlight,
-                    cornerOverlayModifier = cornerOverlayModifier,
-                ) {
-                    content()
+                Box(bubblePinchModifier) {
+                    ChatBubbleFrame(
+                        outgoing,
+                        highlighted = highlighted,
+                        spotlight = spotlight,
+                        cornerOverlayModifier = cornerOverlayModifier,
+                    ) {
+                        content()
+                    }
                 }
                 if (topOuterBadge != null) {
                     Box(
@@ -223,9 +245,17 @@ internal fun ConversationMessageRow(
                         topOuterBadge()
                     }
                 }
+                if (topOuterHint != null) {
+                    Box(
+                        Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
+                            .topOuterReactionHint(outgoing)
+                    ) {
+                        topOuterHint()
+                    }
+                }
             }
         }
-        if (!outgoing) Spacer(Modifier.width(32.dp))
+        if (!outgoing) Spacer(Modifier.width(44.dp))
     }
 }
 

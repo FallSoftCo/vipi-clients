@@ -32,6 +32,7 @@ struct MeSpaceView: View {
     var wizardView: AnyView?
     var portraitBadge: AnyView?
     var profileHeader: AnyView? = nil
+    var journalNoteContent: ((MeTimelineEntry, MeThemeResolvedColors) -> AnyView)? = nil
     var topPullFraction: CGFloat = 0
     var topScrollTolerancePt: Int = 4
 
@@ -289,7 +290,8 @@ struct MeSpaceView: View {
                     MeSpaceEditorialEntryRow(
                         entry: entry,
                         store: store,
-                        colors: colors
+                        colors: colors,
+                        journalNoteContent: journalNoteContent
                     )
                 }
             }
@@ -423,6 +425,7 @@ private struct MeSpaceEditorialEntryRow: View {
     let entry: MeTimelineEntry
     let store: MeSpaceStore
     let colors: MeThemeResolvedColors
+    let journalNoteContent: ((MeTimelineEntry, MeThemeResolvedColors) -> AnyView)?
 
     private var dateParts: (month: String, day: String, time: String) {
         let safeSec = TimeInterval(entry.timestampMs > 0 ? entry.timestampMs : 1_766_651_400_000) / 1_000.0
@@ -460,10 +463,14 @@ private struct MeSpaceEditorialEntryRow: View {
 
                 switch entry.kind {
                 case .journalNote:
-                    Text(verbatim: entry.text)
-                        .font(.system(size: 17, design: .serif))
-                        .lineSpacing(5)
-                        .foregroundStyle(colors.ink)
+                    if let journalNoteContent {
+                        journalNoteContent(entry, colors)
+                    } else {
+                        Text(verbatim: entry.text)
+                            .font(.system(size: 17, design: .serif))
+                            .lineSpacing(5)
+                            .foregroundStyle(colors.ink)
+                    }
                 case .checklist:
                     checklistBody
                 case .promptCard:

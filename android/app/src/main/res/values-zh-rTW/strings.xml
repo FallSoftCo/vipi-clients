@@ -2180,4 +2180,15 @@
     <string name="floor0_swipe_call_me">打給我</string>
     <string name="broadcasts_sync_error_banner">暫時無法傳送，請檢查網路連線後重試。</string>
     <string name="broadcasts_sync_error_dismiss_a11y">關閉錯誤</string>
+    <string name="reaction_label_heart">愛心</string>
+    <string name="reaction_label_thumbs_up">按讚</string>
+    <string name="reaction_label_laugh">大笑</string>
+    <string name="reaction_label_wow">驚訝</string>
+    <string name="reaction_label_sad">難過</string>
+    <string name="reaction_label_pray">感謝</string>
+    <string name="reaction_label_fire">火熱</string>
+    <string name="reaction_label_heart_eyes">超喜歡</string>
+    <string name="reaction_label_clap">鼓掌</string>
+    <string name="reaction_label_sparkles">閃耀</string>
+    <string name="reaction_label_hundred">滿分</string>
 </resources>

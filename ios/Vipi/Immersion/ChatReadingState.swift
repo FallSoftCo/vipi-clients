@@ -54,21 +54,36 @@ struct DisplayedPracticeAudio {
         var frame: CGRect
         var outgoing: Bool
         var allowReaction: Bool = true
+        var hasRestingCue: Bool = false
+        var hasAppliedReactions: Bool = false
+        var isVoiceNote: Bool = false
         let trigger: () -> Void
 
-        func isInReactionCorner(_ point: CGPoint, rtl: Bool) -> Bool {
-            guard frame.contains(point) else { return false }
-            let cornerWidth = min(frame.width * 0.35, min(76, max(28, frame.width * 0.32)))
-            let cornerHeight = min(frame.height * 0.42, min(56, max(28, frame.height * 0.38)))
+        func reactionCornerRect(rtl: Bool) -> CGRect {
             let outerOnRight = rtl ? outgoing : !outgoing
-            let minX = outerOnRight ? (frame.maxX - cornerWidth) : frame.minX
-            let maxX = outerOnRight ? frame.maxX : (frame.minX + cornerWidth)
-            let corner = CGRect(
-                x: minX,
-                y: frame.minY,
-                width: maxX - minX,
-                height: min(frame.height, cornerHeight))
-            return corner.contains(point)
+            let playButtonOnOuterCorner = isVoiceNote && outgoing
+            let insideWidth: CGFloat =
+                playButtonOnOuterCorner
+                ? 0
+                : (isVoiceNote
+                    ? min(frame.width * 0.22, 36)
+                    : min(frame.width * 0.35, min(76, max(28, frame.width * 0.32))))
+            // Extend outside the bubble ONLY when the resting 44pt chip is actually shown.
+            let outsideReach: CGFloat = hasRestingCue ? 40 : 0
+            let topSlop: CGFloat = hasRestingCue ? 12 : 0
+            guard outsideReach > 0 || insideWidth > 0 else { return .null }
+            let height: CGFloat =
+                hasRestingCue
+                ? max(48, min(frame.height * 0.42 + topSlop, 62))
+                : min(frame.height * 0.42, 44)
+            let minX = outerOnRight ? (frame.maxX - insideWidth) : (frame.minX - outsideReach)
+            let maxX = outerOnRight ? (frame.maxX + outsideReach) : (frame.minX + insideWidth)
+            return CGRect(x: minX, y: frame.minY - topSlop, width: maxX - minX, height: height)
+        }
+
+        func isInReactionCorner(_ point: CGPoint, rtl: Bool) -> Bool {
+            let rect = reactionCornerRect(rtl: rtl)
+            return !rect.isNull && !rect.isEmpty && rect.contains(point)
         }
     }
     @ObservationIgnored weak var revealVisit: RevealHintVisit?
@@ -82,6 +97,7 @@ struct DisplayedPracticeAudio {
     @ObservationIgnored private var bubbleFrames: [String: CGRect] = [:]
     @ObservationIgnored private var quoteFrames: [String: QuoteTarget] = [:]
     @ObservationIgnored private var bubbleActions: [UUID: BubbleAction] = [:]
+    @ObservationIgnored private var reactionCueFrames: [UUID: CGRect] = [:]
     @ObservationIgnored private var overlayInteractiveFrames: [String: CGRect] = [:]
     @ObservationIgnored var onOverlayDismiss: (() -> Void)? = nil
     @ObservationIgnored private var lastOverlayDismissAt: TimeInterval = 0
@@ -95,6 +111,11 @@ struct DisplayedPracticeAudio {
     }
     func pointInHint(_ point: CGPoint) -> Bool { hintFrames.values.contains { $0.contains(point) } }
     func removeHintFrame(owner: UUID) { hintFrames.removeValue(forKey: owner) }
+    struct BubbleActionState: Equatable {
+        let allowReaction: Bool
+        let hasRestingCue: Bool
+        let hasAppliedReactions: Bool
+    }
     func registerBubbleAction(_ action: BubbleAction) { bubbleActions[action.id] = action }
     func setBubbleActionAllowed(_ id: UUID, allowed: Bool) {
         bubbleActions[id]?.allowReaction = allowed
@@ -102,20 +123,51 @@ struct DisplayedPracticeAudio {
             cornerArmingMessageID = nil
         }
     }
+    func updateBubbleActionState(
+        _ id: UUID,
+        allowReaction: Bool,
+        hasRestingCue: Bool,
+        hasAppliedReactions: Bool
+    ) {
+        bubbleActions[id]?.allowReaction = allowReaction
+        bubbleActions[id]?.hasRestingCue = hasRestingCue
+        bubbleActions[id]?.hasAppliedReactions = hasAppliedReactions
+        if (!allowReaction || hasAppliedReactions) && cornerArmingMessageID == id {
+            cornerArmingMessageID = nil
+        }
+    }
     func removeBubbleAction(_ id: UUID) {
         bubbleActions.removeValue(forKey: id)
+        reactionCueFrames.removeValue(forKey: id)
         if cornerArmingMessageID == id { cornerArmingMessageID = nil }
+    }
+    func setReactionCueFrame(_ frame: CGRect, for id: UUID) {
+        if frame.isNull || frame.isEmpty {
+            reactionCueFrames.removeValue(forKey: id)
+        } else {
+            reactionCueFrames[id] = frame
+        }
+    }
+    func removeReactionCueFrame(for id: UUID) { reactionCueFrames.removeValue(forKey: id) }
+    func pointInReactionCue(_ point: CGPoint) -> Bool {
+        reactionCueFrames.values.contains { $0.contains(point) }
     }
     func bubbleActionFrame(for id: UUID) -> CGRect? { bubbleActions[id]?.frame }
     func bubbleAction(at point: CGPoint, rtl: Bool = false) -> BubbleAction? {
-        bubbleActions.values.filter { $0.isInReactionCorner(point, rtl: rtl) }.min {
+        if let containing = bubbleActions.values.filter({ $0.frame.contains(point) }).min(by: {
+            $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height
+        }) {
+            return containing.isInReactionCorner(point, rtl: rtl) ? containing : nil
+        }
+        return bubbleActions.values.filter { $0.isInReactionCorner(point, rtl: rtl) }.min {
             $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height
         }
     }
     func cornerArmingCandidateID(at point: CGPoint, rtl: Bool = false) -> UUID? {
         guard !isActionOverlayOpen, !pointInHint(point),
             let action = bubbleAction(at: point, rtl: rtl),
-            action.allowReaction
+            action.allowReaction,
+            !action.hasAppliedReactions
         else { return nil }
         return action.id
     }

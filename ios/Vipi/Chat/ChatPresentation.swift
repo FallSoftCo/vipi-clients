@@ -412,6 +412,8 @@ struct TopOuterReactionOverlay: ViewModifier {
     let badge: AnyView?
     var showRestingCornerHint: Bool = false
     var isCornerArming: Bool = false
+    var onTapReactionCorner: (() -> Void)? = nil
+    var onReactionCueFrame: ((CGRect) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var badgeHeight: CGFloat = 22
@@ -421,6 +423,13 @@ struct TopOuterReactionOverlay: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let showInteractiveResting =
+            badge == nil && !isCornerArming && showRestingCornerHint && onTapReactionCorner != nil
+        let visualInset = showInteractiveResting ? ReactionCornerMetrics.restingVisualInset : 0
+        let cueOffsetY: CGFloat =
+            showInteractiveResting
+            ? -(ReactionCornerMetrics.restingVisualInset + 2)
+            : (isCornerArming ? -3 : -2)
         content
             .overlay(alignment: outgoing ? .topLeading : .topTrailing) {
                 ZStack(alignment: outgoing ? .topLeading : .topTrailing) {
@@ -438,31 +447,53 @@ struct TopOuterReactionOverlay: ViewModifier {
                                     : .scale(scale: 0.65, anchor: outgoing ? .bottomLeading : .bottomTrailing)
                                         .combined(with: .opacity)
                             )
-                    } else if isCornerArming {
+                    }
+                }
+                .animation(
+                    reduceMotion
+                        ? VipiMotion.reducedFade
+                        : (badge != nil ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
+                    value: badge != nil
+                )
+            }
+            .overlay(alignment: outgoing ? .topLeading : .topTrailing) {
+                ZStack {
+                    if badge == nil && isCornerArming {
                         ReactionCornerArmingCue(outgoing: outgoing)
-                            .offset(y: -2)
-                            .alignmentGuide(outgoing ? .leading : .trailing) { d in
-                                outgoing ? d[.trailing] + 4 : d[.leading] - 4
-                            }
+                            .offset(y: cueOffsetY)
                             .transition(
                                 reduceMotion
                                     ? .opacity
                                     : .scale(scale: 0.72, anchor: outgoing ? .bottomLeading : .bottomTrailing)
                                         .combined(with: .opacity)
                             )
-                    } else if showRestingCornerHint {
-                        ReactionCornerRestingMark(outgoing: outgoing)
-                            .offset(y: -2)
-                            .alignmentGuide(outgoing ? .leading : .trailing) { d in
-                                outgoing ? d[.trailing] + 4 : d[.leading] - 4
+                    } else if badge == nil && showRestingCornerHint {
+                        ReactionCornerRestingMark(outgoing: outgoing, onTap: onTapReactionCorner)
+                            .onGeometryChange(for: CGRect.self) {
+                                $0.frame(in: .global)
+                            } action: { frame in
+                                if onTapReactionCorner != nil {
+                                    onReactionCueFrame?(frame)
+                                }
                             }
+                            .onDisappear {
+                                if onTapReactionCorner != nil {
+                                    onReactionCueFrame?(.zero)
+                                }
+                            }
+                            .offset(y: cueOffsetY)
                             .transition(.opacity)
                     }
                 }
+                .fixedSize()
+                // Placed directly on the overlay root so SwiftUI offsets the visible chip 4pt outside the bubble.
+                .alignmentGuide(outgoing ? .leading : .trailing) { d in
+                    outgoing
+                        ? d[.trailing] - visualInset + ReactionCornerMetrics.outwardCornerGap
+                        : d[.leading] + visualInset - ReactionCornerMetrics.outwardCornerGap
+                }
                 .animation(
-                    reduceMotion
-                        ? VipiMotion.reducedFade
-                        : ((badge != nil || isCornerArming) ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
+                    reduceMotion ? VipiMotion.reducedFade : VipiMotion.exitFast,
                     value: badge != nil
                 )
                 .animation(
@@ -488,6 +519,8 @@ struct MessageBubbleRow<Content: View>: View {
     var isCornerArming: Bool = false
     var showRestingCornerHint: Bool = false
     var onBubbleFrame: ((CGRect) -> Void)? = nil
+    var onTapReactionCorner: (() -> Void)? = nil
+    var onReactionCueFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
     let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -496,6 +529,8 @@ struct MessageBubbleRow<Content: View>: View {
         outgoing: Bool, highlighted: Bool = false, isActionTarget: Bool = false,
         isPressed: Bool = false, isCornerArming: Bool = false, showRestingCornerHint: Bool = false,
         onBubbleFrame: ((CGRect) -> Void)? = nil,
+        onTapReactionCorner: (() -> Void)? = nil,
+        onReactionCueFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
         @ViewBuilder content: () -> Content
     ) {
@@ -506,6 +541,8 @@ struct MessageBubbleRow<Content: View>: View {
         self.isCornerArming = isCornerArming
         self.showRestingCornerHint = showRestingCornerHint
         self.onBubbleFrame = onBubbleFrame
+        self.onTapReactionCorner = onTapReactionCorner
+        self.onReactionCueFrame = onReactionCueFrame
         self.topOuterBadge = topOuterBadge
         self.content = content()
     }
@@ -546,7 +583,9 @@ struct MessageBubbleRow<Content: View>: View {
                         outgoing: outgoing,
                         badge: topOuterBadge,
                         showRestingCornerHint: showRestingCornerHint && !isActionTarget,
-                        isCornerArming: isCornerArming && !isActionTarget
+                        isCornerArming: isCornerArming && !isActionTarget,
+                        onTapReactionCorner: onTapReactionCorner,
+                        onReactionCueFrame: onReactionCueFrame
                     )
                 )
                 .scaleEffect(rowScale, anchor: isCornerArming ? (outgoing ? .topLeading : .topTrailing) : .center)

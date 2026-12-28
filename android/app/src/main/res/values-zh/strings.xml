@@ -2180,4 +2180,15 @@
     <string name="floor0_swipe_call_me">打给我</string>
     <string name="broadcasts_sync_error_banner">暂时无法发送，请检查网络连接后重试。</string>
     <string name="broadcasts_sync_error_dismiss_a11y">关闭错误</string>
+    <string name="reaction_label_heart">爱心</string>
+    <string name="reaction_label_thumbs_up">点赞</string>
+    <string name="reaction_label_laugh">大笑</string>
+    <string name="reaction_label_wow">惊讶</string>
+    <string name="reaction_label_sad">难过</string>
+    <string name="reaction_label_pray">感谢</string>
+    <string name="reaction_label_fire">火热</string>
+    <string name="reaction_label_heart_eyes">超喜欢</string>
+    <string name="reaction_label_clap">鼓掌</string>
+    <string name="reaction_label_sparkles">闪耀</string>
+    <string name="reaction_label_hundred">满分</string>
 </resources>

@@ -1,6 +1,7 @@
 import NaturalLanguage
 import SwiftUI
 import VipiCore
+import os
 
 /// Presentation target for the `2×` full-screen offline grammar sheet.
 struct GrammarSheetTarget: Identifiable, Equatable {
@@ -323,7 +324,41 @@ enum GrammarLanguageDetector {
         return score >= 0.60
     }
 
+    private struct ResolveCacheKey: Hashable, Sendable {
+        let rawText: String
+        let cachedPracticeText: String?
+        let cachedPracticeLanguage: String?
+        let cachedInputLanguage: String?
+        let targetLanguage: String
+        let knownLanguage: String
+    }
+
+    private enum ResolveCacheEntry: Sendable {
+        case found(text: String, language: GrammarLanguage)
+        case none
+    }
+
+    private struct ResolveCacheState: Sendable {
+        var entries: [ResolveCacheKey: ResolveCacheEntry] = [:]
+        var order: [ResolveCacheKey] = []
+    }
+
+    static let maxResolveCacheEntries = 256
+    private static let resolveCache = OSAllocatedUnfairLock(initialState: ResolveCacheState())
+
+    static func clearResolveCacheForTesting() {
+        resolveCache.withLock { state in
+            state.entries.removeAll(keepingCapacity: false)
+            state.order.removeAll(keepingCapacity: false)
+        }
+    }
+
+    static var resolveCacheCountForTesting: Int {
+        resolveCache.withLock { $0.entries.count }
+    }
+
     /// Resolves the best `(text, GrammarLanguage)` pair for a chat message or shared text snippet.
+    /// Memoized in a bounded thread-safe LRU cache so SwiftUI `body` passes stay O(1).
     /// Returns `nil` when neither the text nor the translated practice output belongs to the 65 supported packs.
     static func resolveTarget(
         rawText: String,
@@ -336,6 +371,62 @@ enum GrammarLanguageDetector {
         let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
+        let key = ResolveCacheKey(
+            rawText: rawText,
+            cachedPracticeText: cachedPracticeText,
+            cachedPracticeLanguage: cachedPracticeLanguage,
+            cachedInputLanguage: cachedInputLanguage,
+            targetLanguage: targetLanguage,
+            knownLanguage: knownLanguage
+        )
+        if let cached = resolveCache.withLock({ state -> ResolveCacheEntry? in
+            guard let entry = state.entries[key] else { return nil }
+            if let idx = state.order.firstIndex(of: key), idx != state.order.count - 1 {
+                state.order.remove(at: idx)
+                state.order.append(key)
+            }
+            return entry
+        }) {
+            switch cached {
+            case .found(let text, let language):
+                return (text, language)
+            case .none:
+                return nil
+            }
+        }
+
+        let resolved = computeTarget(
+            rawText: rawText,
+            trimmed: trimmed,
+            cachedPracticeText: cachedPracticeText,
+            cachedPracticeLanguage: cachedPracticeLanguage,
+            cachedInputLanguage: cachedInputLanguage,
+            targetLanguage: targetLanguage,
+            knownLanguage: knownLanguage
+        )
+        let entry: ResolveCacheEntry = resolved.map { .found(text: $0.text, language: $0.language) } ?? .none
+        resolveCache.withLock { state in
+            if state.entries[key] == nil {
+                while state.order.count >= maxResolveCacheEntries, let evicted = state.order.first {
+                    state.order.removeFirst()
+                    state.entries.removeValue(forKey: evicted)
+                }
+                state.order.append(key)
+            }
+            state.entries[key] = entry
+        }
+        return resolved
+    }
+
+    private static func computeTarget(
+        rawText: String,
+        trimmed: String,
+        cachedPracticeText: String?,
+        cachedPracticeLanguage: String?,
+        cachedInputLanguage: String?,
+        targetLanguage: String,
+        knownLanguage: String
+    ) -> (text: String, language: GrammarLanguage)? {
         if let pText = cachedPracticeText?.trimmingCharacters(in: .whitespacesAndNewlines),
             !pText.isEmpty,
             let pLang = cachedPracticeLanguage.flatMap(GrammarLanguage.resolve)

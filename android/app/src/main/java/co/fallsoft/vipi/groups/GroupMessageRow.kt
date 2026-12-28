@@ -55,12 +55,15 @@ import co.fallsoft.vipi.chat.VipiMediaBodyHandlers
 import co.fallsoft.vipi.chat.VipiMessageMediaBody
 import co.fallsoft.vipi.chat.VipiVoiceNoteCaptionHost
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.buildGrammarSheetTarget
 import co.fallsoft.vipi.chat.formatQuotedReplySnippet
 import co.fallsoft.vipi.chat.messageSwipes
 import co.fallsoft.vipi.chat.reactionCornerAffordance
+import co.fallsoft.vipi.chat.registerInteractiveCornerBadge
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
 import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -247,88 +250,16 @@ internal fun GroupMessageRow(
         onDismissMenu = { menu = false },
     )
     val bubbleContent: @Composable () -> Unit = {
-        ConversationMessageRow(
-            outgoing = outgoing,
-            bubbleModifier =
-                Modifier.registerBubblePlayback(ctx.gestures, message.renderID)
-                    .then(
-                        if (message.delivery == GroupDelivery.WITHHELD) Modifier
-                        else
-                            Modifier.messageSwipes(
-                                ctx.gestures,
-                                message.id.toString(),
-                                outgoing = outgoing,
-                                quote,
-                            ) {
-                                menu = true
-                            }
-                    )
-                    .testTag("message-row-${message.id}"),
-            highlighted = state.highlight == message.id,
-            spotlight = state.spotlight,
-            cornerOverlayModifier =
-                if (message.delivery == GroupDelivery.WITHHELD) Modifier
-                else
-                    Modifier.reactionCornerAffordance(
-                        outgoing = outgoing,
-                        showRestingCue = false,
-                        arming = ctx.gestures.actions.cornerArmingId == message.id.toString(),
-                    ),
-            topPadding = if (!outgoing && state.burst.showSenderName) 2.dp else 10.dp,
-            topOuterBadge =
-                if (message.delivery == GroupDelivery.WITHHELD) null
-                else {
-                    {
-                        val arming = ctx.gestures.actions.cornerArmingId == message.id.toString()
-                        if (reactions.isNotEmpty()) {
-                            AppliedReactionsBadge(
-                                reactions = reactions,
-                                author = ctx.author,
-                                onOpenBar = { menu = true },
-                            )
-                        } else {
-                            RestingReactionPlusBadge(
-                                visible = state.showReactionCornerHint && !arming
-                            )
-                        }
-                    }
-                },
-        ) {
-            if (message.delivery == GroupDelivery.WITHHELD) {
-                Column(
-                    Modifier.padding(top = 8.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    GroupWithheldBubbleNotice(
-                        withheldReason = message.withheldReason,
-                        senderName = name,
-                        onCopyDraft = actions.onCopyDraft,
-                        onInfo = actions.onInfo,
-                    )
-                }
-            } else {
-                BubbleFooterColumn(
-                    quote =
-                        message.features.reply?.let { q ->
-                            { GroupMessageQuoteSlot(ctx, state, actions, q, motionEnabled) }
-                        },
-                    body = {
-                        GroupMessageBodySlot(ctx, message, meta, actions) { voiceElapsedMs = it }
-                    },
-                    footer = {
-                        GroupMessageFooterSlot(
-                            ctx = ctx,
-                            state = state,
-                            actions = actions,
-                            meta = meta,
-                            menu = menu,
-                            onMenuChange = { menu = it },
-                            quote = quote,
-                        )
-                    },
-                )
-            }
-        }
+        GroupMessageBubbleSlot(
+            ctx = ctx,
+            state = state,
+            actions = actions,
+            meta = meta,
+            menu = menu,
+            onMenuChange = { menu = it },
+            quote = quote,
+            onVoiceElapsedChanged = { voiceElapsedMs = it },
+        )
     }
     ConversationTranscriptItem(rowModifier) {
         Column(Modifier.fillMaxWidth()) {
@@ -363,6 +294,132 @@ internal fun GroupMessageRow(
                     ctx.chat.openGroupMedia(ctx.groupID, message.sender, activeVoice, voiceRepo)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GroupMessageBubbleSlot(
+    ctx: GroupMessageRowContext,
+    state: GroupMessageRowState,
+    actions: GroupMessageRowActions,
+    meta: GroupMessageMetaInfo,
+    menu: Boolean,
+    onMenuChange: (Boolean) -> Unit,
+    quote: () -> Unit,
+    onVoiceElapsedChanged: (Long) -> Unit,
+) {
+    val motionEnabled = rememberVipiMotionEnabled()
+    val message = state.message
+    val msgId = message.id.toString()
+    val withheld = message.delivery == GroupDelivery.WITHHELD
+    val grammarEnabled = !withheld && message.text.isNotBlank()
+    val inlineGrammarOpen = grammarEnabled && ctx.gestures.actions.inlineGrammarMessageId == msgId
+    val grammarA11yLabel = stringResource(R.string.grammar_menu_action)
+    val grammarCustomAction: (() -> Unit)? =
+        if (grammarEnabled) {
+            {
+                if (inlineGrammarOpen) ctx.gestures.actions.promoteToFullGrammar(msgId)
+                else ctx.gestures.actions.openInlineGrammar(msgId)
+            }
+        } else null
+    val topPadding =
+        if (!meta.outgoing && state.burst.showSenderName) {
+            if (state.showReactionCornerHint) 8.dp else 2.dp
+        } else 10.dp
+    ConversationMessageRow(
+        outgoing = meta.outgoing,
+        bubbleModifier =
+            Modifier.registerBubblePlayback(ctx.gestures, message.renderID)
+                .then(
+                    if (withheld) Modifier
+                    else
+                        Modifier.messageSwipes(
+                            ctx.gestures,
+                            msgId,
+                            outgoing = meta.outgoing,
+                            reply = quote,
+                            grammarLabel = if (grammarEnabled) grammarA11yLabel else null,
+                            grammarAction = grammarCustomAction,
+                        ) {
+                            onMenuChange(true)
+                        }
+                )
+                .testTag("message-row-${message.id}"),
+        bubblePinchModifier = Modifier,
+        highlighted = state.highlight == message.id,
+        spotlight = state.spotlight,
+        cornerOverlayModifier =
+            if (withheld) Modifier
+            else
+                Modifier.reactionCornerAffordance(
+                    outgoing = meta.outgoing,
+                    showRestingCue = false,
+                    arming = ctx.gestures.actions.cornerArmingId == msgId,
+                ),
+        topPadding = topPadding,
+        topOuterBadge =
+            if (!withheld && meta.reactions.isNotEmpty()) {
+                {
+                    AppliedReactionsBadge(
+                        reactions = meta.reactions,
+                        author = ctx.author,
+                        onOpenBar = { onMenuChange(true) },
+                        modifier =
+                            Modifier.registerInteractiveCornerBadge(
+                                ctx.gestures.actions,
+                                "badge:$msgId",
+                            ),
+                    )
+                }
+            } else null,
+        topOuterHint =
+            if (!withheld && meta.reactions.isEmpty()) {
+                {
+                    RestingReactionPlusBadge(
+                        visible = state.showReactionCornerHint,
+                        arming = ctx.gestures.actions.cornerArmingId == msgId,
+                        onOpenBar = { onMenuChange(true) },
+                        modifier =
+                            Modifier.registerInteractiveCornerBadge(
+                                ctx.gestures.actions,
+                                "hint:$msgId",
+                            ),
+                    )
+                }
+            } else null,
+    ) {
+        if (withheld) {
+            Column(
+                Modifier.padding(top = 8.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                GroupWithheldBubbleNotice(
+                    withheldReason = message.withheldReason,
+                    senderName = meta.name,
+                    onCopyDraft = actions.onCopyDraft,
+                    onInfo = actions.onInfo,
+                )
+            }
+        } else {
+            BubbleFooterColumn(
+                quote =
+                    message.features.reply?.let { q ->
+                        { GroupMessageQuoteSlot(ctx, state, actions, q, motionEnabled) }
+                    },
+                body = { GroupMessageBodySlot(ctx, message, meta, actions, onVoiceElapsedChanged) },
+                footer = {
+                    GroupMessageFooterSlot(
+                        ctx = ctx,
+                        state = state,
+                        actions = actions,
+                        meta = meta,
+                        menu = menu,
+                        onMenuChange = onMenuChange,
+                        quote = quote,
+                    )
+                },
+            )
         }
     }
 }
@@ -513,6 +570,37 @@ private fun GroupMessageBodySlot(
                 onError = { actions.onActionError(true) },
             ),
     )
+    val msgId = message.id.toString()
+    if (
+        message.delivery != GroupDelivery.WITHHELD &&
+            message.text.isNotBlank() &&
+            ctx.gestures.actions.inlineGrammarMessageId == msgId
+    ) {
+        val inlineTarget =
+            buildGrammarSheetTarget(
+                messageId = msgId,
+                text = message.text,
+                translationState = ctx.translation,
+                renderId = message.renderID,
+                fallbackLanguage = ctx.translation.target,
+            )
+        GrammarZoomInlineSection(
+            target = inlineTarget,
+            onExpandFull = { tokIdx -> ctx.gestures.actions.promoteToFullGrammar(msgId, tokIdx) },
+            onCollapse = { ctx.gestures.actions.collapseInlineGrammar(msgId) },
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            conversationSpeech = ctx.audio.speech,
+            conversationTarget = ctx.translation.target,
+            onBeforeSpeak = {
+                if (ctx.audio.enabled || ctx.audio.manualMessage != null) {
+                    ctx.audio.stopPlayback()
+                }
+            },
+            onInlineBoundsChanged = { bounds ->
+                ctx.gestures.registerInlineGrammarBounds(msgId, bounds)
+            },
+        )
+    }
     if (
         message.delivery in setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
     ) {

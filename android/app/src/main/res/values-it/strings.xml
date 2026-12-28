@@ -2197,4 +2197,15 @@
     <string name="floor0_swipe_call_me">Chiamami</string>
     <string name="broadcasts_sync_error_banner">Impossibile consegnare al momento. Controlla la connessione e riprova.</string>
     <string name="broadcasts_sync_error_dismiss_a11y">Chiudi errore</string>
+    <string name="reaction_label_heart">Cuore</string>
+    <string name="reaction_label_thumbs_up">Pollice in su</string>
+    <string name="reaction_label_laugh">Risata</string>
+    <string name="reaction_label_wow">Sorpreso</string>
+    <string name="reaction_label_sad">Triste</string>
+    <string name="reaction_label_pray">Grazie</string>
+    <string name="reaction_label_fire">Fuoco</string>
+    <string name="reaction_label_heart_eyes">Adoro</string>
+    <string name="reaction_label_clap">Applausi</string>
+    <string name="reaction_label_sparkles">Scintille</string>
+    <string name="reaction_label_hundred">Cento</string>
 </resources>

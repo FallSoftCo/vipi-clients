@@ -2197,4 +2197,15 @@
     <string name="floor0_swipe_call_me">Appelle-moi</string>
     <string name="broadcasts_sync_error_banner">Impossible d’envoyer pour le moment. Vérifiez votre connexion et réessayez.</string>
     <string name="broadcasts_sync_error_dismiss_a11y">Fermer l’erreur</string>
+    <string name="reaction_label_heart">Cœur</string>
+    <string name="reaction_label_thumbs_up">Pouce levé</string>
+    <string name="reaction_label_laugh">Rire</string>
+    <string name="reaction_label_wow">Surpris</string>
+    <string name="reaction_label_sad">Triste</string>
+    <string name="reaction_label_pray">Merci</string>
+    <string name="reaction_label_fire">Feu</string>
+    <string name="reaction_label_heart_eyes">Adore</string>
+    <string name="reaction_label_clap">Applaudissements</string>
+    <string name="reaction_label_sparkles">Étincelles</string>
+    <string name="reaction_label_hundred">Cent</string>
 </resources>

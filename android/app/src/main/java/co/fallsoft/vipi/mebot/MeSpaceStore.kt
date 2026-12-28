@@ -34,6 +34,9 @@ class MeSpaceStore(
         )
         private set
 
+    val targetLanguage: String
+        get() = engine.targetLanguage
+
     var activeTheme by mutableStateOf(MeSpaceAppTheme.GUAVA_CREAM)
         private set
 

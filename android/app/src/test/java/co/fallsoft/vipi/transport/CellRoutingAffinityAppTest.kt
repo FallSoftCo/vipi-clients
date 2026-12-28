@@ -1439,6 +1439,12 @@ class CellRoutingAffinityAppTest {
                 )
             )
             assertEquals(2, cellCalls.get())
+
+            // ignoreCooldown bypasses cooldown (used right after PUT /v1/me -> 200 follows a
+            // pre-profile GET /v1/cell -> 404).
+            assertTrue(gate.tryAcquire(nowMonoMs = 40_001L, ignoreCooldown = true))
+            assertFalse(gate.tryAcquire(nowMonoMs = 40_002L, ignoreCooldown = true))
+            gate.release()
         } finally {
             release.countDown()
             server.stop(0)
@@ -1687,5 +1693,103 @@ class CellRoutingAffinityAppTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun createProfileHomeCellSkipsSaveOnSessionRevisionOrUserMismatch() {
+        val baseUrl = CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
+        val records = makePrivateRecords()
+        records.write(
+            "session",
+            IdentityAuthority.VIPI_PRODUCTION.tag(
+                JSONObject()
+                    .put("userID", "user_profile_a")
+                    .put("accessToken", "token-a")
+                    .put("refreshToken", "rt-a")
+                    .put("refreshedAtMs", System.currentTimeMillis())
+            ),
+        )
+        val auth = Authentication(appContextOrNull = null, records = records)
+        val client =
+            ServiceClient(auth, "user_profile_a", endpoint = baseUrl, http = OkHttpClient())
+        val startRevision = auth.signInRevision
+        val startUser = auth.userID
+        assertEquals("user_profile_a", startUser)
+
+        val euProfile = JSONObject().put("home_public_url", "https://eu.api.mambovipi.app")
+        val apProfile = JSONObject().put("home_public_url", "https://ap.api.mambovipi.app")
+
+        // Mismatched revision must NOT save stale home_public_url.
+        assertNull(
+            co.fallsoft.vipi.chat.persistCreatedProfileHomeCellIfUnchanged(
+                serviceClient = client,
+                records = records,
+                profileJson = apProfile,
+                startRevision = startRevision - 1,
+                startUser = startUser,
+                shouldCommit = { true },
+            )
+        )
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+
+        // Mismatched userID must NOT save stale home_public_url.
+        assertNull(
+            co.fallsoft.vipi.chat.persistCreatedProfileHomeCellIfUnchanged(
+                serviceClient = client,
+                records = records,
+                profileJson = apProfile,
+                startRevision = startRevision,
+                startUser = "user_other_account",
+                shouldCommit = { true },
+            )
+        )
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+
+        // Closed session (shouldCommit == false) must NOT save home_public_url.
+        assertNull(
+            co.fallsoft.vipi.chat.persistCreatedProfileHomeCellIfUnchanged(
+                serviceClient = client,
+                records = records,
+                profileJson = euProfile,
+                startRevision = startRevision,
+                startUser = startUser,
+                shouldCommit = { false },
+            )
+        )
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+
+        // Matching revision, user, and open session persists valid home_public_url.
+        val saved =
+            co.fallsoft.vipi.chat.persistCreatedProfileHomeCellIfUnchanged(
+                serviceClient = client,
+                records = records,
+                profileJson = euProfile,
+                startRevision = startRevision,
+                startUser = startUser,
+                shouldCommit = { true },
+            )
+        assertEquals("https://eu.api.mambovipi.app", saved)
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.load(records))
+        assertEquals("https://eu.api.mambovipi.app", CellRoutingStore.getActivePinnedUrl())
+
+        // Signing out (bumping signInRevision and clearing userID) rejects late in-flight save.
+        auth.signOutLocally()
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
+        assertNull(
+            co.fallsoft.vipi.chat.persistCreatedProfileHomeCellIfUnchanged(
+                serviceClient = client,
+                records = records,
+                profileJson = apProfile,
+                startRevision = startRevision,
+                startUser = startUser,
+                shouldCommit = { true },
+            )
+        )
+        assertNull(CellRoutingStore.load(records))
+        assertNull(CellRoutingStore.getActivePinnedUrl())
     }
 }

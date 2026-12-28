@@ -1,6 +1,17 @@
 import SwiftUI
 import VipiCore
 
+private struct VipiMessageSwipingKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var vipiMessageSwiping: Bool {
+        get { self[VipiMessageSwipingKey.self] }
+        set { self[VipiMessageSwipingKey.self] = newValue }
+    }
+}
+
 struct MessagePan: UIGestureRecognizerRepresentable {
     let outgoing: Bool
     let rtl: Bool
@@ -97,7 +108,7 @@ struct MessagePan: UIGestureRecognizerRepresentable {
         let pan = Pan()
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
-        pan.cancelsTouchesInView = false
+        pan.cancelsTouchesInView = true
         return pan
     }
     func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
@@ -160,6 +171,7 @@ struct MessageSwipeActions: ViewModifier {
                     .accessibilityHidden(true)
             }
             content
+                .environment(\.vipiMessageSwiping, abs(offset) > 4)
                 .offset(x: visualOffset)
         }
         .contentShape(Rectangle())

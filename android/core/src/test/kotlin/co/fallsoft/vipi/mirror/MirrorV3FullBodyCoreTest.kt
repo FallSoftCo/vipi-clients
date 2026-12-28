@@ -263,7 +263,8 @@ class MirrorV3FullBodyCoreTest {
         assertEquals("grizzly_bear", bearFit.appliedSpeciesFitSlots["headwear"])
 
         // Per-species zOffset override must shift compiled effectiveZ with true 3D ear occlusion
-        // (red_fox beanie_knit: -88 -> 62 behind ears_front on FRONT, 150 on BACK; bucket_hat: +3 -> 153).
+        // (red_fox beanie_knit: -88 -> 62 behind ears_front on FRONT, 150 on BACK; bucket_hat: +3
+        // -> 153).
         val foxBeanie =
             MirrorLayerGraph.compileScene(
                 identity =

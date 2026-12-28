@@ -137,7 +137,10 @@ extension FriendConversationView {
                 let restingHintID = restingReactionCornerMessageID
                 ForEach(ui.messages) { item in
                     let reactionEntries = messageReactions(item)
+                    let hasReactions = reactionEntries.contains { $0.emoji != nil }
                     let allowReaction = ui.supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
+                    let canReact = !isMessageRequest && allowReaction
+                    let showRestingCue = item.id == restingHintID && canReact && !hasReactions
                     let isActionTarget = ui.selectedActions == item.id && !isMessageRequest
                     VStack(spacing: 10) {
                         if let digest = ui.unreadDigest, digest.firstUnreadMessageID == item.id {
@@ -158,6 +161,14 @@ extension FriendConversationView {
                                 date: messageDate(item), targetLanguage: languageSelection.target,
                                 showingMeaning: state.chatReading.showingMeaning)
                         }
+                        let directGrammar =
+                            (!isMessageRequest && !item.hasMediaOnlyPlaceholder)
+                            ? resolvedDirectGrammar(item) : nil
+                        let isInlineGrammarOpen =
+                            ui.overlayRegistry.inlineGrammarMessageID == item.id && directGrammar != nil
+                        let isFullGrammarOpen = ui.overlayRegistry.grammarSheet?.id == item.id
+                        let grammarZoomLevel: GrammarZoomLevel =
+                            isFullGrammarOpen ? .fullSheet : (isInlineGrammarOpen ? .inlineGloss : .resting)
                         MessageBubbleRow(
                             outgoing: item.outgoing,
                             highlighted: ui.highlightedMessage == item.id,
@@ -170,16 +181,25 @@ extension FriendConversationView {
                                 if !isMessageRequest {
                                     state.chatReading.registerBubbleAction(
                                         .init(
-                                            id: item.id, frame: frame, outgoing: item.outgoing,
-                                            allowReaction: true
+                                            id: item.id,
+                                            frame: frame,
+                                            outgoing: item.outgoing,
+                                            allowReaction: allowReaction,
+                                            hasRestingCue: showRestingCue && !isActionTarget,
+                                            hasAppliedReactions: hasReactions,
+                                            isVoiceNote: item.hasVoiceOnlyPlaceholder
                                         ) { ui.selectedActions = item.id })
                                 }
                             },
-                            topOuterBadge: reactionEntries.contains { $0.emoji != nil }
+                            onTapReactionCorner: canReact ? { ui.selectedActions = item.id } : nil,
+                            onReactionCueFrame: { frame in
+                                state.chatReading.setReactionCueFrame(frame, for: item.id)
+                            },
+                            topOuterBadge: hasReactions
                                 ? AnyView(
                                     AppliedReactionsBadge(
                                         targetID: item.id, account: chat.profile?.id ?? UUID(),
-                                        entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
+                                        entries: reactionEntries, allowReaction: canReact,
                                         name: authorName,
                                         onOpenBar: { if !isMessageRequest { ui.selectedActions = item.id } })) : nil
                         ) {
@@ -191,7 +211,7 @@ extension FriendConversationView {
                                 VStack(alignment: .leading, spacing: 6) {
                                     linkDecoration(item)
                                     directAttachmentsSection(item)
-                                    directMessageBodyContent(item)
+                                    directMessageBodyContent(item, resolvedGrammar: directGrammar)
                                 }
                                 Group {
                                     if isMessageRequest {
@@ -199,19 +219,60 @@ extension FriendConversationView {
                                     } else if item.hasVoiceOnlyPlaceholder {
                                         voiceNoteMetadata(item)
                                     } else {
-                                        actionMetadata(item)
+                                        actionMetadata(item, resolvedGrammar: directGrammar)
                                     }
                                 }
                                 .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
                             }
-                        }.modifier(
+                        }
+                        .contentShape(Rectangle())
+                        .grammarPinchZoom(
+                            level: grammarZoomLevel,
+                            isAvailable: directGrammar != nil,
+                            onExpandInline: {
+                                ui.overlayRegistry.inlineGrammarMessageID = item.id
+                            },
+                            onExpandFull: {
+                                guard let resolved = directGrammar else { return }
+                                ui.overlayRegistry.inlineGrammarMessageID = item.id
+                                ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                    id: item.id,
+                                    text: resolved.text,
+                                    language: resolved.language.rawValue,
+                                    speech: ui.speech,
+                                    allowCellularDownloads: state.allowCellularDownloads
+                                )
+                            },
+                            onCollapseInline: {
+                                if ui.overlayRegistry.inlineGrammarMessageID == item.id {
+                                    ui.overlayRegistry.inlineGrammarMessageID = nil
+                                }
+                            },
+                            onCollapseFull: {
+                                if ui.overlayRegistry.grammarSheet?.id == item.id {
+                                    ui.overlayRegistry.grammarSheet = nil
+                                }
+                            }
+                        )
+                        .modifier(
                             MessageSwipeActions(
                                 outgoing: item.outgoing,
                                 reply: { if !isMessageRequest { startReply(item) } },
                                 actions: { if !isMessageRequest { ui.selectedActions = item.id } })
                         )
-                        .onChange(of: isMessageRequest) { _, request in
-                            state.chatReading.setBubbleActionAllowed(item.id, allowed: !request)
+                        .onChange(
+                            of: ChatReadingState.BubbleActionState(
+                                allowReaction: canReact,
+                                hasRestingCue: showRestingCue && !isActionTarget,
+                                hasAppliedReactions: hasReactions
+                            )
+                        ) { _, actionState in
+                            state.chatReading.updateBubbleActionState(
+                                item.id,
+                                allowReaction: actionState.allowReaction,
+                                hasRestingCue: actionState.hasRestingCue,
+                                hasAppliedReactions: actionState.hasAppliedReactions
+                            )
                         }
                         .id(item.id)
                         .onGeometryChange(for: CGRect.self) {
@@ -225,6 +286,7 @@ extension FriendConversationView {
                         .onDisappear {
                             messageFrames.removeValue(forKey: item.id)
                             state.chatReading.removeBubbleAction(item.id)
+                            state.chatReading.removeReactionCueFrame(for: item.id)
                             state.chatReading.removeBubbleFrame(for: item.id.uuidString)
                             state.chatReading.removeQuoteFrame(for: item.id.uuidString)
                             ui.overlayRegistry.items.removeValue(forKey: item.id)
@@ -637,7 +699,10 @@ extension FriendConversationView {
         )
     }
 
-    @ViewBuilder func directMessageBodyContent(_ item: ChatItem) -> some View {
+    @ViewBuilder func directMessageBodyContent(
+        _ item: ChatItem,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?
+    ) -> some View {
         let allowStructuredCards = !isMessageRequest && chat.isTrustedLive(peer) && !blocked
         let hasStructuredCard =
             allowStructuredCards
@@ -648,7 +713,7 @@ extension FriendConversationView {
                 .padding(.horizontal, 6).padding(.top, 6)
         } else if !item.hasMediaOnlyPlaceholder {
             if ui.overlayRegistry.inlineGrammarMessageID == item.id,
-                let resolved = resolvedDirectGrammar(item)
+                let resolved = resolvedGrammar
             {
                 let gText = resolved.text
                 let gLang = resolved.language.rawValue
@@ -667,7 +732,11 @@ extension FriendConversationView {
                             allowCellularDownloads: state.allowCellularDownloads
                         )
                     },
-                    onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
+                    onCollapse: {
+                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                            ui.overlayRegistry.inlineGrammarMessageID = nil
+                        }
+                    }
                 )
                 .padding(.horizontal, 6).padding(.top, 6)
             } else {
@@ -690,7 +759,10 @@ extension FriendConversationView {
     func messageReactions(_ item: ChatItem) -> [MessageReactions.Entry] {
         ui.reactionsSnapshot[item.id] ?? []
     }
-    @ViewBuilder func actionMetadata(_ item: ChatItem) -> some View {
+    @ViewBuilder func actionMetadata(
+        _ item: ChatItem,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?
+    ) -> some View {
         if let account = chat.profile?.id {
             let target = actionTarget(item, account: account)
             let entries = messageReactions(item)
@@ -707,8 +779,7 @@ extension FriendConversationView {
                 onPinDecision: !isMessageRequest && !blocked && item.collabObj == nil
                     && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? { ui.collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
-                onGrammar: !isMessageRequest && !item.hasMediaOnlyPlaceholder
-                    && resolvedDirectGrammar(item) != nil
+                onGrammar: !isMessageRequest && !item.hasMediaOnlyPlaceholder && resolvedGrammar != nil
                     ? { ui.overlayRegistry.inlineGrammarMessageID = item.id } : nil,
                 overlayRegistry: ui.overlayRegistry,
                 reply: { startReply(item) },

@@ -1063,6 +1063,8 @@ struct HomeView: View {
             coordinator: state.spatialShell, chat: chat, userId: authentication.session?.userID,
             isGuest: chat?.isGuestAccount == true || authentication.isGuest,
             isRootPathEmpty: path.isEmpty, usesFullBleedHorizonHeader: usesFullBleedHorizonHeader,
+            targetLanguage: state.targetLanguage, knownLanguage: state.knownLanguage,
+            allowCellularDownloads: state.allowCellularDownloads,
             searchQuery: $searchQuery, callbacks: spatialHostCallbacks)
     }
 

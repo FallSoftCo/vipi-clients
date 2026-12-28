@@ -4,10 +4,21 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddReaction
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -20,16 +31,31 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import java.util.UUID
+
+internal val REACTION_HINT_CHIP_DIAMETER = 28.dp
+internal val REACTION_HINT_TOUCH_TARGET = 48.dp
+internal val REACTION_HINT_OUTER_GAP = 4.dp
+internal val REACTION_HINT_CENTER_Y_FROM_TOP = 14.dp
 
 internal object ReactionCornerHintStore {
     const val SCOPE = "local"
@@ -237,50 +263,77 @@ internal fun Modifier.reactionCornerAffordance(
 }
 
 /**
- * Renders the resting `+` reaction discovery mark on the outer bubble shoulder (outside `Surface`
- * clip) so it never overlaps message text, timestamps, reaction counts, or bubble tails on compact
- * widths or RTL layouts.
+ * Renders the resting reaction discovery chip cleanly outside the top-outer bubble shoulder with a
+ * crisp elevated surface, legible smiley-plus icon, and a 48.dp accessible tap/hold target so it
+ * never overlaps message text, timestamps, reaction counts, or bubble borders in LTR or RTL.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RestingReactionPlusBadge(
     visible: Boolean,
-    restingTint: Color = vipiPalette().secondary,
+    onOpenBar: () -> Unit,
+    arming: Boolean = false,
+    restingTint: Color = vipiPalette().ink,
+    modifier: Modifier = Modifier,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
+    val armDimAlpha by
+        animateFloatAsState(
+            targetValue = if (arming) 0.55f else 1f,
+            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
+            label = "reaction-hint-arm-dim",
+        )
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(VipiMotion.inkCrossfadeSpec(motionEnabled)),
         exit =
             fadeOut(if (motionEnabled) VipiMotion.exitFastSpec(true) else VipiMotion.ReducedFade),
     ) {
-        val surfaceFill = vipiPalette().surface
-        Canvas(Modifier.size(16.dp)) {
-            val radius = 6.5.dp.toPx()
-            val center = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(color = surfaceFill.copy(alpha = 0.94f), radius = radius, center = center)
-            drawCircle(
-                color = restingTint.copy(alpha = 0.28f),
-                radius = radius,
-                center = center,
-                style = Stroke(width = 1.dp.toPx()),
-            )
-            val plusColor = restingTint.copy(alpha = 0.68f)
-            val arm = 2.6.dp.toPx()
-            val strokePx = 1.25.dp.toPx()
-            drawLine(
-                color = plusColor,
-                start = Offset(center.x - arm, center.y),
-                end = Offset(center.x + arm, center.y),
-                strokeWidth = strokePx,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = plusColor,
-                start = Offset(center.x, center.y - arm),
-                end = Offset(center.x, center.y + arm),
-                strokeWidth = strokePx,
-                cap = StrokeCap.Round,
-            )
+        val palette = vipiPalette()
+        val view = LocalView.current
+        val reactLabel = stringResource(R.string.message_react_action)
+        val light = palette.canvas.luminance() > 0.5f
+        val chipFill = (if (light) palette.surface else palette.incoming).copy(alpha = 0.96f)
+        val borderColor = palette.outline.copy(alpha = 0.55f)
+        val iconTint = restingTint.copy(alpha = 0.84f)
+        val triggerOpen = {
+            VipiHaptics.reactionMenuOpen(view)
+            onOpenBar()
+        }
+        Box(
+            modifier =
+                modifier
+                    .size(REACTION_HINT_TOUCH_TARGET)
+                    .graphicsLayer { alpha = armDimAlpha }
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = reactLabel,
+                        onClick = triggerOpen,
+                        onLongClickLabel = reactLabel,
+                        onLongClick = triggerOpen,
+                    )
+                    .semantics { contentDescription = reactLabel }
+                    .testTag("reaction-corner-hint"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                modifier = Modifier.size(REACTION_HINT_CHIP_DIAMETER),
+                shape = CircleShape,
+                color = chipFill,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, borderColor),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.AddReaction,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = iconTint,
+                    )
+                }
+            }
         }
     }
 }

@@ -63,9 +63,13 @@ import co.fallsoft.vipi.chat.VipiProfileShellMode
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
 import co.fallsoft.vipi.immersion.GrammarCatalog
+import co.fallsoft.vipi.immersion.GrammarLanguageDetection
 import co.fallsoft.vipi.immersion.GrammarOverlayHost
 import co.fallsoft.vipi.immersion.GrammarSheetTarget
+import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
+import co.fallsoft.vipi.immersion.grammarPinchZoom
 import co.fallsoft.vipi.mebot.MeBotContact
+import co.fallsoft.vipi.mebot.MeJournalGrammarHooks
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
 import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
@@ -454,6 +458,7 @@ private fun SpatialFloorMinus1CenterMeStage(
         val mirrorCatalog =
             remember(mirrorState.installedPackIds) { coordinator.mirrorVault.currentCatalog() }
         var editingSelfDisplayName by remember { mutableStateOf(false) }
+        val meGrammar = rememberMeJournalGrammarController(coordinator.meStore.targetLanguage)
         val ownProfile = chat?.profile
         val selfLivingData =
             remember(ownProfile, coordinator.meStore.horizonRhythm) {
@@ -493,6 +498,7 @@ private fun SpatialFloorMinus1CenterMeStage(
                     },
                     onSelectDirectoryDestination = { coordinator.routeMeDirectoryDestination(it) },
                     onReturnToChats = { coordinator.jumpToChats() },
+                    journalGrammarHooks = meGrammar.hooks,
                 ),
             modifier = Modifier.fillMaxSize(),
             timelineListState = meListState,
@@ -574,7 +580,101 @@ private fun SpatialFloorMinus1CenterMeStage(
         if (editingSelfDisplayName && chat != null) {
             EditDisplayNameDialog(chat) { editingSelfDisplayName = false }
         }
+        GrammarOverlayHost(
+            target = meGrammar.fullTarget,
+            onDismiss = meGrammar.onDismiss,
+            conversationTarget = coordinator.meStore.targetLanguage,
+            onShrinkToInline = meGrammar.onShrinkToInline,
+        )
     }
+}
+
+private class MeJournalGrammarController(
+    val hooks: MeJournalGrammarHooks,
+    val fullTarget: GrammarSheetTarget?,
+    val onDismiss: () -> Unit,
+    val onShrinkToInline: (() -> Unit)?,
+)
+
+@Composable
+private fun rememberMeJournalGrammarController(
+    fallbackLanguage: String
+): MeJournalGrammarController {
+    var inlineEntryId by remember { mutableStateOf<String?>(null) }
+    var fullTarget by remember { mutableStateOf<GrammarSheetTarget?>(null) }
+    val grammarA11yLabel = stringResource(R.string.grammar_menu_action)
+    val buildTarget: (String, String, Int, Int) -> GrammarSheetTarget =
+        { entryId, text, zoom, tokIdx ->
+            val lang =
+                GrammarLanguageDetection.detectForMessage(
+                    text = text,
+                    preferredLanguage = null,
+                    fallbackLanguage = fallbackLanguage,
+                )
+            GrammarSheetTarget(
+                messageId = "me:$entryId",
+                text = text,
+                language = lang,
+                initialZoomLevel = zoom,
+                initialTokIdx = tokIdx,
+            )
+        }
+    val hooks =
+        remember(inlineEntryId, fallbackLanguage, grammarA11yLabel) {
+            MeJournalGrammarHooks(
+                inlineEntryId = inlineEntryId,
+                wrapEntry = { entryId, text, inlineExpanded, content ->
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .grammarPinchZoom(
+                                    currentLevel = if (inlineExpanded) 1 else 0,
+                                    enabled = text.isNotBlank(),
+                                    accessibilityLabel = grammarA11yLabel,
+                                    onZoomLevelChange = { next ->
+                                        when (next) {
+                                            0 -> if (inlineEntryId == entryId) inlineEntryId = null
+                                            1 -> inlineEntryId = entryId
+                                            2 -> {
+                                                inlineEntryId = entryId
+                                                fullTarget = buildTarget(entryId, text, 2, -1)
+                                            }
+                                        }
+                                    },
+                                )
+                    ) {
+                        content()
+                    }
+                },
+                inlineContent = { entryId, text ->
+                    GrammarZoomInlineSection(
+                        target =
+                            remember(entryId, text, fallbackLanguage) {
+                                buildTarget(entryId, text, 1, -1)
+                            },
+                        onExpandFull = { tokIdx ->
+                            inlineEntryId = entryId
+                            fullTarget = buildTarget(entryId, text, 2, tokIdx)
+                        },
+                        onCollapse = { if (inlineEntryId == entryId) inlineEntryId = null },
+                        conversationTarget = fallbackLanguage,
+                    )
+                },
+            )
+        }
+    val active = fullTarget
+    return MeJournalGrammarController(
+        hooks = hooks,
+        fullTarget = active,
+        onDismiss = { fullTarget = null },
+        onShrinkToInline =
+            if (active != null) {
+                {
+                    inlineEntryId = active.messageId.removePrefix("me:")
+                    fullTarget = null
+                }
+            } else null,
+    )
 }
 
 private fun rememberFloorMinus1HeaderPullModifier(

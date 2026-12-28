@@ -39,22 +39,65 @@ enum ReactionCornerHintStore {
     }
 }
 
-/// Whisper-quiet Day-1 resting corner micro-cue (~26% secondary ink) anchored at the top-outer shoulder.
+enum ReactionCornerMetrics {
+    static let outwardCornerGap: CGFloat = 4
+    static let restingChipSize: CGFloat = 26
+    static let armingChipSize: CGFloat = 28
+    static let restingTapTargetSize: CGFloat = 44
+    static let restingVisualInset: CGFloat = (restingTapTargetSize - restingChipSize) / 2
+}
+
+/// Clearly visible, tactile Day-1 resting reaction chip anchored outside the top-outer bubble corner.
 struct ReactionCornerRestingMark: View {
     let outgoing: Bool
+    var onTap: (() -> Void)? = nil
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.vipiMessageSwiping) private var isMessageSwiping
 
-    var body: some View {
+    private var chip: some View {
         Image(systemName: "face.smiling")
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(VipiDesign.secondary.opacity(0.26))
-            .padding(4)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(VipiDesign.ink.opacity(0.82))
+            .frame(
+                width: ReactionCornerMetrics.restingChipSize,
+                height: ReactionCornerMetrics.restingChipSize
+            )
             .background(
                 Circle()
-                    .fill(VipiDesign.surface.opacity(0.58))
-                    .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder.opacity(0.30), lineWidth: 0.5))
+                    .fill(VipiDesign.surface.opacity(0.96))
+                    .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder.opacity(0.55), lineWidth: 1))
             )
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            .shadow(
+                color: .black.opacity(colorScheme == .dark ? 0.28 : 0.12),
+                radius: 3,
+                y: 1
+            )
+    }
+
+    var body: some View {
+        if let onTap {
+            Button {
+                guard !isMessageSwiping else { return }
+                VipiHaptics.reactionMenuOpen()
+                onTap()
+            } label: {
+                chip
+                    .frame(
+                        width: ReactionCornerMetrics.restingTapTargetSize,
+                        height: ReactionCornerMetrics.restingTapTargetSize
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isMessageSwiping)
+            .allowsHitTesting(!isMessageSwiping)
+            .accessibilityLabel("React to message")
+            .accessibilityIdentifier("reaction-corner-cue")
+        } else {
+            chip
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -64,14 +107,17 @@ struct ReactionCornerArmingCue: View {
 
     var body: some View {
         Image(systemName: "face.smiling")
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(VipiDesign.highlight)
-            .padding(5)
+            .frame(
+                width: ReactionCornerMetrics.armingChipSize,
+                height: ReactionCornerMetrics.armingChipSize
+            )
             .background(
                 Circle()
                     .fill(VipiDesign.surface)
-                    .overlay(Circle().strokeBorder(VipiDesign.highlight.opacity(0.45), lineWidth: 1))
-                    .shadow(color: VipiDesign.highlight.opacity(0.25), radius: 7, y: 1)
+                    .overlay(Circle().strokeBorder(VipiDesign.highlight.opacity(0.55), lineWidth: 1.25))
+                    .shadow(color: VipiDesign.highlight.opacity(0.28), radius: 7, y: 1)
             )
             .allowsHitTesting(false)
             .accessibilityHidden(true)

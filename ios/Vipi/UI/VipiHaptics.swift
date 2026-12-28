@@ -20,6 +20,8 @@ enum VipiHaptics {
     private static let voiceDiscardGenerator = UINotificationFeedbackGenerator()
     private static let immersionRevealGenerator = UIImpactFeedbackGenerator(style: .soft)
     private static let scriptSwitchGenerator = UIImpactFeedbackGenerator(style: .soft)
+    private static let grammarZoomStepGenerator = UIImpactFeedbackGenerator(style: .light)
+    private static let grammarZoomFullGenerator = UIImpactFeedbackGenerator(style: .medium)
 
     static func prepareSwipeThresholdArm() {
         swipeArmGenerator.prepare()
@@ -67,6 +69,19 @@ enum VipiHaptics {
 
     static func scriptSwitchDoubleTap() {
         scriptSwitchGenerator.impactOccurred(intensity: 0.60)
+    }
+
+    static func prepareGrammarZoom() {
+        grammarZoomStepGenerator.prepare()
+        grammarZoomFullGenerator.prepare()
+    }
+
+    static func grammarZoomStep() {
+        grammarZoomStepGenerator.impactOccurred(intensity: 0.72)
+    }
+
+    static func grammarZoomFull() {
+        grammarZoomFullGenerator.impactOccurred(intensity: 0.85)
     }
 
     static func prepareSelection() {

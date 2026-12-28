@@ -722,10 +722,11 @@ internal class CellAffinityRefreshGate(
     private var lastAttemptMonoMs = Long.MIN_VALUE
 
     @Synchronized
-    fun tryAcquire(nowMonoMs: Long): Boolean {
+    fun tryAcquire(nowMonoMs: Long, ignoreCooldown: Boolean = false): Boolean {
         if (inFlight) return false
         if (
-            lastAttemptMonoMs != Long.MIN_VALUE &&
+            !ignoreCooldown &&
+                lastAttemptMonoMs != Long.MIN_VALUE &&
                 (nowMonoMs < lastAttemptMonoMs || nowMonoMs - lastAttemptMonoMs < cooldownMs)
         ) {
             return false
@@ -774,9 +775,10 @@ internal fun launchHomeCellAffinityRefresh(
     device: DeviceCredential?,
     nowMonoMs: Long,
     isClosed: () -> Boolean,
+    ignoreCooldown: Boolean = false,
 ): Job? {
     if (isClosed() || !client.useDynamicHomeCell) return null
-    if (!gate.tryAcquire(nowMonoMs)) return null
+    if (!gate.tryAcquire(nowMonoMs, ignoreCooldown = ignoreCooldown)) return null
     val job =
         try {
             scope.launch {
@@ -803,6 +805,7 @@ internal fun launchHomeCellAffinityRefresh(
 internal fun refreshHomeCellAffinityBestEffort(
     session: ChatSession,
     nowMonoMs: Long = System.nanoTime() / 1_000_000L,
+    ignoreCooldown: Boolean = false,
 ) {
     val client = session.sessionApi as? ServiceClient ?: return
     launchHomeCellAffinityRefresh(
@@ -813,6 +816,7 @@ internal fun refreshHomeCellAffinityBestEffort(
         device = session.sessionCore?.device,
         nowMonoMs = nowMonoMs,
         isClosed = { session.isSessionClosed },
+        ignoreCooldown = ignoreCooldown,
     )
 }
 
@@ -866,6 +870,34 @@ internal suspend fun relocateHomeCellForProfileConflict(
     }
 }
 
+internal fun persistCreatedProfileHomeCellIfUnchanged(
+    serviceClient: ServiceClient,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    profileJson: JSONObject,
+    startRevision: Int,
+    startUser: String?,
+    shouldCommit: () -> Boolean,
+): String? {
+    if (!serviceClient.useDynamicHomeCell) return null
+    val url =
+        CellRoutingStore.parseHomePublicUrlFromCellObject(
+            profileJson,
+            serviceClient.bootstrapEndpointUrl,
+        ) ?: return null
+    var saved: String? = null
+    serviceClient.authentication.runIfSessionUnchanged(startRevision, startUser) {
+        if (shouldCommit()) {
+            saved =
+                CellRoutingStore.save(
+                    records,
+                    url,
+                    bootstrapBaseUrl = serviceClient.bootstrapEndpointUrl,
+                )
+        }
+    }
+    return saved
+}
+
 internal suspend fun ChatSession.createProfileAccount(username: String, name: String) {
     if (busy || isSessionClosed) return
     busy = true
@@ -876,7 +908,10 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
     try {
         while (true) {
             try {
-                applyServerProfile(
+                val serviceClient = sessionApi as? ServiceClient
+                val startRevision = serviceClient?.authentication?.signInRevision
+                val startUser = serviceClient?.authentication?.userID
+                val createdProfile =
                     sessionRequest(
                         "PUT",
                         "/v1/me",
@@ -884,7 +919,25 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
                             .put("username", username.trim().lowercase())
                             .put("display_name", name),
                     )
-                )
+                applyServerProfile(createdProfile)
+                ensureSessionOpen()
+                currentCoroutineContext().ensureActive()
+                if (
+                    serviceClient != null &&
+                        serviceClient.useDynamicHomeCell &&
+                        startRevision != null
+                ) {
+                    vaultWork.run {
+                        persistCreatedProfileHomeCellIfUnchanged(
+                            serviceClient = serviceClient,
+                            records = sessionRecords,
+                            profileJson = createdProfile,
+                            startRevision = startRevision,
+                            startUser = startUser,
+                            shouldCommit = { !isSessionClosed },
+                        )
+                    }
+                }
                 profileSaved = true
                 provisionDeviceAndKeys()
                 break
@@ -931,7 +984,10 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
         busy = false
     }
     if (ready) {
-        refreshHomeCellAffinityBestEffort(this)
+        refreshHomeCellAffinityBestEffort(
+            this,
+            ignoreCooldown = CellRoutingStore.getActivePinnedUrl() == null,
+        )
         reconcileTimezoneTravelAsync()
         synchronize()
     }

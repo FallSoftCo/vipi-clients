@@ -423,9 +423,9 @@ extension FriendConversationView {
 
     @ViewBuilder func voiceNoteMetadata(_ item: ChatItem) -> some View {
         if item.outgoing || item.state == "imported" {
-            actionMetadata(item)
+            actionMetadata(item, resolvedGrammar: nil)
         } else {
-            actionMetadata(item)
+            actionMetadata(item, resolvedGrammar: nil)
                 .contextMenu {
                     Button("Report message", systemImage: "flag") { ui.reporting = HumanReportSelection(message: item) }
                 }

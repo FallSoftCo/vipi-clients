@@ -2197,4 +2197,15 @@
     <string name="floor0_swipe_call_me">Llámame</string>
     <string name="broadcasts_sync_error_banner">No se pudo entregar en este momento. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="broadcasts_sync_error_dismiss_a11y">Descartar error</string>
+    <string name="reaction_label_heart">Corazón</string>
+    <string name="reaction_label_thumbs_up">Me gusta</string>
+    <string name="reaction_label_laugh">Risa</string>
+    <string name="reaction_label_wow">Sorpresa</string>
+    <string name="reaction_label_sad">Tristeza</string>
+    <string name="reaction_label_pray">Gracias</string>
+    <string name="reaction_label_fire">Fuego</string>
+    <string name="reaction_label_heart_eyes">Me encanta</string>
+    <string name="reaction_label_clap">Aplausos</string>
+    <string name="reaction_label_sparkles">Brillos</string>
+    <string name="reaction_label_hundred">Cien</string>
 </resources>

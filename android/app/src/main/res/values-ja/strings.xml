@@ -2180,4 +2180,15 @@
     <string name="floor0_swipe_call_me">電話して</string>
     <string name="broadcasts_sync_error_banner">現在送信できませんでした。接続を確認してもう一度お試しください。</string>
     <string name="broadcasts_sync_error_dismiss_a11y">エラーを閉じる</string>
+    <string name="reaction_label_heart">ハート</string>
+    <string name="reaction_label_thumbs_up">いいね</string>
+    <string name="reaction_label_laugh">笑い</string>
+    <string name="reaction_label_wow">驚き</string>
+    <string name="reaction_label_sad">悲しい</string>
+    <string name="reaction_label_pray">ありがとう</string>
+    <string name="reaction_label_fire">炎</string>
+    <string name="reaction_label_heart_eyes">大好き</string>
+    <string name="reaction_label_clap">拍手</string>
+    <string name="reaction_label_sparkles">きらめき</string>
+    <string name="reaction_label_hundred">100点</string>
 </resources>

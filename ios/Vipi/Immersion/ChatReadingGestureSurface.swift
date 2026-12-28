@@ -81,14 +81,81 @@ struct InertTextReservation: UIViewRepresentable {
     }
 }
 
+/// Non-failing touch tracker that stays in `.possible` for the entire lifetime of active
+/// touches so multi-touch suppression never resets mid-pinch and also observes touches
+/// beginning on interactive controls such as `1×` inline grammar cards.
+@MainActor final class MultiTouchTracker: UIGestureRecognizer {
+    var onMultiTouchBegan: (() -> Void)?
+    private(set) var isMultiTouchActive = false
+    private(set) var lastMultiTouchAt: TimeInterval = 0
+    private var activeTouchIDs: Set<ObjectIdentifier> = []
+
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    func recordTouchesBegan(_ ids: [ObjectIdentifier]) {
+        for id in ids { activeTouchIDs.insert(id) }
+        if activeTouchIDs.count >= 2 && !isMultiTouchActive {
+            isMultiTouchActive = true
+            onMultiTouchBegan?()
+        }
+    }
+
+    func recordTouchesEnded(_ ids: [ObjectIdentifier], now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        for id in ids { activeTouchIDs.remove(id) }
+        if activeTouchIDs.isEmpty && isMultiTouchActive {
+            isMultiTouchActive = false
+            lastMultiTouchAt = now
+        }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        recordTouchesBegan(touches.map(ObjectIdentifier.init))
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if activeTouchIDs.count >= 2 && !isMultiTouchActive {
+            isMultiTouchActive = true
+            onMultiTouchBegan?()
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        recordTouchesEnded(touches.map(ObjectIdentifier.init))
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        recordTouchesEnded(touches.map(ObjectIdentifier.init))
+    }
+
+    override func reset() {
+        activeTouchIDs.removeAll()
+        if isMultiTouchActive {
+            isMultiTouchActive = false
+            lastMultiTouchAt = ProcessInfo.processInfo.systemUptime
+        }
+        super.reset()
+    }
+}
+
 @MainActor private final class TouchPressRecognizer: UIGestureRecognizer {
     var onPressBegan: ((CGPoint) -> Void)?
     var onPressEnded: (() -> Void)?
+    var isMultiTouchActive: () -> Bool = { false }
     private var origin: CGPoint?
     private var trackingPress = false
 
     override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
     override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    func cancelActivePress() {
+        finishPress()
+        if state == .began || state == .changed {
+            state = .cancelled
+        } else if state == .possible {
+            state = .failed
+        }
+    }
 
     private func finishPress() {
         guard trackingPress else { return }
@@ -98,6 +165,10 @@ struct InertTextReservation: UIViewRepresentable {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if isMultiTouchActive() || touches.count > 1 || (event.allTouches?.count ?? 0) > 1 {
+            cancelActivePress()
+            return
+        }
         guard state == .possible, let touch = touches.first else { return }
         let window = (view as? UIWindow) ?? view?.window
         let point = touch.location(in: window)
@@ -108,6 +179,10 @@ struct InertTextReservation: UIViewRepresentable {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if isMultiTouchActive() || touches.count > 1 {
+            cancelActivePress()
+            return
+        }
         guard let start = origin, let touch = touches.first else { return }
         let window = (view as? UIWindow) ?? view?.window
         let current = touch.location(in: window)
@@ -149,6 +224,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         var onTouch: (() -> Void)?
         private weak var installedWindow: UIWindow?
         private var lastTouchRequiresDoubleTapFailure = false
+        private lazy var multiTouch = MultiTouchTracker()
         private lazy var press = TouchPressRecognizer()
         private lazy var single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         private lazy var double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
@@ -166,10 +242,16 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             double.numberOfTapsRequired = 2
             hold.minimumPressDuration = 0.35
             hold.allowableMovement = 10
+            multiTouch.delaysTouchesBegan = false
+            multiTouch.delaysTouchesEnded = false
             press.delaysTouchesBegan = false
             press.delaysTouchesEnded = false
+            press.isMultiTouchActive = { [weak self] in
+                self?.multiTouch.isMultiTouchActive ?? false
+            }
             press.onPressBegan = { [weak self] point in
                 guard let self, let window = self.installedWindow else { return }
+                guard !self.multiTouch.isMultiTouchActive else { return }
                 let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
                 if let cornerID = self.reading.cornerArmingCandidateID(at: point, rtl: rtl) {
                     self.reading.setPressedMessage(nil)
@@ -183,7 +265,16 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                 self?.reading.setPressedMessage(nil)
                 self?.reading.setCornerArmingMessage(nil)
             }
-            for recognizer in [press, single, double, hold] {
+            multiTouch.onMultiTouchBegan = { [weak self] in
+                guard let self else { return }
+                self.press.cancelActivePress()
+                self.reading.setPressedMessage(nil)
+                self.reading.setCornerArmingMessage(nil)
+                if self.reading.holding {
+                    self.reading.releaseHold()
+                }
+            }
+            for recognizer in [multiTouch, press, single, double, hold] {
                 recognizer.delegate = self
                 recognizer.cancelsTouchesInView = false
                 window.addGestureRecognizer(recognizer)
@@ -191,8 +282,11 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             installedWindow = window
         }
         func detach() {
-            for recognizer in [press, single, double, hold] { installedWindow?.removeGestureRecognizer(recognizer) }
+            for recognizer in [multiTouch, press, single, double, hold] {
+                installedWindow?.removeGestureRecognizer(recognizer)
+            }
             installedWindow = nil
+            multiTouch.reset()
             reading.setPressedMessage(nil)
             reading.setCornerArmingMessage(nil)
             reading.releaseHold()
@@ -201,6 +295,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
+            if otherGestureRecognizer === multiTouch || gestureRecognizer === multiTouch { return false }
             if otherGestureRecognizer === press || gestureRecognizer === press { return false }
             if otherGestureRecognizer === hold { return true }
             if gestureRecognizer === single && otherGestureRecognizer === double {
@@ -208,47 +303,71 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             }
             return false
         }
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            guard let window, !isHidden, alpha > 0, bounds.width > 0, bounds.height > 0,
-                convert(bounds, to: window).contains(touch.location(in: window))
-            else { return false }
-            onTouch?()
-            let point = touch.location(in: window)
-            if gestureRecognizer === single {
-                lastTouchRequiresDoubleTapFailure = reading.rowSupportsDoubleTap(at: point)
-            }
-            if reading.isActionOverlayOpen && reading.pointInOverlayControls(point) { return false }
-            // VoiceOver owns its double tap. Equivalent named native actions remain available.
-            if UIAccessibility.isVoiceOverRunning || reading.pointInHint(point) { return false }
-            var view = touch.view
+        private func isBlockedControl(_ touchView: UIView?) -> Bool {
+            var view = touchView
             while let candidate = view {
                 if candidate is UIControl
                     || (candidate.isAccessibilityElement && candidate.accessibilityTraits.contains(.button))
                     || candidate is UINavigationBar || candidate is UIToolbar
                     || (candidate as? UITextView)?.isEditable == true || candidate is UITextField
                 {
-                    return false
+                    return true
                 }
                 view = candidate.superview
             }
+            return false
+        }
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let window, !isHidden, alpha > 0, bounds.width > 0, bounds.height > 0,
+                convert(bounds, to: window).contains(touch.location(in: window))
+            else { return false }
+            // MultiTouchTracker unconditionally observes all touches in the timeline, including 1× grammar cards.
+            if gestureRecognizer === multiTouch { return true }
+            if multiTouch.isMultiTouchActive { return false }
+            onTouch?()
+            let point = touch.location(in: window)
+            if gestureRecognizer === single {
+                lastTouchRequiresDoubleTapFailure = reading.rowSupportsDoubleTap(at: point)
+            }
+            if reading.isActionOverlayOpen && reading.pointInOverlayControls(point) { return false }
+            // Let the direct-tap reaction chip button own all touch gestures without firing hold, press, playback, or dismissal.
+            if reading.pointInReactionCue(point) { return false }
+            // VoiceOver owns its double tap. Equivalent named native actions remain available.
+            if UIAccessibility.isVoiceOverRunning || reading.pointInHint(point) { return false }
+            if isBlockedControl(touch.view) { return false }
             let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
             if gestureRecognizer === press {
                 return reading.cornerArmingCandidateID(at: point, rtl: rtl) != nil
                     || reading.pressableMessageID(at: point) != nil
             }
+            if gestureRecognizer === hold, reading.cornerArmingCandidateID(at: point, rtl: rtl) != nil {
+                VipiHaptics.prepareReactionMenuOpen()
+            }
+            return true
+        }
+        override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             if gestureRecognizer === hold {
-                if reading.cornerArmingCandidateID(at: point, rtl: rtl) != nil {
-                    VipiHaptics.prepareReactionMenuOpen()
-                }
+                return !multiTouch.isMultiTouchActive && gestureRecognizer.numberOfTouches == 1
+            }
+            if gestureRecognizer === single || gestureRecognizer === double {
+                return !multiTouch.isMultiTouchActive
             }
             return true
         }
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
         ) -> Bool {
-            gestureRecognizer === press || other === press
+            gestureRecognizer === multiTouch || other === multiTouch
+                || gestureRecognizer === press || other === press
+                || gestureRecognizer is UIPinchGestureRecognizer
+                || other is UIPinchGestureRecognizer
         }
         @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+            if multiTouch.isMultiTouchActive
+                || ProcessInfo.processInfo.systemUptime - multiTouch.lastMultiTouchAt < 0.25
+            {
+                return
+            }
             if gesture.state == .ended, let window {
                 let point = gesture.location(in: window)
                 if reading.isActionOverlayOpen && !reading.pointInOverlayControls(point) {
@@ -259,6 +378,11 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             }
         }
         @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) {
+            if multiTouch.isMultiTouchActive
+                || ProcessInfo.processInfo.systemUptime - multiTouch.lastMultiTouchAt < 0.25
+            {
+                return
+            }
             if gesture.state == .ended, let window {
                 let point = gesture.location(in: window)
                 if reading.rowSupportsScriptSwitch(at: point) {
@@ -270,10 +394,14 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         @objc private func held(_ gesture: UILongPressGestureRecognizer) {
             switch gesture.state {
             case .began:
+                guard gesture.numberOfTouches == 1, !multiTouch.isMultiTouchActive else { return }
                 if let window {
                     let point = gesture.location(in: window)
                     let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
-                    if let bubble = reading.bubbleAction(at: point, rtl: rtl), bubble.allowReaction {
+                    if let bubble = reading.bubbleAction(at: point, rtl: rtl),
+                        bubble.allowReaction,
+                        !bubble.hasAppliedReactions
+                    {
                         reading.hold(at: point)
                         VipiHaptics.reactionMenuOpen()
                         bubble.trigger()

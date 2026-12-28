@@ -2269,4 +2269,15 @@
     <string name="floor0_swipe_call_me">اتصل بي</string>
     <string name="broadcasts_sync_error_banner">تعذّر الإرسال الآن. تحقّق من اتصالك وحاول مرة أخرى.</string>
     <string name="broadcasts_sync_error_dismiss_a11y">إغلاق الخطأ</string>
+    <string name="reaction_label_heart">قلب</string>
+    <string name="reaction_label_thumbs_up">إعجاب</string>
+    <string name="reaction_label_laugh">ضحك</string>
+    <string name="reaction_label_wow">مندهش</string>
+    <string name="reaction_label_sad">حزين</string>
+    <string name="reaction_label_pray">شكراً</string>
+    <string name="reaction_label_fire">رائع</string>
+    <string name="reaction_label_heart_eyes">أحبه جداً</string>
+    <string name="reaction_label_clap">تصفيق</string>
+    <string name="reaction_label_sparkles">بريق</string>
+    <string name="reaction_label_hundred">مئة بالمئة</string>
 </resources>

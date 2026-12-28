@@ -72,6 +72,9 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
     let isGuest: Bool
     let isRootPathEmpty: Bool
     var usesFullBleedHorizonHeader: Bool = false
+    var targetLanguage: String? = nil
+    var knownLanguage: String? = nil
+    var allowCellularDownloads: Bool? = nil
     @Binding var searchQuery: String
     let callbacks: SpatialShellHostCallbacks
 
@@ -126,7 +129,9 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                     if coordinator.currentFloor == .minus1Me {
                         SpatialFloorMinus1StageView(
                             coordinator: coordinator, chat: chat,
-                            isRtl: layoutDirection == .rightToLeft, callbacks: callbacks
+                            isRtl: layoutDirection == .rightToLeft, callbacks: callbacks,
+                            targetLanguage: targetLanguage, knownLanguage: knownLanguage,
+                            allowCellularDownloads: allowCellularDownloads
                         )
                         .transition(
                             reduceMotion
@@ -433,6 +438,11 @@ struct SpatialFloorMinus1StageView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var editingDisplayName = false
     @State private var meTimelineIsAtTop = true
+    @State private var inlineMeGrammarEntryID: String?
+    @State private var meGrammarSheetTarget: MeGrammarSheetTarget?
+    var targetLanguage: String? = nil
+    var knownLanguage: String? = nil
+    var allowCellularDownloads: Bool? = nil
 
     var body: some View {
         let sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
@@ -441,105 +451,78 @@ struct SpatialFloorMinus1StageView: View {
             sanctuaryDesaturated: sanctuaryActive
         )
 
-        switch coordinator.minus1SideRoom {
-        case .leadingMirror:
-            MirrorStudioSheet(vault: coordinator.mirrorVault, onClose: { coordinator.returnToCenterMe() })
-                .accessibilityIdentifier("spatial-floor-minus1-mirror")
-        case .trailingAloneTime:
-            AloneTimeSanctuaryView(
-                store: coordinator.aloneTimeStore, theme: coordinator.meStore.activeTheme,
-                trustedContacts: SpatialShellProjection.buildTrustedContacts(chat: chat),
-                onBackToMe: { coordinator.returnToCenterMe() },
-                onForwardUnwindNoteToMe: { coordinator.saveOmnibarNoteToMe($0) }
-            )
-            .gesture(
-                DragGesture(minimumDistance: 24).onEnded { value in
-                    coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
-                }
-            )
-            .accessibilityIdentifier("spatial-floor-minus1-alone-time")
-        case .centerMe:
-            let rawIdentity =
-                coordinator.mirrorVault.state.activeIdentity
-                ?? coordinator.mirrorVault.loadOrDefaultIdentity()
-            let avatarPortrait = MirrorIdentityDescriptor(
-                version: rawIdentity.version,
-                revision: rawIdentity.revision,
-                mode: .avatar,
-                speciesId: rawIdentity.speciesId,
-                parts: rawIdentity.parts,
-                tints: rawIdentity.tints,
-                fallbacks: rawIdentity.fallbacks,
-                phaseSeed: rawIdentity.phaseSeed
-            )
-            MeSpaceView(
-                store: coordinator.meStore, sanctuaryActive: sanctuaryActive,
-                callbacks: MeSpaceCallbacks(
-                    onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
-                    onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-                    onOpenPeerChat: { rawPeer in
-                        if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
-                            coordinator.returnToChatsForNavigation()
-                            callbacks.onOpenPeer(uuid)
-                        }
-                    },
-                    onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
-                    onReturnToChats: { coordinator.jumpToChats() },
-                    onTopPullChanged: { pullDownPt, isAtTop in
-                        coordinator.onTopPullChanged(
-                            pullDistancePt: pullDownPt,
-                            gestureStartedAtTop: isAtTop
-                        )
-                    },
-                    onTopPullRelease: { pullDownPt, velPt, isAtTop in
-                        coordinator.onTopPullReleaseFromMe(
-                            pullDownPt: pullDownPt,
-                            flingVelocityPtPerSec: velPt,
-                            isAtTop: isAtTop,
-                            reduceMotion: reduceMotion
-                        )
-                    },
-                    onTimelineAtTopChanged: { isAtTop in
-                        meTimelineIsAtTop = isAtTop
+        Group {
+            switch coordinator.minus1SideRoom {
+            case .leadingMirror:
+                MirrorStudioSheet(vault: coordinator.mirrorVault, onClose: { coordinator.returnToCenterMe() })
+                    .accessibilityIdentifier("spatial-floor-minus1-mirror")
+            case .trailingAloneTime:
+                AloneTimeSanctuaryView(
+                    store: coordinator.aloneTimeStore, theme: coordinator.meStore.activeTheme,
+                    trustedContacts: SpatialShellProjection.buildTrustedContacts(chat: chat),
+                    onBackToMe: { coordinator.returnToCenterMe() },
+                    onForwardUnwindNoteToMe: { coordinator.saveOmnibarNoteToMe($0) }
+                )
+                .gesture(
+                    DragGesture(minimumDistance: 24).onEnded { value in
+                        coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
                     }
-                ),
-                wizardView: AnyView(
-                    MeFirstRunWizardView(
-                        store: coordinator.meStore,
-                        colors: colors,
-                        mirrorVault: coordinator.mirrorVault,
-                        onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) }
-                    )
-                ),
-                portraitBadge: AnyView(
-                    MirrorAvatarCanvas(
-                        identity: avatarPortrait,
-                        catalog: coordinator.mirrorVault.currentCatalog(),
-                        surface: .mirrorStudio,
-                        activeClips: [],
-                        explicitReduceMotion: true,
-                        showHybridCornerBadge: false,
-                        borderless: false,
-                        framing: .portrait
-                    )
-                ),
-                profileHeader: AnyView(
-                    VipiProfileShellView(
-                        mode: .self(
-                            profile: selfLivingProfileData(),
-                            actions: VipiProfileSelfActions(
-                                onEditDisplayName: {
-                                    if chat != nil, chat?.isGuestAccount != true {
-                                        editingDisplayName = true
-                                    }
-                                },
-                                onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) },
-                                onOpenRhythmWizard: { coordinator.meStore.openSetupWizard() },
-                                onOpenAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-                                onOpenSettings: { callbacks.onOpenSettings() }
+                )
+                .accessibilityIdentifier("spatial-floor-minus1-alone-time")
+            case .centerMe:
+                let rawIdentity =
+                    coordinator.mirrorVault.state.activeIdentity
+                    ?? coordinator.mirrorVault.loadOrDefaultIdentity()
+                let avatarPortrait = MirrorIdentityDescriptor(
+                    version: rawIdentity.version,
+                    revision: rawIdentity.revision,
+                    mode: .avatar,
+                    speciesId: rawIdentity.speciesId,
+                    parts: rawIdentity.parts,
+                    tints: rawIdentity.tints,
+                    fallbacks: rawIdentity.fallbacks,
+                    phaseSeed: rawIdentity.phaseSeed
+                )
+                MeSpaceView(
+                    store: coordinator.meStore, sanctuaryActive: sanctuaryActive,
+                    callbacks: MeSpaceCallbacks(
+                        onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
+                        onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
+                        onOpenPeerChat: { rawPeer in
+                            if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
+                                coordinator.returnToChatsForNavigation()
+                                callbacks.onOpenPeer(uuid)
+                            }
+                        },
+                        onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
+                        onReturnToChats: { coordinator.jumpToChats() },
+                        onTopPullChanged: { pullDownPt, isAtTop in
+                            coordinator.onTopPullChanged(
+                                pullDistancePt: pullDownPt,
+                                gestureStartedAtTop: isAtTop
                             )
+                        },
+                        onTopPullRelease: { pullDownPt, velPt, isAtTop in
+                            coordinator.onTopPullReleaseFromMe(
+                                pullDownPt: pullDownPt,
+                                flingVelocityPtPerSec: velPt,
+                                isAtTop: isAtTop,
+                                reduceMotion: reduceMotion
+                            )
+                        },
+                        onTimelineAtTopChanged: { isAtTop in
+                            meTimelineIsAtTop = isAtTop
+                        }
+                    ),
+                    wizardView: AnyView(
+                        MeFirstRunWizardView(
+                            store: coordinator.meStore,
+                            colors: colors,
+                            mirrorVault: coordinator.mirrorVault,
+                            onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) }
                         )
-                    ) {
+                    ),
+                    portraitBadge: AnyView(
                         MirrorAvatarCanvas(
                             identity: avatarPortrait,
                             catalog: coordinator.mirrorVault.currentCatalog(),
@@ -550,70 +533,126 @@ struct SpatialFloorMinus1StageView: View {
                             borderless: false,
                             framing: .portrait
                         )
-                    }
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 12)
-                            .onChanged { value in
-                                guard meTimelineIsAtTop,
-                                    !coordinator.meStore.shouldPresentSetupWizard,
-                                    value.translation.height > 0,
-                                    abs(value.translation.height)
-                                        > abs(value.translation.width)
-                                        * SpatialFloorTransitionEngine.verticalDominanceRatio
-                                else { return }
-                                coordinator.onTopPullChanged(
-                                    pullDistancePt: Int(value.translation.height),
-                                    gestureStartedAtTop: meTimelineIsAtTop
+                    ),
+                    profileHeader: AnyView(
+                        VipiProfileShellView(
+                            mode: .self(
+                                profile: selfLivingProfileData(),
+                                actions: VipiProfileSelfActions(
+                                    onEditDisplayName: {
+                                        if chat != nil, chat?.isGuestAccount != true {
+                                            editingDisplayName = true
+                                        }
+                                    },
+                                    onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) },
+                                    onOpenRhythmWizard: { coordinator.meStore.openSetupWizard() },
+                                    onOpenAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
+                                    onOpenSettings: { callbacks.onOpenSettings() }
                                 )
-                            }
-                            .onEnded { value in
-                                let dyPt = Int(value.translation.height)
-                                let velPt =
-                                    Int(value.predictedEndTranslation.height - value.translation.height)
-                                    * 3
-                                coordinator.onTopPullChanged(
-                                    pullDistancePt: 0,
-                                    gestureStartedAtTop: meTimelineIsAtTop
-                                )
-                                guard !coordinator.meStore.shouldPresentSetupWizard,
-                                    SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
-                                        dxPt: value.translation.width,
-                                        dyPt: value.translation.height,
-                                        isAtTop: meTimelineIsAtTop,
-                                        sideRoom: coordinator.minus1SideRoom,
-                                        flingVelocityPtPerSec: velPt
+                            )
+                        ) {
+                            MirrorAvatarCanvas(
+                                identity: avatarPortrait,
+                                catalog: coordinator.mirrorVault.currentCatalog(),
+                                surface: .mirrorStudio,
+                                activeClips: [],
+                                explicitReduceMotion: true,
+                                showHybridCornerBadge: false,
+                                borderless: false,
+                                framing: .portrait
+                            )
+                        }
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 12)
+                                .onChanged { value in
+                                    guard meTimelineIsAtTop,
+                                        !coordinator.meStore.shouldPresentSetupWizard,
+                                        value.translation.height > 0,
+                                        abs(value.translation.height)
+                                            > abs(value.translation.width)
+                                            * SpatialFloorTransitionEngine.verticalDominanceRatio
+                                    else { return }
+                                    coordinator.onTopPullChanged(
+                                        pullDistancePt: Int(value.translation.height),
+                                        gestureStartedAtTop: meTimelineIsAtTop
                                     )
-                                else { return }
-                                if coordinator.onTopPullReleaseFromMe(
-                                    pullDownPt: dyPt,
-                                    flingVelocityPtPerSec: velPt,
-                                    isAtTop: meTimelineIsAtTop,
-                                    reduceMotion: reduceMotion
-                                ) {
-                                    VipiHaptics.selectionChanged()
                                 }
-                            }
-                    )
-                ),
-                topPullFraction: coordinator.meExitPullFraction,
-                topScrollTolerancePt: SpatialFloorTransitionEngine.meTopScrollTolerancePt
-            )
-            .sheet(isPresented: $editingDisplayName) {
-                if let chat { EditDisplayNameSheet(chat: chat) }
-            }
-            .background(colors.canvas.ignoresSafeArea())
-            .gesture(
-                DragGesture(minimumDistance: 24).onEnded { value in
-                    guard
-                        SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(
-                            dxPt: value.translation.width,
-                            dyPt: value.translation.height
+                                .onEnded { value in
+                                    let dyPt = Int(value.translation.height)
+                                    let velPt =
+                                        Int(value.predictedEndTranslation.height - value.translation.height)
+                                        * 3
+                                    coordinator.onTopPullChanged(
+                                        pullDistancePt: 0,
+                                        gestureStartedAtTop: meTimelineIsAtTop
+                                    )
+                                    guard !coordinator.meStore.shouldPresentSetupWizard,
+                                        SpatialFloorTransitionEngine.shouldExitMeByHeaderPullDown(
+                                            dxPt: value.translation.width,
+                                            dyPt: value.translation.height,
+                                            isAtTop: meTimelineIsAtTop,
+                                            sideRoom: coordinator.minus1SideRoom,
+                                            flingVelocityPtPerSec: velPt
+                                        )
+                                    else { return }
+                                    if coordinator.onTopPullReleaseFromMe(
+                                        pullDownPt: dyPt,
+                                        flingVelocityPtPerSec: velPt,
+                                        isAtTop: meTimelineIsAtTop,
+                                        reduceMotion: reduceMotion
+                                    ) {
+                                        VipiHaptics.selectionChanged()
+                                    }
+                                }
                         )
-                    else { return }
-                    coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
+                    ),
+                    journalNoteContent: { entry, entryColors in
+                        AnyView(
+                            MeJournalGrammarNoteView(
+                                entry: entry,
+                                colors: entryColors,
+                                targetLanguage: targetLanguage ?? coordinator.meStore.engine.targetLanguage,
+                                knownLanguage: knownLanguage ?? coordinator.meStore.engine.knownLanguage,
+                                allowCellularDownloads: allowCellularDownloads
+                                    ?? CellularDownloadPreference.isAllowed(),
+                                inlineGrammarEntryID: $inlineMeGrammarEntryID,
+                                grammarSheetTarget: $meGrammarSheetTarget
+                            )
+                        )
+                    },
+                    topPullFraction: coordinator.meExitPullFraction,
+                    topScrollTolerancePt: SpatialFloorTransitionEngine.meTopScrollTolerancePt
+                )
+                .sheet(isPresented: $editingDisplayName) {
+                    if let chat { EditDisplayNameSheet(chat: chat) }
                 }
-            )
-            .accessibilityIdentifier("spatial-floor-minus1-me")
+                .sheet(item: $meGrammarSheetTarget) { target in
+                    GrammarSheetView(
+                        text: target.text,
+                        language: target.language,
+                        messageID: "me-\(target.id)",
+                        allowCellularDownloads: allowCellularDownloads ?? CellularDownloadPreference.isAllowed(),
+                        onDismiss: { meGrammarSheetTarget = nil }
+                    )
+                }
+                .background(colors.canvas.ignoresSafeArea())
+                .gesture(
+                    DragGesture(minimumDistance: 24).onEnded { value in
+                        guard
+                            SpatialFloorTransitionEngine.shouldStepMinus1Horizontal(
+                                dxPt: value.translation.width,
+                                dyPt: value.translation.height
+                            )
+                        else { return }
+                        coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
+                    }
+                )
+                .accessibilityIdentifier("spatial-floor-minus1-me")
+            }
+        }
+        .onChange(of: chat?.profile?.id) { _, _ in
+            inlineMeGrammarEntryID = nil
+            meGrammarSheetTarget = nil
         }
     }
 

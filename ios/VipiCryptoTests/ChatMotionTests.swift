@@ -289,6 +289,7 @@ import XCTest
                 frame: CGRect(x: 20, y: 100, width: 220, height: 80),
                 outgoing: false,
                 allowReaction: true,
+                hasRestingCue: true,
                 trigger: {}))
         reading.registerBubbleAction(
             .init(
@@ -296,6 +297,7 @@ import XCTest
                 frame: CGRect(x: 150, y: 200, width: 220, height: 80),
                 outgoing: true,
                 allowReaction: true,
+                hasRestingCue: true,
                 trigger: {}))
 
         // LTR: incoming top-right, outgoing top-left.
@@ -307,6 +309,112 @@ import XCTest
         // RTL: incoming top-left, outgoing top-right.
         XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 32, y: 112), rtl: true), incomingID)
         XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 358, y: 212), rtl: true), outgoingID)
+
+        // Expanded outer chip hit zone (>= 48x48pt) covers the 26pt chip 4pt outside each bubble edge.
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 257, y: 111), rtl: false), incomingID)
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 133, y: 211), rtl: false), outgoingID)
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 3, y: 111), rtl: true), incomingID)
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 387, y: 211), rtl: true), outgoingID)
+
+        // Direct-tap reaction cue frames track and clean up cleanly.
+        let cueFrame = CGRect(x: 235, y: 89, width: 44, height: 44)
+        reading.setReactionCueFrame(cueFrame, for: incomingID)
+        XCTAssertTrue(reading.pointInReactionCue(CGPoint(x: 257, y: 111)))
+        reading.removeReactionCueFrame(for: incomingID)
+        XCTAssertFalse(reading.pointInReactionCue(CGPoint(x: 257, y: 111)))
+
+        // Upper bubble's body is never stolen by the lower bubble's upward corner slop.
+        let stackedLowerID = UUID()
+        reading.registerBubbleAction(
+            .init(
+                id: stackedLowerID,
+                frame: CGRect(x: 20, y: 188, width: 220, height: 60),
+                outgoing: false,
+                allowReaction: true,
+                hasRestingCue: true,
+                trigger: {}))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 130, y: 179), rtl: false))
+        reading.removeBubbleAction(stackedLowerID)
+
+        // Without a resting cue, outer gutter and top slop stay un-armed.
+        let plainID = UUID()
+        reading.registerBubbleAction(
+            .init(
+                id: plainID,
+                frame: CGRect(x: 20, y: 300, width: 220, height: 80),
+                outgoing: false,
+                allowReaction: true,
+                hasRestingCue: false,
+                trigger: {}))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 257, y: 311), rtl: false))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 294), rtl: false))
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 312), rtl: false), plainID)
+        reading.updateBubbleActionState(
+            plainID,
+            allowReaction: true,
+            hasRestingCue: true,
+            hasAppliedReactions: false
+        )
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 257, y: 311), rtl: false), plainID)
+        reading.setCornerArmingMessage(plainID)
+        XCTAssertEqual(reading.cornerArmingMessageID, plainID)
+        reading.updateBubbleActionState(
+            plainID,
+            allowReaction: true,
+            hasRestingCue: false,
+            hasAppliedReactions: true
+        )
+        XCTAssertNil(reading.cornerArmingMessageID)
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 257, y: 311), rtl: false))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 312), rtl: false))
+        reading.removeBubbleAction(plainID)
+
+        // Bubbles with applied reactions never arm corner reactions.
+        let reactedID = UUID()
+        reading.registerBubbleAction(
+            .init(
+                id: reactedID,
+                frame: CGRect(x: 20, y: 400, width: 220, height: 80),
+                outgoing: false,
+                allowReaction: true,
+                hasRestingCue: false,
+                hasAppliedReactions: true,
+                trigger: {}))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 412), rtl: false))
+        reading.removeBubbleAction(reactedID)
+
+        // Outgoing voice note play button (semantic top-leading) is never hijacked in LTR or RTL.
+        let voiceOutID = UUID()
+        reading.registerBubbleAction(
+            .init(
+                id: voiceOutID,
+                frame: CGRect(x: 150, y: 500, width: 220, height: 64),
+                outgoing: true,
+                allowReaction: true,
+                hasRestingCue: false,
+                isVoiceNote: true,
+                trigger: {}))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 162, y: 516), rtl: false))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 358, y: 516), rtl: true))
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 162, y: 516), rtl: true))
+        reading.removeBubbleAction(voiceOutID)
+
+        // Incoming voice note keeps outer reaction corner active in both LTR and RTL while protecting play button.
+        let voiceInID = UUID()
+        reading.registerBubbleAction(
+            .init(
+                id: voiceInID,
+                frame: CGRect(x: 20, y: 500, width: 220, height: 64),
+                outgoing: false,
+                allowReaction: true,
+                hasRestingCue: false,
+                isVoiceNote: true,
+                trigger: {}))
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 516), rtl: false), voiceInID)
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 32, y: 516), rtl: false))
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 32, y: 516), rtl: true), voiceInID)
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 516), rtl: true))
+        reading.removeBubbleAction(voiceInID)
 
         reading.setCornerArmingMessage(incomingID)
         XCTAssertEqual(reading.cornerArmingMessageID, incomingID)
@@ -341,6 +449,110 @@ import XCTest
         vault = try MessageVault(account: account, directory: folder)
         XCTAssertTrue(ReactionCornerHintStore.isRetired(vault))
         try vault.close()
+    }
+
+    func testTopOuterReactionOverlayCueFrameCoversTop11Points() throws {
+        let reading = ChatReadingState()
+        let messageID = UUID()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 400)
+        var measuredBubble: CGRect = .zero
+        var measuredCue: CGRect = .zero
+        let host = UIHostingController(
+            rootView: VStack {
+                MessageBubbleRow(
+                    outgoing: false,
+                    showRestingCornerHint: true,
+                    onBubbleFrame: { measuredBubble = $0 },
+                    onTapReactionCorner: {},
+                    onReactionCueFrame: { frame in
+                        measuredCue = frame
+                        reading.setReactionCueFrame(frame, for: messageID)
+                    }
+                ) {
+                    Text("Hola").padding(12)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 40)
+                Spacer()
+            }
+        )
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previous?.makeKeyAndVisible()
+        }
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+        XCTAssertEqual(measuredCue.minY, measuredBubble.minY - 11, accuracy: 0.5)
+        XCTAssertEqual(measuredCue.maxY, measuredBubble.minY + 33, accuracy: 0.5)
+        XCTAssertTrue(reading.pointInReactionCue(CGPoint(x: measuredCue.midX, y: measuredCue.minY + 2)))
+        XCTAssertTrue(reading.pointInReactionCue(CGPoint(x: measuredCue.midX, y: measuredCue.minY + 10)))
+        XCTAssertFalse(reading.pointInReactionCue(CGPoint(x: measuredCue.midX, y: measuredBubble.minY - 13)))
+    }
+
+    func testMultiTouchTrackerStaysActiveUntilFinalTouchLifts() {
+        let tracker = MultiTouchTracker()
+        var beganCount = 0
+        tracker.onMultiTouchBegan = { beganCount += 1 }
+        let tokenA = NSObject()
+        let tokenB = NSObject()
+        let idA = ObjectIdentifier(tokenA)
+        let idB = ObjectIdentifier(tokenB)
+
+        tracker.recordTouchesBegan([idA])
+        XCTAssertFalse(tracker.isMultiTouchActive)
+        XCTAssertEqual(beganCount, 0)
+
+        tracker.recordTouchesBegan([idB])
+        XCTAssertTrue(tracker.isMultiTouchActive)
+        XCTAssertEqual(beganCount, 1)
+        XCTAssertEqual(tracker.lastMultiTouchAt, 0)
+
+        // Lifting the first finger mid-pinch must NOT clear suppression or stamp lastMultiTouchAt.
+        tracker.recordTouchesEnded([idA], now: 100.0)
+        XCTAssertTrue(tracker.isMultiTouchActive)
+        XCTAssertEqual(tracker.lastMultiTouchAt, 0)
+
+        // Lifting the final finger ends multi-touch and records the timestamp.
+        tracker.recordTouchesEnded([idB], now: 101.5)
+        XCTAssertFalse(tracker.isMultiTouchActive)
+        XCTAssertEqual(tracker.lastMultiTouchAt, 101.5)
+    }
+
+    func testGrammarLanguageDetectorResolveCacheIsBoundedAndMemoizes() {
+        GrammarLanguageDetector.clearResolveCacheForTesting()
+        let first = GrammarLanguageDetector.resolveTarget(
+            rawText: "Hola amigo, cómo estás?",
+            targetLanguage: "es",
+            knownLanguage: "en"
+        )
+        XCTAssertEqual(first?.language, .es)
+        XCTAssertEqual(GrammarLanguageDetector.resolveCacheCountForTesting, 1)
+
+        let second = GrammarLanguageDetector.resolveTarget(
+            rawText: "Hola amigo, cómo estás?",
+            targetLanguage: "es",
+            knownLanguage: "en"
+        )
+        XCTAssertEqual(second?.language, .es)
+        XCTAssertEqual(GrammarLanguageDetector.resolveCacheCountForTesting, 1)
+
+        for idx in 0..<(GrammarLanguageDetector.maxResolveCacheEntries + 40) {
+            _ = GrammarLanguageDetector.resolveTarget(
+                rawText: "Mensaje número \(idx)",
+                targetLanguage: "es",
+                knownLanguage: "en"
+            )
+        }
+        XCTAssertEqual(
+            GrammarLanguageDetector.resolveCacheCountForTesting,
+            GrammarLanguageDetector.maxResolveCacheEntries
+        )
+        GrammarLanguageDetector.clearResolveCacheForTesting()
     }
 
     func testPhase5PeerLearningAndReactionCornerViewsRenderInHostingController() throws {

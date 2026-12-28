@@ -2197,4 +2197,15 @@
     <string name="floor0_swipe_call_me">Liga-me</string>
     <string name="broadcasts_sync_error_banner">Não foi possível entregar agora. Verifique a sua ligação e tente novamente.</string>
     <string name="broadcasts_sync_error_dismiss_a11y">Dispensar erro</string>
+    <string name="reaction_label_heart">Coração</string>
+    <string name="reaction_label_thumbs_up">Gosto</string>
+    <string name="reaction_label_laugh">Riso</string>
+    <string name="reaction_label_wow">Surpreendido</string>
+    <string name="reaction_label_sad">Triste</string>
+    <string name="reaction_label_pray">Obrigado</string>
+    <string name="reaction_label_fire">Fogo</string>
+    <string name="reaction_label_heart_eyes">Adoro</string>
+    <string name="reaction_label_clap">Aplausos</string>
+    <string name="reaction_label_sparkles">Brilhos</string>
+    <string name="reaction_label_hundred">Cem</string>
 </resources>

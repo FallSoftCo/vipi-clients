@@ -19,6 +19,7 @@ struct GrammarSheetView: View {
     @State private var crossLangRows: [CrossLangRow] = []
     @State private var inspectedLemmaToken: UniversalToken?
     @State private var dragOffset: CGFloat = 0
+    @State private var isPinching = false
     @State private var packStore = GrammarPackStore.shared
 
     private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
@@ -115,10 +116,24 @@ struct GrammarSheetView: View {
                     Spacer()
                 }
             }
-            .background(VipiPalette.color(.canvas))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
             .offset(y: max(0, dragOffset))
             .gesture(pullDownToDismiss)
             .gesture(swipeRightToPopConcept)
+            .grammarPinchZoom(
+                level: .fullSheet,
+                isAvailable: true,
+                onExpandInline: {},
+                onExpandFull: {},
+                onCollapseInline: onDismiss,
+                onCollapseFull: onDismiss,
+                onPinchActiveChanged: { active in
+                    isPinching = active
+                    if active { dragOffset = 0 }
+                }
+            )
+            .background(VipiPalette.color(.canvas).ignoresSafeArea())
             .navigationTitle(Text("Grammar"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -151,12 +166,22 @@ struct GrammarSheetView: View {
     private var pullDownToDismiss: some Gesture {
         DragGesture(minimumDistance: 24)
             .onChanged { value in
+                guard !isPinching else {
+                    dragOffset = 0
+                    return
+                }
                 if value.translation.height > 0 && abs(value.translation.height) > abs(value.translation.width) * 1.4 {
                     dragOffset = value.translation.height
+                } else {
+                    dragOffset = 0
                 }
             }
             .onEnded { value in
-                if value.translation.height > 120 {
+                guard !isPinching else {
+                    dragOffset = 0
+                    return
+                }
+                if dragOffset > 120 && value.translation.height > 120 {
                     onDismiss()
                 }
                 dragOffset = 0
@@ -166,6 +191,7 @@ struct GrammarSheetView: View {
     private var swipeRightToPopConcept: some Gesture {
         DragGesture(minimumDistance: 32)
             .onEnded { value in
+                guard !isPinching else { return }
                 guard !conceptStack.isEmpty else { return }
                 if value.translation.width > 80 && abs(value.translation.width) > abs(value.translation.height) * 1.5 {
                     conceptStack.removeLast()

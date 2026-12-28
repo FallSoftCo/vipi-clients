@@ -46,9 +46,21 @@ struct AppliedReactionsBadge: View {
     let onOpenBar: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingPeople = false
+    @State private var lastCounts: [ReactionGlyphKind: Int]? = nil
+    @State private var glyphTriggers: [ReactionGlyphKind: Int] = [:]
 
     private var active: [MessageReactions.Entry] { entries.filter { $0.emoji != nil } }
-    private var emojiSummary: String { Array(Set(active.compactMap(\.emoji))).sorted().prefix(3).joined() }
+    private var activeEmojis: [String] { active.compactMap(\.emoji) }
+    private var badgeKinds: [ReactionGlyphKind] { ReactionGlyphKind.badgeKinds(for: activeEmojis, limit: 3) }
+    private var currentCounts: [ReactionGlyphKind: Int] { ReactionGlyphKind.groupedCounts(for: activeEmojis) }
+    private var accessibilitySummary: String {
+        let distinct = Array(Set(activeEmojis.map(ReactionGlyphKind.resolve)))
+            .sorted { $0.canonicalEmoji < $1.canonicalEmoji }
+            .map(\.canonicalEmoji)
+        let countText = active.count.formatted()
+        guard !distinct.isEmpty else { return countText }
+        return "\(countText), \(distinct.joined(separator: " "))"
+    }
 
     var body: some View {
         if !active.isEmpty {
@@ -56,7 +68,15 @@ struct AppliedReactionsBadge: View {
                 showingPeople = true
             } label: {
                 HStack(spacing: 3) {
-                    Text(emojiSummary)
+                    HStack(spacing: badgeKinds.count > 1 ? 1 : 0) {
+                        ForEach(badgeKinds, id: \.self) { kind in
+                            AnimatedReactionGlyph(
+                                kind: kind,
+                                size: 17,
+                                trigger: glyphTriggers[kind, default: 0]
+                            )
+                        }
+                    }
                     if active.count > 1 {
                         Text(active.count.formatted())
                             .monospacedDigit()
@@ -73,9 +93,22 @@ struct AppliedReactionsBadge: View {
             }
             .buttonStyle(VipiPressStyle())
             .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: active.count)
-            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: emojiSummary)
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: badgeKinds)
+            .onAppear {
+                // Seed baseline without firing animations so scrolling never triggers spurious bursts.
+                if lastCounts == nil {
+                    lastCounts = currentCounts
+                }
+            }
+            .onChange(of: currentCounts) { _, updated in
+                let previous = lastCounts ?? updated
+                for (kind, count) in updated where count > previous[kind, default: 0] {
+                    glyphTriggers[kind, default: 0] += 1
+                }
+                lastCounts = updated
+            }
             .accessibilityLabel("Reactions")
-            .accessibilityValue(active.count.formatted())
+            .accessibilityValue(accessibilitySummary)
             .sheet(isPresented: $showingPeople) {
                 NavigationStack {
                     List {
@@ -83,8 +116,14 @@ struct AppliedReactionsBadge: View {
                             HStack {
                                 Text(name(entry.actor))
                                 Spacer()
-                                Text(entry.emoji ?? "")
+                                if let emoji = entry.emoji {
+                                    AnimatedReactionGlyph(emoji: emoji, size: 22)
+                                }
                             }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel(
+                                entry.emoji.map { "\(name(entry.actor)), \($0)" } ?? name(entry.actor)
+                            )
                         }
                         if allowReaction {
                             Button("Change reaction") {
@@ -147,7 +186,9 @@ struct WhatsAppMessageOverlayHost: View {
     var onOverlayOpened: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @State private var emojiRevealed = Array(repeating: false, count: 6)
+    @State private var emojiRevealed = Array(repeating: false, count: ReactionGlyphKind.quickChoices.count)
+    @State private var choiceTriggers = Array(repeating: 0, count: ReactionGlyphKind.quickChoices.count)
+    @State private var extendedTriggers = Array(repeating: 0, count: ReactionGlyphKind.extendedChoices.count)
     @State private var pulsedEmoji: String?
     @State private var reactionPickCount = 0
     @State private var staggerTask: Task<Void, Never>?
@@ -158,7 +199,8 @@ struct WhatsAppMessageOverlayHost: View {
     @State private var pillSize = CGSize(width: 332, height: 56)
     @State private var previewSize = CGSize(width: 240, height: 54)
     @State private var actionsSize = CGSize(width: 220, height: 140)
-    private let choices = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
+    private let choices = ReactionGlyphKind.quickChoices
+    private let extendedChoices = ReactionGlyphKind.extendedChoices
 
     var body: some View {
         let activeEntry: MessageOverlayRegistry.Entry? = selected.flatMap { id in
@@ -264,19 +306,27 @@ struct WhatsAppMessageOverlayHost: View {
                                     Button {
                                         apply(emoji, entry: entry)
                                     } label: {
-                                        Text(emoji)
-                                            .font(.title2)
-                                            .frame(width: 44, height: 44)
-                                            .background(
-                                                emoji == entry.mine ? Color.primary.opacity(0.14) : .clear,
-                                                in: Circle()
-                                            )
-                                            .contentShape(Circle())
+                                        AnimatedReactionGlyph(
+                                            emoji: emoji,
+                                            size: 30,
+                                            trigger: choiceTriggers[index]
+                                        )
+                                        .frame(width: 44, height: 44)
+                                        .background(
+                                            isSelectedReaction(emoji, mine: entry.mine)
+                                                ? Color.primary.opacity(0.14) : .clear,
+                                            in: Circle()
+                                        )
+                                        .contentShape(Circle())
                                     }
                                     .buttonStyle(VipiPressStyle())
                                     .scaleEffect(emojiScale(index: index, emoji: emoji))
                                     .opacity(reduceMotion || emojiRevealed[index] ? 1 : 0)
                                     .disabled(busy)
+                                    .accessibilityLabel(emoji)
+                                    .accessibilityAddTraits(
+                                        isSelectedReaction(emoji, mine: entry.mine) ? .isSelected : []
+                                    )
                                 }
                                 Button {
                                     withVipiAnimation(
@@ -445,12 +495,39 @@ struct WhatsAppMessageOverlayHost: View {
 
     @ViewBuilder
     private func moreEmojiRow(entry: MessageOverlayRegistry.Entry) -> some View {
-        HStack(spacing: 8) {
-            ReactionEmojiField(text: $input)
-                .frame(width: 150, height: 44)
-            Button("Use emoji") { apply(input, entry: entry) }
-                .buttonStyle(.borderedProminent)
-                .disabled(!valid(input, target: entry.target) || busy)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(Array(extendedChoices.enumerated()), id: \.element) { index, emoji in
+                    Button {
+                        apply(emoji, entry: entry)
+                    } label: {
+                        AnimatedReactionGlyph(
+                            emoji: emoji,
+                            size: 28,
+                            trigger: extendedTriggers[index]
+                        )
+                        .frame(width: 44, height: 44)
+                        .background(
+                            isSelectedReaction(emoji, mine: entry.mine)
+                                ? Color.primary.opacity(0.14) : Color.primary.opacity(0.05),
+                            in: Circle()
+                        )
+                        .contentShape(Circle())
+                    }
+                    .buttonStyle(VipiPressStyle())
+                    .scaleEffect(pulsedEmoji == emoji && !reduceMotion ? 1.22 : 1.0)
+                    .disabled(busy)
+                    .accessibilityLabel(emoji)
+                    .accessibilityAddTraits(isSelectedReaction(emoji, mine: entry.mine) ? .isSelected : [])
+                }
+            }
+            HStack(spacing: 8) {
+                ReactionEmojiField(text: $input)
+                    .frame(width: 150, height: 44)
+                Button("Use emoji") { apply(input, entry: entry) }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!valid(input, target: entry.target) || busy)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(10)
@@ -470,6 +547,21 @@ struct WhatsAppMessageOverlayHost: View {
                     )
                     .combined(with: .move(edge: .top))
         )
+    }
+
+    private func isSelectedReaction(_ emoji: String, mine: String?) -> Bool {
+        guard let mine else { return false }
+        return ReactionGlyphKind.resolve(emoji) == ReactionGlyphKind.resolve(mine)
+    }
+
+    private func bumpTrigger(for value: String) {
+        let targetKind = ReactionGlyphKind.resolve(value)
+        if let index = choices.firstIndex(where: { ReactionGlyphKind.resolve($0) == targetKind }) {
+            choiceTriggers[index] += 1
+        }
+        if let index = extendedChoices.firstIndex(where: { ReactionGlyphKind.resolve($0) == targetKind }) {
+            extendedTriggers[index] += 1
+        }
     }
 
     private func emojiScale(index: Int, emoji: String) -> CGFloat {
@@ -493,11 +585,12 @@ struct WhatsAppMessageOverlayHost: View {
             await Task.yield()
             for index in choices.indices {
                 if index > 0 {
-                    do { try await Task.sleep(for: .milliseconds(18)) } catch { return }
+                    do { try await Task.sleep(for: .milliseconds(28)) } catch { return }
                 }
                 guard !Task.isCancelled, selected == entry.target.id else { return }
                 withAnimation(VipiMotion.bouncyMicro) {
                     emojiRevealed[index] = true
+                    choiceTriggers[index] += 1
                 }
             }
         }
@@ -535,16 +628,17 @@ struct WhatsAppMessageOverlayHost: View {
         if !reduceMotion {
             withAnimation(VipiMotion.bouncyMicro) {
                 pulsedEmoji = value
+                bumpTrigger(for: value)
             }
         }
         Task { @MainActor in
             defer { busy = false }
             do {
                 let reactTask = Task { @MainActor in
-                    try await entry.react(value == entry.mine ? nil : value)
+                    try await entry.react(isSelectedReaction(value, mine: entry.mine) ? nil : value)
                 }
                 if !reduceMotion {
-                    try? await Task.sleep(for: .milliseconds(80))
+                    try? await Task.sleep(for: .milliseconds(140))
                 }
                 try await reactTask.value
                 dismiss()

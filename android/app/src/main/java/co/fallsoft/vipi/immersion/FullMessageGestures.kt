@@ -1,5 +1,8 @@
 package co.fallsoft.vipi.immersion
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,10 +11,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -24,11 +29,15 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.TranscriptActions
 import co.fallsoft.vipi.chat.transcriptSwipes
 import co.fallsoft.vipi.quota.ImmersionInteractionEvent
 import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import kotlin.math.abs
+import kotlinx.coroutines.Job
 
 /**
  * One state for the whole conversation content. Native inputs/navigation sit outside this gesture
@@ -53,6 +62,7 @@ internal class FullMessageGestures {
     var accessibilityMeaning by mutableStateOf(false)
     var nativeScript by mutableStateOf(false)
     var pressedMessageId by mutableStateOf<String?>(null)
+    var multiTouchActive by mutableStateOf(false)
     val meaning: Boolean
         get() = held || accessibilityMeaning
 
@@ -76,6 +86,7 @@ internal class FullMessageGestures {
     private val messages = mutableMapOf<String, Hit>()
     private val bubbleBounds = mutableMapOf<String, Rect>()
     private val quotes = mutableMapOf<String, QuoteHit>()
+    private val inlineGrammarBounds = mutableMapOf<String, Rect>()
     private val alternateReadings = mutableStateMapOf<String, Boolean>()
     private val languageToggles = mutableStateMapOf<String, () -> Unit>()
     val canSwitchScript: Boolean
@@ -99,8 +110,23 @@ internal class FullMessageGestures {
     fun removeBubble(id: String) {
         bubbleBounds.remove(id)
         quotes.remove(id)
+        inlineGrammarBounds.remove(id)
         if (pressedMessageId == id) pressedMessageId = null
     }
+
+    fun registerInlineGrammarBounds(id: String, bounds: Rect?) {
+        if (bounds == null || bounds.width <= 0f || bounds.height <= 0f) {
+            inlineGrammarBounds.remove(id)
+        } else {
+            inlineGrammarBounds[id] = bounds
+        }
+    }
+
+    fun isInsideInlineGrammar(windowPoint: Offset): Boolean =
+        inlineGrammarBounds.values.any { it.contains(windowPoint) }
+
+    fun isInteractiveChildAt(windowPoint: Offset): Boolean =
+        isInsideInlineGrammar(windowPoint) || actions.isInsideInteractiveCornerBadge(windowPoint)
 
     fun registerQuote(id: String, bounds: Rect, jump: (() -> Unit)? = null) {
         quotes[id] = QuoteHit(bounds, jump)
@@ -128,7 +154,7 @@ internal class FullMessageGestures {
     }
 
     fun beginPress(position: Offset?) {
-        if (position == null) {
+        if (position == null || multiTouchActive || isInteractiveChildAt(position)) {
             pressedMessageId = null
             return
         }
@@ -147,6 +173,7 @@ internal class FullMessageGestures {
     }
 
     fun tap(position: Offset) {
+        if (multiTouchActive || isInteractiveChildAt(position)) return
         val quote = quotes.values.lastOrNull { it.bounds.contains(position) }
         if (quote != null) {
             quote.jump?.invoke()
@@ -160,6 +187,7 @@ internal class FullMessageGestures {
     }
 
     fun performDoubleTap(position: Offset): Boolean {
+        if (multiTouchActive || isInteractiveChildAt(position)) return false
         val id =
             messages.entries
                 .lastOrNull { (entryID, hit) ->
@@ -204,7 +232,6 @@ internal fun Modifier.registerBubblePlayback(gestures: FullMessageGestures, id: 
 @Composable
 internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier {
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val view = LocalView.current
     val reveal = stringResource(R.string.full_translation_meaning)
     val practice =
         stringResource(
@@ -213,10 +240,9 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
         )
     val script = stringResource(R.string.full_translation_script)
     val reading = stringResource(R.string.full_translation_reading)
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val density = LocalDensity.current
     DisposableEffect(state) {
         onDispose {
+            state.multiTouchActive = false
             state.actions.cornerArmingId = null
             state.endPress()
             state.held = false
@@ -224,6 +250,7 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
     }
     return transcriptSwipes(state.actions)
         .onGloballyPositioned { coordinates = it }
+        .containerGrammarPinch(state = state, coordinatesProvider = { coordinates })
         .semantics {
             customActions = buildList {
                 add(
@@ -248,69 +275,248 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                     )
             }
         }
-        .pointerInput(state, rtl, state.canSwitchScript, state.canToggleLanguage) {
-            val doubleTapEnabled = state.canSwitchScript || state.canToggleLanguage
-            detectTapGestures(
-                onPress = { point ->
-                    val windowPoint = coordinates?.takeIf { it.isAttached }?.localToWindow(point)
-                    val cornerHit =
-                        if (state.actions.overlay == null) {
-                            windowPoint?.let { state.actions.hitReactionCornerAt(it, rtl, density) }
-                        } else null
-                    state.actions.cornerArmingId = cornerHit?.id
-                    state.beginPress(windowPoint)
-                    try {
-                        tryAwaitRelease()
-                    } finally {
-                        state.actions.cornerArmingId = null
-                        state.endPress()
-                        state.held = false
-                    }
+        .transcriptTapGestures(state = state, coordinatesProvider = { coordinates })
+}
+
+@Composable
+private fun Modifier.containerGrammarPinch(
+    state: FullMessageGestures,
+    coordinatesProvider: () -> LayoutCoordinates?,
+): Modifier {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val motionEnabled = rememberVipiMotionEnabled()
+    val scope = rememberCoroutineScope()
+    var pinchSettleJob by remember { mutableStateOf<Job?>(null) }
+    DisposableEffect(state) {
+        onDispose {
+            pinchSettleJob?.cancel()
+            pinchSettleJob = null
+            state.actions.pinchPreviewMessageId = null
+            state.actions.pinchPreviewScale = 1.0f
+        }
+    }
+    return this.pointerInput(state, density, motionEnabled) {
+        val rowSlopPx = with(density) { 28.dp.toPx() }
+        awaitEachGesture {
+            val firstDown =
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val firstDownWindow =
+                coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(firstDown.position)
+            trackContainerPinchGesture(
+                state = state,
+                coordinatesProvider = coordinatesProvider,
+                firstDownWindow = firstDownWindow,
+                rowSlopPx = rowSlopPx,
+                motionEnabled = motionEnabled,
+                onCancelSettle = {
+                    pinchSettleJob?.cancel()
+                    pinchSettleJob = null
                 },
-                onLongPress = { point ->
-                    val windowPoint = coordinates?.takeIf { it.isAttached }?.localToWindow(point)
-                    val hit = windowPoint?.let {
-                        state.actions.hitReactionCornerAt(it, rtl, density)
-                    }
-                    if (hit != null) {
-                        state.actions.cornerArmingId = null
-                        VipiHaptics.reactionMenuOpen(view)
-                        hit.actions()
-                    } else {
-                        val wasMeaning = state.meaning
-                        state.showOriginal(byTouch = true)
-                        if (!wasMeaning && state.meaning) {
-                            VipiHaptics.immersionRevealHold(view)
-                        }
-                        if (state.actions.overlay != null) {
-                            state.actions.overlay = null
-                        }
-                    }
-                },
-                onDoubleTap =
-                    if (doubleTapEnabled) {
-                        { point ->
-                            val windowPoint =
-                                coordinates?.takeIf { it.isAttached }?.localToWindow(point)
-                            val switched =
-                                if (windowPoint != null) state.performDoubleTap(windowPoint)
-                                else if (state.canSwitchScript) {
-                                    state.toggleScript()
-                                    true
-                                } else false
-                            if (switched) VipiHaptics.scriptSwitchDoubleTap(view)
-                        }
-                    } else null,
-                // detectTapGestures delays this until the double-tap window only
-                // when double-tap script or language switching is active.
-                onTap = { point ->
-                    if (state.actions.overlay != null) {
-                        state.actions.overlay = null
-                    }
-                    coordinates
-                        ?.takeIf { it.isAttached }
-                        ?.let { state.tap(it.localToWindow(point)) }
+                onTransitionHaptic = { VipiHaptics.selectionTick(view) },
+                onSettle = { currentScale ->
+                    pinchSettleJob?.cancel()
+                    pinchSettleJob =
+                        launchSettlePinchPreview(
+                            scope = scope,
+                            currentScale = currentScale,
+                            motionEnabled = motionEnabled,
+                            onScaleUpdate = { value ->
+                                state.actions.pinchPreviewScale = value
+                                if (value == 1.0f) state.actions.pinchPreviewMessageId = null
+                            },
+                        )
                 },
             )
         }
+    }
+}
+
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope
+    .trackContainerPinchGesture(
+    state: FullMessageGestures,
+    coordinatesProvider: () -> LayoutCoordinates?,
+    firstDownWindow: Offset?,
+    rowSlopPx: Float,
+    motionEnabled: Boolean,
+    onCancelSettle: () -> Unit,
+    onTransitionHaptic: () -> Unit,
+    onSettle: (Float) -> Unit,
+) {
+    var targetId: String? = null
+    var startLevel = 0
+    var activeLevel = 0
+    var cumulativeScale = 1.0f
+    var multiTouchSeen = false
+    var pinchActive = false
+    try {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val pressed = event.changes.filter { it.pressed }
+            val pressedCount = pressed.size
+            if (pressedCount == 0) {
+                if (multiTouchSeen) event.changes.forEach { it.consume() }
+                break
+            }
+            if (!GrammarPinchZoomPolicy.shouldEvaluatePinch(pressedCount)) {
+                if (
+                    GrammarPinchZoomPolicy.shouldDrainRemainingPointers(
+                        multiTouchSeen,
+                        pressedCount,
+                    )
+                ) {
+                    event.changes.forEach { it.consume() }
+                }
+                continue
+            }
+            if (!multiTouchSeen) {
+                multiTouchSeen = true
+                state.multiTouchActive = true
+                state.actions.cornerArmingId = null
+                state.endPress()
+                state.held = false
+                val avgLocal =
+                    pressed.fold(Offset.Zero) { acc, c -> acc + c.position } /
+                        pressedCount.toFloat()
+                val windowCentroid =
+                    coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(avgLocal)
+                targetId = windowCentroid?.let {
+                    state.actions.resolveGrammarPinchTargetId(it, firstDownWindow, rowSlopPx)
+                }
+                if (targetId != null) {
+                    startLevel =
+                        if (state.actions.inlineGrammarMessageId == targetId) {
+                            GrammarZoomLevel.INLINE.value
+                        } else GrammarZoomLevel.RESTING.value
+                    activeLevel = startLevel
+                }
+            }
+            event.changes.forEach { if (it.pressed) it.consume() }
+            val resolvedId = targetId ?: continue
+            val zoomFactor = event.calculateZoom()
+            if (!zoomFactor.isFinite() || zoomFactor <= 0f) continue
+            cumulativeScale *= zoomFactor
+            if (
+                !pinchActive &&
+                    abs(cumulativeScale - 1.0f) >= GrammarPinchZoomPolicy.MIN_SCALE_DELTA
+            ) {
+                pinchActive = true
+            }
+            if (!pinchActive) continue
+            onCancelSettle()
+            state.actions.pinchPreviewMessageId = resolvedId
+            state.actions.pinchPreviewScale =
+                GrammarPinchZoomPolicy.previewScale(cumulativeScale, activeLevel, motionEnabled)
+            val nextLevel =
+                GrammarPinchZoomPolicy.evaluateTransition(
+                    startLevel = startLevel,
+                    currentLevel = activeLevel,
+                    scale = cumulativeScale,
+                    isAvailable = true,
+                )
+            if (nextLevel != null) {
+                activeLevel = nextLevel
+                onTransitionHaptic()
+                applyGrammarZoomLevel(state.actions, resolvedId, nextLevel)
+            }
+        }
+    } finally {
+        if (multiTouchSeen) state.multiTouchActive = false
+        val currentScale = state.actions.pinchPreviewScale
+        if (currentScale != 1.0f) onSettle(currentScale)
+    }
+}
+
+private fun applyGrammarZoomLevel(actions: TranscriptActions, messageId: String, level: Int) {
+    when (level) {
+        GrammarZoomLevel.RESTING.value -> actions.collapseInlineGrammar(messageId)
+        GrammarZoomLevel.INLINE.value -> actions.openInlineGrammar(messageId)
+        GrammarZoomLevel.FULL.value -> actions.promoteToFullGrammar(messageId)
+    }
+}
+
+@Composable
+private fun Modifier.transcriptTapGestures(
+    state: FullMessageGestures,
+    coordinatesProvider: () -> LayoutCoordinates?,
+): Modifier {
+    val view = LocalView.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
+    return this.pointerInput(state, rtl, state.canSwitchScript, state.canToggleLanguage) {
+        val doubleTapEnabled = state.canSwitchScript || state.canToggleLanguage
+        detectTapGestures(
+            onPress = { point ->
+                val windowPoint =
+                    coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(point)
+                val blocked =
+                    state.multiTouchActive ||
+                        (windowPoint != null && state.isInteractiveChildAt(windowPoint))
+                val cornerHit =
+                    if (!blocked && state.actions.overlay == null) {
+                        windowPoint?.let { state.actions.hitReactionCornerAt(it, rtl, density) }
+                    } else null
+                state.actions.cornerArmingId = cornerHit?.id
+                if (!blocked) state.beginPress(windowPoint) else state.endPress()
+                try {
+                    tryAwaitRelease()
+                } finally {
+                    state.actions.cornerArmingId = null
+                    state.endPress()
+                    state.held = false
+                }
+            },
+            onLongPress = { point ->
+                if (state.multiTouchActive) return@detectTapGestures
+                val windowPoint =
+                    coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(point)
+                if (windowPoint != null && state.isInteractiveChildAt(windowPoint)) {
+                    return@detectTapGestures
+                }
+                val hit = windowPoint?.let {
+                    state.actions.hitReactionCornerAt(it, rtl, density)
+                }
+                if (hit != null) {
+                    state.actions.cornerArmingId = null
+                    VipiHaptics.reactionMenuOpen(view)
+                    hit.actions()
+                } else {
+                    val wasMeaning = state.meaning
+                    state.showOriginal(byTouch = true)
+                    if (!wasMeaning && state.meaning) VipiHaptics.immersionRevealHold(view)
+                    if (state.actions.overlay != null) state.actions.overlay = null
+                }
+            },
+            onDoubleTap =
+                if (doubleTapEnabled) {
+                    { point ->
+                        val windowPoint =
+                            coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(point)
+                        if (
+                            state.multiTouchActive ||
+                                (windowPoint != null && state.isInteractiveChildAt(windowPoint))
+                        ) {
+                            return@detectTapGestures
+                        }
+                        val switched =
+                            if (windowPoint != null) state.performDoubleTap(windowPoint)
+                            else if (state.canSwitchScript) {
+                                state.toggleScript()
+                                true
+                            } else false
+                        if (switched) VipiHaptics.scriptSwitchDoubleTap(view)
+                    }
+                } else null,
+            onTap = { point ->
+                if (state.multiTouchActive) return@detectTapGestures
+                val windowPoint =
+                    coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(point)
+                if (windowPoint != null && state.isInteractiveChildAt(windowPoint)) {
+                    return@detectTapGestures
+                }
+                if (state.actions.overlay != null) state.actions.overlay = null
+                windowPoint?.let { state.tap(it) }
+            },
+        )
+    }
 }

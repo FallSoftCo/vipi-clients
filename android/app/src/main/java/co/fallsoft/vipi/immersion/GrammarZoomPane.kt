@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
@@ -89,6 +92,8 @@ internal fun GrammarFullScreenPane(
     onShrinkToInline: () -> Unit,
     onClose: () -> Unit,
     onSpeak: (String) -> Unit,
+    supportedLangs: List<String> = listOf(engine.lang),
+    onSelectLang: ((String) -> Unit)? = null,
 ) {
     val firstWord = data.tokens.indexOfFirst { it.kind == "word" && it.resolved }.coerceAtLeast(0)
     val startIdx =
@@ -107,45 +112,67 @@ internal fun GrammarFullScreenPane(
 
     val current = navStack.last()
     val hiSet = computeHighlightSet(current, data, activeConstrIdx)
+    val currentOnShrinkToInline by rememberUpdatedState(onShrinkToInline)
+    val pullThresholdPx = with(LocalDensity.current) { 64.dp.toPx() }
     LaunchedEffect(current) { scrollState.scrollTo(0) }
 
-    val nested = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                if (
-                    scrollState.value == 0 &&
-                        available.y > 0f &&
-                        source == NestedScrollSource.UserInput
-                ) {
-                    pullAccum += available.y
-                    if (pullAccum > 140f) {
+    val nested =
+        remember(scrollState, pullThresholdPx) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (
+                        scrollState.value == 0 &&
+                            available.y > 0f &&
+                            source == NestedScrollSource.UserInput
+                    ) {
+                        pullAccum += available.y
+                        if (pullAccum > pullThresholdPx) {
+                            pullAccum = 0f
+                            currentOnShrinkToInline()
+                        }
+                        return Offset(0f, available.y)
+                    } else if (consumed.y < 0f) {
                         pullAccum = 0f
-                        onShrinkToInline()
                     }
-                    return Offset(0f, available.y)
-                } else if (consumed.y < 0f) {
-                    pullAccum = 0f
+                    return Offset.Zero
                 }
-                return Offset.Zero
+
+                override suspend fun onPostFling(
+                    consumed: Velocity,
+                    available: Velocity,
+                ): Velocity {
+                    pullAccum = 0f
+                    return Velocity.Zero
+                }
             }
         }
-    }
 
+    val shrinkDesc = stringResource(R.string.grammar_shrink_1x)
     Column(
         modifier =
             Modifier.fillMaxSize()
                 .background(palette.surface)
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .grammarPinchZoom(
+                    currentLevel = GrammarZoomLevel.FULL.value,
+                    enabled = true,
+                    accessibilityLabel = shrinkDesc,
+                    onZoomLevelChange = { next ->
+                        if (next <= GrammarZoomLevel.INLINE.value) onShrinkToInline()
+                    },
+                )
                 .testTag("grammar-fullscreen-2x")
     ) {
         GrammarFullHeader(
             lang = engine.lang,
+            supportedLangs = supportedLangs,
             palette = palette,
+            onSelectLang = onSelectLang,
             onClose = onClose,
             onShrinkToInline = onShrinkToInline,
             onSpeak = { onSpeak(messageText) },
@@ -405,7 +432,9 @@ private fun GrammarPaneScrollBody(
 @Composable
 private fun GrammarFullHeader(
     lang: String,
+    supportedLangs: List<String>,
     palette: VipiPalette,
+    onSelectLang: ((String) -> Unit)?,
     onClose: () -> Unit,
     onShrinkToInline: () -> Unit,
     onSpeak: () -> Unit,
@@ -441,12 +470,21 @@ private fun GrammarFullHeader(
             )
         }
         Spacer(Modifier.weight(1f))
-        Text(
-            lang.uppercase(Locale.ROOT),
-            color = palette.secondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
+        if (onSelectLang != null) {
+            GrammarLanguageSwitcherChip(
+                activeLang = lang,
+                supportedLangs = supportedLangs,
+                palette = palette,
+                onSelectLang = onSelectLang,
+            )
+        } else {
+            Text(
+                lang.uppercase(Locale.ROOT),
+                color = palette.secondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         GrammarIconAction(Icons.AutoMirrored.Outlined.VolumeUp, speakDesc, palette.action, onSpeak)
         GrammarIconAction(
             Icons.Outlined.CloseFullscreen,

@@ -44,7 +44,33 @@ data class MeThemeResolvedColors(
     val separator: Color,
     val horizonSky: HorizonWatercolorPalette,
     val isDark: Boolean,
-)
+) {
+    /** Projects this Floor `-1` theme into a semantic [VipiPalette] for shared immersion views. */
+    internal fun toVipiPalette(): VipiPalette =
+        VipiPalette(
+            canvas = canvas,
+            surface = surface,
+            incoming = botCardFill,
+            outgoing = noteBubbleFill,
+            ink = ink,
+            secondary = secondaryInk,
+            action = actionFill,
+            onAction = onAction,
+            read = accentSwatch,
+            failed = if (isDark) Color(0xFFFFB9A9) else Color(0xFFB3261E),
+            focus = accentSwatch,
+            outline = separator,
+            separator = separator,
+            practiceFill = accentSwatch.copy(alpha = 0.14f),
+            practiceInk = ink,
+            spokenFill = actionFill,
+            spokenInk = onAction,
+            subdued = botCardFill,
+            avatars =
+                listOf(botCardFill, noteBubbleFill, separator, accentSwatch.copy(alpha = 0.2f)),
+            avatarInk = ink,
+        )
+}
 
 /**
  * Free-for-everyone App Themes living inside Floor `-1` `"Me"`, paired 1:1 with `+0.5` Living

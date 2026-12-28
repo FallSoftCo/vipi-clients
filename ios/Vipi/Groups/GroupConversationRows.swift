@@ -35,7 +35,10 @@ extension GroupConversationView {
         ui.composing = true
     }
 
-    func actionMetadata(_ message: GroupMessage) -> some View {
+    func actionMetadata(
+        _ message: GroupMessage,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?
+    ) -> some View {
         let target = MessageActionTarget(
             id: message.id, sender: message.sender,
             quote: .quoting(id: message.id, sender: message.sender, text: message.text))
@@ -83,8 +86,7 @@ extension GroupConversationView {
             onPinDecision: isActiveMember && message.delivery != .withheld && message.collabObj == nil
                 && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? { ui.collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
-            onGrammar: message.delivery != .withheld && !message.hasMediaOnlyPlaceholder
-                && resolvedGroupGrammar(message) != nil
+            onGrammar: message.delivery != .withheld && !message.hasMediaOnlyPlaceholder && resolvedGrammar != nil
                 ? { ui.overlayRegistry.inlineGrammarMessageID = message.id } : nil,
             overlayRegistry: ui.overlayRegistry,
             reply: { startReply(message) },
@@ -213,6 +215,100 @@ extension GroupConversationView {
         ui.downloadCoordinator.request(pairs: pairs)
     }
 
+    private func groupReactionOverlay(
+        _ message: GroupMessage,
+        outgoing: Bool,
+        reactionEntries: [MessageReactions.Entry],
+        allowReaction: Bool,
+        showRestingCornerHint: Bool,
+        isCornerArming: Bool,
+        isActionTarget: Bool
+    ) -> TopOuterReactionOverlay {
+        let hasReactions = reactionEntries.contains(where: { $0.emoji != nil })
+        let onTap: (() -> Void)? =
+            (message.delivery != .withheld && allowReaction) ? { ui.selectedActions = message.id } : nil
+        return TopOuterReactionOverlay(
+            outgoing: outgoing,
+            badge: hasReactions
+                ? AnyView(
+                    AppliedReactionsBadge(
+                        targetID: message.id, account: groups.account,
+                        entries: reactionEntries, allowReaction: allowReaction, name: authorName,
+                        onOpenBar: { ui.selectedActions = message.id })) : nil,
+            showRestingCornerHint: showRestingCornerHint && !isActionTarget,
+            isCornerArming: isCornerArming && !isActionTarget,
+            onTapReactionCorner: onTap,
+            onReactionCueFrame: { frame in
+                state.chatReading.setReactionCueFrame(frame, for: message.id)
+            }
+        )
+    }
+
+    private func groupGrammarZoomModifier(
+        _ message: GroupMessage,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?
+    ) -> GrammarPinchZoomModifier {
+        let isInlineOpen = ui.overlayRegistry.inlineGrammarMessageID == message.id && resolvedGrammar != nil
+        let isFullOpen = ui.overlayRegistry.grammarSheet?.id == message.id
+        let zoomLevel: GrammarZoomLevel =
+            isFullOpen ? .fullSheet : (isInlineOpen ? .inlineGloss : .resting)
+        return GrammarPinchZoomModifier(
+            level: zoomLevel,
+            isAvailable: resolvedGrammar != nil,
+            onExpandInline: {
+                ui.overlayRegistry.inlineGrammarMessageID = message.id
+            },
+            onExpandFull: {
+                guard let resolved = resolvedGrammar else { return }
+                ui.overlayRegistry.inlineGrammarMessageID = message.id
+                ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                    id: message.id,
+                    text: resolved.text,
+                    language: resolved.language.rawValue,
+                    speech: ui.speech,
+                    allowCellularDownloads: state.allowCellularDownloads
+                )
+            },
+            onCollapseInline: {
+                if ui.overlayRegistry.inlineGrammarMessageID == message.id {
+                    ui.overlayRegistry.inlineGrammarMessageID = nil
+                }
+            },
+            onCollapseFull: {
+                if ui.overlayRegistry.grammarSheet?.id == message.id {
+                    ui.overlayRegistry.grammarSheet = nil
+                }
+            }
+        )
+    }
+
+    private func registerGroupBubbleFrame(
+        _ frame: CGRect,
+        message: GroupMessage,
+        outgoing: Bool,
+        allowReaction: Bool,
+        hasRestingCue: Bool,
+        hasReactions: Bool
+    ) {
+        state.chatReading.setBubbleFrame(frame, for: message.renderID)
+        if message.delivery != .withheld {
+            state.chatReading.registerBubbleAction(
+                .init(
+                    id: message.id,
+                    frame: frame,
+                    outgoing: outgoing,
+                    allowReaction: allowReaction,
+                    hasRestingCue: hasRestingCue,
+                    hasAppliedReactions: hasReactions,
+                    isVoiceNote: message.hasVoiceOnlyPlaceholder
+                ) {
+                    ui.selectedActions = message.id
+                })
+        } else {
+            state.chatReading.removeBubbleAction(message.id)
+        }
+    }
+
     func messageRow(
         _ message: GroupMessage,
         proxy: ScrollViewProxy,
@@ -228,12 +324,16 @@ extension GroupConversationView {
                 || group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
                     == true)
         let isActionTarget = ui.selectedActions == message.id && message.delivery != .withheld
+        let hasRestingCue = showRestingCornerHint && allowReaction && !isActionTarget && !hasReactions
         let isPressed = state.chatReading.pressedMessageID == message.renderID
         let isCornerArming =
             state.chatReading.cornerArmingMessageID == message.id && message.delivery != .withheld
         let canReport =
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let groupGrammar =
+            (message.delivery != .withheld && !message.hasMediaOnlyPlaceholder)
+            ? resolvedGroupGrammar(message) : nil
         let bubbleShape = VipiMessageBubbleShape(outgoing: outgoing)
         let bubbleContent = HStack {
             if outgoing { Spacer(minLength: 42) }
@@ -264,7 +364,8 @@ extension GroupConversationView {
                         }
                         VStack(alignment: .leading, spacing: 6) {
                             linkDecoration(message)
-                            messageBodyContent(message, outgoing: outgoing, canReport: canReport)
+                            messageBodyContent(
+                                message, outgoing: outgoing, canReport: canReport, resolvedGrammar: groupGrammar)
                             if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
                                 Button("Retry sending to everyone") { Task { await groups.retry(message) } }
                                     .font(.body).disabled(groups.busy)
@@ -280,7 +381,7 @@ extension GroupConversationView {
                                 }.padding(.horizontal, 12).padding(.bottom, 4)
                             }
                         }
-                        actionMetadata(message)
+                        actionMetadata(message, resolvedGrammar: groupGrammar)
                             .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
                     }
                 }
@@ -301,17 +402,28 @@ extension GroupConversationView {
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
                 .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
             }
-            .modifier(
-                TopOuterReactionOverlay(
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: { frame in
+                registerGroupBubbleFrame(
+                    frame,
+                    message: message,
                     outgoing: outgoing,
-                    badge: hasReactions
-                        ? AnyView(
-                            AppliedReactionsBadge(
-                                targetID: message.id, account: groups.account,
-                                entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                                onOpenBar: { ui.selectedActions = message.id })) : nil,
-                    showRestingCornerHint: showRestingCornerHint && !isActionTarget,
-                    isCornerArming: isCornerArming && !isActionTarget)
+                    allowReaction: allowReaction,
+                    hasRestingCue: hasRestingCue,
+                    hasReactions: hasReactions
+                )
+            }
+            .modifier(
+                groupReactionOverlay(
+                    message,
+                    outgoing: outgoing,
+                    reactionEntries: reactionEntries,
+                    allowReaction: allowReaction,
+                    showRestingCornerHint: showRestingCornerHint,
+                    isCornerArming: isCornerArming,
+                    isActionTarget: isActionTarget
+                )
             )
             .padding(.top, (!outgoing && burst.showSenderName) ? 1 : 8)
             .scaleEffect(
@@ -337,19 +449,19 @@ extension GroupConversationView {
                     reply: { startReply(message) },
                     actions: { if message.delivery != .withheld { ui.selectedActions = message.id } })
             )
-            .onChange(of: message.delivery == .withheld) { _, withheld in
-                state.chatReading.setBubbleActionAllowed(message.id, allowed: !withheld)
-            }
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: { frame in
-                state.chatReading.setBubbleFrame(frame, for: message.renderID)
-                if message.delivery != .withheld {
-                    state.chatReading.registerBubbleAction(
-                        .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: true) {
-                            ui.selectedActions = message.id
-                        })
-                }
+            .onChange(
+                of: ChatReadingState.BubbleActionState(
+                    allowReaction: allowReaction,
+                    hasRestingCue: hasRestingCue,
+                    hasAppliedReactions: hasReactions
+                )
+            ) { _, actionState in
+                state.chatReading.updateBubbleActionState(
+                    message.id,
+                    allowReaction: actionState.allowReaction,
+                    hasRestingCue: actionState.hasRestingCue,
+                    hasAppliedReactions: actionState.hasAppliedReactions
+                )
             }
             .id(message.id)
             .onScrollVisibilityChange(threshold: 0.5) { visible in
@@ -358,12 +470,15 @@ extension GroupConversationView {
             }
             .onDisappear {
                 state.chatReading.removeBubbleAction(message.id)
+                state.chatReading.removeReactionCueFrame(for: message.id)
                 state.chatReading.removeBubbleFrame(for: message.renderID)
                 state.chatReading.removeQuoteFrame(for: message.renderID)
                 ui.overlayRegistry.items.removeValue(forKey: message.id)
             }
             if !outgoing { Spacer(minLength: 42) }
         }
+        .contentShape(Rectangle())
+        .modifier(groupGrammarZoomModifier(message, resolvedGrammar: groupGrammar))
         if outgoing {
             return AnyView(bubbleContent)
         } else {
@@ -444,7 +559,12 @@ extension GroupConversationView {
     }
 
     @ViewBuilder
-    private func messageBodyContent(_ message: GroupMessage, outgoing: Bool, canReport: Bool) -> some View {
+    private func messageBodyContent(
+        _ message: GroupMessage,
+        outgoing: Bool,
+        canReport: Bool,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?
+    ) -> some View {
         let hasAttachments = !(message.attachments ?? []).isEmpty
         if hasAttachments {
             groupAttachmentsSection(message, outgoing: outgoing)
@@ -453,7 +573,7 @@ extension GroupConversationView {
             groupCollabAttachmentCard(message)
         } else if !message.hasMediaOnlyPlaceholder {
             if ui.overlayRegistry.inlineGrammarMessageID == message.id,
-                let resolved = resolvedGroupGrammar(message)
+                let resolved = resolvedGrammar
             {
                 let gText = resolved.text
                 let gLang = resolved.language.rawValue
@@ -472,7 +592,11 @@ extension GroupConversationView {
                             allowCellularDownloads: state.allowCellularDownloads
                         )
                     },
-                    onCollapse: { ui.overlayRegistry.inlineGrammarMessageID = nil }
+                    onCollapse: {
+                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                            ui.overlayRegistry.inlineGrammarMessageID = nil
+                        }
+                    }
                 )
                 .padding(.horizontal, 6).padding(.top, 6)
             } else {
