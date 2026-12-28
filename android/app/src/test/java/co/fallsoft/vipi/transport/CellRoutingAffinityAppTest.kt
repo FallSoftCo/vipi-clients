@@ -1561,6 +1561,98 @@ class CellRoutingAffinityAppTest {
             assertFalse(liveGate.tryAcquire(15_000L))
             assertTrue(liveGate.tryAcquire(31_000L))
             liveGate.release()
+
+            // Case 3: Normal completion (non-cancelled HTTP 404) releases gate via
+            // invokeOnCompletion while preserving cooldown.
+            val normalScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val normalGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val normalJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = normalScope,
+                    gate = normalGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 2_000L,
+                    isClosed = { false },
+                )
+            assertNotNull(normalJob)
+            normalJob!!.join()
+            normalScope.cancel()
+            assertFalse(normalGate.tryAcquire(15_000L))
+            assertTrue(normalGate.tryAcquire(32_000L))
+            normalGate.release()
+
+            // Case 4: Uncaught exception inside coroutine body still releases gate via
+            // invokeOnCompletion while preserving cooldown.
+            val capturedBodyError = AtomicReference<Throwable?>(null)
+            val exceptionHandler =
+                kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+                    capturedBodyError.set(throwable)
+                }
+            val throwingBodyScope =
+                CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+            val throwingBodyGate =
+                co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val closedChecks = AtomicInteger(0)
+            val throwingBodyJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = throwingBodyScope,
+                    gate = throwingBodyGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 3_000L,
+                    isClosed = {
+                        if (closedChecks.incrementAndGet() >= 2) {
+                            throw IllegalStateException("boom inside coroutine")
+                        }
+                        false
+                    },
+                )
+            assertNotNull(throwingBodyJob)
+            throwingBodyJob!!.join()
+            throwingBodyScope.cancel()
+            assertTrue(capturedBodyError.get() is IllegalStateException)
+            assertFalse(throwingBodyGate.tryAcquire(15_000L))
+            assertTrue(throwingBodyGate.tryAcquire(33_000L))
+            throwingBodyGate.release()
+
+            // Case 5: Synchronous throw from scope.launch (dispatch rejection) releases gate
+            // instead of permanently leaking inFlight = true, while rethrowing and preserving
+            // cooldown.
+            val rejectingDispatcher =
+                object : kotlinx.coroutines.CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: kotlin.coroutines.CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        throw java.util.concurrent.RejectedExecutionException(
+                            "dispatcher shut down"
+                        )
+                    }
+                }
+            val rejectingScope = CoroutineScope(SupervisorJob() + rejectingDispatcher)
+            val rejectingGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            var thrownByLaunch: Throwable? = null
+            try {
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = rejectingScope,
+                    gate = rejectingGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 4_000L,
+                    isClosed = { false },
+                )
+            } catch (error: java.util.concurrent.RejectedExecutionException) {
+                thrownByLaunch = error
+            }
+            rejectingScope.cancel()
+            assertNotNull(thrownByLaunch)
+            assertFalse(rejectingGate.tryAcquire(15_000L))
+            assertTrue(rejectingGate.tryAcquire(34_000L))
+            rejectingGate.release()
         } finally {
             server.stop(0)
         }

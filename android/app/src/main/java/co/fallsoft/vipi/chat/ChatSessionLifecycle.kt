@@ -777,16 +777,22 @@ internal fun launchHomeCellAffinityRefresh(
 ): Job? {
     if (isClosed() || !client.useDynamicHomeCell) return null
     if (!gate.tryAcquire(nowMonoMs)) return null
-    val job = scope.launch {
-        if (!isClosed()) {
-            CellRoutingStore.refreshFromService(
-                serviceClient = client,
-                records = records,
-                device = device,
-                shouldCommit = { !isClosed() },
-            )
+    val job =
+        try {
+            scope.launch {
+                if (!isClosed()) {
+                    CellRoutingStore.refreshFromService(
+                        serviceClient = client,
+                        records = records,
+                        device = device,
+                        shouldCommit = { !isClosed() },
+                    )
+                }
+            }
+        } catch (error: Throwable) {
+            gate.release()
+            throw error
         }
-    }
     // Single ownership release via invokeOnCompletion avoids the double-release window where an
     // earlier slow job's finally block releases before invokeOnCompletion clears a newer job's
     // in-flight flag.
