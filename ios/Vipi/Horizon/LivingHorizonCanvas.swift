@@ -160,6 +160,17 @@ public enum LivingHorizonAnimationPolicy: Sendable {
         return !isInteracting && !inSettleWindow
     }
 
+    /// Returns `true` when foreground active buildings + solar glaze should be drawn in the live
+    /// `Canvas` pass (single-place scenes, or multi-place scenes whose cached panoramic strip is
+    /// actually present). Prevents double-drawing when `resolveBackdropImage` falls back to `nil`.
+    public static func shouldDrawForegroundOverlay(
+        activeStudioScene: Bool,
+        isMultiPlace: Bool,
+        drewPanoramicBackdrop: Bool
+    ) -> Bool {
+        activeStudioScene && (!isMultiPlace || drewPanoramicBackdrop)
+    }
+
     /// Uses native display refresh (`nil` -> 60/120 Hz ProMotion) during active drag/pan
     /// interaction AND during the post-gesture settle/entry window, falling back to `30 FPS`
     /// otherwise.
@@ -811,7 +822,12 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         drawPaperGrain(in: &context, size: size)
                     }
                 }
-                if activeStudioScene && (!isMultiPlace || usePanorama) {
+                let drewPanoramicBackdrop = staticBackdrop != nil && usePanorama
+                if LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
+                    activeStudioScene: activeStudioScene,
+                    isMultiPlace: isMultiPlace,
+                    drewPanoramicBackdrop: drewPanoramicBackdrop
+                ) {
                     HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
                         plan: foregroundPlan,
                         skyWash: layout.skyWash,
@@ -899,6 +915,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     worldCircumferencePt: CGFloat(foregroundPlan.worldCircumferencePt),
                     panOffsetPt: isPanoramicStrip ? 0 : effectivePanOffsetPt,
                     isPanoramicStrip: isPanoramicStrip,
+                    renderScale: renderScale,
                     in: &context,
                     size: size
                 )
@@ -920,6 +937,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     localMinuteOfDay: state.localMinuteOfDay,
                     skyWash: layout.skyWash,
                     aloneTimeActive: state.aloneTimeActive,
+                    renderScale: renderScale,
                     in: &context,
                     size: size
                 )

@@ -1042,6 +1042,90 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         )
     }
 
+    func testForegroundOverlaySkipsDoubleDrawWhenPanoramicFallbackOccurs() {
+        XCTAssertTrue(
+            LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
+                activeStudioScene: true, isMultiPlace: false, drewPanoramicBackdrop: false
+            )
+        )
+        XCTAssertTrue(
+            LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
+                activeStudioScene: true, isMultiPlace: true, drewPanoramicBackdrop: true
+            )
+        )
+        // Multi-place fallback (staticBackdrop == nil) already drew foreground buildings inside drawStaticBackdrop.
+        XCTAssertFalse(
+            LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
+                activeStudioScene: true, isMultiPlace: true, drewPanoramicBackdrop: false
+            )
+        )
+        XCTAssertFalse(
+            LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
+                activeStudioScene: false, isMultiPlace: false, drewPanoramicBackdrop: false
+            )
+        )
+    }
+
+    func testGeoBiomeFallbackForwards3xRenderScaleToSpriteCache() {
+        let cache = HorizonPackRenderCache.shared
+        cache.clearForTests()
+        guard let geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("us/nyc/brooklyn/williamsburg")
+        else {
+            XCTFail("Expected geo biome fallback for williamsburg")
+            return
+        }
+        let skyWash = HorizonSceneGeometry.resolveSkyWash(
+            localMinuteOfDay: 600, darkTheme: false, aloneTimeActive: false, activeRitualWindow: false
+        )
+        let vp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
+            canvasWidthPt: 390,
+            canvasHeightPt: 300,
+            expandFraction: 1.0,
+            viewBoxW: 960,
+            viewBoxH: 480,
+            sceneGroundY: 360
+        )
+        let renderer = ImageRenderer(
+            content: Canvas { ctx, sz in
+                HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
+                    geo,
+                    viewport: vp,
+                    localMinuteOfDay: 600,
+                    skyWash: skyWash,
+                    aloneTimeActive: false,
+                    renderScale: 3.0,
+                    in: &ctx,
+                    size: sz
+                )
+            }
+            .frame(width: 390, height: 300)
+        )
+        renderer.scale = 1.0
+        XCTAssertNotNil(renderer.cgImage)
+        XCTAssertGreaterThan(cache.cachedBuildingSpriteCount, 0)
+
+        // Compare misses when drawing the exact same scene at renderScale: 2.0 (must differ from @3x cache keys).
+        let missesAfter3x = cache.buildingSpriteCacheMisses
+        let renderer2x = ImageRenderer(
+            content: Canvas { ctx, sz in
+                HorizonFlattenedWorldPainter.drawGeoBiomeFallbackScene(
+                    geo,
+                    viewport: vp,
+                    localMinuteOfDay: 600,
+                    skyWash: skyWash,
+                    aloneTimeActive: false,
+                    renderScale: 2.0,
+                    in: &ctx,
+                    size: sz
+                )
+            }
+            .frame(width: 390, height: 300)
+        )
+        renderer2x.scale = 1.0
+        XCTAssertNotNil(renderer2x.cgImage)
+        XCTAssertGreaterThan(cache.buildingSpriteCacheMisses, missesAfter3x)
+    }
+
     private static func rgbaBytes(of image: CGImage) -> [UInt8]? {
         let w = image.width
         let h = image.height
