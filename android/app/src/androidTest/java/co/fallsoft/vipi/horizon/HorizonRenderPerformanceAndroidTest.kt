@@ -6,6 +6,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
@@ -14,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import co.fallsoft.vipi.mirror.MirrorFillRule
 import co.fallsoft.vipi.mirror.MirrorPathCommand
 import co.fallsoft.vipi.mirror.MirrorRenderCache
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -95,5 +100,113 @@ class HorizonRenderPerformanceAndroidTest {
         )
         assertTrue("Expected opaque ground at mid strip", midStripPixel.alpha > 0.99f)
         bitmap.recycle()
+    }
+
+    @Test
+    fun downsampledPanoramaRitualVignetteHasNoClipSeamAndCoversFullWidth() {
+        val stripW = HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX
+        val logicalW = 6000f
+        val stripH = 240
+        val density = Density(2f)
+        val stripScaleX = HorizonBackdropCacheKey.panoramaScaleX(logicalW, stripW)
+        val baseLayout =
+            HorizonSceneGeometry.resolveScene(
+                HorizonSceneInput(
+                    viewportWidthPt = 390f,
+                    viewportHeightPt = 120f,
+                    expandFraction = 0.85f,
+                    localMinuteOfDay = 17 * 60 + 30,
+                    isRtl = false,
+                    darkTheme = false,
+                    reduceMotion = true,
+                    aloneTimeActive = true,
+                    activeRitualWindow = true,
+                    compactedRiver = false,
+                    peers = emptyList(),
+                    broadcastItems = emptyList(),
+                    heldAlertCount = 0,
+                    commuteDelayMinutes = 0,
+                    activeParcel = null,
+                )
+            )
+        val sampleY =
+            (HorizonArchitectureCatalog.promenadeMetrics(
+                        baseLayout.canvasHeightPt,
+                        baseLayout.expandFraction,
+                    )
+                    .groundYPt * density.density)
+                .toInt()
+                .coerceIn(0, stripH - 1)
+        val dummyGrain =
+            ShaderBrush(ImageShader(ImageBitmap(4, 4), TileMode.Repeated, TileMode.Repeated))
+
+        fun renderWithVignette(alpha: Float): Bitmap {
+            val bitmap = Bitmap.createBitmap(stripW, stripH, Bitmap.Config.ARGB_8888)
+            val canvas = AndroidCanvas(bitmap)
+            val layout =
+                baseLayout.copy(
+                    skyWash =
+                        baseLayout.skyWash.copy(
+                            zenithArgb = 0xFF101018L,
+                            upperMidArgb = 0xFF101018L,
+                            lowerMidArgb = 0xFF101018L,
+                            horizonGlowArgb = 0xFF101018L,
+                            foregroundMeadowArgb = 0xFF101018L,
+                            lampHaloArgb = 0xFFFFE599L,
+                            ritualVignetteAlpha = alpha,
+                        )
+                )
+            CanvasDrawScope().draw(
+                density = density,
+                layoutDirection = LayoutDirection.Ltr,
+                canvas = ComposeCanvas(canvas),
+                size = Size(stripW.toFloat(), stripH.toFloat()),
+            ) {
+                withTransform({ scale(scaleX = stripScaleX, scaleY = 1f, pivot = Offset.Zero) }) {
+                    drawWatercolorAtmosphereAndHillsStatic(
+                        layout = layout,
+                        grainBrush = dummyGrain,
+                        skyShaderBrush = null,
+                        includeProceduralHills = false,
+                        includePaperGrain = false,
+                        skipSkyBaseWash = false,
+                        logicalWidthPx = logicalW,
+                    )
+                }
+            }
+            return bitmap
+        }
+
+        val withVignette = renderWithVignette(0.32f)
+        val withoutVignette = renderWithVignette(0f)
+        fun vignetteRedDelta(x: Int): Float =
+            Color(withVignette.getPixel(x, sampleY)).red -
+                Color(withoutVignette.getPixel(x, sampleY)).red
+
+        try {
+            val centerDelta = vignetteRedDelta(stripW / 2)
+            val leftSymDelta = vignetteRedDelta(1200)
+            val rightSymDelta = vignetteRedDelta(2896)
+            val beforeOldClip = vignetteRedDelta(2786)
+            val afterOldClip = vignetteRedDelta(2806)
+            val rightEdgeDelta = vignetteRedDelta(stripW - 100)
+
+            assertTrue("Expected visible vignette at center, got $centerDelta", centerDelta > 0.2f)
+            assertTrue(
+                "Expected vignette past x=4096*stripScaleX at right edge, got $rightEdgeDelta",
+                rightEdgeDelta > 0.05f,
+            )
+            assertTrue(
+                "Expected vignette symmetric around logicalW/2 (left=$leftSymDelta right=$rightSymDelta)",
+                abs(leftSymDelta - rightSymDelta) < 0.02f,
+            )
+            assertTrue(
+                "Expected no clip seam at x=4096*stripScaleX (before=$beforeOldClip after=$afterOldClip)",
+                abs(beforeOldClip - afterOldClip) < 0.02f,
+            )
+        } finally {
+            withVignette.recycle()
+            withoutVignette.recycle()
+        }
     }
 }

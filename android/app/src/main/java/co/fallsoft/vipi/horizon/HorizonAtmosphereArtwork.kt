@@ -643,16 +643,18 @@ private fun DrawScope.drawSkyWashAndBlooms(
         )
     }
     if (wash.ritualVignetteAlpha > 0f) {
-        val c = Offset(size.width * 0.5f, groundPx)
+        val c = Offset(targetW * 0.5f, groundPx)
         drawRect(
-            Brush.radialGradient(
-                listOf(
-                    Color(wash.lampHaloArgb).copy(alpha = wash.ritualVignetteAlpha),
-                    Color.Transparent,
+            brush =
+                Brush.radialGradient(
+                    listOf(
+                        Color(wash.lampHaloArgb).copy(alpha = wash.ritualVignetteAlpha),
+                        Color.Transparent,
+                    ),
+                    c,
+                    targetW * 0.78f,
                 ),
-                c,
-                size.width * 0.78f,
-            )
+            size = Size(targetW, size.height),
         )
     }
 }
