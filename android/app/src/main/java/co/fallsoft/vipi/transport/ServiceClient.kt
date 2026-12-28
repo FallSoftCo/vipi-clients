@@ -516,6 +516,8 @@ internal class ServiceClient(
 
         internal fun cooldownScope(path: String): String =
             when {
+                path == CellRoutingPolicy.PATH_CELL ||
+                    path.startsWith("${CellRoutingPolicy.PATH_CELL}/") -> "cell"
                 path.startsWith("/v1/reports") -> "reports"
                 path.startsWith("/v1/groups") -> "groups"
                 path.startsWith("/v1/invitations") -> "invitations"

@@ -307,4 +307,50 @@ final class CellRoutingAffinityTests: XCTestCase {
         let outcome = await customClient.refreshHomeCellAffinity()
         XCTAssertEqual(outcome, .unavailable)
     }
+
+    @MainActor
+    func testCell503RetryAfterDoesNotStallSubsequentMeRequest() async throws {
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_cell_503",
+            protocolClasses: [CellStubURLProtocol.self],
+            uptimeProvider: { 1_000.0 },
+            endpointProvider: {
+                CellRoutingStore.effectiveAPIBaseURL(defaults: UserDefaults(suiteName: suiteName))
+            }
+        )
+        CellStubURLProtocol.handler = { req in
+            if req.url?.path == "/v1/cell" {
+                let resp = HTTPURLResponse(
+                    url: req.url!, statusCode: 503, httpVersion: "HTTP/1.1",
+                    headerFields: ["Retry-After": "30"]
+                )!
+                return (resp, Data(#"{"error":"service_unavailable"}"#.utf8))
+            }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, Data(#"{"id":"user_test"}"#.utf8))
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let outcome = await client.refreshHomeCellAffinity(defaults: defaults)
+        XCTAssertEqual(outcome, .unavailable)
+
+        struct MinimalMe: Decodable { let id: String }
+        let me: MinimalMe = try await client.request("GET", "/v1/me")
+        XCTAssertEqual(me.id, "user_test")
+    }
+
+    @MainActor
+    func testPushKitBridgeResetsServiceBaseEndpointOnDetach() {
+        let bridge = PushKitBridge(
+            serviceBaseEndpoint: URL(string: "https://ash.api.mambovipi.app")!
+        )
+        XCTAssertEqual(bridge.serviceBaseEndpoint.host, "ash.api.mambovipi.app")
+        bridge.detach()
+        XCTAssertEqual(bridge.serviceBaseEndpoint, ServiceClient.defaultBaseURL)
+    }
 }

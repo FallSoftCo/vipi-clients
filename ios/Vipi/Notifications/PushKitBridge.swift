@@ -251,7 +251,7 @@ import os
             lastServerPushRecoveryUptime = nil
         }
         if let client = chat.api as? ServiceClient {
-            serviceBaseEndpoint = client.currentEffectiveEndpoint
+            serviceBaseEndpoint = client.endpoint
         }
         voipRegistrationAllowed = allowRegistration
         if !allowRegistration {
@@ -315,6 +315,7 @@ import os
         }
         #endif
         chat = nil
+        serviceBaseEndpoint = ServiceClient.defaultBaseURL
         registeredToken = nil
         lastServerPushRecoveryUptime = nil
         cancelledCallEntries.removeAll()

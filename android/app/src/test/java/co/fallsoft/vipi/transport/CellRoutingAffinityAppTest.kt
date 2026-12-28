@@ -585,4 +585,118 @@ class CellRoutingAffinityAppTest {
                 scope.cancel()
             }
         }
+
+    @Test
+    fun cell503RetryAfterDoesNotStallSubsequentMeRequest(): Unit = runBlocking {
+        assertEquals("cell", ServiceClient.cooldownScope("/v1/cell"))
+        assertEquals("default", ServiceClient.cooldownScope("/v1/me"))
+
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            val bytes = """{"error":"service_unavailable"}""".toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.responseHeaders.add("Retry-After", "30")
+            exchange.sendResponseHeaders(503, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.createContext("/v1/me") { exchange ->
+            val bytes = """{"id":"user_test"}""".toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_cell_503")
+                        .put("accessToken", "tok-503")
+                        .put("refreshToken", "rt-503")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val loopbackPort = server.address.port
+            val http =
+                OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val original = chain.request()
+                        val rewritten =
+                            original.url
+                                .newBuilder()
+                                .scheme("http")
+                                .host("127.0.0.1")
+                                .port(loopbackPort)
+                                .build()
+                        chain.proceed(original.newBuilder().url(rewritten).build())
+                    }
+                    .build()
+            val retryPauseCalls = CopyOnWriteArrayList<Long>()
+            val client =
+                ServiceClient(
+                    auth,
+                    "user_cell_503",
+                    http = http,
+                    retryPause = { retryPauseCalls.add(it) },
+                )
+
+            assertEquals(
+                CellAffinityOutcome.Unavailable,
+                CellRoutingStore.refreshFromService(client, records),
+            )
+            val profile = client.request("GET", "/v1/me")
+            assertEquals("user_test", profile.getString("id"))
+            assertTrue(
+                "GET /v1/cell 503 Retry-After must not stall GET /v1/me: $retryPauseCalls",
+                retryPauseCalls.isEmpty(),
+            )
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun foregroundEventsRecordConnectedBaseAtomicallySnapshotsCurrentPin(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val device = DeviceCredential(UUID.randomUUID(), "secret")
+        val events =
+            ForegroundInboxEvents(
+                scope = scope,
+                accessToken = { "tok" },
+                device = { device },
+                synchronize = {},
+                sockets =
+                    WebSocket.Factory { request: Request, _: WebSocketListener ->
+                        object : WebSocket {
+                            override fun request(): Request = request
+
+                            override fun queueSize(): Long = 0L
+
+                            override fun send(text: String): Boolean = true
+
+                            override fun send(bytes: okio.ByteString): Boolean = true
+
+                            override fun close(code: Int, reason: String?): Boolean = true
+
+                            override fun cancel() = Unit
+                        }
+                    },
+                assertMainThread = {},
+            )
+        try {
+            assertNull(events.recordConnectedBase(1L))
+            CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
+            events.start()
+            assertEquals("ash.api.mambovipi.app", events.recordConnectedBase(1L)?.host)
+            assertNull(events.recordConnectedBase(999L))
+            events.stop()
+            assertNull(events.recordConnectedBase(1L))
+        } finally {
+            events.stop()
+            scope.cancel()
+        }
+    }
 }

@@ -576,8 +576,8 @@ extension ChatSession {
             if case .pinned = outcome, let existing = self.events {
                 existing.stop()
                 self.events = nil
-                self.ensureEventsStream(core: core, api: client)
-                if !self.isInBackground || self.hasActiveVoiceCall {
+                if self.ready, !self.needsReauthentication, !self.isInBackground || self.hasActiveVoiceCall {
+                    self.ensureEventsStream(core: core, api: client)
                     self.events?.start()
                 }
             }

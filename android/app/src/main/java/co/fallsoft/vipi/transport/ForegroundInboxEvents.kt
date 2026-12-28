@@ -125,11 +125,12 @@ internal class ForegroundInboxEvents(
             throw error
         }
 
-    private fun recordConnectedBase(thisGen: Long, currentBase: HttpUrl): Boolean =
+    internal fun recordConnectedBase(thisGen: Long): HttpUrl? =
         synchronized(lifecycleLock) {
-            if (!isGenerationActive(thisGen)) return@synchronized false
+            if (!isGenerationActive(thisGen)) return@synchronized null
+            val currentBase = activeBaseUrl()
             connectedBaseUrl = currentBase
-            true
+            currentBase
         }
 
     private fun launchLoopLocked(thisGen: Long): Job = scope.launch {
@@ -153,8 +154,7 @@ internal class ForegroundInboxEvents(
                         }
                     if (!isActive || !isGenerationActive(thisGen)) break
                     rejected = null
-                    val currentBase = activeBaseUrl()
-                    if (!recordConnectedBase(thisGen, currentBase)) break
+                    val currentBase = recordConnectedBase(thisGen) ?: break
                     val ended =
                         connection(
                             buildEventsRequest(currentBase, token, currentDevice),
@@ -376,9 +376,9 @@ internal class ForegroundInboxEvents(
     private data class End(val code: Int, val openedForMs: Long, val retryAfterMs: Long? = null)
 
     internal fun reconnectIfEndpointChanged() {
-        val desired = activeBaseUrl()
         synchronized(lifecycleLock) {
             if (!started || job?.isActive != true) return
+            val desired = activeBaseUrl()
             if (connectedBaseUrl != null && connectedBaseUrl != desired) {
                 val previousJob = job
                 connectedBaseUrl = null
