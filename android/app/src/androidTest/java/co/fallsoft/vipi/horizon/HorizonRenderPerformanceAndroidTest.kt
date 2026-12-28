@@ -1,5 +1,15 @@
 package co.fallsoft.vipi.horizon
 
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import co.fallsoft.vipi.mirror.MirrorFillRule
 import co.fallsoft.vipi.mirror.MirrorPathCommand
@@ -46,5 +56,44 @@ class HorizonRenderPerformanceAndroidTest {
         assertEquals(1L, MirrorRenderCache.pathCacheMisses)
         assertEquals(1L, MirrorRenderCache.pathCacheHits)
         assertTrue(MirrorRenderCache.cachedPathCount() == 1)
+    }
+
+    @Test
+    fun downsampledPanoramaGroundAndSkyCoverFullLogicalWidth() {
+        val stripW = HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX
+        val logicalW = 6000f
+        val stripH = 240
+        val stripScaleX = HorizonBackdropCacheKey.panoramaScaleX(logicalW, stripW)
+        val place =
+            HorizonFlattenedWorldPainter.resolveGeoBiomeFallback("us/nyc/brooklyn/williamsburg")!!
+        val bitmap = Bitmap.createBitmap(stripW, stripH, Bitmap.Config.ARGB_8888)
+        val canvas = AndroidCanvas(bitmap)
+        val drawScope = CanvasDrawScope()
+        drawScope.draw(
+            density = Density(2f),
+            layoutDirection = LayoutDirection.Ltr,
+            canvas = ComposeCanvas(canvas),
+            size = Size(stripW.toFloat(), stripH.toFloat()),
+        ) {
+            withTransform({ scale(scaleX = stripScaleX, scaleY = 1f, pivot = Offset.Zero) }) {
+                with(HorizonFlattenedWorldPainter) {
+                    drawBlendedGroundPlane(
+                        zones = listOf(HorizonBiomeBlendZone(0.5f, place)),
+                        groundY = 120f,
+                        logicalWidthPx = logicalW,
+                    )
+                }
+            }
+        }
+        // Without logicalWidthPx, pixels beyond stripW * stripScaleX (~2796) would remain
+        // transparent.
+        val rightEdgePixel = Color(bitmap.getPixel(stripW - 8, 180))
+        val midStripPixel = Color(bitmap.getPixel(stripW / 2, 180))
+        assertTrue(
+            "Expected opaque ground at right edge of downsampled strip",
+            rightEdgePixel.alpha > 0.99f,
+        )
+        assertTrue("Expected opaque ground at mid strip", midStripPixel.alpha > 0.99f)
+        bitmap.recycle()
     }
 }

@@ -399,6 +399,7 @@ object HorizonForegroundBuildingPainter {
                             aloneTimeActive = p.aloneTimeActive,
                             layerOrder = p.layerOrder,
                             includeSolarGlaze = false,
+                            logicalWidthPx = worldW,
                         )
                     } else if (p.geo != null) {
                         drawGeoBiomeFallbackScene(
@@ -409,8 +410,9 @@ object HorizonForegroundBuildingPainter {
                             skyWash = p.skyWash,
                             aloneTimeActive = p.aloneTimeActive,
                             includeSolarGlaze = false,
-                            segmentLeftPx = if (p.isPanoramicStrip) p.segLeft else 0f,
-                            segmentWidthPx = if (p.isPanoramicStrip) p.segW else worldW,
+                            segmentLeftPx = p.segLeft,
+                            segmentWidthPx = p.segW,
+                            logicalWidthPx = worldW,
                         )
                     }
                 }

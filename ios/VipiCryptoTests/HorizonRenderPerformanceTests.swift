@@ -443,6 +443,86 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         }
     }
 
+    func testPanAxisLockCommitsHorizontalDragOnDiagonalReleaseAndRejectsVerticalStart() {
+        let lock = HorizonPanAxisLock()
+        // Gesture 1: starts clearly horizontal, drifts diagonally before lifting -> MUST commit!
+        XCTAssertTrue(lock.lockForNewGesture(translation: CGSize(width: 24, height: 4)))
+        let diagonalCommit = HorizonPanGestureState.commitDelta(
+            lockedHorizontal: lock.consume(),
+            translation: CGSize(width: 120, height: 110)
+        )
+        XCTAssertEqual(diagonalCommit, -120, accuracy: 0.001)
+
+        // Gesture 2: starts vertical, drifts diagonally -> MUST NOT jump!
+        XCTAssertFalse(lock.lockForNewGesture(translation: CGSize(width: 4, height: 24)))
+        let verticalCommit = HorizonPanGestureState.commitDelta(
+            lockedHorizontal: lock.consume(),
+            translation: CGSize(width: 120, height: 80)
+        )
+        XCTAssertEqual(verticalCommit, 0, accuracy: 0.001)
+
+        // Gesture 3: cancelled horizontal gesture followed by fresh vertical gesture must reset cleanly!
+        XCTAssertTrue(lock.lockForNewGesture(translation: CGSize(width: -28, height: 2)))
+        // Simulates cancel (no consume()), then new vertical gesture starts:
+        XCTAssertFalse(lock.lockForNewGesture(translation: CGSize(width: 2, height: 28)))
+        XCTAssertEqual(
+            HorizonPanGestureState.commitDelta(
+                lockedHorizontal: lock.consume(),
+                translation: CGSize(width: 90, height: 60)
+            ),
+            0, accuracy: 0.001
+        )
+        XCTAssertNil(lock.isHorizontal)
+    }
+
+    func testDownsampledPanoramaStripPostScaleOverlayStaysUnstretched() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let circPt: CGFloat = 2000
+        let heightPt: CGFloat = 200
+        let scale: CGFloat = 3
+        let key = HorizonBackdropCacheKey(
+            widthPt: 390, heightPt: heightPt, scale: scale, localMinuteOfDay: 600,
+            placeIds: ["us/nyc/brooklyn/williamsburg", "jp/tokyo/shibuya"],
+            selfBuildingId: nil, peerBuildingIds: [:], foregroundBuildingIds: [],
+            expandFraction: 0.85, darkTheme: false, aloneTimeActive: false, panOffsetPt: 0,
+            activeStudioScene: true, activeRitualWindow: false, hasTimezoneStops: false,
+            worldCircumferencePt: circPt
+        )
+        XCTAssertTrue(key.isPanoramicStrip)
+        // Draw a 100×100 circle in postScaleOverlay (strip-pixel space, unscaled by stripScaleX).
+        let strip = cache.resolveBackdropImage(
+            key: key,
+            sizePt: CGSize(width: circPt, height: heightPt),
+            postScaleOverlay: { ctx, sz in
+                let rect = CGRect(x: sz.width * 0.5 - 50, y: sz.height * 0.5 - 50, width: 100, height: 100)
+                ctx.fill(Path(ellipseIn: rect), with: .color(.blue))
+            },
+            renderer: { _, _ in }
+        )
+        XCTAssertNotNil(strip)
+        if let strip, let data = strip.dataProvider?.data, let ptr = CFDataGetBytePtr(data) {
+            let bpr = strip.bytesPerRow
+            let bpp = max(4, strip.bitsPerPixel / 8)
+            var minX = strip.width, maxX = 0, minY = strip.height, maxY = 0
+            for y in 0..<strip.height {
+                for x in 0..<strip.width {
+                    if ptr[y * bpr + x * bpp + 3] > 128 {
+                        if x < minX { minX = x }
+                        if x > maxX { maxX = x }
+                        if y < minY { minY = y }
+                        if y > maxY { maxY = y }
+                    }
+                }
+            }
+            let ratio = CGFloat(maxX - minX + 1) / max(1, CGFloat(maxY - minY + 1))
+            XCTAssertEqual(
+                ratio, 1.0, accuracy: 0.05,
+                "postScaleOverlay (paper grain) must stay 1:1 unstretched in strip pixels, got \(ratio)"
+            )
+        }
+    }
+
     func testPhaseHolderPausesWithoutJumpAndResumesSmoothly() {
         let holder = HorizonPhaseHolder()
         let p0 = holder.resolve(seconds: 100.0, paused: false)

@@ -570,6 +570,7 @@ internal fun DrawScope.drawWatercolorAtmosphereAndHillsStatic(
     includeProceduralHills: Boolean = true,
     includePaperGrain: Boolean = true,
     skipSkyBaseWash: Boolean = false,
+    logicalWidthPx: Float = size.width,
 ) {
     val wash = layout.skyWash
     val darkTheme = isNightWash(wash)
@@ -580,7 +581,7 @@ internal fun DrawScope.drawWatercolorAtmosphereAndHillsStatic(
     val groundPx = metrics.groundYPt.dp.toPx()
 
     if (!skipSkyBaseWash) {
-        drawSkyWashAndBlooms(layout, atmo, skyShaderBrush, groundPx)
+        drawSkyWashAndBlooms(layout, atmo, skyShaderBrush, groundPx, logicalWidthPx)
     }
     if (includeProceduralHills) {
         drawLayeredHills(wash, groundPx, layout.expandFraction, darkTheme)
@@ -606,10 +607,12 @@ private fun DrawScope.drawSkyWashAndBlooms(
     atmo: HorizonAtmosphereSpec,
     skyShaderBrush: ShaderBrush?,
     groundPx: Float,
+    logicalWidthPx: Float = size.width,
 ) {
+    val targetW = logicalWidthPx.coerceAtLeast(1f)
     val wash = layout.skyWash
     if (skyShaderBrush != null) {
-        drawRect(brush = skyShaderBrush)
+        drawRect(brush = skyShaderBrush, size = Size(targetW, size.height))
     } else {
         drawRect(
             brush =
@@ -619,13 +622,14 @@ private fun DrawScope.drawSkyWashAndBlooms(
                     0.60f to Color(wash.lowerMidArgb),
                     0.78f to Color(wash.horizonGlowArgb),
                     1.00f to Color(wash.foregroundMeadowArgb),
-                )
+                ),
+            size = Size(targetW, size.height),
         )
     }
     val boost = if (skyShaderBrush != null) 0.45f else 1.0f
     for (bloom in atmo.blooms) {
-        val center = Offset(size.width * bloom.centerXFrac, size.height * bloom.centerYFrac)
-        val radius = size.width * bloom.radiusFrac
+        val center = Offset(targetW * bloom.centerXFrac, size.height * bloom.centerYFrac)
+        val radius = targetW * bloom.radiusFrac
         val col = Color(bloom.colorArgb)
         drawCircle(
             brush =

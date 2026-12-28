@@ -419,8 +419,8 @@ enum HorizonForegroundBuildingPainter {
                     skyWash: p.skyWash,
                     aloneTimeActive: p.aloneTimeActive,
                     includeSolarGlaze: false,
-                    segmentLeftPt: p.isPanoramicStrip ? p.segLeft : 0,
-                    segmentWidthPt: p.isPanoramicStrip ? p.segW : nil,
+                    segmentLeftPt: p.segLeft,
+                    segmentWidthPt: p.segW,
                     in: &layerCtx,
                     size: size
                 )

@@ -719,6 +719,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHorizonStaticBa
                 skyShaderBrush = null,
                 includeProceduralHills = !model.activeStudioScene,
                 includePaperGrain = !model.activeStudioScene,
+                logicalWidthPx = logicalWidthPx,
             )
         } else if (!model.activeStudioScene) {
             drawWatercolorAtmosphereAndHillsStatic(
@@ -728,6 +729,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHorizonStaticBa
                 includeProceduralHills = true,
                 includePaperGrain = true,
                 skipSkyBaseWash = true,
+                logicalWidthPx = logicalWidthPx,
             )
         }
         if (model.activeStudioScene) {

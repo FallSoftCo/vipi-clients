@@ -187,6 +187,36 @@ struct HorizonPanGestureState: Equatable {
     var panDeltaPt: CGFloat = 0
     var isHorizontal: Bool? = nil
     var isDragging: Bool = false
+
+    static func resolveHorizontalLock(existing: Bool?, translation: CGSize) -> Bool {
+        if let existing { return existing }
+        return abs(translation.width) > abs(translation.height) * 1.2
+    }
+
+    static func commitDelta(lockedHorizontal: Bool?, translation: CGSize) -> CGFloat {
+        guard lockedHorizontal == true else { return 0 }
+        return -translation.width
+    }
+}
+
+/// Non-reactive gesture axis lock so `.onEnded` honors the initial axis chosen in `.updating`
+/// and commits diagonal-release horizontal pans instead of snapping back.
+@MainActor
+final class HorizonPanAxisLock {
+    private(set) var isHorizontal: Bool?
+
+    func lockForNewGesture(translation: CGSize) -> Bool {
+        let resolved = HorizonPanGestureState.resolveHorizontalLock(
+            existing: nil, translation: translation
+        )
+        isHorizontal = resolved
+        return resolved
+    }
+
+    func consume() -> Bool? {
+        defer { isHorizontal = nil }
+        return isHorizontal
+    }
 }
 
 /// Immutable cache key for derived Horizon geometry/slot planning across SwiftUI `body` passes.
@@ -245,6 +275,7 @@ public struct LivingHorizonCanvas: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var committedPanPt: CGFloat = 0
     @GestureState private var dragGesture = HorizonPanGestureState()
+    @State private var panAxisLock = HorizonPanAxisLock()
     @State private var wakeSeq: Int = 0
     @State private var inSettleWindow: Bool = true
     @State private var derivedCache = LivingHorizonDerivedCache()
@@ -386,6 +417,7 @@ public struct LivingHorizonCanvas: View {
                             }
                         }
                     )
+                    .environment(\.layoutDirection, layoutDirection)
                 }
                 if let pebble = layout.heldEnvelopePebble {
                     HorizonHeldPebbleOverlay(
@@ -420,8 +452,9 @@ public struct LivingHorizonCanvas: View {
                     .updating($dragGesture) { value, dragState, _ in
                         guard state.enableWrapAroundPan, activeStudioScene else { return }
                         if dragState.isHorizontal == nil {
-                            dragState.isHorizontal =
-                                abs(value.translation.width) > abs(value.translation.height) * 1.2
+                            dragState.isHorizontal = panAxisLock.lockForNewGesture(
+                                translation: value.translation
+                            )
                         }
                         if dragState.isHorizontal == true {
                             dragState.isDragging = true
@@ -430,9 +463,14 @@ public struct LivingHorizonCanvas: View {
                     }
                     .onEnded { value in
                         wakeSeq &+= 1
+                        let lockedHorizontal = panAxisLock.consume()
                         guard state.enableWrapAroundPan, activeStudioScene else { return }
-                        if abs(value.translation.width) > abs(value.translation.height) * 1.2 {
-                            committedPanPt -= value.translation.width
+                        let delta = HorizonPanGestureState.commitDelta(
+                            lockedHorizontal: lockedHorizontal,
+                            translation: value.translation
+                        )
+                        if delta != 0 {
+                            committedPanPt += delta
                         }
                     }
             )
@@ -670,7 +708,8 @@ private struct HorizonWatercolorBackdropCanvas: View {
             : CGSize(width: layout.canvasWidthPt, height: layout.canvasHeightPt)
         let staticBackdrop = HorizonRenderCache.shared.resolveBackdropImage(
             key: cacheKey,
-            sizePt: backdropSizePt
+            sizePt: backdropSizePt,
+            postScaleOverlay: activeStudioScene ? { ctx, sz in drawPaperGrain(in: &ctx, size: sz) } : nil
         ) { ctx, sz in
             drawStaticBackdrop(
                 metrics: metrics,
@@ -715,6 +754,9 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         in: &context,
                         size: size
                     )
+                    if activeStudioScene {
+                        drawPaperGrain(in: &context, size: size)
+                    }
                 }
                 if activeStudioScene && (!isMultiPlace || usePanorama) {
                     HorizonForegroundBuildingPainter.drawForegroundActiveBuildings(
@@ -846,7 +888,6 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     )
                 }
             }
-            drawPaperGrain(in: &context, size: size)
         } else {
             drawPaperGrain(in: &context, size: size)
             HorizonArtworkPainter.drawMidgroundStreetInfill(

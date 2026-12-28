@@ -356,12 +356,14 @@ object HorizonFlattenedWorldPainter {
         zones: List<HorizonBiomeBlendZone>,
         groundY: Float,
         columnWidthPx: Float = 10f,
+        logicalWidthPx: Float = size.width,
     ) {
         if (zones.isEmpty()) return
+        val targetW = logicalWidthPx.coerceAtLeast(1f)
         var x = 0f
         val h = (size.height - groundY).coerceAtLeast(1f)
-        while (x < size.width) {
-            val frac = ((x + columnWidthPx * 0.5f) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        while (x < targetW) {
+            val frac = ((x + columnWidthPx * 0.5f) / targetW).coerceIn(0f, 1f)
             val sample = HorizonBiomeBlender.sample(frac, zones)
             var r = 0f
             var g = 0f
@@ -381,14 +383,14 @@ object HorizonFlattenedWorldPainter {
             Path().apply {
                 moveTo(0f, groundY)
                 cubicTo(
-                    size.width * 0.30f,
+                    targetW * 0.30f,
                     groundY - 2f,
-                    size.width * 0.70f,
+                    targetW * 0.70f,
                     groundY + 2f,
-                    size.width,
+                    targetW,
                     groundY,
                 )
-                lineTo(size.width, groundY + 4f)
+                lineTo(targetW, groundY + 4f)
                 lineTo(0f, groundY + 4f)
                 close()
             }
@@ -542,7 +544,9 @@ object HorizonFlattenedWorldPainter {
         aloneTimeActive: Boolean = false,
         layerOrder: List<String> = HorizonPlaceSceneStore.DEFAULT.layerOrder,
         includeSolarGlaze: Boolean = true,
+        logicalWidthPx: Float = size.width,
     ) {
+        val targetW = logicalWidthPx.coerceAtLeast(1f)
         val scalePx = viewport.scalePtPerUnit * pxPerPt
         val oxPx = viewport.originXPt * pxPerPt
         val oyPx = viewport.originYPt * pxPerPt
@@ -564,7 +568,7 @@ object HorizonFlattenedWorldPainter {
                     size.height.coerceAtLeast(topY + 1f),
                 ),
                 Offset(0f, topY),
-                Size(size.width, (size.height - topY).coerceAtLeast(1f)),
+                Size(targetW, (size.height - topY).coerceAtLeast(1f)),
             )
         }
 
@@ -625,11 +629,13 @@ object HorizonFlattenedWorldPainter {
         includeSolarGlaze: Boolean = true,
         segmentLeftPx: Float = 0f,
         segmentWidthPx: Float = size.width,
+        logicalWidthPx: Float = size.width,
     ) {
         val groundTopPx = (viewport.promenadeFootYPt - 10f) * pxPerPt
         drawBlendedGroundPlane(
             zones = listOf(HorizonBiomeBlendZone(0.5f, place)),
             groundY = groundTopPx,
+            logicalWidthPx = logicalWidthPx,
         )
         val profile = place.baseBiome.profile
         val signature = place.signatureBuildings.mapNotNull { buildingPack.byId(it) }

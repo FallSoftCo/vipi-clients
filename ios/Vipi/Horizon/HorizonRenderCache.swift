@@ -360,6 +360,7 @@ public final class HorizonRenderCache: @unchecked Sendable {
     public func resolveBackdropImage(
         key: HorizonBackdropCacheKey,
         sizePt: CGSize,
+        postScaleOverlay: ((inout GraphicsContext, CGSize) -> Void)? = nil,
         renderer: @escaping (inout GraphicsContext, CGSize) -> Void
     ) -> CGImage? {
         guard sizePt.width.isFinite, sizePt.height.isFinite, sizePt.width > 1, sizePt.height > 1 else {
@@ -399,9 +400,13 @@ public final class HorizonRenderCache: @unchecked Sendable {
         let logicalSizePt = sizePt
         let rendered = Self.rasterizeSwiftUIGraphics(sizePt: renderSizePt, scale: scale) { ctx, _ in
             if stripScaleX < 0.9999 {
-                ctx.scaleBy(x: stripScaleX, y: 1.0)
+                var scaledCtx = ctx
+                scaledCtx.scaleBy(x: stripScaleX, y: 1.0)
+                renderer(&scaledCtx, logicalSizePt)
+            } else {
+                renderer(&ctx, logicalSizePt)
             }
-            renderer(&ctx, logicalSizePt)
+            postScaleOverlay?(&ctx, renderSizePt)
         }
         guard let rendered else { return nil }
 
