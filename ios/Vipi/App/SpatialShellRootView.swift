@@ -534,6 +534,7 @@ struct SpatialFloorMinus1StageView: View {
                         coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
                     }
                 )
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("spatial-floor-minus1-alone-time")
             case .centerMe:
                 let rawIdentity =

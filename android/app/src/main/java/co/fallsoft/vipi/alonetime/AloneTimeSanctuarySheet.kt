@@ -107,6 +107,18 @@ internal object AloneTimeDialGeometry {
     }
 }
 
+private fun formatSanctuaryCountdown(totalSeconds: Int): String {
+    val remSec = totalSeconds.coerceAtLeast(0)
+    val hours = remSec / 3_600
+    val mins = (remSec % 3_600) / 60
+    val secs = remSec % 60
+    return if (hours > 0) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", hours, mins, secs)
+    } else {
+        String.format(java.util.Locale.US, "%02d:%02d", mins, secs)
+    }
+}
+
 /**
  * Floor `-1` trailing sanctuary room **Alone Time** (Headspace / Calm / Opal grade):
  * - Full-bleed **Living Breathing Horizon Stage** synced to a real **4s-4s-6s** breathing cycle.
@@ -173,9 +185,13 @@ fun AloneTimeSanctuarySheet(
 
     val phase = store.sessionState.phase
     val isActive = phase.isSanctuaryActive
+    val isTickerActive =
+        isFloorActive &&
+            isStarted &&
+            (phase == AloneTimePhase.ACTIVE || phase == AloneTimePhase.QUICK_CHECK_PASS)
     var nowTickMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(isActive, store) {
-        if (!isActive) return@LaunchedEffect
+    LaunchedEffect(isTickerActive, store) {
+        if (!isTickerActive) return@LaunchedEffect
         while (true) {
             val now = System.currentTimeMillis()
             nowTickMs = now
@@ -185,9 +201,9 @@ fun AloneTimeSanctuarySheet(
     }
     val displayTimeLabel =
         if (isActive) {
-            String.format("%02d:00", store.remainingSessionMinutes(nowTickMs).coerceAtLeast(1))
+            formatSanctuaryCountdown(store.remainingSessionSeconds(nowTickMs))
         } else {
-            String.format("%02d:00", selectedDuration.minutes)
+            String.format(java.util.Locale.US, "%02d:00", selectedDuration.minutes)
         }
     val stageSubtitle =
         when {

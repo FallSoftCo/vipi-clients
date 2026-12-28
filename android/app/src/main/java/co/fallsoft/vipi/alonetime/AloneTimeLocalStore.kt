@@ -347,6 +347,12 @@ class AloneTimeLocalStore(
         return ((remMs + 59_999L) / 60_000L).toInt()
     }
 
+    fun remainingSessionSeconds(nowMs: Long = clockMs()): Int {
+        val endMs = shortOverrideEndsAtMs ?: sessionState.sessionEndsAtMs ?: return 0
+        val remMs = (endMs - nowMs).coerceAtLeast(0L)
+        return ((remMs + 999L) / 1_000L).toInt()
+    }
+
     fun remainingCooldownMinutes(nowMs: Long = clockMs()): Int {
         val endMs = sessionState.cooldownEndsAtMs ?: return 0
         val remMs = (endMs - nowMs).coerceAtLeast(0L)

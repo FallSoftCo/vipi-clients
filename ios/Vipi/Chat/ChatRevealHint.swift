@@ -107,7 +107,7 @@ struct ChatRevealCue: View {
         VStack(spacing: 0) {
             if !composing && ((visit.visible && phase == .active) || (visit.reservedDuringReveal && reading.holding)) {
                 HStack(spacing: 4) {
-                    Text("Hold to see the original").font(.footnote.weight(.medium))
+                    Text("Hold anywhere to reveal original").font(.footnote.weight(.medium))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("chat-gesture-hint")
                     Button {

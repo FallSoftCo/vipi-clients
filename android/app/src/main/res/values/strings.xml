@@ -95,7 +95,7 @@
     <string name="speak_concise">I speak</string>
     <string name="terms_service">Terms of Service</string>
     <string name="tutorial_deep_description">The whole message</string>
-    <string name="tutorial_hold">Hold to see the original</string>
+    <string name="tutorial_hold">Hold anywhere to peek in your language</string>
     <string name="tutorial_preparing_voice">Preparing voice…</string>
     <string name="tutorial_reentry">Immersion guide</string>
     <string name="tutorial_script">Double-tap to change script</string>
@@ -458,7 +458,7 @@
     <string name="full_translation_script">Show native script</string>
     <string name="full_translation_switch_language">Switch detected language</string>
     <string name="hold_hint_dismiss">Dismiss hint</string>
-    <string name="hold_original_hint">Hold to see the original</string>
+    <string name="hold_original_hint">Hold anywhere to reveal original</string>
     <string name="immersion_mode_full">Deep</string>
     <string name="immersion_mode_title">Immersion</string>
     <string name="immersion_mode_words_short">Shallow</string>
@@ -1180,7 +1180,7 @@
     <string name="chat_gestures_tap_title" formatted="false">Tap a message</string>
     <string name="chat_gestures_tap_detail" formatted="false">Hear it spoken aloud. Single taps anywhere except the quoted card trigger playback.</string>
     <string name="chat_gestures_hold_title" formatted="false">Press &amp; hold</string>
-    <string name="chat_gestures_hold_detail" formatted="false">Hold anywhere on a message to reveal its original meaning while you hold.</string>
+    <string name="chat_gestures_hold_detail" formatted="false">Hold anywhere on screen to reveal its original meaning while you hold.</string>
     <string name="chat_gestures_double_tap_title" formatted="false">Double-tap</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">Switch between native writing and its phonetic reading guide.</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">Swipe right</string>
@@ -1420,10 +1420,12 @@
     <string name="chat_tap_to_retry" formatted="false">Tap to retry</string>
     <string name="mambo_hero_headline" formatted="false">Chat with friends. Pick up a language.</string>
     <string name="mambo_hero_subtitle" formatted="false">Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.</string>
-    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the último tren? Tell me everything when you get home, I saved you some warm dinner.</string>
-    <string name="mambo_hero_maya_word" formatted="false">último tren</string>
+    <string name="mambo_hero_maya_message" formatted="false">Espera, ¿de verdad alcanzaste el último tren? Te guardé cena caliente.</string>
+    <string name="mambo_hero_maya_original" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_pill_deep" formatted="false">Deep · Spanish</string>
+    <string name="mambo_hero_pill_original" formatted="false">Original</string>
     <string name="mambo_hero_you_reply" formatted="false">Barely made it! Still catching my breath — see you in ten minutes.</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">End-to-end encrypted chats, voice notes &amp; calls</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Hold anywhere to peek · End-to-end encrypted</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">Double-tap a message to show its reading guide.</string>
     <string name="inbox_find_by_username" formatted="false">Find by username</string>
     <string name="inbox_search_prompt" formatted="false">Search chats</string>
@@ -2337,4 +2339,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">React</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tap + to react · Swipe right to reply.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tap + to react · Swipe left to reply.</string>
+    <string name="grammar_packs_title" formatted="false">Grammar Packs</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">Try a Pinch</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Pinch with 2 fingers or tap to try 1× → 2×</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Preview 1×</string>
+    <string name="grammar_packs_open_2x" formatted="false">Open 2×</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">Test a custom sentence</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">Type or paste a sentence to analyze…</string>
+    <string name="grammar_packs_section_title" formatted="false">Offline Grammar Packs</string>
+    <string name="grammar_packs_all_count">All %1$d</string>
+    <string name="grammar_packs_installed_size">Installed · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">Ready offline</string>
+    <string name="grammar_packs_download_size">Download · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">Download</string>
+    <string name="grammar_packs_remove_title" formatted="false">Remove offline grammar pack?</string>
+    <string name="grammar_packs_remove_action">Remove %1$s pack</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">Remove</string>
+    <string name="grammar_packs_cancel" formatted="false">Cancel</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">Pinch or tap to zoom grammar breakdown</string>
 </resources>

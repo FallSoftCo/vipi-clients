@@ -59,6 +59,7 @@ import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
 import co.fallsoft.vipi.immersion.GrammarCatalog
 import co.fallsoft.vipi.immersion.GrammarLanguageDetection
 import co.fallsoft.vipi.immersion.GrammarOverlayHost
+import co.fallsoft.vipi.immersion.GrammarPacksStudioScreen
 import co.fallsoft.vipi.immersion.GrammarSheetTarget
 import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
 import co.fallsoft.vipi.immersion.grammarPinchZoom
@@ -725,9 +726,16 @@ internal fun buildAtlasGrammarLabTarget(
 ): GrammarSheetTarget {
     val canonical = GrammarCatalog.canonicalGrammarLanguage(targetLanguage)
     val lessonKey = if (canonical == "nb") "no" else canonical
+    val bundledCandidate = bundledPhrases[lessonKey]?.trim()?.takeIf { it.isNotEmpty() }
+    val richFallback = ATLAS_GRAMMAR_FALLBACK_PHRASES[canonical]
     val nativePhrase =
-        bundledPhrases[lessonKey]?.takeIf { it.isNotBlank() }
-            ?: ATLAS_GRAMMAR_FALLBACK_PHRASES[canonical]
+        when {
+            richFallback != null &&
+                (bundledCandidate == null || bundledCandidate.split(Regex("\\s+")).size <= 2) ->
+                richFallback
+            bundledCandidate != null -> bundledCandidate
+            else -> richFallback
+        }
     if (nativePhrase != null) {
         return GrammarSheetTarget(
             messageId = "atlas-grammar-lab:$canonical",
@@ -748,6 +756,7 @@ internal fun SpatialAuxiliarySheetHost(
     destination: SpatialAuxiliaryDestination?,
     chat: ChatSession?,
     targetLanguage: String,
+    knownLanguage: String = "en",
     meStore: co.fallsoft.vipi.mebot.MeSpaceStore? = null,
     onDismiss: () -> Unit,
 ) {
@@ -755,9 +764,16 @@ internal fun SpatialAuxiliarySheetHost(
     if (active == SpatialAuxiliaryDestination.GRAMMAR) {
         val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
         val bundledPhrases = remember(context) { BundledGrammarSamplePhrases.load(context) }
-        GrammarOverlayHost(
-            target = buildAtlasGrammarLabTarget(targetLanguage, bundledPhrases),
+        GrammarPacksStudioScreen(
+            targetLanguage = targetLanguage,
+            knownLanguage = knownLanguage,
             onDismiss = onDismiss,
+            fallbackPhraseForLang = { lang ->
+                val canonical = GrammarCatalog.canonicalGrammarLanguage(lang)
+                val lessonKey = if (canonical == "nb") "no" else canonical
+                ATLAS_GRAMMAR_FALLBACK_PHRASES[canonical]
+                    ?: bundledPhrases[lessonKey]?.trim()?.takeIf { it.isNotEmpty() }
+            },
         )
         return
     }

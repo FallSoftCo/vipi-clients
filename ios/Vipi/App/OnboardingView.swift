@@ -53,6 +53,8 @@ struct OnboardingView: View {
     @State private var accountSheet = false
     @State private var slideDirection: StepSlideDirection = .forward
     @State private var replayState: TourVipiReplayState?
+    @State private var heroReading = ChatReadingState()
+    @State private var previewReading = ChatReadingState()
 
     private var activeKnownLanguage: String {
         isReplay ? (replayState?.knownLanguage ?? state.knownLanguage) : state.knownLanguage
@@ -144,6 +146,12 @@ struct OnboardingView: View {
                 )
             }
         }
+        .onChange(of: page) { _, _ in cancelOnboardingReadings() }
+        .onChange(of: previewMode) { _, _ in previewReading.cancelInteractions() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { cancelOnboardingReadings() }
+        }
+        .onDisappear { cancelOnboardingReadings() }
         .onChange(of: state.invitations.pending?.id, initial: true) { _, invite in
             if !isReplay && invite != nil {
                 picker = nil
@@ -244,7 +252,11 @@ struct OnboardingView: View {
                     compact: compact,
                     ultraCompact: ultraCompact)
             }
-            OnboardingHeroChatCard(compact: compact)
+            OnboardingHeroChatCard(
+                compact: compact,
+                isPeeking: heroReading.showingMeaning,
+                onTogglePeek: { heroReading.toggleMeaning() }
+            )
             Text("A Swahili greeting meaning “What’s up?” It’s where our name comes from.")
                 .font(ultraCompact ? .caption : .footnote)
                 .foregroundStyle(VipiDesign.secondary)
@@ -290,6 +302,7 @@ struct OnboardingView: View {
                 } else {
                     Text(verbatim: Self.pendingInvitationCopy(for: state.invitations.pending))
                     Button("Dismiss invitation") { state.invitations.cancel() }
+                        .accessibilityIdentifier("dismiss-friend-invitation")
                 }
                 Spacer(minLength: 10)
                 if state.invitations.pending?.kind == .group {
@@ -368,6 +381,10 @@ struct OnboardingView: View {
                         .accessibilityIdentifier("mambo-continue")
                 }
             }
+        }
+        .background { ChatReadingGestureSurface(reading: heroReading) }
+        .onChange(of: heroReading.holding) { _, holding in
+            if holding { VipiHaptics.immersionRevealHold() }
         }
     }
 
@@ -449,13 +466,14 @@ struct OnboardingView: View {
             .font(.subheadline)
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            BundledImmersionPreview(pair: pair, mode: previewMode)
+            BundledImmersionPreview(pair: pair, mode: previewMode, reading: previewReading)
                 .id(previewMode)
             if !isReplay { downloadStatus }
         } footer: {
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
         }
+        .background { ChatReadingGestureSurface(reading: previewReading) }
     }
 
     @ViewBuilder private var downloadStatus: some View {
@@ -658,7 +676,7 @@ struct OnboardingView: View {
     private var notificationsPage: some View {
         let notifications = PushNotifications.shared
         let previewsEnabled = showNotificationPreviews
-        return fullPage {
+        return pinnedFullPage {
             onboardingCopy(
                 "Know when friends reply",
                 "Turn on notifications so new messages reach you even when Vipi is closed.",
@@ -723,8 +741,10 @@ struct OnboardingView: View {
             .font(.footnote)
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 16)
-            notificationsActionFooter
+        } footer: {
+            VStack(spacing: 8) {
+                notificationsActionFooter
+            }
         }
         .task { if !isReplay { await notifications.refresh() } }
         .onChange(of: scenePhase) { _, phase in
@@ -744,6 +764,11 @@ struct OnboardingView: View {
             return
         }
         if authentication.session?.userID != nil { state.onboarding = .account } else { accountSheet = true }
+    }
+
+    private func cancelOnboardingReadings() {
+        heroReading.cancelInteractions()
+        previewReading.cancelInteractions()
     }
 
     private func advance() {
@@ -831,7 +856,7 @@ struct OnboardingView: View {
     ) -> some View {
         content()
             .padding(.horizontal, horizontalPadding)
-            .padding(.top, 10)
+            .padding(.top, 14)
             .padding(.bottom, 16)
             .frame(maxWidth: maxWidth)
             .frame(maxWidth: .infinity)
@@ -930,83 +955,6 @@ struct OnboardingView: View {
             )
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picker = nil } } }
         }
-    }
-}
-
-struct OnboardingHeroChatCard: View {
-    var compact = false
-    @State private var peekOriginal = false
-
-    private var mayaMessage: String {
-        if peekOriginal {
-            return String(
-                localized:
-                    "Wait — did you actually make it onto the last train? I saved you some warm dinner."
-            )
-        }
-        return String(
-            localized:
-                "Espera, ¿de verdad alcanzaste el último tren? Te guardé cena caliente."
-        )
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(verbatim: "Maya")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(VipiDesign.secondary)
-                    Text(peekOriginal ? "Original" : "Deep · Spanish")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(VipiDesign.highlight)
-                }
-                .padding(.leading, 4)
-                Text(mayaMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(VipiDesign.incomingBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture { peekOriginal.toggle() }
-
-            Text("Barely made it! Still catching my breath — see you in ten minutes.")
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.messageInk(true))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(VipiDesign.outgoingBubble, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-
-            Label {
-                Text("Tap Maya’s message to peek · End-to-end encrypted")
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "lock.fill")
-                    .font(.caption2)
-                    .accessibilityHidden(true)
-            }
-            .font(.caption)
-            .foregroundStyle(VipiDesign.secondary)
-            .padding(.top, 2)
-        }
-        .padding(compact ? 10 : 14)
-        .background(VipiDesign.surface.opacity(0.92), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(VipiDesign.outline.opacity(0.28), lineWidth: 1)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: peekOriginal ? "Show target language" : "Peek original") {
-            peekOriginal.toggle()
-        }
-        .accessibilityIdentifier("mambo-hero-chat")
     }
 }
 

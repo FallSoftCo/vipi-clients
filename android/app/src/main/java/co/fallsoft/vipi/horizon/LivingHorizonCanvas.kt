@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
@@ -441,10 +443,16 @@ fun LivingHorizonCanvas(
             } else {
                 Modifier
             }
+        val canvasWindowTopPxState = remember { mutableFloatStateOf(0f) }
         Box(
             modifier =
                 Modifier.fillMaxWidth()
                     .height(layout.canvasHeightPt.dp)
+                    .onGloballyPositioned { coords ->
+                        if (coords.isAttached) {
+                            canvasWindowTopPxState.floatValue = coords.positionInWindow().y
+                        }
+                    }
                     .clipToBounds()
                     .horizonPassiveTouchWake { wakeSeq++ }
                     .then(tapGestureMod)
@@ -483,6 +491,7 @@ fun LivingHorizonCanvas(
                 reduceMotion = reduceMotion,
                 promenadeFootYPt = promenadeFootYPt,
                 characterHeightPt = characterHeightPt,
+                canvasWindowTopPxProvider = { canvasWindowTopPxState.floatValue },
                 avatarContent = avatarContent,
             )
         }
@@ -921,12 +930,14 @@ private fun HorizonInteractiveOverlayLayer(
     reduceMotion: Boolean,
     promenadeFootYPt: Float?,
     characterHeightPt: Float?,
+    canvasWindowTopPxProvider: () -> Float,
     avatarContent: (@Composable (HorizonPeerOrbLayout) -> Unit)?,
 ) {
     val density = LocalDensity.current
     HorizonInteractiveLampNode(
         layout = layout,
         activeRitualWindow = state.activeRitualWindow,
+        canvasWindowTopPxProvider = canvasWindowTopPxProvider,
         onRoutineAdjusted = actions.onRoutineAdjusted,
         onLampTapped = actions.onLampTapped,
     )

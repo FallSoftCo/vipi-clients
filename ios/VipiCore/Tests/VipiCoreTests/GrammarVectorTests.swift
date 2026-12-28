@@ -818,6 +818,167 @@ final class GrammarVectorTests: XCTestCase {
         await engine.closeAll()
     }
 
+    func testSpanishCafeTieBreakerAndPostNominalContext() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-es-cafe-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let esDB = dir.appendingPathComponent("spanish-grammar-v1.sqlite")
+        var db: OpaquePointer?
+        guard sqlite3_open(esDB.path, &db) == SQLITE_OK, let handle = db else {
+            if let db { sqlite3_close(db) }
+            throw GrammarError.databaseOpenFailed(path: esDB.path, code: -1)
+        }
+        let schemaSQL = """
+            CREATE TABLE concepts (
+                concept_id TEXT PRIMARY KEY, lang TEXT, title TEXT, local_term TEXT,
+                level INTEGER, plain_def TEXT, example TEXT, extra_note TEXT
+            );
+            CREATE TABLE concept_edges (from_id TEXT, rel TEXT, to_id TEXT);
+            CREATE TABLE concept_cross_lang (
+                concept_id TEXT, lang TEXT, form TEXT, gloss TEXT, note TEXT
+            );
+            CREATE TABLE grammar_cards (
+                card_id TEXT PRIMARY KEY, category TEXT, code TEXT, local_form TEXT,
+                title TEXT, explanation TEXT, example TEXT
+            );
+            CREATE TABLE chat_phrases (
+                phrase_id TEXT, pattern_norm TEXT, display_form TEXT, meaning TEXT, explanation TEXT
+            );
+            CREATE TABLE register_markers (
+                marker_norm TEXT, variety TEXT, local_form TEXT, std_equiv TEXT, note TEXT
+            );
+            CREATE TABLE morph_rules (kind TEXT, surface TEXT, gloss TEXT, card_id TEXT, priority INTEGER);
+            CREATE TABLE lexicon (
+                surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT,
+                lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT,
+                example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER,
+                is_colloquial INTEGER NOT NULL DEFAULT 0,
+                usage_notes TEXT NOT NULL DEFAULT ''
+            );
+            CREATE TABLE inflections (surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT);
+            CREATE TABLE char_info (
+                ch TEXT PRIMARY KEY, reading TEXT, meaning TEXT,
+                radical TEXT, strokes INTEGER, grade TEXT, reading_alt TEXT
+            );
+            INSERT INTO lexicon (
+                rowid, surf, surf_norm, reading, pos, subpos, lemma, short_gloss, senses,
+                etymology, example_text, register, extra_json, freq_rank, is_colloquial, usage_notes
+            ) VALUES
+              (912, 'café', 'cafe', '', 'adj', '', 'café', 'brown', 'brown', '', '', '', '{}', 617, 0, ''),
+              (913, 'café', 'cafe', '', 'noun', 'm', 'café', 'coffee', 'coffee', '', '', '', '{}', 617, 0, ''),
+              (100, 'un', 'un', '', 'det', 'm', 'uno', 'a / an', 'a / an', '', '', '', '{}', 11, 0, ''),
+              (101, 'por', 'por', '', 'prep', '', 'por', 'for / by', 'for / by', '', '', '', '{}', 12, 0, ''),
+              (102, 'favor', 'favor', '', 'noun', 'm', 'favor', 'favor', 'favor', '', '', '', '{}', 102, 0, ''),
+              (103, 'mañana', 'mañana', '', 'noun', 'f', 'mañana', 'tomorrow', 'tomorrow',
+               '', '', '', '{}', 120, 0, ''),
+              (104, 'camisa', 'camisa', '', 'noun', 'f', 'camisa', 'shirt', 'shirt', '', '', '', '{}', 2116, 1, ''),
+              (105, 'tengo', 'tengo', '', 'verb', '', 'tener', 'have', 'have', '', '', '', '{}', 80, 0, ''),
+              (106, 'es', 'es', '', 'verb', '', 'ser', 'be', 'be', '', '', '', '{}', 10, 0, ''),
+              (107, 'malo', 'malo', '', 'adj', '', 'malo', 'bad', 'bad', '', '', '', '{}', 476, 0, ''),
+              (108, 'malo', 'malo', '', 'noun', 'm', 'malo', 'devil', 'devil', '', '', '', '{}', 476, 0, ''),
+              (109, 'parece', 'parece', '', 'verb', '', 'parecer', 'seems', 'seems', '', '', '', '{}', 90, 0, ''),
+              (110, 'fuerte', 'fuerte', '', 'adj', '', 'fuerte', 'strong', 'strong', '', '', '', '{}', 250, 0, ''),
+              (111, 'fuerte', 'fuerte', '', 'noun', 'm', 'fuerte', 'fort', 'fort', '', '', '', '{}', 250, 0, ''),
+              (112, 'abrazo', 'abrazo', '', 'noun', 'm', 'abrazo', 'hug', 'hug', '', '', '', '{}', 900, 0, ''),
+              (113, 'queda', 'queda', '', 'verb', '', 'quedar', 'remains', 'remains', '', '', '', '{}', 140, 0, ''),
+              (114, 'claro', 'claro', '', 'adj', '', 'claro', 'clear', 'clear', '', '', '', '{}', 180, 0, ''),
+              (115, 'claro', 'claro', '', 'noun', 'm', 'claro', 'clearing', 'clearing', '', '', '', '{}', 180, 0, ''),
+              (116, 'de', 'de', '', 'prep', '', 'de', 'of', 'of', '', '', '', '{}', 2, 0, ''),
+              (117, 'seguro', 'seguro', '', 'adj', '', 'seguro', 'sure', 'sure', '', '', '', '{}', 210, 0, ''),
+              (118, 'seguro', 'seguro', '', 'noun', 'm', 'seguro', 'insurance', 'insurance',
+               '', '', '', '{}', 210, 0, ''),
+              (119, 'guardar', 'guardar', '', 'verb', '', 'guardar', 'save', 'save', '', '', '', '{}', 300, 0, ''),
+              (120, 'cena', 'cena', '', 'noun', 'f', 'cena', 'dinner', 'dinner', '', '', '', '{}', 320, 0, ''),
+              (121, 'caliente', 'caliente', '', 'adj', '', 'caliente', 'hot', 'hot', '', '', '', '{}', 350, 0, '');
+            INSERT INTO inflections (surf, surf_norm, lemma, pos, features) VALUES
+              ('guardé', 'guarde', 'guardar', 'verb', 'V;IND;PST;PFV;1;SG'),
+              ('cena', 'cena', 'cenar', 'verb', 'V;IND;PRS;3;SG'),
+              ('caliente', 'caliente', 'calentar', 'verb', 'V;SBJV;PRS;3;SG');
+            """
+        guard sqlite3_exec(handle, schemaSQL, nil, nil, nil) == SQLITE_OK else {
+            let msg = String(cString: sqlite3_errmsg(handle))
+            sqlite3_close(handle)
+            XCTFail("Failed to seed es cafe fixture: \(msg)")
+            return
+        }
+        sqlite3_close(handle)
+
+        let engine = GrammarEngine()
+
+        let q = try await engine.explain(text: "¿Café mañana?", language: "es", databaseURL: esDB)
+        let qCafe = q.tokens.first { $0.raw.lowercased() == "café" }?.primary
+        XCTAssertEqual(qCafe?.pos, "noun")
+        XCTAssertTrue(qCafe?.shortGloss.lowercased().contains("coffee") == true, "got \(qCafe?.shortGloss ?? "nil")")
+        XCTAssertFalse(qCafe?.shortGloss.lowercased().contains("brown") == true)
+
+        let det = try await engine.explain(text: "un café por favor", language: "es", databaseURL: esDB)
+        let detCafe = det.tokens.first { $0.raw.lowercased() == "café" }?.primary
+        XCTAssertEqual(detCafe?.pos, "noun")
+        XCTAssertTrue(
+            detCafe?.shortGloss.lowercased().contains("coffee") == true,
+            "got \(detCafe?.shortGloss ?? "nil")"
+        )
+        XCTAssertFalse(detCafe?.shortGloss.lowercased().contains("brown") == true)
+
+        let boundary = try await engine.explain(text: "Tengo camisa. ¿Café mañana?", language: "es", databaseURL: esDB)
+        let boundaryCafe = boundary.tokens.first { $0.raw.lowercased() == "café" }?.primary
+        XCTAssertEqual(boundaryCafe?.pos, "noun")
+        XCTAssertTrue(
+            boundaryCafe?.shortGloss.lowercased().contains("coffee") == true,
+            "got \(boundaryCafe?.shortGloss ?? "nil")"
+        )
+
+        let adj = try await engine.explain(text: "camisa café", language: "es", databaseURL: esDB)
+        let adjCafe = adj.tokens.first { $0.raw.lowercased() == "café" }?.primary
+        XCTAssertEqual(adjCafe?.pos, "adj")
+        XCTAssertTrue(adjCafe?.shortGloss.lowercased().contains("brown") == true, "got \(adjCafe?.shortGloss ?? "nil")")
+
+        let malo = try await engine.explain(text: "es malo", language: "es", databaseURL: esDB)
+        let maloTok = malo.tokens.first { $0.raw.lowercased() == "malo" }?.primary
+        XCTAssertEqual(maloTok?.pos, "adj")
+        XCTAssertTrue(maloTok?.shortGloss.lowercased().contains("bad") == true, "got \(maloTok?.shortGloss ?? "nil")")
+
+        let pareceMalo = try await engine.explain(text: "parece malo", language: "es", databaseURL: esDB)
+        let pareceMaloTok = pareceMalo.tokens.first { $0.raw.lowercased() == "malo" }?.primary
+        XCTAssertEqual(pareceMaloTok?.pos, "adj")
+        XCTAssertTrue(
+            pareceMaloTok?.shortGloss.lowercased().contains("bad") == true,
+            "got \(pareceMaloTok?.shortGloss ?? "nil")"
+        )
+
+        let fuerte = try await engine.explain(text: "un fuerte abrazo", language: "es", databaseURL: esDB)
+        let fuerteTok = fuerte.tokens.first { $0.raw.lowercased() == "fuerte" }?.primary
+        XCTAssertEqual(fuerteTok?.pos, "adj")
+        XCTAssertTrue(
+            fuerteTok?.shortGloss.lowercased().contains("strong") == true,
+            "got \(fuerteTok?.shortGloss ?? "nil")"
+        )
+
+        let claro = try await engine.explain(text: "queda claro", language: "es", databaseURL: esDB)
+        let claroTok = claro.tokens.first { $0.raw.lowercased() == "claro" }?.primary
+        XCTAssertEqual(claroTok?.pos, "adj")
+        XCTAssertTrue(
+            claroTok?.shortGloss.lowercased().contains("clear") == true,
+            "got \(claroTok?.shortGloss ?? "nil")"
+        )
+
+        let seguro = try await engine.explain(text: "de seguro", language: "es", databaseURL: esDB)
+        let seguroTok = seguro.tokens.first { $0.raw.lowercased() == "seguro" }?.primary
+        XCTAssertEqual(seguroTok?.pos, "adj")
+        XCTAssertTrue(
+            seguroTok?.shortGloss.lowercased().contains("sure") == true,
+            "got \(seguroTok?.shortGloss ?? "nil")"
+        )
+
+        let cena = try await engine.explain(text: "guardé cena caliente", language: "es", databaseURL: esDB)
+        let cenaPos = cena.tokens.filter { $0.kind == "word" }.map { $0.primary?.pos }
+        XCTAssertEqual(cenaPos, ["verb", "noun", "adj"])
+
+        await engine.closeAll()
+    }
+
     func testLRUCacheEvictionBounded() {
         let cache = GrammarLRUCache<Int, String>(capacity: 4)
         for i in 0..<10 {

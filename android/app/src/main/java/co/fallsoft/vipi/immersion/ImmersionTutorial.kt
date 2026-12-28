@@ -74,6 +74,7 @@ internal fun ImmersionTutorialContent(
     onToggle: () -> Unit,
     scrolling: Boolean = false,
     translatorFactory: (() -> LanguageTranslation)? = null,
+    gestures: FullMessageGestures? = null,
 ) {
     val context = LocalContext.current
     val owners =
@@ -87,42 +88,166 @@ internal fun ImmersionTutorialContent(
     val id = ImmersionTutorialSource.messageID(source, target)
     val scope = rememberCoroutineScope()
     val speech = remember(source, target) { SpeechPlayback(context, target, scope) }
-    val gestures = remember(source, target) { FullMessageGestures() }
+    val localGestures = remember(source, target) { FullMessageGestures() }
+    val activeGestures = gestures ?: localGestures
     val audio =
         remember(translation, speech) { ConversationAutoplay(translation, speech, scope) {} }
     val warmups = remember(target) { mapOf(target to "1") }
     LaunchedEffect(speech) { speech.prepare(warmups) }
-    LaunchedEffect(mode) {
-        gestures.mode = mode
-        gestures.held = false
-        gestures.accessibilityMeaning = false
+    LaunchedEffect(activeGestures, mode) {
+        activeGestures.mode = mode
+        activeGestures.held = false
+        activeGestures.accessibilityMeaning = false
         speech.stop()
     }
-    LaunchedEffect(gestures.meaning, scrolling) {
-        if (gestures.meaning || scrolling) audio.setAutoplayEnabled(false)
-        if (scrolling) gestures.held = false
+    LaunchedEffect(activeGestures.meaning, scrolling) {
+        if (activeGestures.meaning || scrolling) audio.setAutoplayEnabled(false)
+        if (scrolling) activeGestures.held = false
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, audio) {
+    DisposableEffect(lifecycle, audio, activeGestures) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 audio.setAutoplayEnabled(false)
-                gestures.held = false
+                activeGestures.endTouchHold()
             }
         }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
+            activeGestures.endTouchHold()
             audio.close()
         }
     }
     DisposableEffect(owners) { onDispose { owners.close() } }
     DisposableEffect(speech) { onDispose { speech.close() } }
-    Text(
-        stringResource(R.string.immersion_mode_title),
-        style = MaterialTheme.typography.headlineLarge,
-        modifier = Modifier.semantics { heading() }.testTag("tutorial-title"),
-    )
+    val ready = activeGestures.hasVisibleTranslation
+    val resumed = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    val animate =
+        android.animation.ValueAnimator.areAnimatorsEnabled() &&
+            !context
+                .getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+                .isTouchExplorationEnabled
+    var used by remember(owners) { mutableStateOf(false) }
+    var touched by remember(owners) { mutableStateOf(false) }
+    var ring by remember(owners) { mutableStateOf(false) }
+    var demonstration by remember(owners) { mutableStateOf(false) }
+    LaunchedEffect(
+        ready,
+        resumed,
+        animate,
+        scrolling,
+        touched,
+        mode,
+        activeGestures.meaning,
+        activeGestures.nativeScript,
+    ) {
+        if (
+            !animate ||
+                !ready ||
+                !resumed ||
+                scrolling ||
+                touched ||
+                used ||
+                activeGestures.meaning ||
+                activeGestures.nativeScript
+        )
+            return@LaunchedEffect
+        used = true
+        try {
+            delay(750)
+            ring = true
+            delay(450)
+            demonstration = true
+            delay(1_500)
+        } finally {
+            demonstration = false
+            ring = false
+        }
+    }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .pointerInput(owners) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        touched = true
+                    }
+                }
+                .then(
+                    if (gestures == null) Modifier.fullMessageGestures(activeGestures) else Modifier
+                ),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Text(
+            stringResource(R.string.immersion_mode_title),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.semantics { heading() }.testTag("tutorial-title"),
+        )
+        TutorialModeSelector(
+            mode = mode,
+            onChoose = {
+                audio.setAutoplayEnabled(false)
+                onToggle()
+            },
+        )
+        Box(Modifier.fillMaxWidth().testTag("tutorial-message")) {
+            ChatBubbleFrame(
+                false,
+                Modifier.fillMaxWidth().registerBubblePlayback(activeGestures, id),
+            ) {
+                FullMessageBubble(
+                    text,
+                    id,
+                    translation,
+                    activeGestures,
+                    audio,
+                    previewOriginal = demonstration && !touched,
+                    lesson = face,
+                ) {}
+            }
+            if (!touched && ready && (ring || !animate)) {
+                val ink = MaterialTheme.colorScheme.primary
+                Box(
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = 12.dp, bottom = 6.dp)
+                        .size(if (demonstration) 18.dp else 22.dp)
+                        .border(2.dp, ink, CircleShape)
+                        .testTag("tutorial-hold-ring")
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (
+                speech.state in setOf(SpeechState.READY, SpeechState.RENDERING, SpeechState.PLAYING)
+            )
+                Text(
+                    stringResource(R.string.tutorial_tap),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            Text(
+                stringResource(R.string.tutorial_hold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (activeGestures.canSwitchScript)
+                Text(
+                    stringResource(R.string.tutorial_script),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+        }
+        if (speech.state == SpeechState.PREPARING)
+            Text(
+                stringResource(R.string.tutorial_preparing_voice),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        SpeechPreparationHelp(speech.state, speech.error, target = target) {
+            speech.prepare(warmups)
+        }
+    }
+}
+
+@Composable
+private fun TutorialModeSelector(mode: ImmersionMode, onChoose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,12 +255,7 @@ internal fun ImmersionTutorialContent(
         ) {
             ImmersionMode.entries.forEach { choice ->
                 val active = choice == mode
-                val choose = {
-                    if (!active) {
-                        audio.setAutoplayEnabled(false)
-                        onToggle()
-                    }
-                }
+                val choose = { if (!active) onChoose() }
                 val label: @Composable () -> Unit = {
                     Icon(
                         if (choice == ImmersionMode.FULL_MESSAGES) Icons.Outlined.Anchor
@@ -181,106 +301,6 @@ internal fun ImmersionTutorialContent(
             }
         }
     }
-    // The same authored message is immediately available in both modes.
-    val ready = gestures.hasVisibleTranslation
-    val resumed = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
-    val animate =
-        android.animation.ValueAnimator.areAnimatorsEnabled() &&
-            !context
-                .getSystemService(android.view.accessibility.AccessibilityManager::class.java)
-                .isTouchExplorationEnabled
-    var used by remember(owners) { mutableStateOf(false) }
-    var touched by remember(owners) { mutableStateOf(false) }
-    var ring by remember(owners) { mutableStateOf(false) }
-    var demonstration by remember(owners) { mutableStateOf(false) }
-    LaunchedEffect(
-        ready,
-        resumed,
-        animate,
-        scrolling,
-        touched,
-        mode,
-        gestures.meaning,
-        gestures.nativeScript,
-    ) {
-        if (
-            !animate ||
-                !ready ||
-                !resumed ||
-                scrolling ||
-                touched ||
-                used ||
-                gestures.meaning ||
-                gestures.nativeScript
-        )
-            return@LaunchedEffect
-        used = true
-        try {
-            delay(750)
-            ring = true
-            delay(450)
-            demonstration = true
-            delay(1_500)
-        } finally {
-            demonstration = false
-            ring = false
-        }
-    }
-    Box(
-        Modifier.fillMaxWidth()
-            .testTag("tutorial-message")
-            .pointerInput(owners) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    touched = true
-                }
-            }
-            .fullMessageGestures(gestures)
-    ) {
-        ChatBubbleFrame(false, Modifier.fillMaxWidth().registerBubblePlayback(gestures, id)) {
-            FullMessageBubble(
-                text,
-                id,
-                translation,
-                gestures,
-                audio,
-                previewOriginal = demonstration && !touched,
-                lesson = face,
-            ) {}
-        }
-        if (!touched && ready && (ring || !animate)) {
-            val ink = MaterialTheme.colorScheme.primary
-            Box(
-                Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 12.dp, bottom = 6.dp)
-                    .size(if (demonstration) 18.dp else 22.dp)
-                    .border(2.dp, ink, CircleShape)
-                    .testTag("tutorial-hold-ring")
-            )
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (speech.state in setOf(SpeechState.READY, SpeechState.RENDERING, SpeechState.PLAYING))
-            Text(
-                stringResource(R.string.tutorial_tap),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        Text(
-            stringResource(R.string.tutorial_hold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (gestures.canSwitchScript)
-            Text(
-                stringResource(R.string.tutorial_script),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-    }
-    if (speech.state == SpeechState.PREPARING)
-        Text(
-            stringResource(R.string.tutorial_preparing_voice),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    SpeechPreparationHelp(speech.state, speech.error, target = target) { speech.prepare(warmups) }
 }
 
 @Composable

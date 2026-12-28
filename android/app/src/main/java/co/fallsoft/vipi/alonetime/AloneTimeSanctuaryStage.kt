@@ -477,7 +477,11 @@ internal fun SanctuarySoundscapeStrip(
                         .padding(horizontal = 6.dp, vertical = 8.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = item.glyph, fontSize = 14.sp)
+                    Text(
+                        text = item.glyph,
+                        color = if (active) Color(0xFFFFF6ECL) else Color(0xFFD9CBD8L),
+                        fontSize = 14.sp,
+                    )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.label,
@@ -558,7 +562,7 @@ internal fun SanctuaryInteractiveIdeaCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = glyph, fontSize = 20.sp)
+        Text(text = glyph, color = accent, fontSize = 20.sp)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, color = accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(text = subtitle, color = accent.copy(alpha = 0.78f), fontSize = 12.sp)

@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">Parlo</string>
     <string name="terms_service" formatted="false">Termini di servizio</string>
     <string name="tutorial_deep_description" formatted="false">Tutto il messaggio</string>
-    <string name="tutorial_hold" formatted="false">Tieni premuto per vedere l’originale</string>
+    <string name="tutorial_hold" formatted="false">Tieni premuto ovunque per sbirciare nella tua lingua</string>
     <string name="tutorial_preparing_voice" formatted="false">Preparazione della voce…</string>
     <string name="tutorial_reentry" formatted="false">Guida all’immersione</string>
     <string name="tutorial_script" formatted="false">Tocca due volte per cambiare scrittura</string>
@@ -437,7 +437,7 @@
     <string name="full_translation_script" formatted="false">Mostra la scrittura originale</string>
     <string name="full_translation_switch_language" formatted="false">Cambia lingua rilevata</string>
     <string name="hold_hint_dismiss" formatted="false">Nascondi suggerimento</string>
-    <string name="hold_original_hint" formatted="false">Tieni premuto per vedere l’originale</string>
+    <string name="hold_original_hint" formatted="false">Tieni premuto ovunque per vedere l’originale</string>
     <string name="immersion_mode_full" formatted="false">Profondità</string>
     <string name="immersion_mode_title" formatted="false">Immersione</string>
     <string name="immersion_mode_words_short" formatted="false">Superficie</string>
@@ -1109,7 +1109,7 @@
     <string name="chat_gestures_tap_title" formatted="false">Tocca un messaggio</string>
     <string name="chat_gestures_tap_detail" formatted="false">Ascoltalo ad alta voce. Un singolo tocco ovunque tranne la scheda citata avvia la riproduzione.</string>
     <string name="chat_gestures_hold_title" formatted="false">Tieni premuto</string>
-    <string name="chat_gestures_hold_detail" formatted="false">Tieni premuto in qualsiasi punto di un messaggio per vederne il significato originale finché tieni premuto.</string>
+    <string name="chat_gestures_hold_detail" formatted="false">Tieni premuto ovunque sullo schermo per rivelare il significato originale finché tieni premuto.</string>
     <string name="chat_gestures_double_tap_title" formatted="false">Doppio tocco</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">Passa tra la scrittura originale e la guida alla lettura fonetica.</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">Scorri a destra</string>
@@ -1342,10 +1342,12 @@
     <string name="chat_tap_to_retry" formatted="false">Tocca per riprovare</string>
     <string name="mambo_hero_headline" formatted="false">Chatta con gli amici. Impara una lingua.</string>
     <string name="mambo_hero_subtitle" formatted="false">Messaggi e chiamate privati crittografati end-to-end: le tue chat quotidiane diventano immersione linguistica sul dispositivo.</string>
-    <string name="mambo_hero_maya_message" formatted="false">Aspetta — hai preso davvero il last train? Raccontami tutto quando torni, ti ho tenuto la cena calda.</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">Aspetta — hai preso davvero l’ultimo treno? Ti ho tenuto la cena calda.</string>
+    <string name="mambo_hero_pill_deep" formatted="false">Profondo · Inglese</string>
+    <string name="mambo_hero_pill_original" formatted="false">Originale</string>
     <string name="mambo_hero_you_reply" formatted="false">Per un soffio! Sto riprendendo fiato — arrivo tra dieci minuti.</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">Chat, note vocali e chiamate crittografate end-to-end</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Tieni premuto ovunque per sbirciare · Crittografia end-to-end</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">Tocca due volte un messaggio per mostrare la guida alla lettura.</string>
     <string name="inbox_find_by_username" formatted="false">Trova per nome utente</string>
     <string name="inbox_search_prompt" formatted="false">Cerca chat</string>
@@ -2256,4 +2258,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">Reagisci</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tocca + per reagire · Scorri a destra per rispondere.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tocca + per reagire · Scorri a sinistra per rispondere.</string>
+    <string name="grammar_packs_title" formatted="false">Pacchetti di grammatica</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">Prova a pizzicare</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Pizzica con 2 dita o tocca per provare 1× → 2×</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Anteprima 1×</string>
+    <string name="grammar_packs_open_2x" formatted="false">Apri 2×</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">Prova una frase</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">Scrivi o incolla una frase da analizzare…</string>
+    <string name="grammar_packs_section_title" formatted="false">Pacchetti offline</string>
+    <string name="grammar_packs_all_count">Tutti (%1$d)</string>
+    <string name="grammar_packs_installed_size">Installato · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">Pronto offline</string>
+    <string name="grammar_packs_download_size">Scarica · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">Scarica</string>
+    <string name="grammar_packs_remove_title" formatted="false">Rimuovere il pacchetto di grammatica?</string>
+    <string name="grammar_packs_remove_action">Rimuovi pacchetto %1$s</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">Rimuovi</string>
+    <string name="grammar_packs_cancel" formatted="false">Annulla</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">Pizzica o tocca per aprire l’analisi grammaticale</string>
 </resources>

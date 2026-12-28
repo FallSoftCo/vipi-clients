@@ -291,8 +291,8 @@ struct DisplayedPracticeAudio {
         else { return nil }
         return target.identity.messageID
     }
-    func canRevealOnHold(at point: CGPoint) -> Bool {
-        hasVisibleTranslation && !showingMeaning && row(at: point) != nil
+    func canRevealOnHold(at _: CGPoint) -> Bool {
+        hasVisibleTranslation && !showingMeaning
     }
     func rowSupportsScriptSwitch(at point: CGPoint) -> Bool {
         guard !isActionOverlayOpen, !pointInHint(point) else { return false }

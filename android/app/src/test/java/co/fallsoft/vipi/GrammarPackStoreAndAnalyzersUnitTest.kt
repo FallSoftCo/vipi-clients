@@ -914,6 +914,163 @@ class GrammarPackStoreAndAnalyzersUnitTest {
     }
 
     @Test
+    fun spanishCafeTieBreakerAndPostNominalContext() {
+        val cafeDb = Files.createTempFile("vipi-es-cafe-", ".sqlite").toFile()
+        try {
+            ProcessBuilder(
+                    "python3",
+                    "-c",
+                    """
+                    import sqlite3, sys
+                    con = sqlite3.connect(sys.argv[1])
+                    con.executescript('''
+                        CREATE TABLE concepts (concept_id TEXT PRIMARY KEY, lang TEXT, title TEXT, local_term TEXT, level INTEGER, plain_def TEXT, example TEXT, extra_note TEXT);
+                        CREATE TABLE concept_edges (from_id TEXT, rel TEXT, to_id TEXT);
+                        CREATE TABLE concept_cross_lang (concept_id TEXT, lang TEXT, form TEXT, gloss TEXT, note TEXT);
+                        CREATE TABLE grammar_cards (card_id TEXT PRIMARY KEY, category TEXT, code TEXT, local_form TEXT, title TEXT, explanation TEXT, example TEXT);
+                        CREATE TABLE chat_phrases (phrase_id TEXT, pattern_norm TEXT, display_form TEXT, meaning TEXT, explanation TEXT);
+                        CREATE TABLE register_markers (marker_norm TEXT, variety TEXT, local_form TEXT, std_equiv TEXT, note TEXT);
+                        CREATE TABLE morph_rules (kind TEXT, surface TEXT, gloss TEXT, card_id TEXT, priority INTEGER);
+                        CREATE TABLE lexicon (surf TEXT, surf_norm TEXT, reading TEXT, pos TEXT, subpos TEXT, lemma TEXT, short_gloss TEXT, senses TEXT, etymology TEXT, example_text TEXT, register TEXT, extra_json TEXT, freq_rank INTEGER, is_colloquial INTEGER NOT NULL DEFAULT 0, usage_notes TEXT NOT NULL DEFAULT '');
+                        CREATE TABLE inflections (surf TEXT, surf_norm TEXT, lemma TEXT, pos TEXT, features TEXT);
+                        CREATE TABLE char_info (ch TEXT PRIMARY KEY, reading TEXT, meaning TEXT, radical TEXT, strokes INTEGER, grade TEXT, reading_alt TEXT);
+                        -- Mirror spanish-grammar-v1.sqlite insertion order: adj row precedes noun row at freq_rank=617.
+                        INSERT INTO lexicon (rowid, surf, surf_norm, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, is_colloquial, usage_notes) VALUES
+                          (912, 'café', 'cafe', '', 'adj', '', 'café', 'brown', 'brown', '', '', '', '{}', 617, 0, ''),
+                          (913, 'café', 'cafe', '', 'noun', 'm', 'café', 'coffee', 'coffee', '', '', '', '{}', 617, 0, ''),
+                          (100, 'un', 'un', '', 'det', 'm', 'uno', 'a / an', 'a / an', '', '', '', '{}', 11, 0, ''),
+                          (101, 'por', 'por', '', 'prep', '', 'por', 'for / by', 'for / by', '', '', '', '{}', 12, 0, ''),
+                          (102, 'favor', 'favor', '', 'noun', 'm', 'favor', 'favor', 'favor', '', '', '', '{}', 102, 0, ''),
+                          (103, 'mañana', 'mañana', '', 'noun', 'f', 'mañana', 'tomorrow', 'tomorrow', '', '', '', '{}', 120, 0, ''),
+                          (104, 'camisa', 'camisa', '', 'noun', 'f', 'camisa', 'shirt', 'shirt', '', '', '', '{}', 2116, 1, ''),
+                          (105, 'tengo', 'tengo', '', 'verb', '', 'tener', 'have', 'have', '', '', '', '{}', 80, 0, ''),
+                          (106, 'es', 'es', '', 'verb', '', 'ser', 'be', 'be', '', '', '', '{}', 10, 0, ''),
+                          (107, 'malo', 'malo', '', 'adj', '', 'malo', 'bad', 'bad', '', '', '', '{}', 476, 0, ''),
+                          (108, 'malo', 'malo', '', 'noun', 'm', 'malo', 'devil', 'devil', '', '', '', '{}', 476, 0, ''),
+                          (109, 'parece', 'parece', '', 'verb', '', 'parecer', 'seem', 'seem', '', '', '', '{}', 220, 0, ''),
+                          (110, 'fuerte', 'fuerte', '', 'adj', '', 'fuerte', 'strong', 'strong', '', '', '', '{}', 450, 0, ''),
+                          (111, 'fuerte', 'fuerte', '', 'noun', 'm', 'fuerte', 'fort', 'fort', '', '', '', '{}', 450, 0, ''),
+                          (112, 'abrazo', 'abrazo', '', 'noun', 'm', 'abrazo', 'hug', 'hug', '', '', '', '{}', 1200, 0, ''),
+                          (113, 'queda', 'queda', '', 'verb', '', 'quedar', 'remain', 'remain', '', '', '', '{}', 300, 0, ''),
+                          (114, 'claro', 'claro', '', 'adj', '', 'claro', 'clear', 'clear', '', '', '', '{}', 420, 0, ''),
+                          (115, 'claro', 'claro', '', 'noun', 'm', 'claro', 'clearing', 'clearing', '', '', '', '{}', 420, 0, ''),
+                          (116, 'guardar', 'guardar', '', 'verb', '', 'guardar', 'save / keep', 'save / keep', '', '', '', '{}', 900, 0, ''),
+                          (117, 'cena', 'cena', '', 'noun', 'f', 'cena', 'dinner', 'dinner', '', '', '', '{}', 1100, 0, ''),
+                          (118, 'caliente', 'caliente', '', 'adj', '', 'caliente', 'warm / hot', 'warm / hot', '', '', '', '{}', 1050, 0, '');
+                        INSERT INTO inflections (surf, surf_norm, lemma, pos, features) VALUES
+                          ('guardé', 'guarde', 'guardar', 'verb', 'V;IND;PST;PFV;1;SG');
+                    ''')
+                    con.commit()
+                    con.close()
+                    """
+                        .trimIndent(),
+                    cafeDb.absolutePath,
+                )
+                .start()
+                .also { check(it.waitFor() == 0) }
+
+            fun assertCafeBehavior(es: EsGrammarAnalyzer, label: String) {
+                val q = es.explain("¿Café mañana?")
+                val qCafe = q.tokens.first { it.raw.equals("Café", ignoreCase = true) }.primary
+                assertEquals("$label ¿Café mañana? pos", "noun", qCafe?.pos)
+                assertTrue(
+                    "$label ¿Café mañana? gloss=${qCafe?.shortGloss}",
+                    qCafe?.shortGloss?.contains("coffee", ignoreCase = true) == true,
+                )
+                assertFalse(
+                    "$label ¿Café mañana? must not be brown",
+                    qCafe?.shortGloss?.contains("brown", ignoreCase = true) == true,
+                )
+
+                val det = es.explain("un café por favor")
+                val detCafe = det.tokens.first { it.raw.equals("café", ignoreCase = true) }.primary
+                assertEquals("$label un café por favor pos", "noun", detCafe?.pos)
+                assertTrue(
+                    "$label un café por favor gloss=${detCafe?.shortGloss}",
+                    detCafe?.shortGloss?.contains("coffee", ignoreCase = true) == true,
+                )
+                assertFalse(
+                    "$label un café por favor must not be brown",
+                    detCafe?.shortGloss?.contains("brown", ignoreCase = true) == true,
+                )
+
+                val afterBoundary = es.explain("Tengo camisa. ¿Café mañana?")
+                val boundaryCafe =
+                    afterBoundary.tokens.first { it.raw.equals("Café", ignoreCase = true) }.primary
+                assertEquals("$label after sentence boundary pos", "noun", boundaryCafe?.pos)
+                assertTrue(
+                    "$label after sentence boundary gloss=${boundaryCafe?.shortGloss}",
+                    boundaryCafe?.shortGloss?.contains("coffee", ignoreCase = true) == true,
+                )
+
+                val adj = es.explain("camisa café")
+                val adjCafe = adj.tokens.first { it.raw.equals("café", ignoreCase = true) }.primary
+                assertEquals("$label camisa café pos", "adj", adjCafe?.pos)
+                assertTrue(
+                    "$label camisa café gloss=${adjCafe?.shortGloss}",
+                    adjCafe?.shortGloss?.contains("brown", ignoreCase = true) == true,
+                )
+
+                val malo = es.explain("es malo")
+                val maloTok = malo.tokens.first { it.raw.equals("malo", ignoreCase = true) }.primary
+                if (maloTok != null) {
+                    assertEquals("$label es malo pos", "adj", maloTok.pos)
+                    assertTrue(
+                        "$label es malo gloss=${maloTok.shortGloss}",
+                        maloTok.shortGloss.contains("bad", ignoreCase = true),
+                    )
+                }
+
+                val pareceMalo = es.explain("parece malo")
+                val pareceMaloTok =
+                    pareceMalo.tokens.first { it.raw.equals("malo", ignoreCase = true) }.primary
+                assertEquals("$label parece malo pos", "adj", pareceMaloTok?.pos)
+
+                val fuerte = es.explain("un fuerte abrazo")
+                val fuerteTok =
+                    fuerte.tokens.first { it.raw.equals("fuerte", ignoreCase = true) }.primary
+                assertEquals("$label un fuerte abrazo pos", "adj", fuerteTok?.pos)
+
+                val claro = es.explain("queda claro")
+                val claroTok =
+                    claro.tokens.first { it.raw.equals("claro", ignoreCase = true) }.primary
+                assertEquals("$label queda claro pos", "adj", claroTok?.pos)
+
+                val unCafe = es.explain("un café")
+                val unCafeTok =
+                    unCafe.tokens.first { it.raw.equals("café", ignoreCase = true) }.primary
+                assertEquals("$label un café pos", "noun", unCafeTok?.pos)
+                assertTrue(
+                    "$label un café gloss=${unCafeTok?.shortGloss}",
+                    unCafeTok?.shortGloss?.contains("coffee", ignoreCase = true) == true,
+                )
+
+                val guarde = es.explain("guardé cena caliente")
+                val guardeWords = guarde.tokens.filter { it.kind == "word" }.map { it.primary?.pos }
+                assertEquals(
+                    "$label guardé cena caliente pos sequence",
+                    listOf("verb", "noun", "adj"),
+                    guardeWords,
+                )
+            }
+
+            EsGrammarAnalyzer(GrammarDbSupport("es", PythonSqliteGrammarSqlBackend(cafeDb))).use {
+                es ->
+                assertCafeBehavior(es, "synthetic")
+            }
+
+            val realEsPack =
+                File("/home/ai/Development/vipi-grammar-lab/dist/spanish-grammar-v1.sqlite")
+            if (realEsPack.isFile) {
+                EsGrammarAnalyzer(GrammarDbSupport("es", PythonSqliteGrammarSqlBackend(realEsPack)))
+                    .use { es -> assertCafeBehavior(es, "real-spanish-pack") }
+            }
+        } finally {
+            cafeDb.delete()
+        }
+    }
+
+    @Test
     fun canonical66VectorsManifestAndLiveSqliteParityWhenDistPresent() {
         val repoRoot =
             listOf(File("../.."), File(".."), File(".")).firstOrNull {

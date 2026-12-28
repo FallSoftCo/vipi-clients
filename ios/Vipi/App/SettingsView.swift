@@ -194,6 +194,8 @@ struct SettingsView: View {
                         Text(verbatim: "@" + profile.username)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(VipiDesign.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(VipiDesign.canvas, in: Capsule())

@@ -108,6 +108,7 @@ struct AloneTimeSanctuaryView: View {
     var onOpenShelfItem: @MainActor @Sendable (AloneTimeShelfItem) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var unwindDraft = ""
     @State private var activeSheet: AloneTimeAuxSheet?
@@ -136,46 +137,49 @@ struct AloneTimeSanctuaryView: View {
 
     var body: some View {
         let animateBreath = shouldAnimateBreath && !reduceMotion
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animateBreath)) { context in
-            let elapsed = animateBreath ? max(0, context.date.timeIntervalSince(breathStartDate)) : 0
-            let sample: (phase: SanctuaryBreathPhase?, expansion: Double) =
-                animateBreath
-                ? SanctuaryBreathPhase.evaluate(elapsedSeconds: elapsed)
-                : (
-                    breathingGuideActive ? .inhale(secondsRemaining: 4) : nil,
-                    store.sessionState.phase.isSanctuaryActive ? 0.55 : 0.25
-                )
-
-            ZStack {
-                horizonCanvas(expansion: sample.expansion)
-                    .ignoresSafeArea()
-
-                VStack(spacing: 16) {
-                    topBar
-
-                    Spacer(minLength: 4)
-
-                    breathingOrbStage(
-                        phase: sample.phase,
-                        expansion: sample.expansion,
-                        animateBreath: animateBreath,
-                        nowDate: context.date
+        GeometryReader { proxy in
+            let topInset = proxy.safeAreaInsets.top
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animateBreath)) { context in
+                let elapsed = animateBreath ? max(0, context.date.timeIntervalSince(breathStartDate)) : 0
+                let sample: (phase: SanctuaryBreathPhase?, expansion: Double) =
+                    animateBreath
+                    ? SanctuaryBreathPhase.evaluate(elapsedSeconds: elapsed)
+                    : (
+                        breathingGuideActive ? .inhale(secondsRemaining: 4) : nil,
+                        store.sessionState.phase.isSanctuaryActive ? 0.55 : 0.25
                     )
 
-                    if !store.sessionState.phase.isSanctuaryActive {
-                        durationPillStrip
+                ZStack {
+                    horizonCanvas(expansion: sample.expansion, topSafeAreaInset: topInset)
+                        .ignoresSafeArea()
+
+                    VStack(spacing: 16) {
+                        topBar
+
+                        Spacer(minLength: 4)
+
+                        breathingOrbStage(
+                            phase: sample.phase,
+                            expansion: sample.expansion,
+                            animateBreath: animateBreath,
+                            nowDate: context.date
+                        )
+
+                        if !store.sessionState.phase.isSanctuaryActive {
+                            durationPillStrip
+                        }
+
+                        soundscapeStrip
+
+                        primaryActionBlock
+
+                        Spacer(minLength: 4)
+
+                        quietBottomBar
                     }
-
-                    soundscapeStrip
-
-                    primaryActionBlock
-
-                    Spacer(minLength: 4)
-
-                    quietBottomBar
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 14)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
             }
         }
         .onChange(of: store.sessionState.phase) { _, phase in
@@ -273,16 +277,21 @@ struct AloneTimeSanctuaryView: View {
         }
     }
 
-    private func horizonCanvas(expansion: Double) -> some View {
+    private func horizonCanvas(expansion: Double, topSafeAreaInset: CGFloat) -> some View {
         let breath = CGFloat(expansion)
-        return ZStack {
+        return ZStack(alignment: .top) {
+            Color(red: 0.086, green: 0.075, blue: 0.145)
             LinearGradient(
                 stops: [
                     .init(color: Color(red: 0.086, green: 0.075, blue: 0.145), location: 0.0),
                     .init(color: Color(red: 0.173, green: 0.133, blue: 0.263), location: 0.42),
                     .init(color: Color(red: 0.345, green: 0.224, blue: 0.333), location: 0.72),
                     .init(
-                        color: Color(red: 0.561, green: 0.349, blue: 0.345).opacity(0.75 + 0.25 * breath),
+                        color: Color(
+                            red: 0.44 + 0.12 * breath,
+                            green: 0.27 + 0.08 * breath,
+                            blue: 0.31 + 0.04 * breath
+                        ),
                         location: 1.0
                     )
                 ],
@@ -354,6 +363,26 @@ struct AloneTimeSanctuaryView: View {
                     amp: 14 + 4 * breath,
                     color: Color(red: 0.098, green: 0.075, blue: 0.153).opacity(0.86)
                 )
+            }
+
+            if colorScheme == .light && topSafeAreaInset > 0 {
+                LinearGradient(
+                    stops: [
+                        .init(
+                            color: Color(red: 0.945, green: 0.918, blue: 0.957).opacity(0.92),
+                            location: 0.0
+                        ),
+                        .init(
+                            color: Color(red: 0.945, green: 0.918, blue: 0.957).opacity(0.76),
+                            location: 0.68
+                        ),
+                        .init(color: .clear, location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: topSafeAreaInset + 6)
+                .allowsHitTesting(false)
             }
         }
     }
@@ -521,41 +550,40 @@ struct AloneTimeSanctuaryView: View {
     }
 
     private var soundscapeStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(SanctuarySoundscape.allCases) { scape in
-                    let active =
-                        (scape == .stillSilence && !ambientEngine.isPlaying)
-                        || (ambientEngine.isPlaying && ambientEngine.activeSoundscape == scape)
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        ambientEngine.select(scape)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: scape.systemImage)
-                                .font(.caption.weight(.semibold))
-                            Text(verbatim: scape.shortLabel)
-                                .font(.caption.weight(.semibold))
-                        }
-                        .foregroundStyle(active ? lunarGold : twilightSecondary)
-                        .padding(.horizontal, 13)
-                        .frame(minHeight: 40)
-                        .background(
-                            active ? lunarGold.opacity(0.20) : Color.white.opacity(0.08),
-                            in: Capsule()
-                        )
-                        .overlay(
-                            Capsule().stroke(
-                                active ? lunarGold.opacity(0.65) : Color.white.opacity(0.14),
-                                lineWidth: 1
-                            )
-                        )
+        HStack(spacing: 6) {
+            ForEach(SanctuarySoundscape.allCases) { scape in
+                let active =
+                    (scape == .stillSilence && !ambientEngine.isPlaying)
+                    || (ambientEngine.isPlaying && ambientEngine.activeSoundscape == scape)
+                Button {
+                    VipiHaptics.selectionChanged()
+                    ambientEngine.select(scape)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: scape.systemImage)
+                            .font(.caption2.weight(.semibold))
+                        Text(verbatim: scape.shortLabel)
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                     }
-                    .buttonStyle(VipiPressStyle())
-                    .accessibilityIdentifier("alone-time-sound-\(scape.rawValue)")
+                    .foregroundStyle(active ? lunarGold : twilightSecondary)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(
+                        active ? lunarGold.opacity(0.20) : Color.white.opacity(0.08),
+                        in: Capsule()
+                    )
+                    .overlay(
+                        Capsule().stroke(
+                            active ? lunarGold.opacity(0.65) : Color.white.opacity(0.14),
+                            lineWidth: 1
+                        )
+                    )
                 }
+                .buttonStyle(VipiPressStyle())
+                .accessibilityIdentifier("alone-time-sound-\(scape.rawValue)")
             }
-            .padding(.horizontal, 4)
         }
     }
 
@@ -810,13 +838,17 @@ struct AloneTimeSanctuaryView: View {
 
                 Divider().background(colors.separator.opacity(0.55)).padding(.vertical, 4)
 
-                Text(
-                    verbatim:
-                        "\(String(format: String(localized: "%1$lld quiet windows"), Int64(ledger.quietWindowsKept))) · "
-                        + String(format: String(localized: "%1$lld off-ramps enjoyed"), Int64(totalOffRamps))
+                let windowsLabel = String(
+                    format: String(localized: "%1$lld quiet windows"),
+                    Int64(ledger.quietWindowsKept)
                 )
-                .font(.footnote)
-                .foregroundStyle(colors.secondaryInk)
+                let offRampsLabel = String(
+                    format: String(localized: "%1$lld off-ramps enjoyed"),
+                    Int64(totalOffRamps)
+                )
+                Text(verbatim: "\(windowsLabel) · \(offRampsLabel)")
+                    .font(.footnote)
+                    .foregroundStyle(colors.secondaryInk)
             }
             .padding(20)
         }

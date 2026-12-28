@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import Synchronization
 
 /// Synthesized ambient soundscapes rendered locally with `AVAudioEngine` + `AVAudioSourceNode`.
 /// Zero bundled audio assets and zero network traffic.
@@ -40,11 +41,12 @@ enum SanctuarySoundscape: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Lock-protected DSP parameter snapshot read safely from the real-time audio render callback.
+/// Lock-free atomic DSP parameter snapshot read safely from the real-time audio render callback.
 private final class SanctuaryDspState: @unchecked Sendable {
-    private let lock = NSLock()
-    private var rawMode: Int32 = 0
-    private var rawTargetGain: Float = 0
+    private let packedParams = Atomic<UInt64>(0)
+    private let resetEpoch = Atomic<UInt64>(0)
+    // Render-thread-only DSP state below; never touched off the audio IO thread.
+    private var observedResetEpoch: UInt64 = 0
     private var rngState: UInt64 = 0x9E37_79B9_7F4A_7C15
     private var pinkB0: Float = 0
     private var pinkB1: Float = 0
@@ -60,23 +62,28 @@ private final class SanctuaryDspState: @unchecked Sendable {
     private var currentGain: Float = 0
 
     func update(mode: SanctuarySoundscape, targetGain: Float) {
-        lock.lock()
+        let rawMode: UInt32
         switch mode {
         case .stillSilence: rawMode = 0
         case .rainOnRoof: rawMode = 1
         case .warmHearth: rawMode = 2
         case .nightBreeze: rawMode = 3
         }
-        rawTargetGain = max(0, min(1, targetGain))
-        lock.unlock()
+        let clampedGain = max(0, min(1, targetGain))
+        let packed = (UInt64(rawMode) << 32) | UInt64(clampedGain.bitPattern)
+        packedParams.store(packed, ordering: .relaxed)
     }
 
     func resetFilters() {
-        lock.lock()
+        _ = resetEpoch.wrappingAdd(1, ordering: .relaxed)
+    }
+
+    private func clearFilterState() {
         pinkB0 = 0
         pinkB1 = 0
         pinkB2 = 0
         brown = 0
+        windPhase = 0
         windLp1 = 0
         windLp2 = 0
         dropletEnv = 0
@@ -84,7 +91,6 @@ private final class SanctuaryDspState: @unchecked Sendable {
         crackleEnv = 0
         crackleHp = 0
         currentGain = 0
-        lock.unlock()
     }
 
     private func nextWhite() -> Float {
@@ -99,10 +105,14 @@ private final class SanctuaryDspState: @unchecked Sendable {
     }
 
     func render(frameCount: Int, sampleRate: Double, output: UnsafeMutablePointer<Float>) {
-        lock.lock()
-        let mode = rawMode
-        let targetGain = rawTargetGain
-        lock.unlock()
+        let epoch = resetEpoch.load(ordering: .relaxed)
+        if epoch != observedResetEpoch {
+            observedResetEpoch = epoch
+            clearFilterState()
+        }
+        let packed = packedParams.load(ordering: .relaxed)
+        let mode = UInt32(truncatingIfNeeded: packed >> 32)
+        let targetGain = Float(bitPattern: UInt32(truncatingIfNeeded: packed))
 
         let sr = max(8_000.0, sampleRate)
         let gainStep = Float(1.0 / (sr * 0.35))
@@ -160,6 +170,19 @@ private final class SanctuaryDspState: @unchecked Sendable {
             }
 
             output[i] = max(-0.85, min(0.85, sample * currentGain))
+        }
+    }
+
+    func makeSourceNode(format: AVAudioFormat, sampleRate: Double) -> AVAudioSourceNode {
+        AVAudioSourceNode(format: format) { [self] _, _, frameCount, audioBufferList -> OSStatus in
+            let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
+            guard let firstBuffer = ablPointer.first,
+                let ptr = firstBuffer.mData?.assumingMemoryBound(to: Float.self)
+            else {
+                return noErr
+            }
+            self.render(frameCount: Int(frameCount), sampleRate: sampleRate, output: ptr)
+            return noErr
         }
     }
 }
@@ -305,17 +328,7 @@ final class SanctuaryAmbientAudioEngine {
                 return
             }
 
-            let dspState = dsp
-            let node = AVAudioSourceNode(format: monoFormat) { _, _, frameCount, audioBufferList -> OSStatus in
-                let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
-                guard let firstBuffer = ablPointer.first,
-                    let ptr = firstBuffer.mData?.assumingMemoryBound(to: Float.self)
-                else {
-                    return noErr
-                }
-                dspState.render(frameCount: Int(frameCount), sampleRate: sampleRate, output: ptr)
-                return noErr
-            }
+            let node = dsp.makeSourceNode(format: monoFormat, sampleRate: sampleRate)
 
             engine.attach(node)
             engine.connect(node, to: engine.mainMixerNode, format: monoFormat)

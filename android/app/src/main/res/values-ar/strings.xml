@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">أتحدث</string>
     <string name="terms_service" formatted="false">شروط الخدمة</string>
     <string name="tutorial_deep_description" formatted="false">الرسالة كاملة</string>
-    <string name="tutorial_hold" formatted="false">اضغط مطولًا لرؤية النص الأصلي</string>
+    <string name="tutorial_hold" formatted="false">اضغط مطولًا في أي مكان للاطلاع بلغتك</string>
     <string name="tutorial_preparing_voice" formatted="false">جارٍ تحضير الصوت…</string>
     <string name="tutorial_reentry" formatted="false">دليل الانغماس اللغوي</string>
     <string name="tutorial_script" formatted="false">اضغط مرتين لتبديل نظام الكتابة</string>
@@ -441,7 +441,7 @@
     <string name="full_translation_script" formatted="false">إظهار الحروف الأصلية</string>
     <string name="full_translation_switch_language" formatted="false">تبديل اللغة المكتشفة</string>
     <string name="hold_hint_dismiss" formatted="false">إخفاء التلميح</string>
-    <string name="hold_original_hint" formatted="false">اضغط مطولًا لرؤية النص الأصلي</string>
+    <string name="hold_original_hint" formatted="false">اضغط مطولًا في أي مكان لإظهار النص الأصلي</string>
     <string name="immersion_mode_full" formatted="false">الأعماق</string>
     <string name="immersion_mode_title" formatted="false">الترجمة في المحادثة</string>
     <string name="immersion_mode_words_short" formatted="false">السطح</string>
@@ -1149,7 +1149,7 @@
     <string name="chat_gestures_tap_title" formatted="false">انقر على رسالة</string>
     <string name="chat_gestures_tap_detail" formatted="false">اسمعها منطوقة بصوت عالٍ. النقر مرة واحدة في أي مكان عدا بطاقة الاقتباس يشغّل الصوت.</string>
     <string name="chat_gestures_hold_title" formatted="false">ضغط مطوّل</string>
-    <string name="chat_gestures_hold_detail" formatted="false">اضغط مطوّلاً في أي مكان على الرسالة لإظهار معناها الأصلي أثناء الضغط.</string>
+    <string name="chat_gestures_hold_detail" formatted="false">اضغط مطوّلًا في أي مكان على الشاشة لإظهار معناها الأصلي أثناء الضغط.</string>
     <string name="chat_gestures_double_tap_title" formatted="false">نقر مزدوج</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">التبديل بين الكتابة الأصلية ودليل القراءة الصوتية.</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">اسحب لليمين</string>
@@ -1398,10 +1398,12 @@
     <string name="chat_tap_to_retry" formatted="false">انقر لإعادة المحاولة</string>
     <string name="mambo_hero_headline" formatted="false">دردش مع أصدقائك. واكتسب لغة جديدة.</string>
     <string name="mambo_hero_subtitle" formatted="false">مراسلات ومكالمات خاصة مشفّرة من طرف إلى طرف — وتتحوّل محادثاتك اليومية إلى انغماس لغوي مباشرة على جهازك.</string>
-    <string name="mambo_hero_maya_message" formatted="false">انتظر — هل لحقت حقًا بـ last train؟ احكِ لي كل شيء عند عودتك، أبقيت لك عشاءً دافئًا.</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">انتظر — هل لحقت حقًا بآخر قطار؟ أبقيت لك عشاءً دافئًا.</string>
+    <string name="mambo_hero_pill_deep" formatted="false">عميق · الإنجليزية</string>
+    <string name="mambo_hero_pill_original" formatted="false">الأصل</string>
     <string name="mambo_hero_you_reply" formatted="false">بصعوبة! ما زلت ألتقط أنفاسي — أراك بعد عشر دقائق.</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">محادثات ورسائل صوتية ومكالمات مشفّرة من طرف إلى طرف</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">اضغط مطوّلًا في أي مكان للاطلاع · مشفّرة من طرف إلى طرف</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">انقر مرتين على الرسالة لإظهار دليل النطق.</string>
     <string name="inbox_find_by_username" formatted="false">البحث باسم المستخدم</string>
     <string name="inbox_search_prompt" formatted="false">البحث في المحادثات</string>
@@ -2328,4 +2330,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">تفاعل</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">اضغط + للتفاعل · اسحب يمينًا للرد.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">اضغط + للتفاعل · اسحب يسارًا للرد.</string>
+    <string name="grammar_packs_title" formatted="false">حزم القواعد</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">جرّب التكبير بإصبعين</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">قرّب أو باعد بإصبعين أو اضغط لتجربة 1× ← 2×</string>
+    <string name="grammar_packs_preview_1x" formatted="false">معاينة 1×</string>
+    <string name="grammar_packs_open_2x" formatted="false">فتح 2×</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">اختبار جملة مخصّصة</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">اكتب جملة أو الصقها لتحليلها…</string>
+    <string name="grammar_packs_section_title" formatted="false">حزم القواعد دون اتصال</string>
+    <string name="grammar_packs_all_count">الكل %1$d</string>
+    <string name="grammar_packs_installed_size">مثبّت · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">جاهز دون اتصال</string>
+    <string name="grammar_packs_download_size">تنزيل · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">تنزيل</string>
+    <string name="grammar_packs_remove_title" formatted="false">إزالة حزمة القواعد؟</string>
+    <string name="grammar_packs_remove_action">إزالة حزمة %1$s</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">إزالة</string>
+    <string name="grammar_packs_cancel" formatted="false">إلغاء</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">قرّب بإصبعين أو اضغط لتوسيع تحليل القواعد</string>
 </resources>

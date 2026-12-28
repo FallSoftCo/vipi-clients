@@ -39,9 +39,12 @@ enum BundledImmersionExample {
 struct BundledImmersionPreview: View {
     let pair: TranslationPair
     let mode: ImmersionMode
+    var reading: ChatReadingState? = nil
     @State private var speech = SpeechPlayback()
+    @State private var localReading = ChatReadingState()
     @Environment(\.scenePhase) private var scenePhase
 
+    private var activeReading: ChatReadingState { reading ?? localReading }
     private var shallow: Bool { mode == .incremental }
     private var messageID: String { "coffee-invitation-" + pair.source + "-" + pair.target }
 
@@ -66,7 +69,7 @@ struct BundledImmersionPreview: View {
                         ImmersionBubble(
                             result: exchange.incoming, speech: speech, sourceLanguage: pair.source,
                             targetLanguage: pair.target, messageID: messageID + "-in", embedded: true,
-                            incremental: shallow)
+                            reading: activeReading, incremental: shallow)
                     }
                     .accessibilityHint("Tap to hear it spoken aloud.")
                     .accessibilityIdentifier("mambo-message-bubble")
@@ -75,14 +78,14 @@ struct BundledImmersionPreview: View {
                         ImmersionBubble(
                             result: exchange.outgoing, speech: speech, sourceLanguage: pair.source,
                             targetLanguage: pair.target, messageID: messageID + "-out", embedded: true,
-                            incremental: shallow)
+                            reading: activeReading, incremental: shallow)
                     }
                     .accessibilityHint("Tap to hear it spoken aloud.")
                     .accessibilityIdentifier("mambo-message-bubble-reply")
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Hold any bubble to peek in your language", systemImage: "hand.tap")
+                    Label("Hold anywhere to peek in your language", systemImage: "hand.tap")
                         .font(.subheadline)
                         .foregroundStyle(VipiDesign.secondary)
                     if speech.state != .preparing && speech.state != .unavailable {
@@ -102,13 +105,13 @@ struct BundledImmersionPreview: View {
                 MessageBubbleRow(outgoing: false) {
                     ImmersionBubble(
                         result: example, speech: speech, sourceLanguage: pair.source, targetLanguage: pair.target,
-                        messageID: messageID, embedded: true, incremental: shallow)
+                        messageID: messageID, embedded: true, reading: activeReading, incremental: shallow)
                 }
                 .accessibilityHint("Tap to hear it spoken aloud.")
                 .accessibilityIdentifier("mambo-message-bubble")
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Hold to see the original", systemImage: "hand.tap")
+                    Label("Hold anywhere to peek in your language", systemImage: "hand.tap")
                         .font(.subheadline)
                         .foregroundStyle(VipiDesign.secondary)
                     if speech.state != .preparing && speech.state != .unavailable {
@@ -136,8 +139,20 @@ struct BundledImmersionPreview: View {
                 speech.prepare(source: pair.target, target: pair.target, warmups: [pair.target: example.coffee])
             }
         }
-        .onChange(of: mode) { _, _ in speech.stop() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { speech.stop() } }
-        .onDisappear { speech.close() }
+        .background { if reading == nil { ChatReadingGestureSurface(reading: localReading) } }
+        .onChange(of: mode) { _, _ in
+            speech.stop()
+            localReading.cancelInteractions()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                speech.stop()
+                localReading.cancelInteractions()
+            }
+        }
+        .onDisappear {
+            speech.close()
+            localReading.cancelInteractions()
+        }
     }
 }

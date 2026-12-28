@@ -66786,6 +66786,94 @@
         }
       }
     },
+    "Hold anywhere on screen to reveal its original meaning while you hold.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط مطوّلاً في أي مكان على الشاشة لإظهار معناها الأصلي أثناء الضغط."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine beliebige Stelle auf dem Bildschirm gedrückt, um die ursprüngliche Bedeutung anzuzeigen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold anywhere on screen to reveal its original meaning while you hold."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado en cualquier punto de la pantalla para ver su significado original mientras lo sostienes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez appuyé n’importe où sur l’écran pour afficher son sens d’origine tant que vous maintenez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto in qualsiasi punto dello schermo per vederne il significato originale finché tieni premuto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面のどこかを長押ししている間、元の意味が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 아무 곳이나 길게 누르고 있으면 원래 의미를 볼 수 있습니다."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segure em qualquer parte do ecrã para revelar o significado original enquanto mantém premido."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segure em qualquer parte da tela para revelar o significado original enquanto mantém pressionado."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha premido em qualquer parte do ecrã para revelar o significado original enquanto mantém premido."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shikilia popote kwenye skrini ili kuona maana yake halisi huku ukiendelea kushikilia."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按屏幕任意位置，即可在按住期间查看原意。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住螢幕上的任何位置，即可在按住期間顯示原文意思。"
+          }
+        }
+      }
+    },
     "Hold anywhere to reveal original": {
       "localizations": {
         "ar": {
@@ -66864,6 +66952,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "按住任意位置顯示原文"
+          }
+        }
+      }
+    },
+    "Hold anywhere to peek · End-to-end encrypted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط مطوّلاً في أي مكان للإطلال · مشفّر من طرف إلى طرف"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Spicken überall gedrückt halten · Ende-zu-Ende-verschlüsselt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold anywhere to peek · End-to-end encrypted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado en cualquier lugar para ver el original · Cifrado de extremo a extremo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez appuyé n’importe où pour voir · Chiffré de bout en bout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto ovunque per sbirciare · Crittografato end-to-end"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どこかを長押しで原文を確認 · エンドツーエンド暗号化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아무 곳이나 길게 눌러 보기 · 종단 간 암호화"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha premido em qualquer lugar para espreitar · Encriptado ponto a ponto"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segure em qualquer lugar para espiar · Criptografado de ponta a ponta"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha premido em qualquer lugar para espreitar · Encriptado ponto a ponto"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shikilia popote kuchungulia · Imesimbwa mwanzo hadi mwisho"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按任意位置查看 · 端到端加密"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住任何位置查看 · 端對端加密"
+          }
+        }
+      }
+    },
+    "Hold anywhere to peek in your language": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط مطوّلاً في أي مكان للعرض بلغتك"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beliebige Stelle gedrückt halten für deine Sprache"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold anywhere to peek in your language"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado en cualquier lugar para verlo en tu idioma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez appuyé n’importe où pour voir dans votre langue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto ovunque per vederlo nella tua lingua"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どこかを長押しで自分の言語を確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아무 곳이나 길게 눌러 내 언어로 보기"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha premido em qualquer lugar para ver no seu idioma"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segure em qualquer lugar para ver no seu idioma"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha premido em qualquer lugar para ver no seu idioma"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shikilia popote kuona kwa lugha yako"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按任意位置查看你的语言"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住任何位置查看你的語言"
           }
         }
       }

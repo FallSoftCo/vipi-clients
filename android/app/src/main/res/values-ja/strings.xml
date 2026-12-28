@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">話せる言語</string>
     <string name="terms_service" formatted="false">利用規約</string>
     <string name="tutorial_deep_description" formatted="false">メッセージ全体</string>
-    <string name="tutorial_hold" formatted="false">長押しして原文を表示</string>
+    <string name="tutorial_hold" formatted="false">画面のどこでも長押しして自分の言語で確認</string>
     <string name="tutorial_preparing_voice" formatted="false">音声を準備中…</string>
     <string name="tutorial_reentry" formatted="false">イマージョンガイド</string>
     <string name="tutorial_script" formatted="false">ダブルタップで表記を切り替える</string>
@@ -436,7 +436,7 @@
     <string name="full_translation_script" formatted="false">元の文字で表示</string>
     <string name="full_translation_switch_language" formatted="false">検出された言語を切り替え</string>
     <string name="hold_hint_dismiss" formatted="false">ヒントを閉じる</string>
-    <string name="hold_original_hint" formatted="false">長押しして原文を表示</string>
+    <string name="hold_original_hint" formatted="false">どこかを長押しして原文を表示</string>
     <string name="immersion_mode_full" formatted="false">深海</string>
     <string name="immersion_mode_title" formatted="false">チャットの翻訳</string>
     <string name="immersion_mode_words_short" formatted="false">浅瀬</string>
@@ -1099,7 +1099,7 @@
     <string name="chat_gestures_tap_title" formatted="false">メッセージをタップ</string>
     <string name="chat_gestures_tap_detail" formatted="false">音声で読み上げます。引用カード以外の場所を1回タップすると再生されます。</string>
     <string name="chat_gestures_hold_title" formatted="false">長押し</string>
-    <string name="chat_gestures_hold_detail" formatted="false">メッセージのどこかを長押ししている間、元の意味が表示されます。</string>
+    <string name="chat_gestures_hold_detail" formatted="false">画面のどこかを長押ししている間、元の意味が表示されます。</string>
     <string name="chat_gestures_double_tap_title" formatted="false">ダブルタップ</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">元の文字表記と読み方ガイドを切り替えます。</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">右にスワイプ</string>
@@ -1328,10 +1328,12 @@
     <string name="chat_tap_to_retry" formatted="false">タップして再試行</string>
     <string name="mambo_hero_headline" formatted="false">友だちと話して、自然に語学を。</string>
     <string name="mambo_hero_subtitle" formatted="false">プライベートでエンドツーエンド暗号化されたメッセージと通話。いつもの会話がそのまま端末上の語学イマージョンになります。</string>
-    <string name="mambo_hero_maya_message" formatted="false">ねえ、本当に last train に間に合ったの？帰ったら全部聞かせてね。温かいご飯取っておいたよ。</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">ねえ、本当に終電に間に合ったの？温かいご飯取っておいたよ。</string>
+    <string name="mambo_hero_pill_deep" formatted="false">ディープ · 英語</string>
+    <string name="mambo_hero_pill_original" formatted="false">原文</string>
     <string name="mambo_hero_you_reply" formatted="false">ギリギリセーフ！まだ息が上がってるけど、あと10分で着くよ。</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">エンドツーエンド暗号化されたチャット・音声メモ・通話</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">どこでも長押しで確認 · エンドツーエンド暗号化</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">メッセージをダブルタップすると読み方ガイドが表示されます。</string>
     <string name="inbox_find_by_username" formatted="false">ユーザー名で検索</string>
     <string name="inbox_search_prompt" formatted="false">チャットを検索</string>
@@ -2239,4 +2241,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">リアクション</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+ をタップして反応 · 右スワイプで返信。</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+ をタップして反応 · 左スワイプで返信。</string>
+    <string name="grammar_packs_title" formatted="false">文法パック</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">ピンチを試す</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">2本指でピンチまたはタップして 1× → 2× を試す</string>
+    <string name="grammar_packs_preview_1x" formatted="false">1× プレビュー</string>
+    <string name="grammar_packs_open_2x" formatted="false">2× を開く</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">好きな文を試す</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">分析する文を入力または貼り付け…</string>
+    <string name="grammar_packs_section_title" formatted="false">オフライン文法パック</string>
+    <string name="grammar_packs_all_count">すべて (%1$d)</string>
+    <string name="grammar_packs_installed_size">インストール済み · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">オフライン利用可</string>
+    <string name="grammar_packs_download_size">ダウンロード · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">ダウンロード</string>
+    <string name="grammar_packs_remove_title" formatted="false">文法パックを削除しますか？</string>
+    <string name="grammar_packs_remove_action">%1$s パックを削除</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">削除</string>
+    <string name="grammar_packs_cancel" formatted="false">キャンセル</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">ピンチまたはタップして文法解説を拡大</string>
 </resources>

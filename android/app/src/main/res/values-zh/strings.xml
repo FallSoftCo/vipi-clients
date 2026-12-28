@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">我会说</string>
     <string name="terms_service" formatted="false">服务条款</string>
     <string name="tutorial_deep_description" formatted="false">整条消息</string>
-    <string name="tutorial_hold" formatted="false">按住查看原文</string>
+    <string name="tutorial_hold" formatted="false">按住屏幕任意位置，用你的语言查看</string>
     <string name="tutorial_preparing_voice" formatted="false">正在准备语音…</string>
     <string name="tutorial_reentry" formatted="false">沉浸模式指南</string>
     <string name="tutorial_script" formatted="false">轻点两下切换书写方式</string>
@@ -436,7 +436,7 @@
     <string name="full_translation_script" formatted="false">显示原文文字</string>
     <string name="full_translation_switch_language" formatted="false">切换检测到的语言</string>
     <string name="hold_hint_dismiss" formatted="false">隐藏提示</string>
-    <string name="hold_original_hint" formatted="false">长按查看原文</string>
+    <string name="hold_original_hint" formatted="false">按住任意位置查看原文</string>
     <string name="immersion_mode_full" formatted="false">深水</string>
     <string name="immersion_mode_title" formatted="false">沉浸模式</string>
     <string name="immersion_mode_words_short" formatted="false">浅水</string>
@@ -1099,7 +1099,7 @@
     <string name="chat_gestures_tap_title" formatted="false">轻点消息</string>
     <string name="chat_gestures_tap_detail" formatted="false">听取朗读。轻点引用卡片以外的任意位置即可播放。</string>
     <string name="chat_gestures_hold_title" formatted="false">长按</string>
-    <string name="chat_gestures_hold_detail" formatted="false">长按消息任意位置，即可在按住期间查看原意。</string>
+    <string name="chat_gestures_hold_detail" formatted="false">长按屏幕任意位置，即可在按住期间显示原意。</string>
     <string name="chat_gestures_double_tap_title" formatted="false">轻点两下</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">在原文文字和注音指南之间切换。</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">向右滑动</string>
@@ -1328,10 +1328,12 @@
     <string name="chat_tap_to_retry" formatted="false">轻点重试</string>
     <string name="mambo_hero_headline" formatted="false">和朋友聊天，顺便学会一门语言。</string>
     <string name="mambo_hero_subtitle" formatted="false">私密的端到端加密聊天与通话——你的日常对话直接在设备上变成语言沉浸。</string>
-    <string name="mambo_hero_maya_message" formatted="false">等等——你真的赶上 last train 了吗？回家后跟我说说，我给你留了热饭。</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">等等——你真的赶上末班车了吗？我给你留了热饭。</string>
+    <string name="mambo_hero_pill_deep" formatted="false">深度 · 英语</string>
+    <string name="mambo_hero_pill_original" formatted="false">原文</string>
     <string name="mambo_hero_you_reply" formatted="false">险些没赶上！还在喘气呢——十分钟后见。</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">端到端加密聊天、语音消息与通话</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">按住任意位置查看 · 端到端加密</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">双击消息即可显示读音指南。</string>
     <string name="inbox_find_by_username" formatted="false">按用户名查找</string>
     <string name="inbox_search_prompt" formatted="false">搜索聊天</string>
@@ -2239,4 +2241,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">表情</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">点按 + 回应 · 向右滑动回复。</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">点按 + 回应 · 向左滑动回复。</string>
+    <string name="grammar_packs_title" formatted="false">语法包</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">试试双指捏合</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">双指捏合或点击即可体验 1× → 2×</string>
+    <string name="grammar_packs_preview_1x" formatted="false">预览 1×</string>
+    <string name="grammar_packs_open_2x" formatted="false">打开 2×</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">测试自定义句子</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">输入或粘贴要分析的句子…</string>
+    <string name="grammar_packs_section_title" formatted="false">离线语法包</string>
+    <string name="grammar_packs_all_count">全部 %1$d 种</string>
+    <string name="grammar_packs_installed_size">已安装 · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">离线可用</string>
+    <string name="grammar_packs_download_size">下载 · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">下载</string>
+    <string name="grammar_packs_remove_title" formatted="false">移除离线语法包？</string>
+    <string name="grammar_packs_remove_action">移除 %1$s 语法包</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">移除</string>
+    <string name="grammar_packs_cancel" formatted="false">取消</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">双指捏合或点击以展开语法解析</string>
 </resources>

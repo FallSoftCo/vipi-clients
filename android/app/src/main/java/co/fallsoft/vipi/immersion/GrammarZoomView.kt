@@ -93,6 +93,7 @@ internal data class GrammarSheetTarget(
     val language: String,
     val initialZoomLevel: Int = GrammarZoomLevel.INLINE.value,
     val initialTokIdx: Int = -1,
+    val reloadKey: Int = 0,
 )
 
 private sealed interface GrammarLoadState {
@@ -124,6 +125,7 @@ private fun rememberGrammarPackSession(
     conversationSpeech: ConversationSpeech?,
     conversationTarget: String?,
     allowCellularDownloads: Boolean,
+    onPackInstalled: (() -> Unit)?,
     onBeforeSpeak: (() -> Unit)?,
     onSpeakOverride: ((text: String, language: String) -> Unit)?,
 ): GrammarPackSession {
@@ -173,7 +175,7 @@ private fun rememberGrammarPackSession(
         produceState<GrammarLoadState>(
             initialValue = GrammarLoadState.Loading,
             key1 = Triple(target.messageId, target.text.hashCode(), activeLang),
-            key2 = packVersion,
+            key2 = packVersion to target.reloadKey,
         ) {
             value =
                 withContext(Dispatchers.IO) {
@@ -208,11 +210,16 @@ private fun rememberGrammarPackSession(
                     language = spec.language,
                     allowCellular = allowCellularDownloads,
                 ) { done, total ->
-                    if (total > 0L)
-                        downloadProgress = (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    if (total > 0L) {
+                        val progress = (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                        scope.launch(Dispatchers.Main.immediate) {
+                            if (downloading) downloadProgress = progress
+                        }
+                    }
                 }
                 downloading = false
                 packVersion++
+                onPackInstalled?.invoke()
             } catch (cancelled: CancellationException) {
                 downloading = false
                 throw cancelled
@@ -255,6 +262,7 @@ internal fun GrammarZoomInlineSection(
     onBeforeSpeak: (() -> Unit)? = null,
     onSpeakOverride: ((text: String, language: String) -> Unit)? = null,
     onInlineBoundsChanged: ((Rect?) -> Unit)? = null,
+    onPackInstalled: (() -> Unit)? = null,
 ) {
     val palette = vipiPalette()
     val swipeExclusions = LocalSwipeExclusionRegistry.current
@@ -271,6 +279,7 @@ internal fun GrammarZoomInlineSection(
             conversationSpeech = conversationSpeech,
             conversationTarget = conversationTarget,
             allowCellularDownloads = allowCellularDownloads,
+            onPackInstalled = onPackInstalled,
             onBeforeSpeak = onBeforeSpeak,
             onSpeakOverride = onSpeakOverride,
         )
@@ -447,6 +456,7 @@ internal fun GrammarOverlayHost(
     onBeforeSpeak: (() -> Unit)? = null,
     onSpeakOverride: ((text: String, language: String) -> Unit)? = null,
     onShrinkToInline: (() -> Unit)? = null,
+    onPackInstalled: (() -> Unit)? = null,
 ) {
     if (target == null) return
     val palette = vipiPalette()
@@ -456,6 +466,7 @@ internal fun GrammarOverlayHost(
             conversationSpeech = conversationSpeech,
             conversationTarget = conversationTarget,
             allowCellularDownloads = allowCellularDownloads,
+            onPackInstalled = onPackInstalled,
             onBeforeSpeak = onBeforeSpeak,
             onSpeakOverride = onSpeakOverride,
         )

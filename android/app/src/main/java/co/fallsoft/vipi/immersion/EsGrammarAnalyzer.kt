@@ -132,12 +132,15 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         val tokens = mutableListOf<UniversalToken>()
         val flags = mutableListOf<UniversalRegisterFlag>()
         var prevWord = ""
+        var prevPos = ""
         for ((isProt, seg, basePos) in GrammarDbSupport.splitProtected(text)) {
             if (isProt) {
                 tokens += UniversalToken("protected", seg, basePos, basePos + seg.length)
                 continue
             }
-            prevWord = tokenizeEsSegment(seg, basePos, prevWord, tokens, flags)
+            val nextPrev = tokenizeEsSegment(seg, basePos, prevWord, prevPos, tokens, flags)
+            prevWord = nextPrev.first
+            prevPos = nextPrev.second
         }
         val words = tokens.filter { it.kind == "word" }
         val wordTokIdxs = tokens.mapIndexedNotNull { i, t -> if (t.kind == "word") i else null }
@@ -164,22 +167,30 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         seg: String,
         basePos: Int,
         initialPrevWord: String,
+        initialPrevPos: String,
         tokens: MutableList<UniversalToken>,
         flags: MutableList<UniversalRegisterFlag>,
-    ): String {
+    ): Pair<String, String> {
         var prevWord = initialPrevWord
+        var prevPos = initialPrevPos
         for (m in TOKEN_RE.findAll(seg)) {
             val v = m.value
             val st = basePos + m.range.first
             val en = st + v.length
             if (v.isBlank()) continue
             when {
-                PUNCT_RE.matches(v) -> tokens += UniversalToken("punct", v, st, en)
+                PUNCT_RE.matches(v) -> {
+                    tokens += UniversalToken("punct", v, st, en)
+                    if (v.any { it in SENTENCE_BOUNDARY_CHARS }) {
+                        prevWord = ""
+                        prevPos = ""
+                    }
+                }
                 WORD_RE.matches(v) -> {
                     val norm = foldEs(v)
                     val rm = support.regMarkers[norm]
                     if (rm != null) flags += rm.copy(surface = v)
-                    val entry = analyzeEsWord(v, norm, prevWord)
+                    val entry = analyzeEsWord(v, norm, prevWord, prevPos)
                     tokens +=
                         UniversalToken(
                             "word",
@@ -191,11 +202,12 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
                             primary = entry,
                         )
                     prevWord = norm
+                    prevPos = entry?.pos.orEmpty()
                 }
                 else -> tokens += UniversalToken("other", v, st, en)
             }
         }
-        return prevWord
+        return prevWord to prevPos
     }
 
     private fun detectEsConstructions(
@@ -258,9 +270,14 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         return constrs
     }
 
-    private fun analyzeEsWord(raw: String, norm: String, prevNorm: String): UniversalEntry? {
+    private fun analyzeEsWord(
+        raw: String,
+        norm: String,
+        prevNorm: String,
+        prevPos: String,
+    ): UniversalEntry? {
         if (norm == "al" || norm == "del") return buildContraction(raw, norm)
-        val lex = esLex(norm).firstOrNull()
+        val lex = pickContextualEsLex(esLex(norm), norm, prevPos)
         val infl = pickEsInflection(raw, norm, prevNorm)
         val hasPro = infl != null && ";PRO;" in infl.features
         if ((lex == null && infl == null) || hasPro) {
@@ -268,20 +285,59 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
                 return it
             }
         }
-        val preferNoun = prevNorm in DET_PREV && lex != null && lex.pos in setOf("noun", "adj")
-        val rawLower = raw.lowercase(Locale.ROOT)
-        val accentMiss = infl != null && infl.surf.lowercase(Locale.ROOT) != rawLower
-        val closedLex = lex != null && lex.pos in CLOSED_POS
-        val lexAccentMiss =
-            lex != null && foldEs(raw) != rawLower && lex.surf.lowercase(Locale.ROOT) != rawLower
         if (
             infl != null &&
-                !preferNoun &&
-                (lex == null || lexAccentMiss || (!closedLex && !accentMiss && infl.pos == "verb"))
+                shouldPreferEsInflection(
+                    raw = raw,
+                    lex = lex,
+                    infl = infl,
+                    prevNorm = prevNorm,
+                    prevPos = prevPos,
+                )
         ) {
             return buildInflEntry(raw, infl)
         }
         return lex?.let { buildLexEntry(raw, norm, it, infl) }
+    }
+
+    private fun shouldPreferEsInflection(
+        raw: String,
+        lex: GrammarLexRow?,
+        infl: GrammarInflRow,
+        prevNorm: String,
+        prevPos: String,
+    ): Boolean {
+        if (lex == null) return true
+        val inflIsNonFinite = "NFIN" in infl.features || "V.CVB" in infl.features
+        val preferNoun =
+            (prevNorm in DET_PREV && lex.pos in setOf("noun", "adj")) ||
+                (prevPos == "verb" && lex.pos == "noun" && !inflIsNonFinite) ||
+                (prevPos == "noun" && lex.pos == "adj" && !inflIsNonFinite)
+        if (preferNoun) return false
+        val rawLower = raw.lowercase(Locale.ROOT)
+        val lexAccentMiss = foldEs(raw) != rawLower && lex.surf.lowercase(Locale.ROOT) != rawLower
+        if (lexAccentMiss) return true
+        val accentMiss = infl.surf.lowercase(Locale.ROOT) != rawLower
+        return lex.pos !in CLOSED_POS && !accentMiss && infl.pos == "verb"
+    }
+
+    private fun pickContextualEsLex(
+        rows: List<GrammarLexRow>,
+        norm: String,
+        prevPos: String,
+    ): GrammarLexRow? {
+        val first = rows.firstOrNull() ?: return null
+        // Post-nominal modifier: e.g. "camisa café" -> "brown" (adj), "camisa rosa" -> "pink".
+        if (prevPos == "noun") {
+            return rows.firstOrNull { it.pos == "adj" && it.freqRank == first.freqRank } ?: first
+        }
+        // Only noun-default substance/color words (e.g. "¿Café mañana?", "un café", "quiero café")
+        // flip same-freqRank adj -> noun; adjectives like "parece malo", "un fuerte abrazo",
+        // "queda claro", and "de seguro" stay adj.
+        if (first.pos == "adj" && norm in SUBSTANCE_NOUN_DEFAULTS) {
+            return rows.firstOrNull { it.pos == "noun" && it.freqRank == first.freqRank } ?: first
+        }
+        return first
     }
 
     private fun pickEsInflection(raw: String, norm: String, prevNorm: String): GrammarInflRow? {
@@ -541,6 +597,8 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
                 "esa",
             )
         val CLOSED_POS = setOf("prep", "conj", "det", "pron", "adv", "verb", "intj", "part")
+        val SUBSTANCE_NOUN_DEFAULTS = setOf("cafe", "plata", "naranja", "violeta")
+        const val SENTENCE_BOUNDARY_CHARS = ".?!¿¡;:"
         val CLITIC_GLOSS =
             mapOf(
                 "me" to "me/to me",

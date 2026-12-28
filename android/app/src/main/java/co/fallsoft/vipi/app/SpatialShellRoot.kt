@@ -262,6 +262,7 @@ internal fun SpatialShellRoot(
         chat = chat,
         horizonUiState = horizonUiState,
         targetLanguage = model.targetLanguage,
+        knownLanguage = model.knownLanguage,
         ritualScope = ritualScope,
         onOpenCurrentRitual = openCurrentRitual,
         onDismissModal = { activeModalSheet = null },
@@ -277,6 +278,7 @@ private fun SpatialModalSheetsHost(
     chat: ChatSession?,
     horizonUiState: LivingHorizonUiState,
     targetLanguage: String,
+    knownLanguage: String = "en",
     ritualScope: kotlinx.coroutines.CoroutineScope,
     onOpenCurrentRitual: () -> Unit,
     onDismissModal: () -> Unit,
@@ -322,6 +324,7 @@ private fun SpatialModalSheetsHost(
             destination = activeModalSheet,
             chat = chat,
             targetLanguage = targetLanguage,
+            knownLanguage = knownLanguage,
             meStore = coordinator.meStore,
             onDismiss = onDismissModal,
         )

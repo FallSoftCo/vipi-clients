@@ -262,4 +262,43 @@ class GrammarAnatomyUnitTest {
         )
         assertFalse(shouldShowLemmaTransform(entry(surface = "ok", lemma = "")))
     }
+
+    @Test
+    fun grammarPacksStudioOrderingAndDemoSentences() {
+        val all =
+            listOf(
+                "en",
+                "es",
+                "fr",
+                "pt",
+                "it",
+                "de",
+                "ja",
+                "ko",
+                "zh",
+                "ar",
+                "hi",
+                "ru",
+                "tr",
+                "sw",
+            )
+        val ordered =
+            orderGrammarPackLanguages(
+                targetLanguage = "ja-JP",
+                knownLanguage = "en-US",
+                installedCodes = setOf("fr", "de"),
+                allSupported = all,
+                activeLanguage = "es-MX",
+            )
+        assertEquals(listOf("es", "ja", "de", "fr", "en"), ordered.take(5))
+        assertEquals(all.size, ordered.size)
+
+        val esDemo = grammarPackStudioDemoSentence("es-MX")
+        assertTrue(esDemo.contains("último tren"))
+        assertFalse(esDemo.equals("¿Café mañana?", ignoreCase = true))
+        assertEquals(
+            "Custom fallback phrase",
+            grammarPackStudioDemoSentence("xx-ZZ", "Custom fallback phrase"),
+        )
+    }
 }

@@ -38,6 +38,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -319,7 +322,11 @@ private fun resolveTokenDisplaySpec(
     dial: UniversalRegisterFlag?,
 ): TokenDisplaySpec {
     val p = tok.primary
-    val isDialectOverride = dial != null && (p == null || p.dialectTag.isEmpty())
+    val dialectEquiv =
+        if (dial != null && (p == null || p.dialectTag.isEmpty())) {
+            dial.stdEquiv.substringBefore('/').trim()
+        } else null
+    val isDialectOverride = dialectEquiv != null
     val role =
         if (isDialectOverride) GrammarPosRole.PHRASE else posRoleFor(p?.pos, p?.subpos.orEmpty())
     val topWord =
@@ -336,7 +343,7 @@ private fun resolveTokenDisplaySpec(
     val gloss =
         when {
             !isWord -> ""
-            isDialectOverride -> "≈ ${dial!!.stdEquiv.substringBefore('/').trim()}"
+            dialectEquiv != null -> "≈ $dialectEquiv"
             p != null -> p.shortGloss
             else -> "?"
         }
@@ -392,55 +399,55 @@ internal fun GrammarAnatomyTokenPill(
                     } else Modifier
                 ),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier =
-                    Modifier.padding(
+        val stripeColor = if (active) accent else accent.copy(alpha = 0.72f)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier =
+                Modifier.drawBehind {
+                        if (spec.isWord) {
+                            val strokePx = 2.dp.toPx()
+                            drawRect(
+                                color = stripeColor,
+                                topLeft = Offset(0f, size.height - strokePx),
+                                size = Size(size.width, strokePx),
+                            )
+                        }
+                    }
+                    .padding(
                         horizontal = if (heroScale) 10.dp else 8.dp,
                         vertical = 5.dp,
                     ),
-            ) {
-                if (spec.readingSub.isNotEmpty()) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = spec.readingSub,
-                            color = palette.secondary,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                Text(
-                    text = spec.topWord,
-                    color = palette.ink,
-                    fontSize = topFontSize,
-                    lineHeight = if (lang == "ar") 26.sp else 21.sp,
-                    fontWeight =
-                        if (active || heroScale) FontWeight.SemiBold else FontWeight.Medium,
-                )
-                if (spec.gloss.isNotEmpty()) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = spec.gloss,
-                            color = glossColor,
-                            fontSize = if (heroScale) 11.sp else 10.5.sp,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+        ) {
+            if (spec.readingSub.isNotEmpty()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        text = spec.readingSub,
+                        color = palette.secondary,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        maxLines = 1,
+                    )
                 }
             }
-            if (spec.isWord) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(2.dp)
-                            .background(if (active) accent else accent.copy(alpha = 0.72f))
-                )
+            Text(
+                text = spec.topWord,
+                color = palette.ink,
+                fontSize = topFontSize,
+                lineHeight = if (lang == "ar") 26.sp else 21.sp,
+                fontWeight = if (active || heroScale) FontWeight.SemiBold else FontWeight.Medium,
+            )
+            if (spec.gloss.isNotEmpty()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        text = spec.gloss,
+                        color = glossColor,
+                        fontSize = if (heroScale) 11.sp else 10.5.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

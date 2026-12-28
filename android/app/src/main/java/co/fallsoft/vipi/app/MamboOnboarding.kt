@@ -3,8 +3,6 @@ package co.fallsoft.vipi.app
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Anchor
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,23 +30,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.GuestAwaitingInviterCard
 import co.fallsoft.vipi.immersion.BundledImmersionExample
 import co.fallsoft.vipi.immersion.DownloadFailure
 import co.fallsoft.vipi.immersion.DownloadPair
+import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageChoiceMenu
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.VipiLanguage
+import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.immersion.translationLanguages
@@ -63,7 +61,6 @@ import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
-import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiPressScale
 import co.fallsoft.vipi.ui.vipiStepTransition
 import kotlinx.coroutines.launch
@@ -226,9 +223,10 @@ internal fun OnboardingCopy(
     title: String,
     detail: String,
     titleSize: TextUnit = 36.sp,
+    detailSize: TextUnit = 19.sp,
     titleTag: String? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (detailSize < 17.sp) 6.dp else 14.dp)) {
         Text(
             title,
             fontSize = titleSize,
@@ -240,8 +238,8 @@ internal fun OnboardingCopy(
         )
         Text(
             detail,
-            fontSize = 19.sp,
-            lineHeight = 28.sp,
+            fontSize = detailSize,
+            lineHeight = if (detailSize < 17.sp) 21.sp else 28.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -267,10 +265,27 @@ private fun MamboNamePage(
     val compactLandscape = LocalConfiguration.current.screenHeightDp < 500
     var lastInvited by remember { mutableStateOf(invitedUsername) }
     if (invitedUsername != null) lastInvited = invitedUsername
+    val heroGestures = remember {
+        FullMessageGestures().apply { mode = ImmersionMode.FULL_MESSAGES }
+    }
+    DisposableEffect(heroGestures) {
+        heroGestures.translated("mambo-hero-maya", true)
+        heroGestures.visible("mambo-hero-maya", true)
+        onDispose {
+            heroGestures.translated("mambo-hero-maya", false)
+            heroGestures.visible("mambo-hero-maya", false)
+            heroGestures.endTouchHold()
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { heroGestures.endTouchHold() }
     val primaryGuestStart: () -> Unit = {
         scope.launch { startGuestSessionFlow(model, forceOrganic = !hasInvitation) }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = if (compactLandscape) 20.dp else 24.dp)) {
+    Column(
+        Modifier.fillMaxSize()
+            .fullMessageGestures(heroGestures)
+            .padding(horizontal = if (compactLandscape) 20.dp else 24.dp)
+    ) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement =
@@ -291,10 +306,22 @@ private fun MamboNamePage(
             OnboardingCopy(
                 stringResource(R.string.mambo_hero_headline),
                 stringResource(R.string.mambo_hero_subtitle),
-                titleSize = if (compactLandscape) 24.sp else 32.sp,
+                titleSize = if (compactLandscape) 22.sp else 32.sp,
+                detailSize = if (compactLandscape) 15.sp else 19.sp,
                 titleTag = "mambo-name-title",
             )
-            OnboardingHeroChatCard(compact = compactLandscape)
+            OnboardingHeroChatCard(
+                compact = compactLandscape,
+                peeking = heroGestures.meaning,
+                onTogglePeek = {
+                    if (heroGestures.meaning) {
+                        heroGestures.accessibilityMeaning = false
+                        heroGestures.endTouchHold()
+                    } else {
+                        heroGestures.showOriginal(byTouch = false)
+                    }
+                },
+            )
             if (!compactLandscape) {
                 Text(
                     text = stringResource(R.string.mambo_meaning),
@@ -467,100 +494,6 @@ private fun MamboNameActions(
 }
 
 @Composable
-private fun OnboardingHeroChatCard(compact: Boolean = false) {
-    val palette = vipiPalette()
-    val mayaText = stringResource(R.string.mambo_hero_maya_message)
-    val mayaWord = stringResource(R.string.mambo_hero_maya_word)
-    val styledMaya =
-        remember(mayaText, mayaWord, palette.practiceInk, palette.practiceFill) {
-            buildAnnotatedString {
-                val index = mayaText.indexOf(mayaWord, ignoreCase = false)
-                if (mayaWord.isNotEmpty() && index >= 0) {
-                    append(mayaText.substring(0, index))
-                    withStyle(
-                        SpanStyle(
-                            color = palette.practiceInk,
-                            background = palette.practiceFill,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    ) {
-                        append(mayaText.substring(index, index + mayaWord.length))
-                    }
-                    append(mayaText.substring(index + mayaWord.length))
-                } else {
-                    append(mayaText)
-                }
-            }
-        }
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = palette.surface.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, palette.outline.copy(alpha = 0.28f)),
-        modifier = Modifier.fillMaxWidth().testTag("mambo-hero-chat"),
-    ) {
-        Column(
-            modifier = Modifier.padding(if (compact) 10.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(0.88f).align(Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_sample_sender),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.secondary,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-                Box(
-                    Modifier.background(
-                            palette.incoming,
-                            RoundedCornerShape(16.dp),
-                        )
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = styledMaya,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.ink,
-                    )
-                }
-            }
-            Box(
-                Modifier.fillMaxWidth(0.88f)
-                    .align(Alignment.End)
-                    .wrapContentWidth(Alignment.End)
-                    .background(palette.outgoing, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.mambo_hero_you_reply),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.outgoingInk,
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 2.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(13.dp),
-                )
-                Text(
-                    text = stringResource(R.string.mambo_hero_encryption_caption),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.secondary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
     val practice = rememberPracticeOptions()
     val context = LocalContext.current
@@ -664,8 +597,18 @@ private fun MamboPreviewPage(
             }
         }
     }
+    val previewGestures = remember { FullMessageGestures() }
+    LaunchedEffect(previewGestures, mode) {
+        previewGestures.mode = mode
+        previewGestures.held = false
+        previewGestures.accessibilityMeaning = false
+    }
+    DisposableEffect(previewGestures) { onDispose { previewGestures.endTouchHold() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { previewGestures.endTouchHold() }
     val target = languageName(model.targetLanguage)
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(
+        Modifier.fillMaxSize().fullMessageGestures(previewGestures).padding(horizontal = 18.dp)
+    ) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -746,6 +689,7 @@ private fun MamboPreviewPage(
                 model.targetLanguage,
                 mode,
                 downloadsEnabled = model.translationFactory == null,
+                gestures = previewGestures,
             )
             TourDownloadStatus(model)
             Spacer(Modifier.height(12.dp))

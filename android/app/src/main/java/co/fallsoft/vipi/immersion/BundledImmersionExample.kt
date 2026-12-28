@@ -306,11 +306,18 @@ internal fun BundledImmersionExample(
     target: String,
     mode: ImmersionMode,
     downloadsEnabled: Boolean = true,
+    gestures: FullMessageGestures? = null,
 ) {
     val face = rememberCoffeeFace(source, target, mode)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val gestures = remember(face) { FullMessageGestures().apply { this.mode = mode } }
+    val localGestures = remember(face) { FullMessageGestures() }
+    val activeGestures = gestures ?: localGestures
+    LaunchedEffect(activeGestures, mode) {
+        activeGestures.mode = mode
+        activeGestures.held = false
+        activeGestures.accessibilityMeaning = false
+    }
     val speech =
         remember(target, downloadsEnabled) {
             SpeechPlayback(
@@ -324,9 +331,21 @@ internal fun BundledImmersionExample(
     val warmup = remember(target) { mapOf(target to "1") }
     RememberNeuralVoiceHotReload(target, speech, warmup)
     LaunchedEffect(speech) { speech.prepare(warmup) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { speech.stop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        speech.stop()
+        activeGestures.endTouchHold()
+    }
     DisposableEffect(speech) { onDispose { speech.close() } }
     val sampleId = "bundled-friend-exchange-$source-$target-${mode.name}"
+    DisposableEffect(activeGestures, sampleId) {
+        activeGestures.translated(sampleId, true)
+        activeGestures.visible(sampleId, true)
+        onDispose {
+            activeGestures.translated(sampleId, false)
+            activeGestures.visible(sampleId, false)
+            activeGestures.remove(sampleId)
+        }
+    }
     val canPlay =
         speech.state in setOf(SpeechState.READY, SpeechState.PLAYING, SpeechState.RENDERING)
     fun play() {
@@ -335,7 +354,10 @@ internal fun BundledImmersionExample(
             speech.toggleTranslation(sampleId, face)
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = if (gestures == null) Modifier.fullMessageGestures(activeGestures) else Modifier,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(
             stringResource(
                 R.string.mambo_bundled_example,
@@ -345,21 +367,27 @@ internal fun BundledImmersionExample(
             style = MaterialTheme.typography.labelLarge,
         )
         val listen = stringResource(R.string.mambo_listen_heading)
-        val richReply =
+        val hasRichExchange =
             remember(source, target) {
-                if (
-                    OnboardingFriendExchange.lineFor(source) != null &&
-                        OnboardingFriendExchange.lineFor(target) != null
-                ) {
+                OnboardingFriendExchange.lineFor(source) != null &&
+                    OnboardingFriendExchange.lineFor(target) != null
+            }
+        val showTargetReply = mode == ImmersionMode.FULL_MESSAGES && !activeGestures.meaning
+        val richReply =
+            remember(source, target, hasRichExchange, showTargetReply) {
+                if (!hasRichExchange) null
+                else if (showTargetReply) {
+                    OnboardingFriendExchange.lineFor(target)?.reply?.takeIf { it.isNotBlank() }
+                        ?: OnboardingFriendExchange.replyFor(source)
+                } else {
                     OnboardingFriendExchange.replyFor(source)
-                } else null
+                }
             }
         ConversationMessageRow(
             outgoing = false,
-            modifier = Modifier.fullMessageGestures(gestures),
             bubbleModifier =
                 Modifier.onGloballyPositioned {
-                        gestures.register(sampleId, it.boundsInWindow(), ::play)
+                        activeGestures.register(sampleId, it.boundsInWindow(), ::play)
                     }
                     .semantics {
                         if (canPlay)
@@ -375,7 +403,7 @@ internal fun BundledImmersionExample(
             val bodyBase = MaterialTheme.typography.bodyLarge
             val bodyStyle =
                 when {
-                    gestures.meaning ->
+                    activeGestures.meaning ->
                         ArabicTypography.scaledTextStyle(bodyBase, face.original, source)
                     word == null ->
                         ArabicTypography.scaledTextStyle(bodyBase, face.practiceText, target)
@@ -383,7 +411,7 @@ internal fun BundledImmersionExample(
                         ArabicTypography.inlineHeadroomStyle(bodyBase, face.practiceText, target)
                 }
             val displayed = buildAnnotatedString {
-                if (gestures.meaning) append(face.original)
+                if (activeGestures.meaning) append(face.original)
                 else if (word == null) append(face.practiceText)
                 else {
                     val wordScale = ArabicTypography.opticalFontScale(word.target, target)
@@ -405,11 +433,17 @@ internal fun BundledImmersionExample(
             Text(displayed, Modifier.padding(16.dp), style = bodyStyle)
         }
         if (richReply != null) {
+            val replyLang = if (showTargetReply) target else source
             ConversationMessageRow(outgoing = true) {
                 Text(
                     text = richReply,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style =
+                        ArabicTypography.scaledTextStyle(
+                            MaterialTheme.typography.bodyMedium,
+                            richReply,
+                            replyLang,
+                        ),
                 )
             }
         }

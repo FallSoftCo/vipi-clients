@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">Ninazungumza</string>
     <string name="terms_service" formatted="false">Masharti ya Huduma</string>
     <string name="tutorial_deep_description" formatted="false">Ujumbe mzima</string>
-    <string name="tutorial_hold" formatted="false">Gusa na ushikilie ili kuona ujumbe wa awali</string>
+    <string name="tutorial_hold" formatted="false">Shikilia popote ili kuchungulia kwa lugha yako</string>
     <string name="tutorial_preparing_voice" formatted="false">Sauti inaandaliwa…</string>
     <string name="tutorial_reentry" formatted="false">Mwongozo wa kujifunza kwa mazungumzo</string>
     <string name="tutorial_script" formatted="false">Gusa mara mbili ili kubadili mfumo wa maandishi</string>
@@ -437,7 +437,7 @@
     <string name="full_translation_script" formatted="false">Onyesha herufi asilia</string>
     <string name="full_translation_switch_language" formatted="false">Badilisha lugha iliyotambuliwa</string>
     <string name="hold_hint_dismiss" formatted="false">Ficha kidokezo</string>
-    <string name="hold_original_hint" formatted="false">Bonyeza kwa muda ili kuona ujumbe wa awali</string>
+    <string name="hold_original_hint" formatted="false">Shikilia popote ili kuona ujumbe wa awali</string>
     <string name="immersion_mode_full" formatted="false">Kina kirefu</string>
     <string name="immersion_mode_title" formatted="false">Tafsiri kwenye gumzo</string>
     <string name="immersion_mode_words_short" formatted="false">Kina kifupi</string>
@@ -1109,7 +1109,7 @@
     <string name="chat_gestures_tap_title" formatted="false">Gusa ujumbe</string>
     <string name="chat_gestures_tap_detail" formatted="false">Isikie ikitamkwa kwa sauti. Kugusa mara moja popote isipokuwa kadi iliyonukuliwa huanza uchezaji.</string>
     <string name="chat_gestures_hold_title" formatted="false">Bonyeza na ushikilie</string>
-    <string name="chat_gestures_hold_detail" formatted="false">Shikilia popote kwenye ujumbe ili kuona maana yake halisi huku ukiendelea kushikilia.</string>
+    <string name="chat_gestures_hold_detail" formatted="false">Shikilia popote kwenye skrini ili kuonyesha maana yake halisi huku ukiendelea kushikilia.</string>
     <string name="chat_gestures_double_tap_title" formatted="false">Gusa mara mbili</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">Badilisha kati ya mwandiko asilia na mwongozo wake wa usomaji wa kifonetiki.</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">Telezesha kulia</string>
@@ -1342,10 +1342,12 @@
     <string name="chat_tap_to_retry" formatted="false">Gusa ili ujaribu tena</string>
     <string name="mambo_hero_headline" formatted="false">Piga gumzo na marafiki. Jifunze lugha.</string>
     <string name="mambo_hero_subtitle" formatted="false">Ujumbe na simu za faragha zilizosimbwa mwanzo hadi mwisho—mazungumzo yako ya kila siku yanakuwa mazoezi ya lugha moja kwa moja kwenye kifaa chako.</string>
-    <string name="mambo_hero_maya_message" formatted="false">Subiri — je, uliiwahi kweli last train? Niambie yote ukifika nyumbani, nimekuwekea chakula cha moto.</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">Subiri — je, uliiwahi kweli treni ya mwisho? Nimekuwekea chakula cha moto.</string>
+    <string name="mambo_hero_pill_deep" formatted="false">Kina · Kiingereza</string>
+    <string name="mambo_hero_pill_original" formatted="false">Asili</string>
     <string name="mambo_hero_you_reply" formatted="false">Niliiwahi kwa chupuchupu! Bado napumua kwa kasi — tuonane baada ya dakika kumi.</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">Gumzo, ujumbe wa sauti na simu zilizosimbwa mwanzo hadi mwisho</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Shikilia popote kuchungulia · Imesimbwa mwanzo hadi mwisho</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">Gusa ujumbe mara mbili ili kuona mwongozo wa usomaji.</string>
     <string name="inbox_find_by_username" formatted="false">Tafuta kwa jina la mtumiaji</string>
     <string name="inbox_search_prompt" formatted="false">Tafuta gumzo</string>
@@ -2256,4 +2258,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">Hisia</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Gusa + kutoa hisia · Telezesha kulia kujibu.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Gusa + kutoa hisia · Telezesha kushoto kujibu.</string>
+    <string name="grammar_packs_title" formatted="false">Vifurushi vya Sarufi</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">Jaribu Kubana</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Bana kwa vidole 2 au gusa kujaribu 1× → 2×</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Hakiki 1×</string>
+    <string name="grammar_packs_open_2x" formatted="false">Fungua 2×</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">Jaribu sentensi yako</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">Andika au bandika sentensi ya kuchambua…</string>
+    <string name="grammar_packs_section_title" formatted="false">Vifurushi vya Nje ya Mtandao</string>
+    <string name="grammar_packs_all_count">Vyote %1$d</string>
+    <string name="grammar_packs_installed_size">Imesakinishwa · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">Tayari nje ya mtandao</string>
+    <string name="grammar_packs_download_size">Pakua · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">Pakua</string>
+    <string name="grammar_packs_remove_title" formatted="false">Ondoa kifurushi cha sarufi?</string>
+    <string name="grammar_packs_remove_action">Ondoa kifurushi cha %1$s</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">Ondoa</string>
+    <string name="grammar_packs_cancel" formatted="false">Ghairi</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">Bana au gusa kupanua uchambuzi wa sarufi</string>
 </resources>

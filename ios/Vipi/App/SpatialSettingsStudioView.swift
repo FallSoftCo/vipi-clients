@@ -254,9 +254,11 @@ struct MiniHorizonPlaceSwatch: View {
                         endPoint: .bottomTrailing
                     )
                 )
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.black.opacity(0.20))
             Image(systemName: "building.2.crop.circle.fill")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Color.white.opacity(0.92))
+                .foregroundStyle(Color.white)
         }
         .frame(width: 46, height: 34)
         .accessibilityHidden(true)

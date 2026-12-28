@@ -30,6 +30,12 @@ final class EsGrammarAnalyzer {
     private static let closedPos: Set<String> = [
         "prep", "conj", "det", "pron", "adv", "verb", "intj", "part"
     ]
+    private static let substanceNounDefaults: Set<String> = [
+        "cafe", "plata", "naranja", "violeta"
+    ]
+    private static let sentenceBoundaryChars: Set<Character> = [
+        ".", "?", "!", "¿", "¡", ";", ":"
+    ]
     private static let subConjWords: Set<String> = [
         "que", "como", "si", "mientras", "aunque", "porque"
     ]
@@ -42,6 +48,7 @@ final class EsGrammarAnalyzer {
         var tokens: [UniversalToken] = []
         var flags: [UniversalRegisterFlag] = []
         var prevWord = ""
+        var prevPos = ""
 
         for (isProt, seg, basePos) in GrammarTextHelpers.splitProtected(text) {
             if isProt {
@@ -58,6 +65,10 @@ final class EsGrammarAnalyzer {
                 let en = st + (v as NSString).length
                 if GrammarTextHelpers.matchesEntire(v, regex: Self.punctRegex) {
                     tokens.append(UniversalToken(kind: "punct", raw: v, startUtf16: st, endUtf16: en))
+                    if v.contains(where: { Self.sentenceBoundaryChars.contains($0) }) {
+                        prevWord = ""
+                        prevPos = ""
+                    }
                 } else if GrammarTextHelpers.matchesEntire(v, regex: Self.wordRegex) {
                     let norm = Self.foldEs(v)
                     var notes: [String] = []
@@ -69,13 +80,14 @@ final class EsGrammarAnalyzer {
                             ))
                         notes.append(rm.note)
                     }
-                    let entry = analyzeWord(raw: v, norm: norm, prevNorm: prevWord)
+                    let entry = analyzeWord(raw: v, norm: norm, prevNorm: prevWord, prevPos: prevPos)
                     tokens.append(
                         UniversalToken(
                             kind: "word", raw: v, startUtf16: st, endUtf16: en,
                             resolved: entry != nil, chatNotes: notes, primary: entry
                         ))
                     prevWord = norm
+                    prevPos = entry?.pos ?? ""
                 } else {
                     tokens.append(UniversalToken(kind: "other", raw: v, startUtf16: st, endUtf16: en))
                 }
@@ -232,20 +244,39 @@ final class EsGrammarAnalyzer {
         return (f, cs, lbl)
     }
 
-    private func analyzeWord(raw: String, norm: String, prevNorm: String) -> UniversalEntry? {
+    private func analyzeWord(raw: String, norm: String, prevNorm: String, prevPos: String) -> UniversalEntry? {
         if norm == "al" || norm == "del" {
             return buildContraction(raw: raw, norm: norm)
         }
-        let lex = esLex(norm).first
+        let lex = pickContextualLex(esLex(norm), norm: norm, prevPos: prevPos)
         let infl = resolveInfl(sortedInfl(norm: norm, raw: raw), prevNorm: prevNorm)
         let hasPro = infl?.features.contains(";PRO;") == true
         if (lex == nil && infl == nil) || hasPro, let split = splitClitics(norm) {
             return buildCliticEntry(raw: raw, stem: split.stem, clitics: split.clitics, infl: split.infl)
         }
-        if let infl, shouldPreferEsInflection(raw: raw, lex: lex, infl: infl, prevNorm: prevNorm) {
+        if let infl,
+            shouldPreferEsInflection(raw: raw, lex: lex, infl: infl, prevNorm: prevNorm, prevPos: prevPos)
+        {
             return buildInflectedEntry(raw: raw, infl: infl)
         }
         return lex.map { buildLexicalEntry(raw: raw, norm: norm, lex: $0, infl: infl) }
+    }
+
+    private func pickContextualLex(
+        _ rows: [GrammarLexRow], norm: String, prevPos: String
+    ) -> GrammarLexRow? {
+        guard let first = rows.first else { return nil }
+        // Post-nominal modifier: e.g. "camisa café" -> "brown" (adj), "camisa rosa" -> "pink".
+        if prevPos == "noun" {
+            return rows.first { $0.pos == "adj" && $0.freqRank == first.freqRank } ?? first
+        }
+        // Noun-default substance/color words (e.g. "¿Café mañana?" -> "coffee", "un café",
+        // "quiero café") without coercing ordinary adjectives like "parece malo",
+        // "un fuerte abrazo", "queda claro", or "de seguro" into homograph nouns.
+        if first.pos == "adj" && Self.substanceNounDefaults.contains(norm) {
+            return rows.first { $0.pos == "noun" && $0.freqRank == first.freqRank } ?? first
+        }
+        return first
     }
 
     private func buildContraction(raw: String, norm: String) -> UniversalEntry {
@@ -279,9 +310,14 @@ final class EsGrammarAnalyzer {
     }
 
     private func shouldPreferEsInflection(
-        raw: String, lex: GrammarLexRow?, infl: GrammarInflRow, prevNorm: String
+        raw: String, lex: GrammarLexRow?, infl: GrammarInflRow, prevNorm: String, prevPos: String
     ) -> Bool {
-        let preferNoun = Self.determiners.contains(prevNorm) && (lex?.pos == "noun" || lex?.pos == "adj")
+        let inflIsNonFinite = infl.features.contains("NFIN") || infl.features.contains("V.CVB")
+        let preferNoun =
+            lex != nil
+            && ((Self.determiners.contains(prevNorm) && (lex?.pos == "noun" || lex?.pos == "adj"))
+                || (prevPos == "verb" && lex?.pos == "noun" && !inflIsNonFinite)
+                || (prevPos == "noun" && lex?.pos == "adj" && !inflIsNonFinite))
         guard !preferNoun else { return false }
         guard let lex else { return true }
         let lexAccentMiss = Self.foldEs(raw) != raw.lowercased() && lex.surf.lowercased() != raw.lowercased()

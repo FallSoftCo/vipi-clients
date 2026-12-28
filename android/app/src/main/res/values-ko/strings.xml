@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">사용하는 언어</string>
     <string name="terms_service" formatted="false">서비스 약관</string>
     <string name="tutorial_deep_description" formatted="false">메시지 전체</string>
-    <string name="tutorial_hold" formatted="false">길게 눌러 원문 보기</string>
+    <string name="tutorial_hold" formatted="false">아무 곳이나 길게 눌러 내 언어로 살짝 보기</string>
     <string name="tutorial_preparing_voice" formatted="false">음성 준비 중…</string>
     <string name="tutorial_reentry" formatted="false">몰입 모드 안내</string>
     <string name="tutorial_script" formatted="false">두 번 탭해 표기 방식 바꾸기</string>
@@ -436,7 +436,7 @@
     <string name="full_translation_script" formatted="false">원래 문자로 보기</string>
     <string name="full_translation_switch_language" formatted="false">감지된 언어 전환</string>
     <string name="hold_hint_dismiss" formatted="false">힌트 숨기기</string>
-    <string name="hold_original_hint" formatted="false">길게 눌러 원문 보기</string>
+    <string name="hold_original_hint" formatted="false">아무 곳이나 길게 눌러 원문 보기</string>
     <string name="immersion_mode_full" formatted="false">깊은 물</string>
     <string name="immersion_mode_title" formatted="false">채팅 번역</string>
     <string name="immersion_mode_words_short" formatted="false">얕은 물</string>
@@ -1099,7 +1099,7 @@
     <string name="chat_gestures_tap_title" formatted="false">메시지 탭하기</string>
     <string name="chat_gestures_tap_detail" formatted="false">소리 내어 읽어 줍니다. 인용 카드를 제외한 아무 곳이나 한 번 탭하면 재생됩니다.</string>
     <string name="chat_gestures_hold_title" formatted="false">길게 누르기</string>
-    <string name="chat_gestures_hold_detail" formatted="false">메시지의 아무 곳이나 길게 누르고 있으면 원래 의미를 볼 수 있습니다.</string>
+    <string name="chat_gestures_hold_detail" formatted="false">화면의 아무 곳이나 길게 누르고 있으면 원래 의미를 볼 수 있습니다.</string>
     <string name="chat_gestures_double_tap_title" formatted="false">두 번 탭</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">원어 표기와 발음 읽기 표기 사이를 전환합니다.</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">오른쪽으로 스와이프</string>
@@ -1328,10 +1328,12 @@
     <string name="chat_tap_to_retry" formatted="false">탭하여 다시 시도</string>
     <string name="mambo_hero_headline" formatted="false">친구와 대화하며 자연스럽게 언어를 익혀요.</string>
     <string name="mambo_hero_subtitle" formatted="false">비공개 종단 간 암호화 메시지와 통화. 일상의 대화가 기기에서 바로 언어 몰입 학습이 됩니다.</string>
-    <string name="mambo_hero_maya_message" formatted="false">잠깐 — 정말 last train 탔어? 집에 오면 다 말해줘, 따뜻한 저녁 남겨 뒀어.</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">잠깐 — 정말 막차 탔어? 따뜻한 저녁 남겨 뒀어.</string>
+    <string name="mambo_hero_pill_deep" formatted="false">딥 · 영어</string>
+    <string name="mambo_hero_pill_original" formatted="false">원문</string>
     <string name="mambo_hero_you_reply" formatted="false">간신히 탔어! 아직 숨이 차 — 10분 뒤에 봐.</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">종단 간 암호화 채팅, 음성 메시지 및 통화</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">아무 곳이나 길게 눌러 보기 · 종단 간 암호화</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">메시지를 두 번 탭하면 발음 가이드를 볼 수 있어요.</string>
     <string name="inbox_find_by_username" formatted="false">사용자 이름으로 찾기</string>
     <string name="inbox_search_prompt" formatted="false">채팅 검색</string>
@@ -2239,4 +2241,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">반응</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+를 탭해 반응 · 오른쪽으로 밀어 답장.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+를 탭해 반응 · 왼쪽으로 밀어 답장.</string>
+    <string name="grammar_packs_title" formatted="false">문법 팩</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">핀치해 보기</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">두 손가락으로 핀치하거나 탭해 1× → 2× 체험</string>
+    <string name="grammar_packs_preview_1x" formatted="false">1× 미리보기</string>
+    <string name="grammar_packs_open_2x" formatted="false">2× 열기</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">직접 문장 테스트</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">분석할 문장을 입력하거나 붙여넣기…</string>
+    <string name="grammar_packs_section_title" formatted="false">오프라인 문법 팩</string>
+    <string name="grammar_packs_all_count">전체 %1$d개</string>
+    <string name="grammar_packs_installed_size">설치됨 · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">오프라인 준비됨</string>
+    <string name="grammar_packs_download_size">다운로드 · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">다운로드</string>
+    <string name="grammar_packs_remove_title" formatted="false">오프라인 문법 팩을 삭제할까요?</string>
+    <string name="grammar_packs_remove_action">%1$s 팩 삭제</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">삭제</string>
+    <string name="grammar_packs_cancel" formatted="false">취소</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">핀치하거나 탭하여 문법 분석 확대</string>
 </resources>

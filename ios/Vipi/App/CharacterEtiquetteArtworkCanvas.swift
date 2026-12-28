@@ -58,7 +58,7 @@ struct CharacterEtiquetteArtworkCanvas: View {
         let wakeT = CGFloat(wakeMinute - 240) / 420.0
         let sleepT = CGFloat(sleepMinute - 1_140) / 270.0
         let sunCenter = CGPoint(x: size.width * 0.22, y: size.height * (0.46 - 0.14 * wakeT))
-        let moonCenter = CGPoint(x: size.width * 0.78, y: size.height * (0.34 - 0.10 * sleepT))
+        let moonCenter = CGPoint(x: size.width * 0.76, y: size.height * (0.44 - 0.08 * sleepT))
 
         drawOrb(center: sunCenter, radius: 26, core: Color(red: 1.0, green: 0.86, blue: 0.45), context: &context)
         drawCrescentMoon(center: moonCenter, radius: 20, context: &context)

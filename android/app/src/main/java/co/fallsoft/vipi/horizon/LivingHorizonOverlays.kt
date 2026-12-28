@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
@@ -75,6 +79,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val WATERCOLOR_SKY_AGSL =
@@ -328,6 +333,7 @@ internal object HorizonLampGesturePolicy {
 internal fun HorizonInteractiveLampNode(
     layout: HorizonSceneLayout,
     activeRitualWindow: Boolean = false,
+    canvasWindowTopPxProvider: () -> Float = { 0f },
     onRoutineAdjusted: (HorizonRoutineDragAdjustment) -> Unit,
     onLampTapped: (() -> Unit)? = null,
 ) {
@@ -351,12 +357,16 @@ internal fun HorizonInteractiveLampNode(
     val openRitualLabel = stringResource(R.string.horizon_lamp_action_open_ritual)
 
     val hitDiameterDp = (lamp.haloRadiusPt * 2f).coerceAtLeast(48f)
+    val statusTopPx = WindowInsets.safeDrawing.only(WindowInsetsSides.Top).getTop(density)
     Box(
         modifier =
             Modifier.absoluteOffset {
+                    val minLampTopPx =
+                        (statusTopPx - canvasWindowTopPxProvider()).coerceAtLeast(0f).roundToInt()
                     IntOffset(
                         with(density) { (lamp.centerXPt - hitDiameterDp * 0.5f).dp.roundToPx() },
-                        with(density) { (lamp.centerYPt - hitDiameterDp * 0.5f).dp.roundToPx() },
+                        with(density) { (lamp.centerYPt - hitDiameterDp * 0.5f).dp.roundToPx() }
+                            .coerceAtLeast(minLampTopPx),
                     )
                 }
                 .size(hitDiameterDp.dp)

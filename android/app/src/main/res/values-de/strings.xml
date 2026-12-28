@@ -90,7 +90,7 @@
     <string name="speak_concise" formatted="false">Ich spreche</string>
     <string name="terms_service" formatted="false">Nutzungsbedingungen</string>
     <string name="tutorial_deep_description" formatted="false">Die ganze Nachricht</string>
-    <string name="tutorial_hold" formatted="false">Gedrückt halten, um das Original zu sehen</string>
+    <string name="tutorial_hold" formatted="false">Halte irgendwo gedrückt, um in deiner Sprache nachzusehen</string>
     <string name="tutorial_preparing_voice" formatted="false">Stimme wird vorbereitet…</string>
     <string name="tutorial_reentry" formatted="false">Anleitung zur Immersion</string>
     <string name="tutorial_script" formatted="false">Zweimal tippen, um die Schrift zu wechseln</string>
@@ -437,7 +437,7 @@
     <string name="full_translation_script" formatted="false">Originalschrift anzeigen</string>
     <string name="full_translation_switch_language" formatted="false">Erkannte Sprache wechseln</string>
     <string name="hold_hint_dismiss" formatted="false">Hinweis ausblenden</string>
-    <string name="hold_original_hint" formatted="false">Gedrückt halten, um das Original zu sehen</string>
+    <string name="hold_original_hint" formatted="false">Beliebige Stelle gedrückt halten, um das Original zu sehen</string>
     <string name="immersion_mode_full" formatted="false">Tiefwasser</string>
     <string name="immersion_mode_title" formatted="false">Übersetzung im Chat</string>
     <string name="immersion_mode_words_short" formatted="false">Flachwasser</string>
@@ -1109,7 +1109,7 @@
     <string name="chat_gestures_tap_title" formatted="false">Nachricht antippen</string>
     <string name="chat_gestures_tap_detail" formatted="false">Lass es dir vorlesen. Ein einfaches Tippen außerhalb der zitierten Karte startet die Wiedergabe.</string>
     <string name="chat_gestures_hold_title" formatted="false">Gedrückt halten</string>
-    <string name="chat_gestures_hold_detail" formatted="false">Halte eine beliebige Stelle einer Nachricht gedrückt, um die ursprüngliche Bedeutung anzuzeigen.</string>
+    <string name="chat_gestures_hold_detail" formatted="false">Halte eine beliebige Stelle auf dem Bildschirm gedrückt, um die ursprüngliche Bedeutung anzuzeigen.</string>
     <string name="chat_gestures_double_tap_title" formatted="false">Doppeltippen</string>
     <string name="chat_gestures_double_tap_detail" formatted="false">Wechsle zwischen Originalschrift und phonetischer Lesehilfe.</string>
     <string name="chat_gestures_swipe_title_ltr" formatted="false">Nach rechts wischen</string>
@@ -1342,10 +1342,12 @@
     <string name="chat_tap_to_retry" formatted="false">Zum Wiederholen tippen</string>
     <string name="mambo_hero_headline" formatted="false">Mit Freunden chatten. Eine Sprache mitnehmen.</string>
     <string name="mambo_hero_subtitle" formatted="false">Private, Ende-zu-Ende-verschlüsselte Chats und Anrufe – deine täglichen Gespräche werden direkt auf deinem Gerät zum Sprachtraining.</string>
-    <string name="mambo_hero_maya_message" formatted="false">Warte — hast du den last train wirklich noch erwischt? Erzähl mir alles zu Hause, ich habe dir warmes Essen aufgehoben.</string>
-    <string name="mambo_hero_maya_word" formatted="false">last train</string>
+    <string name="mambo_hero_maya_message" formatted="false">Wait — did you actually make it onto the last train? I saved you some warm dinner.</string>
+    <string name="mambo_hero_maya_original" formatted="false">Warte — hast du den letzten Zug wirklich noch erwischt? Ich habe dir warmes Essen aufgehoben.</string>
+    <string name="mambo_hero_pill_deep" formatted="false">Tief · Englisch</string>
+    <string name="mambo_hero_pill_original" formatted="false">Original</string>
     <string name="mambo_hero_you_reply" formatted="false">Gerade noch! Ich schnappe noch nach Luft — bis in zehn Minuten.</string>
-    <string name="mambo_hero_encryption_caption" formatted="false">Ende-zu-Ende-verschlüsselte Chats, Sprachnotizen &amp; Anrufe</string>
+    <string name="mambo_hero_encryption_caption" formatted="false">Überall gedrückt halten zum Nachsehen · Ende-zu-Ende-verschlüsselt</string>
     <string name="mambo_double_tap_reading_guide" formatted="false">Tippe doppelt auf eine Nachricht, um die Lesehilfe anzuzeigen.</string>
     <string name="inbox_find_by_username" formatted="false">Über Benutzernamen suchen</string>
     <string name="inbox_search_prompt" formatted="false">Chats durchsuchen</string>
@@ -2256,4 +2258,22 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">Reagieren</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tippe + zum Reagieren · Wische rechts zum Antworten.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tippe + zum Reagieren · Wische links zum Antworten.</string>
+    <string name="grammar_packs_title" formatted="false">Grammatikpakete</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">Zoom testen</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Mit 2 Fingern zoomen oder tippen für 1× → 2×</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Vorschau 1×</string>
+    <string name="grammar_packs_open_2x" formatted="false">Öffnen 2×</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">Eigenen Satz testen</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">Satz eingeben oder einfügen…</string>
+    <string name="grammar_packs_section_title" formatted="false">Offline-Grammatikpakete</string>
+    <string name="grammar_packs_all_count">Alle %1$d</string>
+    <string name="grammar_packs_installed_size">Installiert · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">Offline bereit</string>
+    <string name="grammar_packs_download_size">Laden · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">Laden</string>
+    <string name="grammar_packs_remove_title" formatted="false">Offline-Grammatikpaket entfernen?</string>
+    <string name="grammar_packs_remove_action">%1$s-Paket entfernen</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">Entfernen</string>
+    <string name="grammar_packs_cancel" formatted="false">Abbrechen</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">Mit zwei Fingern zoomen oder tippen für Grammatikanalyse</string>
 </resources>

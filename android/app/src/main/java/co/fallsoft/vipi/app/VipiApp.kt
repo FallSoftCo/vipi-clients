@@ -69,6 +69,7 @@ import co.fallsoft.vipi.chat.VoiceCallOverlayHost
 import co.fallsoft.vipi.chat.tryRecoverAuthentication
 import co.fallsoft.vipi.groups.GroupsNavigator
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionCheckoutSheet
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.ImmersionTutorialContent
@@ -76,6 +77,7 @@ import co.fallsoft.vipi.immersion.LocalAllowCellularGrammarDownloads
 import co.fallsoft.vipi.immersion.LocalImmersionQuotaController
 import co.fallsoft.vipi.immersion.LocalLanguageDownloadScope
 import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
+import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.media.LocalMediaComposerHost
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.media.SwipeExclusionRegistry
@@ -404,6 +406,12 @@ private fun VipiAppContent(model: VipiModel) {
                                             Screen.ACCOUNT,
                                         )
                                 val scrollState = rememberScrollState()
+                                val tutorialGestures =
+                                    if (target.screen == Screen.TUTORIAL) {
+                                        remember(model.knownLanguage, model.targetLanguage) {
+                                            FullMessageGestures()
+                                        }
+                                    } else null
                                 Scaffold(
                                     containerColor = MaterialTheme.colorScheme.background,
                                     bottomBar = {
@@ -414,7 +422,12 @@ private fun VipiAppContent(model: VipiModel) {
                                         Modifier.fillMaxSize()
                                             .padding(padding)
                                             .consumeWindowInsets(padding)
-                                            .imePadding(),
+                                            .imePadding()
+                                            .then(
+                                                tutorialGestures?.let {
+                                                    Modifier.fullMessageGestures(it)
+                                                } ?: Modifier
+                                            ),
                                         contentAlignment = Alignment.TopCenter,
                                     ) {
                                         Column(
@@ -451,6 +464,7 @@ private fun VipiAppContent(model: VipiModel) {
                                                         scrolling = scrollState.isScrollInProgress,
                                                         translatorFactory =
                                                             model.translationFactory,
+                                                        gestures = tutorialGestures,
                                                     )
                                                 Screen.ACCOUNT -> AccountView()
                                                 Screen.SETTINGS -> SettingsView(model)
