@@ -20,6 +20,7 @@ import co.fallsoft.vipi.notifications.CustomSoundChannelManager
 import co.fallsoft.vipi.notifications.DeferredAlertScheduler
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.transport.CellRoutingStore
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.GroupInboxProtocol
@@ -664,7 +665,26 @@ internal suspend fun ChatSession.startSession() {
     busy = true
     notice = null
     recoveryNeedsSignIn = false
+    var attemptedPreMeCellRefresh = false
     try {
+        // Brand-new-device traveling sign-in: resolve home cell affinity BEFORE GET /v1/me,
+        // PUT /v1/me, or device provisioning so the very first account call lands on home cell.
+        val serviceClient = sessionApi as? ServiceClient
+        if (
+            serviceClient != null &&
+                serviceClient.useDynamicHomeCell &&
+                CellRoutingStore.getActivePinnedUrl() == null
+        ) {
+            attemptedPreMeCellRefresh = true
+            CellRoutingStore.refreshFromService(
+                serviceClient = serviceClient,
+                records = sessionRecords,
+                device = sessionCore?.device,
+                shouldCommit = { !isSessionClosed },
+            )
+            currentCoroutineContext().ensureActive()
+            if (isSessionClosed) return
+        }
         val currentProfile = sessionRequest("GET", "/v1/me", device = sessionCore?.device)
         needsReauthentication = false
         reauthRequiresInteractiveSignIn = false
@@ -682,8 +702,26 @@ internal suspend fun ChatSession.startSession() {
         busy = false
     }
     if (ready) {
+        if (!attemptedPreMeCellRefresh || CellRoutingStore.getActivePinnedUrl() == null) {
+            refreshHomeCellAffinityBestEffort(this)
+        }
         reconcileTimezoneTravelAsync()
         synchronize()
+    }
+}
+
+private fun refreshHomeCellAffinityBestEffort(session: ChatSession) {
+    val client = session.sessionApi as? ServiceClient ?: return
+    if (session.isSessionClosed) return
+    session.sessionMediaScope.launch {
+        if (!session.isSessionClosed) {
+            CellRoutingStore.refreshFromService(
+                serviceClient = client,
+                records = session.sessionRecords,
+                device = session.sessionCore?.device,
+                shouldCommit = { !session.isSessionClosed },
+            )
+        }
     }
 }
 
@@ -740,6 +778,7 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
         busy = false
     }
     if (ready) {
+        refreshHomeCellAffinityBestEffort(this)
         reconcileTimezoneTravelAsync()
         synchronize()
     }

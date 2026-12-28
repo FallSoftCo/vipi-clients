@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.transport
 
 import android.os.SystemClock
+import co.fallsoft.vipi.auth.CellRoutingPolicy
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -105,7 +106,12 @@ internal class ServerClock(
         if (rttMs !in 0L..MAX_RTT_MS || !respUrl.isHttps || !baseUrl.isHttps) return null
         val responseHost = respUrl.host.lowercase(Locale.ROOT)
         val baseHost = baseUrl.host.lowercase(Locale.ROOT)
-        if (responseHost != baseHost || responseHost != configuredHost) return null
+        if (
+            responseHost != baseHost ||
+                !CellRoutingPolicy.isTrustedApiHost(responseHost, "https://$configuredHost")
+        ) {
+            return null
+        }
         val responsePort = normalizedPort(respUrl) ?: return null
         if (responsePort != normalizedPort(baseUrl)) return null
         val halfRtt = rttMs / 2L
@@ -230,8 +236,11 @@ internal class ServerClock(
     ): Long = maxOf(localWallMs, effectiveServerNowMs(localWallMs, monoMs))
 
     companion object {
+        val TRUSTED_HOST: String =
+            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL.removePrefix("https://")
+                .substringBefore('/')
+                .substringBefore(':')
         val shared = ServerClock()
-        const val TRUSTED_HOST = "api.mambovipi.app"
         const val MAX_RTT_MS = 10_000L
         const val MAX_WALL_JUMP_MS = 30_000L
         const val EXPLICIT_SAMPLE_PREFERENCE_MS = 10L * 60L * 1_000L

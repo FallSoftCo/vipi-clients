@@ -93,9 +93,12 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         ).request("DELETE", "/v1/me", body: body, device: device)
     }
     func status(_ record: DeletionRecord) async throws -> DeletionReply {
+        let base = CellRoutingStore.effectiveAPIBaseURL()
         var request = URLRequest(
             url: URL(
-                string: "https://api.mambovipi.app/v1/account-deletions/" + record.account.uuidString.lowercased())!)
+                string: "/v1/account-deletions/" + record.account.uuidString.lowercased(),
+                relativeTo: base
+            )!.absoluteURL)
         request.setValue("Deletion " + record.secret, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await BoundedHTTPClient.data(
@@ -270,6 +273,8 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         UserDefaults.standard.removeObject(forKey: "guestMode")
         UserDefaults.standard.removeObject(forKey: "full-message-gestures-v1-seen")
         UserDefaults.standard.set(true, forKey: AuthenticationManager.ephemeralNextSignInKey)
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         let invitationFolder = URL.applicationSupportDirectory.appendingPathComponent("Invitation", isDirectory: true)
         if FileManager.default.fileExists(atPath: invitationFolder.path) {
             try FileManager.default.removeItem(at: invitationFolder)

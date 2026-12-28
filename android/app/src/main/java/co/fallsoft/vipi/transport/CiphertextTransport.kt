@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -34,9 +35,12 @@ internal class CiphertextTransport(
     endpoint: String,
     private val http: OkHttpClient = VipiHttpClients.mediaClient,
     private val retryPause: suspend (Long) -> Unit = { delay(it) },
+    private val baseUrlProvider: (() -> HttpUrl)? = null,
     private val authorize: suspend (rejected: String?) -> String,
 ) {
     private val base = endpoint.toHttpUrl()
+
+    private fun activeBase(): HttpUrl = baseUrlProvider?.invoke() ?: base
 
     init {
         require(
@@ -60,7 +64,7 @@ internal class CiphertextTransport(
         body: RequestBody? = null,
     ): Request =
         Request.Builder()
-            .url(base.newBuilder().encodedPath(path).build())
+            .url(activeBase().newBuilder().encodedPath(path).build())
             .method(method, body)
             .header("Authorization", "Bearer $token")
             .header("X-Vipi-Device-ID", device.id.toString())

@@ -71,7 +71,18 @@ internal class BroadcastsApiClient(
     private val clockMs: () -> Long = System::currentTimeMillis,
     allowCleartextLoopbackForTests: Boolean = false,
 ) {
-    private val baseUrl: HttpUrl = endpoint.trimEnd('/').toHttpUrl()
+    private val bootstrapEndpointUrl: String = endpoint.trimEnd('/')
+    private val useDynamicHomeCell: Boolean =
+        bootstrapEndpointUrl == co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
+    private val baseUrl: HttpUrl = bootstrapEndpointUrl.toHttpUrl()
+
+    private fun activeBaseUrl(): HttpUrl =
+        if (useDynamicHomeCell) {
+            co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiHttpUrl(bootstrapEndpointUrl)
+        } else {
+            baseUrl
+        }
+
     private val retryNotBeforeByScope = ConcurrentHashMap<String, AtomicLong>()
 
     init {
@@ -334,7 +345,7 @@ internal class BroadcastsApiClient(
         token: String,
         device: DeviceCredential,
     ): Request {
-        val urlBuilder = baseUrl.newBuilder().encodedPath(path)
+        val urlBuilder = activeBaseUrl().newBuilder().encodedPath(path)
         for ((k, v) in query) {
             urlBuilder.addQueryParameter(k, v)
         }
@@ -416,7 +427,8 @@ internal class BroadcastsApiClient(
             }
 
     companion object {
-        const val DEFAULT_ENDPOINT = "https://api.mambovipi.app"
+        const val DEFAULT_ENDPOINT =
+            co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
         const val PATH_BROADCASTS = "/v1/broadcasts"
         const val PATH_BROADCASTS_ACK = "/v1/broadcasts/ack"
         private const val SCOPE_SEND = "broadcasts-send"

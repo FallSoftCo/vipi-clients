@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 /// Monotonic-anchored server clock preventing `-15m` / skewed device clocks from breaking
 /// broadcast TTLs or DM ordering while never extending expired sealed-sender certificates.
@@ -9,7 +10,7 @@ final class ServerClock: @unchecked Sendable {
     static let explicitSamplePreferenceMs: Int64 = 10 * 60 * 1_000
     static let minPlausibleServerMs: Int64 = 1_700_000_000_000  // 2023-11-14T22:13:20Z
     static let maxPlausibleServerMs: Int64 = 4_102_444_800_000  // 2100-01-01T00:00:00Z
-    static let trustedHost = "api.mambovipi.app"
+    static let trustedHost = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!.host!
 
     private static let httpDateLock = NSLock()
     private static let httpDateFormatters: [DateFormatter] = [
@@ -139,7 +140,7 @@ final class ServerClock: @unchecked Sendable {
             let responseHost = responseURL.host?.lowercased(),
             let baseHost = baseURL.host?.lowercased(),
             responseHost == baseHost,
-            responseHost == configuredHost,
+            CellRoutingPolicy.isTrustedAPIHost(responseHost, bootstrapBaseURL: "https://\(configuredHost)"),
             let responsePort = Self.normalizedPort(for: responseURL),
             let basePort = Self.normalizedPort(for: baseURL),
             responsePort == basePort

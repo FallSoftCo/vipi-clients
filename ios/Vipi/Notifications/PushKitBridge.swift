@@ -315,6 +315,7 @@ import os
         }
         #endif
         chat = nil
+        serviceBaseEndpoint = ServiceClient.defaultBaseURL
         registeredToken = nil
         lastServerPushRecoveryUptime = nil
         cancelledCallEntries.removeAll()
@@ -911,7 +912,11 @@ import os
     }
 
     private static func fetchHeadlessOffer(ticket: String, baseEndpoint: URL) async -> HeadlessVoipOffer? {
-        let endpoint = NotificationServiceProcessor.envelopeEndpoint(for: baseEndpoint)
+        let effectiveBase =
+            baseEndpoint == ServiceClient.defaultBaseURL
+            ? CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: baseEndpoint)
+            : baseEndpoint
+        let endpoint = NotificationServiceProcessor.envelopeEndpoint(for: effectiveBase)
         guard
             let result = await NotificationServiceProcessor.fetchDecryptedCallOffer(
                 ticket: ticket,

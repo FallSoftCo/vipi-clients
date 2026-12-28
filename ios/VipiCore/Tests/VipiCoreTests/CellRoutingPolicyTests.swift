@@ -1,0 +1,94 @@
+import Foundation
+import VipiCore
+import XCTest
+
+/// Verifies every canonical golden vector in `qa/protocol/cell-routing-vectors-v1.json`
+/// (shared identically with Android `:core:test` and `:app:testDebugUnitTest`).
+final class CellRoutingPolicyTests: XCTestCase {
+    private static func loadVectors() throws -> [String: Any] {
+        let fileURL = URL(fileURLWithPath: #filePath)
+        let repoRoot =
+            fileURL
+            .deletingLastPathComponent()  // VipiCoreTests
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // VipiCore
+            .deletingLastPathComponent()  // ios
+            .deletingLastPathComponent()  // repo root
+        let fixtureURL =
+            repoRoot
+            .appendingPathComponent("qa")
+            .appendingPathComponent("protocol")
+            .appendingPathComponent("cell-routing-vectors-v1.json")
+        let data = try Data(contentsOf: fixtureURL)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    func testAllResolveVectorsMatchCanonicalFixture() throws {
+        let root = try Self.loadVectors()
+        let vectors = try XCTUnwrap(root["vectors"] as? [[String: Any]])
+        XCTAssertFalse(vectors.isEmpty)
+        for obj in vectors {
+            let id = try XCTUnwrap(obj["id"] as? String)
+            let bootstrap = try XCTUnwrap(obj["bootstrap_base_url"] as? String)
+            let candidate = obj["candidate"] as? String
+            let expected = obj["expected"] as? String
+            let actual = CellRoutingPolicy.resolvePinnedHomeCellURL(
+                candidate: candidate,
+                bootstrapBaseURL: bootstrap
+            )
+            XCTAssertEqual(actual, expected, "vector '\(id)' failed")
+        }
+    }
+
+    func testAllTrustedHostVectorsMatchCanonicalFixture() throws {
+        let root = try Self.loadVectors()
+        let vectors = try XCTUnwrap(root["trusted_host_vectors"] as? [[String: Any]])
+        XCTAssertFalse(vectors.isEmpty)
+        for obj in vectors {
+            let bootstrap = try XCTUnwrap(obj["bootstrap_base_url"] as? String)
+            let host = try XCTUnwrap(obj["host"] as? String)
+            let expected = try XCTUnwrap(obj["expected"] as? Bool)
+            let actual = CellRoutingPolicy.isTrustedAPIHost(host, bootstrapBaseURL: bootstrap)
+            XCTAssertEqual(actual, expected, "trusted host '\(host)' for '\(bootstrap)'")
+        }
+    }
+
+    func testAllCellResponseVectorsMatchCanonicalFixture() throws {
+        let root = try Self.loadVectors()
+        let vectors = try XCTUnwrap(root["cell_response_vectors"] as? [[String: Any]])
+        XCTAssertFalse(vectors.isEmpty)
+        for obj in vectors {
+            let id = try XCTUnwrap(obj["id"] as? String)
+            let json = try XCTUnwrap(obj["json"] as? String)
+            let expected = obj["expected"] as? String
+            let actual = CellRoutingPolicy.parseHomePublicURL(
+                fromCellResponseData: Data(json.utf8)
+            )
+            XCTAssertEqual(actual, expected, "cell_response_vector '\(id)' failed")
+        }
+    }
+
+    func testEffectiveAPIBaseURLFallsBackWhenInvalid() {
+        XCTAssertEqual(
+            CellRoutingPolicy.effectiveAPIBaseURL(
+                bootstrapBaseURL: "https://api.mambovipi.app",
+                pinnedHomeCellURL: "https://evil.com"
+            ),
+            "https://api.mambovipi.app"
+        )
+        XCTAssertEqual(
+            CellRoutingPolicy.effectiveAPIBaseURL(
+                bootstrapBaseURL: "https://api.mambovipi.app",
+                pinnedHomeCellURL: "https://EU.api.mambovipi.app/"
+            ),
+            "https://eu.api.mambovipi.app"
+        )
+        XCTAssertEqual(
+            CellRoutingPolicy.effectiveAPIBaseURL(
+                bootstrapBaseURL: "https://api.mambovipi.app",
+                pinnedHomeCellURL: nil
+            ),
+            "https://api.mambovipi.app"
+        )
+    }
+}

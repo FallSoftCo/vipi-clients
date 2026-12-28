@@ -66,7 +66,7 @@ public struct BroadcastsApiError: Error, Equatable, Sendable {
 ///   explicit `410` expiry signaling.
 @MainActor
 public final class BroadcastsApiClient {
-    public static let defaultBaseURL = URL(string: "https://api.mambovipi.app")!
+    public static let defaultBaseURL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
     public static let pathBroadcasts = "/v1/broadcasts"
     public static let pathBroadcastsAck = "/v1/broadcasts/ack"
 
@@ -383,11 +383,15 @@ public final class BroadcastsApiClient {
         token: String,
         device: BroadcastsDeviceHeaders
     ) throws -> URLRequest {
+        let activeBase =
+            endpoint == Self.defaultBaseURL
+            ? CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: endpoint)
+            : endpoint
         guard path.hasPrefix("/v1/"),
             !path.contains(".."),
             !path.contains("?"),
             !path.contains("#"),
-            let relativeURL = URL(string: path, relativeTo: endpoint)?.absoluteURL,
+            let relativeURL = URL(string: path, relativeTo: activeBase)?.absoluteURL,
             var components = URLComponents(url: relativeURL, resolvingAgainstBaseURL: false)
         else {
             throw BroadcastsApiError(status: 400, code: "invalid_request")

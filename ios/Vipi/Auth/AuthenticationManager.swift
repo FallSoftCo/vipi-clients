@@ -137,6 +137,8 @@ import WorkOS
     }
 
     func commitNewGuestSession(record: GuestSessionRecord, session value: VipiSession) {
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -161,6 +163,8 @@ import WorkOS
     ) {
         UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
         clearRecentRefresh()
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -181,6 +185,8 @@ import WorkOS
     func commitExistingAccountAfterCollision(_ existing: VipiSession) {
         UserDefaults.standard.removeObject(forKey: Self.ephemeralNextSignInKey)
         clearRecentRefresh()
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -246,6 +252,8 @@ import WorkOS
             suggestedDisplayName: suggestedDisplayName ?? session?.suggestedDisplayName,
             lastRefreshAt: currentDate())
         try saveKeychain(JSONEncoder().encode(value), account: "session")
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -598,6 +606,8 @@ import WorkOS
                 suggestedDisplayName: result.suggestedDisplayName ?? session?.suggestedDisplayName,
                 lastRefreshAt: currentDate())
             try saveKeychain(JSONEncoder().encode(value), account: "session")
+            CellRoutingStore.clearPinnedHomeCellURL()
+            ServerClock.shared.reset()
             sessionGeneration = UUID()
             refreshID = UUID()
             refreshTask?.cancel()
@@ -663,6 +673,8 @@ import WorkOS
                 generation == sessionGeneration
             else { throw SessionFailure.accountChanged }
             if session?.isBound(to: .fallsoftVipiProduction, subject: next.userID) != true {
+                CellRoutingStore.clearPinnedHomeCellURL()
+                ServerClock.shared.reset()
                 sessionGeneration = UUID()
                 refreshID = UUID()
                 refreshTask?.cancel()
@@ -722,6 +734,8 @@ import WorkOS
         guard let saved = try storedSession(), saved.isBound(to: .fallsoftVipiProduction, subject: next.userID),
             saved.accessToken == next.accessToken, saved.refreshToken == next.refreshToken
         else { throw SessionFailure.accountChanged }
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -744,8 +758,9 @@ import WorkOS
         #if DEBUG
         if let qualificationLinkRequest { return try await qualificationLinkRequest(method, path, body, token, intent) }
         #endif
+        let base = CellRoutingStore.effectiveAPIBaseURL()
         guard ["/v1/identity-links/fallsoft", "/v1/me"].contains(path),
-            let url = URL(string: "https://api.mambovipi.app" + path)
+            let url = URL(string: path, relativeTo: base)?.absoluteURL
         else { throw SessionFailure.accountChanged }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -843,6 +858,8 @@ import WorkOS
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         UserDefaults.standard.set(true, forKey: Self.ephemeralNextSignInKey)
+        CellRoutingStore.clearPinnedHomeCellURL()
+        ServerClock.shared.reset()
         clearRecentRefresh()
         sessionGeneration = UUID()
         refreshID = UUID()

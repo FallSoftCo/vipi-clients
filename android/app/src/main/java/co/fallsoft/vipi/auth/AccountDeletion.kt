@@ -121,20 +121,33 @@ internal interface DeletionTransport {
 
 internal class AccountDeletionService(
     private val authentication: Authentication,
-    private val endpoint: String = "https://api.mambovipi.app",
+    private val endpoint: String = CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
     private val requestMe: suspend (String) -> JSONObject = { userId ->
-        ServiceClient(authentication, userId, endpoint = endpoint).request("GET", "/v1/me")
+        val resolved =
+            if (endpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
+                co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl(endpoint)
+            } else {
+                endpoint
+            }
+        ServiceClient(authentication, userId, endpoint = resolved).request("GET", "/v1/me")
     },
 ) : DeletionTransport {
     private val http = VipiHttpClients.apiClient
     private val normalizedEndpoint = endpoint.trimEnd('/')
+
+    private fun effectiveEndpoint(): String =
+        if (normalizedEndpoint == CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL) {
+            co.fallsoft.vipi.transport.CellRoutingStore.effectiveApiBaseUrl(normalizedEndpoint)
+        } else {
+            normalizedEndpoint
+        }
 
     override suspend fun submit(record: DeletionRecord): JSONObject {
         val guestDevice =
             if (GuestSessionStore.isGuestUserId(record.userID)) {
                 GuestSessionStore.loadDeviceCredential(authentication.records, record.userID)
             } else null
-        return ServiceClient(authentication, record.userID, endpoint = endpoint)
+        return ServiceClient(authentication, record.userID, endpoint = effectiveEndpoint())
             .request(
                 "DELETE",
                 "/v1/me",
@@ -176,7 +189,7 @@ internal class AccountDeletionService(
         withContext(Dispatchers.IO) {
             val request =
                 Request.Builder()
-                    .url("$normalizedEndpoint/v1/account-deletions/${record.account}")
+                    .url("${effectiveEndpoint()}/v1/account-deletions/${record.account}")
                     .header("Authorization", "Deletion ${record.secret}")
                     .header("Accept", "application/json")
                     .build()
@@ -574,6 +587,7 @@ internal class AccountDeletion(
             records.remove("outgoing-invitations")
             records.remove("pending-invitation")
             records.remove(GuestSessionStore.RECORD_NAME)
+            co.fallsoft.vipi.transport.CellRoutingStore.clear(records)
             Authentication.markForceFreshAuthNextSignIn(context)
             Authentication.clearWebViewLocalData(context)
         }
