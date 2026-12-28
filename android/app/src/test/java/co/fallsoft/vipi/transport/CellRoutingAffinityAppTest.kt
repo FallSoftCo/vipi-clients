@@ -1485,4 +1485,84 @@ class CellRoutingAffinityAppTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun h3BestEffortRefreshReleasesGateViaSingleCompletionHook(): Unit = runBlocking {
+        val entered = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            entered.countDown()
+            Thread.sleep(300)
+            val bytes = """{"detail":"Not Found"}""".toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(404, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_h3_best_effort")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(
+                    auth,
+                    "user_h3_best_effort",
+                    http = makeLoopbackClient(server.address.port),
+                )
+            // Case 1: Already-cancelled scope releases gate synchronously via invokeOnCompletion
+            // while keeping the cooldown active.
+            val cancelledScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            cancelledScope.cancel()
+            val preCancelledGate =
+                co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val cancelledJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = cancelledScope,
+                    gate = preCancelledGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 5_000L,
+                    isClosed = { false },
+                )
+            assertNotNull(cancelledJob)
+            cancelledJob!!.join()
+            assertFalse(preCancelledGate.tryAcquire(10_000L))
+            assertTrue(preCancelledGate.tryAcquire(35_000L))
+            preCancelledGate.release()
+
+            // Case 2: Live scope cancelled mid-flight releases gate cleanly via invokeOnCompletion
+            // once the job finishes (without leaving inFlight stuck true).
+            val liveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val liveGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val liveJob =
+                co.fallsoft.vipi.chat.launchHomeCellAffinityRefresh(
+                    scope = liveScope,
+                    gate = liveGate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 1_000L,
+                    isClosed = { false },
+                )
+            assertNotNull(liveJob)
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            liveJob!!.cancel()
+            liveJob.join()
+            liveScope.cancel()
+            assertFalse(liveGate.tryAcquire(15_000L))
+            assertTrue(liveGate.tryAcquire(31_000L))
+            liveGate.release()
+        } finally {
+            server.stop(0)
+        }
+    }
 }

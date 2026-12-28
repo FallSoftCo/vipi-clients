@@ -31,6 +31,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -765,30 +766,48 @@ internal suspend fun refreshHomeCellAffinityWithGate(
     }
 }
 
+internal fun launchHomeCellAffinityRefresh(
+    scope: CoroutineScope,
+    gate: CellAffinityRefreshGate,
+    client: ServiceClient,
+    records: co.fallsoft.vipi.crypto.PrivateRecords,
+    device: DeviceCredential?,
+    nowMonoMs: Long,
+    isClosed: () -> Boolean,
+): Job? {
+    if (isClosed() || !client.useDynamicHomeCell) return null
+    if (!gate.tryAcquire(nowMonoMs)) return null
+    val job = scope.launch {
+        if (!isClosed()) {
+            CellRoutingStore.refreshFromService(
+                serviceClient = client,
+                records = records,
+                device = device,
+                shouldCommit = { !isClosed() },
+            )
+        }
+    }
+    // Single ownership release via invokeOnCompletion avoids the double-release window where an
+    // earlier slow job's finally block releases before invokeOnCompletion clears a newer job's
+    // in-flight flag.
+    job.invokeOnCompletion { gate.release() }
+    return job
+}
+
 internal fun refreshHomeCellAffinityBestEffort(
     session: ChatSession,
     nowMonoMs: Long = System.nanoTime() / 1_000_000L,
 ) {
     val client = session.sessionApi as? ServiceClient ?: return
-    if (session.isSessionClosed || !client.useDynamicHomeCell) return
-    val gate = session.cellRefreshGate
-    if (!gate.tryAcquire(nowMonoMs)) return
-    val job =
-        session.sessionMediaScope.launch {
-            try {
-                if (!session.isSessionClosed) {
-                    CellRoutingStore.refreshFromService(
-                        serviceClient = client,
-                        records = session.sessionRecords,
-                        device = session.sessionCore?.device,
-                        shouldCommit = { !session.isSessionClosed },
-                    )
-                }
-            } finally {
-                gate.release()
-            }
-        }
-    job.invokeOnCompletion { gate.release() }
+    launchHomeCellAffinityRefresh(
+        scope = session.sessionMediaScope,
+        gate = session.cellRefreshGate,
+        client = client,
+        records = session.sessionRecords,
+        device = session.sessionCore?.device,
+        nowMonoMs = nowMonoMs,
+        isClosed = { session.isSessionClosed },
+    )
 }
 
 internal fun isActionableSessionError(error: Exception): Boolean =
