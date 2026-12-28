@@ -255,15 +255,17 @@ enum HorizonForegroundBuildingPainter {
         worldCircumferencePt: CGFloat,
         panOffsetPt: CGFloat,
         store: HorizonPlaceSceneStore = .shared,
+        isPanoramicStrip: Bool = false,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
         guard !placeIds.isEmpty else { return }
         let count = placeIds.count
-        let circPt = max(max(1, size.width), worldCircumferencePt)
-        let wrappedPan = CGFloat(
-            HorizonForegroundBuildingPlanner.positiveMod(Float(panOffsetPt), Float(circPt))
-        )
+        let circPt = isPanoramicStrip ? max(1, size.width) : max(max(1, size.width), worldCircumferencePt)
+        let wrappedPan =
+            isPanoramicStrip
+            ? 0
+            : CGFloat(HorizonForegroundBuildingPlanner.positiveMod(Float(panOffsetPt), Float(circPt)))
         let segW = circPt / CGFloat(count)
         let primaryOffset =
             HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(placeIds[0])?.utcOffsetMinutes ?? 0
@@ -304,7 +306,8 @@ enum HorizonForegroundBuildingPainter {
                         skyWash: skyWash,
                         aloneTimeActive: aloneTimeActive,
                         layerOrder: store.layerOrder,
-                        featherLeftEdge: false
+                        featherLeftEdge: false,
+                        isPanoramicStrip: isPanoramicStrip
                     )
                 )
             }
@@ -327,6 +330,7 @@ enum HorizonForegroundBuildingPainter {
             primaryOffset: primaryOffset,
             aloneTimeActive: aloneTimeActive,
             canvasWidth: size.width,
+            isPanoramicStrip: isPanoramicStrip,
             in: &context
         )
     }
@@ -344,6 +348,7 @@ enum HorizonForegroundBuildingPainter {
         let aloneTimeActive: Bool
         let layerOrder: [String]
         var featherLeftEdge: Bool
+        let isPanoramicStrip: Bool
     }
 
     nonisolated private static func drawCyclicPlaceSlice(
@@ -354,11 +359,12 @@ enum HorizonForegroundBuildingPainter {
         let clipL = max(0, p.segLeft - p.featherPt)
         let clipR = min(size.width, p.segLeft + p.segW + p.featherPt)
         guard clipR > clipL else { return }
-        let segOffset = (p.segLeft + p.segW * 0.5) - size.width * 0.5
+        let segCenter = p.segLeft + p.segW * 0.5
+        let segOffset = segCenter - size.width * 0.5
         let alignedBaseVp: HorizonPlaceSceneViewport
         if let scene = p.scene {
             alignedBaseVp = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
-                canvasWidthPt: size.width,
+                canvasWidthPt: p.isPanoramicStrip ? p.segW : size.width,
                 canvasHeightPt: size.height,
                 expandFraction: p.expandFraction,
                 viewBoxW: CGFloat(scene.viewBoxW),
@@ -368,9 +374,13 @@ enum HorizonForegroundBuildingPainter {
         } else {
             alignedBaseVp = p.viewport
         }
+        let originX: CGFloat =
+            (p.isPanoramicStrip && p.scene != nil)
+            ? segCenter - CGFloat(p.scene?.viewBoxW ?? 960) * alignedBaseVp.scalePtPerUnit * 0.5
+            : alignedBaseVp.originXPt + segOffset * 0.18
         let shiftedViewport = HorizonPlaceSceneViewport(
             scalePtPerUnit: alignedBaseVp.scalePtPerUnit,
-            originXPt: alignedBaseVp.originXPt + segOffset * 0.18,
+            originXPt: originX,
             originYPt: alignedBaseVp.originYPt,
             promenadeFootYPt: p.viewport.promenadeFootYPt,
             promenadeFootFraction: alignedBaseVp.promenadeFootFraction,
@@ -442,12 +452,13 @@ enum HorizonForegroundBuildingPainter {
         primaryOffset: Int,
         aloneTimeActive: Bool,
         canvasWidth: CGFloat,
+        isPanoramicStrip: Bool = false,
         in context: inout GraphicsContext
     ) {
         let count = placeIds.count
         let connWidth = min(88, segW * 0.55)
         for seamIdx in 0..<count {
-            if seamIdx == 0 && wrappedPan < 1 && circPt <= canvasWidth + 1 { continue }
+            if !isPanoramicStrip && seamIdx == 0 && wrappedPan < 1 && circPt <= canvasWidth + 1 { continue }
             let prevIdx = (seamIdx - 1 + count) % count
             guard
                 let resolvedConn = HorizonConnectorPackCodec.connectorsPackV1.resolveConnector(

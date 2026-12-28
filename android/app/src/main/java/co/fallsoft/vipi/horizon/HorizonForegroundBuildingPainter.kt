@@ -213,12 +213,16 @@ object HorizonForegroundBuildingPainter {
         worldCircumferencePt: Float,
         panOffsetPt: Float,
         store: HorizonPlaceSceneStore = HorizonPlaceSceneStore.DEFAULT,
+        isPanoramicStrip: Boolean = false,
     ) {
         if (placeIds.isEmpty()) return
         val count = placeIds.size
-        val circPx = (worldCircumferencePt * pxPerPt).coerceAtLeast(size.width.coerceAtLeast(1f))
+        val circPx =
+            if (isPanoramicStrip) size.width.coerceAtLeast(1f)
+            else (worldCircumferencePt * pxPerPt).coerceAtLeast(size.width.coerceAtLeast(1f))
         val wrappedPanPx =
-            HorizonForegroundBuildingPlanner.positiveMod(panOffsetPt * pxPerPt, circPx)
+            if (isPanoramicStrip) 0f
+            else HorizonForegroundBuildingPlanner.positiveMod(panOffsetPt * pxPerPt, circPx)
         val segW = circPx / count.toFloat()
         val primaryOffset =
             HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(placeIds.first())?.utcOffsetMinutes
@@ -262,6 +266,7 @@ object HorizonForegroundBuildingPainter {
                         aloneTimeActive = aloneTimeActive,
                         layerOrder = store.layerOrder,
                         featherLeftEdge = false,
+                        isPanoramicStrip = isPanoramicStrip,
                     )
                 )
             }
@@ -276,7 +281,11 @@ object HorizonForegroundBuildingPainter {
         val groundYPx = viewport.promenadeFootYPt * pxPerPt
         val connWidthPx = (88f * pxPerPt).coerceAtMost(segW * 0.55f)
         for (seamIdx in 0 until count) {
-            if (seamIdx == 0 && wrappedPanPx < 1f && circPx <= size.width + 1f) continue
+            if (
+                !isPanoramicStrip && seamIdx == 0 && wrappedPanPx < 1f && circPx <= size.width + 1f
+            ) {
+                continue
+            }
             val prevIdx = (seamIdx - 1 + count) % count
             val resolvedConn =
                 HorizonConnectorPackCodec.CONNECTORS_PACK_V1.resolveConnector(
@@ -318,6 +327,7 @@ object HorizonForegroundBuildingPainter {
         val aloneTimeActive: Boolean,
         val layerOrder: List<String>,
         val featherLeftEdge: Boolean = false,
+        val isPanoramicStrip: Boolean = false,
     )
 
     private fun DrawScope.drawCyclicPlaceSlice(p: CyclicSliceParams) {
@@ -325,11 +335,13 @@ object HorizonForegroundBuildingPainter {
         val clipR = (p.segLeft + p.segW + p.featherPx).coerceAtMost(size.width)
         if (clipR <= clipL) return
         val safePx = p.pxPerPt.coerceAtLeast(0.5f)
-        val segCenterOffsetPt = ((p.segLeft + p.segW * 0.5f) - size.width * 0.5f) / safePx
+        val segCenterPt = (p.segLeft + p.segW * 0.5f) / safePx
+        val segCenterOffsetPt = (p.segLeft + p.segW * 0.5f - size.width * 0.5f) / safePx
         val alignedBaseVp =
             if (p.scene != null) {
                 HorizonFlattenedWorldPainter.computePlaceSceneViewport(
-                    canvasWidthPt = size.width / safePx,
+                    canvasWidthPt =
+                        if (p.isPanoramicStrip) p.segW / safePx else size.width / safePx,
                     canvasHeightPt = size.height / safePx,
                     expandFraction = p.expandFraction,
                     viewBoxW = p.scene.viewBoxW,
@@ -340,10 +352,18 @@ object HorizonForegroundBuildingPainter {
                 p.viewport
             }
         val shiftedViewport =
-            alignedBaseVp.copy(
-                originXPt = alignedBaseVp.originXPt + segCenterOffsetPt * 0.18f,
-                promenadeFootYPt = p.viewport.promenadeFootYPt,
-            )
+            if (p.isPanoramicStrip && p.scene != null) {
+                alignedBaseVp.copy(
+                    originXPt =
+                        segCenterPt - p.scene.viewBoxW * alignedBaseVp.scalePtPerUnit * 0.5f,
+                    promenadeFootYPt = p.viewport.promenadeFootYPt,
+                )
+            } else {
+                alignedBaseVp.copy(
+                    originXPt = alignedBaseVp.originXPt + segCenterOffsetPt * 0.18f,
+                    promenadeFootYPt = p.viewport.promenadeFootYPt,
+                )
+            }
         val layerCanvas = drawContext.canvas.nativeCanvas
         val saveCount = layerCanvas.saveLayer(clipL, 0f, clipR, size.height, null)
         try {

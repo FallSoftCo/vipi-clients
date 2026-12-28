@@ -165,13 +165,14 @@ class HorizonRenderPerformanceUnitTest {
     }
 
     @Test
-    fun animationPolicyPausesOnlyWhenBackgroundReducedOrRestingCompact() {
+    fun animationPolicyPausesAfterSettleWhenIdleAndWakesOnInteractionOrSettle() {
+        assertTrue(LivingHorizonAnimationPolicy.SETTLE_WINDOW_MS in 2_500L..3_000L)
         assertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = false,
                 reduceMotion = false,
                 isInteracting = true,
-                expandFraction = 1f,
+                inSettleWindow = true,
             )
         )
         assertTrue(
@@ -179,32 +180,170 @@ class HorizonRenderPerformanceUnitTest {
                 isResumed = true,
                 reduceMotion = true,
                 isInteracting = true,
-                expandFraction = 1f,
+                inSettleWindow = true,
             )
         )
+        // Resting idle after settle window MUST pause cleanly to 0 FPS on ALL floors.
         assertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = true,
                 reduceMotion = false,
                 isInteracting = false,
-                expandFraction = 0f,
+                inSettleWindow = false,
             )
         )
+        // Active drag/pan interaction MUST animate smoothly.
         assertFalse(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = true,
                 reduceMotion = false,
                 isInteracting = true,
-                expandFraction = 0f,
+                inSettleWindow = false,
             )
         )
+        // Post-gesture / entry settle window MUST animate smoothly.
         assertFalse(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = true,
                 reduceMotion = false,
                 isInteracting = false,
-                expandFraction = 0.6f,
+                inSettleWindow = true,
             )
+        )
+    }
+
+    @Test
+    fun multiCityPanoramicStripHitsCacheWithZeroMissesAcrossTenPanOffsets() {
+        val cache = HorizonBackdropStripCache()
+        val places = listOf("us/nyc/brooklyn/williamsburg", "uk/london/soho", "jp/tokyo/shibuya")
+        val panOffsets = (0 until 10).map { it * 42f }
+
+        panOffsets.forEachIndexed { idx, panPx ->
+            val key =
+                HorizonBackdropCacheKey.from(
+                    HorizonBackdropCacheInput(
+                        widthPx = 1080f,
+                        heightPx = 800f,
+                        localMinuteOfDay = 600,
+                        placeIds = places,
+                        selfBuildingId = "brownstone_home",
+                        peerBuildingIds = mapOf("p1" to "cafe_corner", "p2" to "tea_house"),
+                        foregroundBuildingIds =
+                            listOf("brownstone_home", "cafe_corner", "tea_house"),
+                        expandFraction = 0.85f,
+                        darkTheme = false,
+                        aloneTimeActive = false,
+                        panOffsetPx = panPx,
+                        activeStudioScene = true,
+                        activeRitualWindow = false,
+                        hasTimezoneStops = true,
+                        worldCircumferencePx = 2_400f,
+                    )
+                )
+            assertTrue("Expected panoramic strip for 3-city world", key.isPanoramicStrip)
+            assertEquals(
+                "panBucketPx must be excluded from panoramic strip key",
+                0,
+                key.panBucketPx,
+            )
+            assertTrue(key.stripWidthPx in 1..HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX)
+            assertEquals(emptyList<String>(), key.buildingIds)
+            val hit = cache.resolve(key)
+            if (idx == 0) assertFalse(hit) else assertTrue("Offset $panPx must hit cache", hit)
+        }
+        assertEquals(1L, cache.misses)
+        assertEquals(9L, cache.hits)
+
+        // Changing minute bucket, dark theme, aloneTime, or places MUST invalidate cleanly.
+        val base =
+            HorizonBackdropCacheKey.from(
+                HorizonBackdropCacheInput(
+                    widthPx = 1080f,
+                    heightPx = 800f,
+                    localMinuteOfDay = 600,
+                    placeIds = places,
+                    selfBuildingId = "brownstone_home",
+                    peerBuildingIds = emptyMap(),
+                    foregroundBuildingIds = emptyList(),
+                    expandFraction = 0.85f,
+                    darkTheme = false,
+                    aloneTimeActive = false,
+                    panOffsetPx = 0f,
+                    activeStudioScene = true,
+                    activeRitualWindow = false,
+                    hasTimezoneStops = true,
+                    worldCircumferencePx = 2_400f,
+                )
+            )
+        assertNotEquals(base, base.copy(minuteBucket = base.minuteBucket + 1))
+        assertNotEquals(base, base.copy(darkTheme = true))
+        assertNotEquals(base, base.copy(aloneTimeActive = true))
+        assertNotEquals(base, base.copy(placeIds = places.reversed()))
+
+        // Oversized (> 2x MAX_PANORAMA_STRIP_PX) or non-finite circumference falls back safely.
+        val fallback =
+            HorizonBackdropCacheKey.from(
+                HorizonBackdropCacheInput(
+                    widthPx = 1080f,
+                    heightPx = 800f,
+                    localMinuteOfDay = 600,
+                    placeIds = places,
+                    selfBuildingId = null,
+                    peerBuildingIds = emptyMap(),
+                    foregroundBuildingIds = emptyList(),
+                    expandFraction = 0.85f,
+                    darkTheme = false,
+                    aloneTimeActive = false,
+                    panOffsetPx = 135f,
+                    activeStudioScene = true,
+                    activeRitualWindow = false,
+                    hasTimezoneStops = true,
+                    worldCircumferencePx = 12_000f,
+                )
+            )
+        assertFalse(fallback.isPanoramicStrip)
+        assertEquals(135, fallback.panBucketPx)
+        assertFalse(HorizonBackdropCacheKey.canCachePanoramaStrip(Float.NaN, 800f))
+        assertFalse(HorizonBackdropCacheKey.canCachePanoramaStrip(2_400f, 5_000f))
+
+        // 4096..8192px downsamples cleanly to MAX_PANORAMA_STRIP_PX (4096px cap).
+        val capped = HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(6_000f, 800f)
+        assertEquals(HorizonBackdropCacheKey.MAX_PANORAMA_STRIP_PX, capped)
+    }
+
+    @Test
+    fun friendNamePillClampsInsideLandscapeSafeArea() {
+        // Pixel 6 landscape (299dp canvas) with no extra nav inset: pill must stay >= 8dp from
+        // bottom.
+        val hitH = 84f
+        val topLandscape =
+            HorizonOverlayBounds.clampedFriendHitTopYPt(
+                groundYPt = 306f,
+                bobYPt = 0f,
+                charHeightPt = 64f,
+                hitHeightPt = hitH,
+                canvasHeightPt = 299f,
+                bottomSafeInsetPt = 0f,
+            )
+        assertTrue(topLandscape >= 0f)
+        assertTrue(
+            topLandscape + hitH <= 299f - HorizonOverlayBounds.FRIEND_PILL_BOTTOM_MARGIN_PT + 0.001f
+        )
+
+        // Edge-to-edge with 24dp bottom nav inset: pill clears both inset and 8dp margin.
+        val topWithInset =
+            HorizonOverlayBounds.clampedFriendHitTopYPt(
+                groundYPt = 290f,
+                bobYPt = 0f,
+                charHeightPt = 64f,
+                hitHeightPt = hitH,
+                canvasHeightPt = 299f,
+                bottomSafeInsetPt = 24f,
+            )
+        assertTrue(topWithInset >= 0f)
+        assertTrue(
+            topWithInset + hitH <=
+                299f - 24f - HorizonOverlayBounds.FRIEND_PILL_BOTTOM_MARGIN_PT + 0.001f
         )
     }
 

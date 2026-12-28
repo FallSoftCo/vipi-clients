@@ -154,13 +154,13 @@ class ProdVisualFixesRegressionTest {
     }
 
     @Test
-    fun livingHorizonAnimationPolicy_pausesWhenInactiveReducedOrIdleHeader() {
+    fun livingHorizonAnimationPolicy_pausesWhenInactiveReducedOrRestingIdle() {
         assertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = false,
                 reduceMotion = false,
                 isInteracting = true,
-                expandFraction = 1f,
+                inSettleWindow = true,
             )
         )
         assertTrue(
@@ -168,7 +168,7 @@ class ProdVisualFixesRegressionTest {
                 isResumed = true,
                 reduceMotion = true,
                 isInteracting = true,
-                expandFraction = 1f,
+                inSettleWindow = true,
             )
         )
         assertTrue(
@@ -176,7 +176,7 @@ class ProdVisualFixesRegressionTest {
                 isResumed = true,
                 reduceMotion = false,
                 isInteracting = false,
-                expandFraction = 0.24f,
+                inSettleWindow = false,
             )
         )
         assertFalse(
@@ -184,7 +184,7 @@ class ProdVisualFixesRegressionTest {
                 isResumed = true,
                 reduceMotion = false,
                 isInteracting = true,
-                expandFraction = 0.24f,
+                inSettleWindow = false,
             )
         )
         assertFalse(
@@ -192,7 +192,7 @@ class ProdVisualFixesRegressionTest {
                 isResumed = true,
                 reduceMotion = false,
                 isInteracting = false,
-                expandFraction = 0.60f,
+                inSettleWindow = true,
             )
         )
     }

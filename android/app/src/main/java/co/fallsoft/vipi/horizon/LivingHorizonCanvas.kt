@@ -1,10 +1,7 @@
 package co.fallsoft.vipi.horizon
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -18,13 +15,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +34,12 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -64,6 +65,9 @@ import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /** Immutable UI state driving the Floor `+0.5` Continuous 2D Watercolor Living Horizon. */
 data class LivingHorizonUiState(
@@ -135,14 +139,125 @@ private fun rememberForegroundBuildingPlan(
 
 /** Pure animation cadence policy eliminating sustained idle CPU burn in [LivingHorizonCanvas]. */
 internal object LivingHorizonAnimationPolicy {
+    /** Smooth post-gesture / floor-entry breathing window before pausing cleanly to `0 FPS`. */
+    const val SETTLE_WINDOW_MS: Long = 2_800L
+
     fun shouldPauseAmbientPhase(
         isResumed: Boolean,
         reduceMotion: Boolean,
         isInteracting: Boolean,
-        expandFraction: Float,
+        inSettleWindow: Boolean,
     ): Boolean {
         if (!isResumed || reduceMotion) return true
-        return !isInteracting && expandFraction < 0.35f
+        return !isInteracting && !inSettleWindow
+    }
+}
+
+@Composable
+private fun rememberHorizonInSettleWindow(
+    isResumed: Boolean,
+    reduceMotion: Boolean,
+    isInteracting: Boolean,
+    wakeSeq: Int,
+    state: LivingHorizonUiState,
+    smoothExpand: Float,
+): Boolean {
+    var inSettleWindow by remember { mutableStateOf(true) }
+    LaunchedEffect(
+        isResumed,
+        reduceMotion,
+        isInteracting,
+        wakeSeq,
+        state.placeId,
+        state.peerPlaceIds,
+        state.peers,
+        state.localMinuteOfDay / 2,
+        state.aloneTimeActive,
+        (smoothExpand * 20f).roundToInt(),
+    ) {
+        if (!isResumed || reduceMotion) {
+            inSettleWindow = false
+            return@LaunchedEffect
+        }
+        inSettleWindow = true
+        if (isInteracting) return@LaunchedEffect
+        delay(LivingHorizonAnimationPolicy.SETTLE_WINDOW_MS)
+        inSettleWindow = false
+    }
+    return inSettleWindow
+}
+
+private fun Modifier.horizonPassiveTouchWake(onWake: () -> Unit): Modifier =
+    this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.any { it.changedToDownIgnoreConsumed() }) onWake()
+            }
+        }
+    }
+
+@Composable
+private fun rememberHorizonSceneLayout(
+    state: LivingHorizonUiState,
+    widthPt: Float,
+    smoothExpand: Float,
+    isRtl: Boolean,
+    darkTheme: Boolean,
+    reduceMotion: Boolean,
+    boundedMaxHeightPt: Float?,
+): HorizonSceneLayout {
+    val activeParcelSummary =
+        if (state.parcelSession.isMountedInHorizon) state.parcelSession.parcel?.toSummary()
+        else null
+    val rawLayout =
+        remember(
+            widthPt,
+            state.fullFillHeightDp,
+            smoothExpand,
+            state.localMinuteOfDay,
+            isRtl,
+            darkTheme,
+            reduceMotion,
+            state.aloneTimeActive,
+            state.activeRitualWindow,
+            state.compactedRiver,
+            state.peers,
+            state.broadcastItems,
+            state.heldAlertCount,
+            state.commuteDelayMinutes,
+            activeParcelSummary,
+        ) {
+            HorizonSceneGeometry.resolveScene(
+                HorizonSceneInput(
+                    viewportWidthPt = widthPt,
+                    viewportHeightPt = state.fullFillHeightDp,
+                    expandFraction = smoothExpand,
+                    localMinuteOfDay = state.localMinuteOfDay,
+                    isRtl = isRtl,
+                    darkTheme = darkTheme,
+                    reduceMotion = reduceMotion,
+                    aloneTimeActive = state.aloneTimeActive,
+                    activeRitualWindow = state.activeRitualWindow,
+                    compactedRiver = state.compactedRiver,
+                    peers = state.peers,
+                    broadcastItems = state.broadcastItems,
+                    heldAlertCount = state.heldAlertCount,
+                    commuteDelayMinutes = state.commuteDelayMinutes,
+                    activeParcel = activeParcelSummary,
+                )
+            )
+        }
+    return remember(rawLayout, state.fixedHeightPt, boundedMaxHeightPt) {
+        val fixed = state.fixedHeightPt
+        val targetH =
+            when {
+                fixed != null -> fixed.coerceAtLeast(52f)
+                boundedMaxHeightPt != null -> minOf(rawLayout.canvasHeightPt, boundedMaxHeightPt)
+                else -> rawLayout.canvasHeightPt
+            }
+        if (targetH != rawLayout.canvasHeightPt) rawLayout.copy(canvasHeightPt = targetH)
+        else rawLayout
     }
 }
 
@@ -166,13 +281,25 @@ fun LivingHorizonCanvas(
     val smoothExpand = state.expandFraction.coerceIn(0f, 1f)
     val isResumed = rememberIsLifecycleResumed()
     var interactivePanPt by remember { mutableFloatStateOf(0f) }
+    var isActivelyPanning by remember { mutableStateOf(false) }
+    var wakeSeq by remember { mutableIntStateOf(0) }
+    val isInteracting = isActivelyPanning
+    val inSettleWindow =
+        rememberHorizonInSettleWindow(
+            isResumed = isResumed,
+            reduceMotion = reduceMotion,
+            isInteracting = isInteracting,
+            wakeSeq = wakeSeq,
+            state = state,
+            smoothExpand = smoothExpand,
+        )
     val pauseAmbient =
         forcePauseAmbient ||
             LivingHorizonAnimationPolicy.shouldPauseAmbientPhase(
                 isResumed = isResumed,
                 reduceMotion = reduceMotion,
-                isInteracting = interactivePanPt != 0f,
-                expandFraction = smoothExpand,
+                isInteracting = isInteracting,
+                inSettleWindow = inSettleWindow,
             )
     val ripplePhaseState = rememberHorizonAmbientPhaseState(paused = pauseAmbient)
     val ripplePhaseProvider = remember(ripplePhaseState) { { ripplePhaseState.value } }
@@ -181,53 +308,22 @@ fun LivingHorizonCanvas(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val widthPt = maxWidth.value.coerceAtLeast(160f)
-        val activeParcelSummary =
-            if (state.parcelSession.isMountedInHorizon) state.parcelSession.parcel?.toSummary()
-            else null
-        val rawLayout =
-            remember(
-                widthPt,
-                state.fullFillHeightDp,
-                smoothExpand,
-                state.localMinuteOfDay,
-                isRtl,
-                darkTheme,
-                reduceMotion,
-                state.aloneTimeActive,
-                state.activeRitualWindow,
-                state.compactedRiver,
-                state.peers,
-                state.broadcastItems,
-                state.heldAlertCount,
-                state.commuteDelayMinutes,
-                activeParcelSummary,
-            ) {
-                HorizonSceneGeometry.resolveScene(
-                    HorizonSceneInput(
-                        viewportWidthPt = widthPt,
-                        viewportHeightPt = state.fullFillHeightDp,
-                        expandFraction = smoothExpand,
-                        localMinuteOfDay = state.localMinuteOfDay,
-                        isRtl = isRtl,
-                        darkTheme = darkTheme,
-                        reduceMotion = reduceMotion,
-                        aloneTimeActive = state.aloneTimeActive,
-                        activeRitualWindow = state.activeRitualWindow,
-                        compactedRiver = state.compactedRiver,
-                        peers = state.peers,
-                        broadcastItems = state.broadcastItems,
-                        heldAlertCount = state.heldAlertCount,
-                        commuteDelayMinutes = state.commuteDelayMinutes,
-                        activeParcel = activeParcelSummary,
-                    )
-                )
+        val boundedMaxHeightPt =
+            if (constraints.hasBoundedHeight && maxHeight.value.isFinite()) {
+                maxHeight.value.coerceAtLeast(52f)
+            } else {
+                null
             }
         val layout =
-            remember(rawLayout, state.fixedHeightPt) {
-                val fixed = state.fixedHeightPt
-                if (fixed != null) rawLayout.copy(canvasHeightPt = fixed.coerceAtLeast(52f))
-                else rawLayout
-            }
+            rememberHorizonSceneLayout(
+                state = state,
+                widthPt = widthPt,
+                smoothExpand = smoothExpand,
+                isRtl = isRtl,
+                darkTheme = darkTheme,
+                reduceMotion = reduceMotion,
+                boundedMaxHeightPt = boundedMaxHeightPt,
+            )
         val distinctPlaces =
             remember(state.placeId, state.peerPlaceIds, state.peerPlaceByPeerId) {
                 HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
@@ -298,11 +394,19 @@ fun LivingHorizonCanvas(
         val panGestureMod =
             if (state.enableWrapAroundPan && activeStudioScene) {
                 Modifier.pointerInput(foregroundPlan.worldCircumferencePt) {
-                    detectHorizontalDragGestures { change, dragAmountPx ->
-                        change.consume()
-                        val deltaPt = dragAmountPx / density.density.coerceAtLeast(1f)
-                        interactivePanPt -= deltaPt
-                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            isActivelyPanning = true
+                            wakeSeq++
+                        },
+                        onDragEnd = { isActivelyPanning = false },
+                        onDragCancel = { isActivelyPanning = false },
+                        onHorizontalDrag = { change, dragAmountPx ->
+                            change.consume()
+                            val deltaPt = dragAmountPx / density.density.coerceAtLeast(1f)
+                            interactivePanPt -= deltaPt
+                        },
+                    )
                 }
             } else {
                 Modifier
@@ -310,17 +414,20 @@ fun LivingHorizonCanvas(
         val tapGestureMod =
             if (actions.onCanvasTapped != null) {
                 Modifier.pointerInput(actions.onCanvasTapped) {
-                    detectTapGestures { actions.onCanvasTapped.invoke() }
+                    detectTapGestures {
+                        wakeSeq++
+                        actions.onCanvasTapped.invoke()
+                    }
                 }
             } else {
                 Modifier
             }
-
         Box(
             modifier =
                 Modifier.fillMaxWidth()
                     .height(layout.canvasHeightPt.dp)
                     .clipToBounds()
+                    .horizonPassiveTouchWake { wakeSeq++ }
                     .then(tapGestureMod)
                     .then(panGestureMod)
                     .semantics { contentDescription = skySummaryA11y }
@@ -421,6 +528,10 @@ private fun HorizonBackdropCanvas(
         modifier =
             Modifier.fillMaxSize().drawWithCache {
                 val isMultiPlace = model.distinctPlaceIds.size >= 2
+                val circPx =
+                    (model.foregroundPlan.worldCircumferencePt * pxPerPt).coerceAtLeast(
+                        size.width.coerceAtLeast(1f)
+                    )
                 val cacheKey =
                     HorizonBackdropCacheKey.from(
                         HorizonBackdropCacheInput(
@@ -440,121 +551,30 @@ private fun HorizonBackdropCanvas(
                             activeStudioScene = model.activeStudioScene,
                             activeRitualWindow = state.activeRitualWindow,
                             hasTimezoneStops = model.effectiveTimezoneStops.size >= 2,
+                            worldCircumferencePx = if (isMultiPlace) circPx else 0f,
                         )
                     )
+                val usePanorama = cacheKey.isPanoramicStrip
                 if (cachedKeyHolder[0] != cacheKey) {
-                    staticLayer.record {
-                        val metrics =
-                            HorizonArchitectureCatalog.promenadeMetrics(
-                                layout.canvasHeightPt,
-                                layout.expandFraction,
+                    val recordSize =
+                        if (usePanorama) IntSize(cacheKey.stripWidthPx, cacheKey.stripHeightPx)
+                        else
+                            IntSize(
+                                size.width.roundToInt().coerceAtLeast(1),
+                                size.height.roundToInt().coerceAtLeast(1),
                             )
-                        val atmo =
-                            HorizonArchitectureCatalog.atmosphereFor(
-                                layout.skyWash.phase,
-                                isNightWash(layout.skyWash),
-                                layout.skyWash.isSanctuaryDesaturated,
-                            )
-                        if (model.effectiveTimezoneStops.size >= 2) {
-                            val anchorUtc =
-                                model.effectiveTimezoneStops.first().let {
-                                    state.localMinuteOfDay - it.utcOffsetMinutes
-                                }
-                            with(HorizonForegroundBuildingPainter) {
-                                drawCyclicTimezoneSkyColumns(
-                                    stops = model.effectiveTimezoneStops,
-                                    utcMinutes = anchorUtc,
-                                    worldCircumferencePx =
-                                        model.foregroundPlan.worldCircumferencePt * pxPerPt,
-                                    panOffsetPx = model.effectivePanOffsetPt * pxPerPt,
-                                )
-                            }
-                        } else if (!hasDynamicSkyShader) {
-                            drawWatercolorAtmosphereAndHillsStatic(
-                                layout = layout,
-                                grainBrush = model.grainBrush,
-                                skyShaderBrush = null,
-                                includeProceduralHills = !model.activeStudioScene,
-                                includePaperGrain = !model.activeStudioScene,
-                            )
-                        } else if (!model.activeStudioScene) {
-                            drawWatercolorAtmosphereAndHillsStatic(
-                                layout = layout,
-                                grainBrush = model.grainBrush,
-                                skyShaderBrush = null,
-                                includeProceduralHills = true,
-                                includePaperGrain = true,
-                                skipSkyBaseWash = true,
-                            )
-                        }
-                        if (model.activeStudioScene) {
-                            if (isMultiPlace) {
-                                with(HorizonForegroundBuildingPainter) {
-                                    drawCyclicMultiPlacePanorama(
-                                        placeIds = model.distinctPlaceIds,
-                                        viewport = model.placeViewport,
-                                        pxPerPt = pxPerPt,
-                                        localMinuteOfDay = state.localMinuteOfDay,
-                                        expandFraction = layout.expandFraction,
-                                        skyWash = layout.skyWash,
-                                        aloneTimeActive = state.aloneTimeActive,
-                                        worldCircumferencePt =
-                                            model.foregroundPlan.worldCircumferencePt,
-                                        panOffsetPt = model.effectivePanOffsetPt,
-                                    )
-                                }
-                            } else {
-                                with(HorizonFlattenedWorldPainter) {
-                                    if (model.resolvedPlaceScene != null) {
-                                        drawResponsivePlaceScene(
-                                            scene = model.resolvedPlaceScene,
-                                            viewport = model.placeViewport,
-                                            pxPerPt = pxPerPt,
-                                            localMinuteOfDay = state.localMinuteOfDay,
-                                            expandFraction = layout.expandFraction,
-                                            skyWash = layout.skyWash,
-                                            aloneTimeActive = state.aloneTimeActive,
-                                        )
-                                    } else if (model.resolvedGeoBiome != null) {
-                                        drawGeoBiomeFallbackScene(
-                                            place = model.resolvedGeoBiome,
-                                            viewport = model.placeViewport,
-                                            pxPerPt = pxPerPt,
-                                            localMinuteOfDay = state.localMinuteOfDay,
-                                            skyWash = layout.skyWash,
-                                            aloneTimeActive = state.aloneTimeActive,
-                                        )
-                                    }
-                                }
-                            }
-                            if (isMultiPlace) {
-                                drawForegroundBuildingsWithGlaze(state, layout, model)
-                            }
-                            drawRect(brush = model.grainBrush)
-                        } else {
-                            drawMidgroundStreetInfillAndHedge(layout = layout)
-                            layout.structures.forEach { st ->
-                                val promenadeSt =
-                                    st.copy(
-                                        baselineYPt = metrics.groundYPt,
-                                        widthPt = st.widthPt * metrics.buildingScaleMultiplier,
-                                        heightPt = st.heightPt * metrics.buildingScaleMultiplier,
-                                    )
-                                drawIllustratedStructure(
-                                    promenadeSt,
-                                    layout.skyWash,
-                                    0.35f,
-                                    true,
-                                )
-                            }
-                            drawStreetLampsAndFestoonStrings(layout = layout)
-                            drawCobblestoneAndGardenApron(
-                                layout = layout,
-                                metrics = metrics,
-                                atmo = atmo,
-                                ripplePhase = 0.35f,
-                            )
-                        }
+                    staticLayer.record(size = recordSize) {
+                        drawHorizonStaticBackdrop(
+                            state = state,
+                            layout = layout,
+                            model = model,
+                            cacheKey = cacheKey,
+                            isMultiPlace = isMultiPlace,
+                            usePanorama = usePanorama,
+                            hasDynamicSkyShader = hasDynamicSkyShader,
+                            pxPerPt = pxPerPt,
+                            circPx = circPx,
+                        )
                     }
                     cachedKeyHolder[0] = cacheKey
                 }
@@ -564,12 +584,21 @@ private fun HorizonBackdropCanvas(
                         val updatedBrush = model.skyShaderHandle.updatePhase(ripplePhase)
                         drawRect(brush = updatedBrush)
                     }
-                    drawLayer(staticLayer)
+                    if (usePanorama) {
+                        drawWrappedPanoramaStrip(
+                            layer = staticLayer,
+                            cacheKey = cacheKey,
+                            circPx = circPx,
+                            panOffsetPx = model.effectivePanOffsetPt * pxPerPt,
+                        )
+                    } else {
+                        drawLayer(staticLayer)
+                    }
                     drawWatercolorStarsAndCloudsOverlay(
                         layout = layout,
                         ripplePhase = ripplePhase,
                     )
-                    if (model.activeStudioScene && !isMultiPlace) {
+                    if (model.activeStudioScene && (!isMultiPlace || usePanorama)) {
                         drawForegroundBuildingsWithGlaze(state, layout, model)
                     }
                     drawPainterlySolarArcAndLamp(layout = layout, ripplePhase = ripplePhase)
@@ -609,6 +638,164 @@ private fun HorizonBackdropCanvas(
                     }
                 }
             }
+    )
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWrappedPanoramaStrip(
+    layer: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    cacheKey: HorizonBackdropCacheKey,
+    circPx: Float,
+    panOffsetPx: Float,
+) {
+    val wrappedPanPx = HorizonForegroundBuildingPlanner.positiveMod(panOffsetPx, circPx)
+    val scaleX = circPx / cacheKey.stripWidthPx.toFloat()
+    val scaleY = size.height / cacheKey.stripHeightPx.toFloat()
+    var drawX = -wrappedPanPx
+    while (drawX < size.width) {
+        withTransform({
+            translate(left = drawX, top = 0f)
+            if (scaleX != 1f || scaleY != 1f) {
+                scale(scaleX = scaleX, scaleY = scaleY, pivot = Offset.Zero)
+            }
+        }) {
+            drawLayer(layer)
+        }
+        drawX += circPx
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHorizonStaticBackdrop(
+    state: LivingHorizonUiState,
+    layout: HorizonSceneLayout,
+    model: HorizonBackdropRenderModel,
+    cacheKey: HorizonBackdropCacheKey,
+    isMultiPlace: Boolean,
+    usePanorama: Boolean,
+    hasDynamicSkyShader: Boolean,
+    pxPerPt: Float,
+    circPx: Float,
+) {
+    val metrics =
+        HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
+    val atmo =
+        HorizonArchitectureCatalog.atmosphereFor(
+            layout.skyWash.phase,
+            isNightWash(layout.skyWash),
+            layout.skyWash.isSanctuaryDesaturated,
+        )
+    val stripScaleX = if (usePanorama) cacheKey.stripWidthPx.toFloat() / circPx else 1f
+    val stripPxPerPt = pxPerPt * stripScaleX
+    val stripViewport =
+        if (usePanorama && stripScaleX != 1f) {
+            model.placeViewport.copy(
+                promenadeFootYPt = model.placeViewport.promenadeFootYPt * (pxPerPt / stripPxPerPt)
+            )
+        } else {
+            model.placeViewport
+        }
+    if (model.effectiveTimezoneStops.size >= 2) {
+        val anchorUtc =
+            model.effectiveTimezoneStops.first().let {
+                state.localMinuteOfDay - it.utcOffsetMinutes
+            }
+        with(HorizonForegroundBuildingPainter) {
+            drawCyclicTimezoneSkyColumns(
+                stops = model.effectiveTimezoneStops,
+                utcMinutes = anchorUtc,
+                worldCircumferencePx =
+                    if (usePanorama) cacheKey.stripWidthPx.toFloat()
+                    else model.foregroundPlan.worldCircumferencePt * pxPerPt,
+                panOffsetPx = if (usePanorama) 0f else model.effectivePanOffsetPt * pxPerPt,
+            )
+        }
+    } else if (!hasDynamicSkyShader) {
+        drawWatercolorAtmosphereAndHillsStatic(
+            layout = layout,
+            grainBrush = model.grainBrush,
+            skyShaderBrush = null,
+            includeProceduralHills = !model.activeStudioScene,
+            includePaperGrain = !model.activeStudioScene,
+        )
+    } else if (!model.activeStudioScene) {
+        drawWatercolorAtmosphereAndHillsStatic(
+            layout = layout,
+            grainBrush = model.grainBrush,
+            skyShaderBrush = null,
+            includeProceduralHills = true,
+            includePaperGrain = true,
+            skipSkyBaseWash = true,
+        )
+    }
+    if (model.activeStudioScene) {
+        if (isMultiPlace) {
+            with(HorizonForegroundBuildingPainter) {
+                drawCyclicMultiPlacePanorama(
+                    placeIds = model.distinctPlaceIds,
+                    viewport = stripViewport,
+                    pxPerPt = stripPxPerPt,
+                    localMinuteOfDay = state.localMinuteOfDay,
+                    expandFraction = layout.expandFraction,
+                    skyWash = layout.skyWash,
+                    aloneTimeActive = state.aloneTimeActive,
+                    worldCircumferencePt = model.foregroundPlan.worldCircumferencePt,
+                    panOffsetPt = if (usePanorama) 0f else model.effectivePanOffsetPt,
+                    isPanoramicStrip = usePanorama,
+                )
+            }
+        } else {
+            with(HorizonFlattenedWorldPainter) {
+                if (model.resolvedPlaceScene != null) {
+                    drawResponsivePlaceScene(
+                        scene = model.resolvedPlaceScene,
+                        viewport = model.placeViewport,
+                        pxPerPt = pxPerPt,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        expandFraction = layout.expandFraction,
+                        skyWash = layout.skyWash,
+                        aloneTimeActive = state.aloneTimeActive,
+                    )
+                } else if (model.resolvedGeoBiome != null) {
+                    drawGeoBiomeFallbackScene(
+                        place = model.resolvedGeoBiome,
+                        viewport = model.placeViewport,
+                        pxPerPt = pxPerPt,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        skyWash = layout.skyWash,
+                        aloneTimeActive = state.aloneTimeActive,
+                    )
+                }
+            }
+        }
+        if (isMultiPlace && !usePanorama) {
+            drawForegroundBuildingsWithGlaze(state, layout, model)
+        }
+        drawRect(brush = model.grainBrush)
+    } else {
+        drawHorizonLegacyBackdrop(layout = layout, metrics = metrics, atmo = atmo)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHorizonLegacyBackdrop(
+    layout: HorizonSceneLayout,
+    metrics: PromenadeHorizonMetrics,
+    atmo: HorizonAtmosphereSpec,
+) {
+    drawMidgroundStreetInfillAndHedge(layout = layout)
+    layout.structures.forEach { st ->
+        val promenadeSt =
+            st.copy(
+                baselineYPt = metrics.groundYPt,
+                widthPt = st.widthPt * metrics.buildingScaleMultiplier,
+                heightPt = st.heightPt * metrics.buildingScaleMultiplier,
+            )
+        drawIllustratedStructure(promenadeSt, layout.skyWash, 0.35f, true)
+    }
+    drawStreetLampsAndFestoonStrings(layout = layout)
+    drawCobblestoneAndGardenApron(
+        layout = layout,
+        metrics = metrics,
+        atmo = atmo,
+        ripplePhase = 0.35f,
     )
 }
 
@@ -743,18 +930,20 @@ private fun rememberIsLifecycleResumed(): Boolean {
 
 @Composable
 private fun rememberHorizonAmbientPhaseState(paused: Boolean): State<Float> {
-    if (paused) return rememberUpdatedState(0.35f)
-    val infinite = rememberInfiniteTransition(label = "HorizonAmbientWave")
-    return infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 3600, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "HorizonRipplePhase",
-    )
+    val phase = remember { Animatable(0.35f) }
+    LaunchedEffect(paused) {
+        if (paused) return@LaunchedEffect
+        while (isActive) {
+            val remainingMs =
+                ((1f - phase.value).coerceIn(0f, 1f) * 3600f).roundToInt().coerceAtLeast(16)
+            phase.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = remainingMs, easing = LinearEasing),
+            )
+            phase.snapTo(0f)
+        }
+    }
+    return phase.asState()
 }
 
 @Composable

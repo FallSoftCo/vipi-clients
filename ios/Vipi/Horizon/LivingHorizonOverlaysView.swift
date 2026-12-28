@@ -48,12 +48,37 @@ struct HorizonLampInteractiveOverlay: View {
     }
 }
 
+public enum HorizonOverlayBounds: Sendable {
+    public static let friendPillBottomMarginPt: CGFloat = 8
+
+    /// Clamps the promenade friend hit-box center Y (whose name pill sits at the bottom edge)
+    /// strictly inside `[0, canvasHeightPt - bottomSafeInsetPt - marginPt]` so pills stay legible
+    /// in short landscape viewports and clear of the home indicator.
+    public static func clampedFriendHitCenterYPt(
+        groundYPt: CGFloat,
+        charHeightPt: CGFloat,
+        hitHeightPt: CGFloat,
+        canvasHeightPt: CGFloat,
+        bottomSafeInsetPt: CGFloat = 0,
+        marginPt: CGFloat = friendPillBottomMarginPt
+    ) -> CGFloat {
+        let rawCenterY = groundYPt - charHeightPt * 0.5 + 2
+        let safeInset = bottomSafeInsetPt.isFinite ? max(0, bottomSafeInsetPt) : 0
+        let safeCanvasH = canvasHeightPt.isFinite ? max(hitHeightPt, canvasHeightPt) : hitHeightPt
+        let maxBottomY = max(hitHeightPt, safeCanvasH - safeInset - marginPt)
+        let minCenterY = hitHeightPt * 0.5
+        let maxCenterY = max(minCenterY, maxBottomY - hitHeightPt * 0.5)
+        return min(max(rawCenterY, minCenterY), maxCenterY)
+    }
+}
+
 struct HorizonPromenadeFriendOverlay: View {
     let orb: HorizonPeerOrbLayout
     let layout: HorizonSceneLayout
     let footYPtOverride: CGFloat?
     let characterHeightPtOverride: CGFloat?
     let isFocused: Bool
+    var bottomSafeInsetPt: CGFloat = 0
     let onTap: () -> Void
 
     var body: some View {
@@ -64,7 +89,13 @@ struct HorizonPromenadeFriendOverlay: View {
         let groundY = (footYPtOverride ?? metrics.groundYPt) + (isFocused ? 2.5 : 0)
         let hitW = max(charH * 0.88, 44)
         let hitH = max(charH + 20, 44)
-        let centerY = groundY - charH * 0.5 + 2
+        let centerY = HorizonOverlayBounds.clampedFriendHitCenterYPt(
+            groundYPt: groundY,
+            charHeightPt: charH,
+            hitHeightPt: hitH,
+            canvasHeightPt: layout.canvasHeightPt,
+            bottomSafeInsetPt: bottomSafeInsetPt
+        )
         Button(action: onTap) {
             VStack {
                 Spacer(minLength: 0)

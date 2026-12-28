@@ -530,15 +530,24 @@ private fun SpatialFloorHorizonFullStage(
                     )
                 }
             }
-            LivingHorizonCanvas(
-                state =
-                    horizonUiState.copy(
-                        expandFraction = coordinator.horizonExpandFraction.coerceIn(0.35f, 1f),
-                        fullFillHeightDp = (screenHeightDp - 96f).coerceAtLeast(360f),
-                    ),
-                actions = horizonActions,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth()
+            ) {
+                val availableHeightDp =
+                    if (constraints.hasBoundedHeight && maxHeight.value.isFinite()) {
+                        maxHeight.value.coerceAtLeast(180f)
+                    } else {
+                        (screenHeightDp - 96f).coerceAtLeast(180f)
+                    }
+                LivingHorizonCanvas(
+                    state =
+                        horizonUiState.copy(
+                            expandFraction = coordinator.horizonExpandFraction.coerceIn(0.35f, 1f),
+                            fullFillHeightDp = availableHeightDp,
+                        ),
+                    actions = horizonActions,
+                )
+            }
             HorizonParcelUnwrapSlot(
                 session = coordinator.parcelSession,
                 actions = horizonActions.parcelActions,

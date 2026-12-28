@@ -385,6 +385,35 @@ internal fun DrawScope.drawWayfinderShimmer(
     )
 }
 
+internal object HorizonOverlayBounds {
+    const val FRIEND_PILL_BOTTOM_MARGIN_PT: Float = 8f
+
+    /**
+     * Clamps the promenade friend hit-box (which aligns the name pill to `BottomCenter`) strictly
+     * inside `[0, canvasHeightPt - bottomSafeInsetPt - marginPt]` so pills are never clipped in
+     * short landscape viewports or behind the bottom navigation/home indicator.
+     */
+    fun clampedFriendHitTopYPt(
+        groundYPt: Float,
+        bobYPt: Float,
+        charHeightPt: Float,
+        hitHeightPt: Float,
+        canvasHeightPt: Float,
+        bottomSafeInsetPt: Float = 0f,
+        marginPt: Float = FRIEND_PILL_BOTTOM_MARGIN_PT,
+    ): Float {
+        val rawTopY = groundYPt + bobYPt - charHeightPt - 4f
+        val safeBottomInset =
+            if (bottomSafeInsetPt.isFinite()) bottomSafeInsetPt.coerceAtLeast(0f) else 0f
+        val safeCanvasH =
+            if (canvasHeightPt.isFinite()) canvasHeightPt.coerceAtLeast(hitHeightPt)
+            else hitHeightPt
+        val maxBottomY = (safeCanvasH - safeBottomInset - marginPt).coerceAtLeast(hitHeightPt)
+        val maxTopY = (maxBottomY - hitHeightPt).coerceAtLeast(0f)
+        return rawTopY.coerceIn(0f, maxTopY)
+    }
+}
+
 @Composable
 internal fun HorizonPromenadeFriendHitNode(
     orb: HorizonPeerOrbLayout,
@@ -394,6 +423,7 @@ internal fun HorizonPromenadeFriendHitNode(
     footYPtOverride: Float?,
     characterHeightPtOverride: Float?,
     isFocused: Boolean,
+    bottomSafeInsetPt: Float = 0f,
     onTap: () -> Unit,
     avatarContent: (@Composable (HorizonPeerOrbLayout) -> Unit)?,
 ) {
@@ -425,7 +455,15 @@ internal fun HorizonPromenadeFriendHitNode(
                             layout.reduceMotion,
                         )
                     val centerX = orb.centerXPt + pose.xOffsetPt
-                    val topY = groundYPt + pose.bobYPt - charHeightPt - 4f
+                    val topY =
+                        HorizonOverlayBounds.clampedFriendHitTopYPt(
+                            groundYPt = groundYPt,
+                            bobYPt = pose.bobYPt,
+                            charHeightPt = charHeightPt,
+                            hitHeightPt = hitH,
+                            canvasHeightPt = layout.canvasHeightPt,
+                            bottomSafeInsetPt = bottomSafeInsetPt,
+                        )
                     IntOffset(
                         with(density) { (centerX - hitW * 0.5f).dp.roundToPx() },
                         with(density) { topY.dp.roundToPx() },

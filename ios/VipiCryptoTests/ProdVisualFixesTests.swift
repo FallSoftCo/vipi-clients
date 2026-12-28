@@ -89,14 +89,14 @@ final class ProdVisualFixesTests: XCTestCase {
         )
     }
 
-    func testLivingHorizonAnimationPolicyPausesWhenInactiveReducedOrIdleHeader() {
+    func testLivingHorizonAnimationPolicyPausesWhenInactiveReducedOrRestingIdle() {
         // Must pause when scene is inactive/backgrounded.
         XCTAssertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
                 scenePhaseActive: false,
                 reduceMotion: false,
                 isInteracting: true,
-                expandFraction: 1.0
+                inSettleWindow: true
             )
         )
         // Must pause when Reduce Motion is enabled.
@@ -105,33 +105,25 @@ final class ProdVisualFixesTests: XCTestCase {
                 scenePhaseActive: true,
                 reduceMotion: true,
                 isInteracting: true,
-                expandFraction: 1.0
+                inSettleWindow: true
             )
         )
-        // Must pause when resting idle inside compact chat header or Floor 0 inbox band.
+        // Must pause when resting completely idle after the settle window has elapsed.
         XCTAssertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
                 scenePhaseActive: true,
                 reduceMotion: false,
                 isInteracting: false,
-                expandFraction: 0.24
+                inSettleWindow: false
             )
         )
-        XCTAssertTrue(
-            LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-                scenePhaseActive: true,
-                reduceMotion: false,
-                isInteracting: false,
-                expandFraction: 0.0
-            )
-        )
-        // Must animate smoothly during active drag/pan or expanded ambient stage.
+        // Must animate smoothly at native refresh during active drag/pan or settle window.
         XCTAssertFalse(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
                 scenePhaseActive: true,
                 reduceMotion: false,
                 isInteracting: true,
-                expandFraction: 0.24
+                inSettleWindow: false
             )
         )
         XCTAssertFalse(
@@ -139,14 +131,17 @@ final class ProdVisualFixesTests: XCTestCase {
                 scenePhaseActive: true,
                 reduceMotion: false,
                 isInteracting: false,
-                expandFraction: 0.60
+                inSettleWindow: true
             )
         )
         XCTAssertNil(
-            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: true)
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: true, inSettleWindow: false)
+        )
+        XCTAssertNil(
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: false, inSettleWindow: true)
         )
         XCTAssertEqual(
-            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: false) ?? -1,
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: false, inSettleWindow: false) ?? -1,
             1.0 / 30.0,
             accuracy: 0.0001
         )

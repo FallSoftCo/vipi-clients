@@ -243,7 +243,7 @@ private struct SpatialHorizonFullStageView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let fullHeight = max(proxy.size.height - 88, 360)
+            let fullHeight = max(proxy.size.height - 88, 180)
             let uiState = SpatialShellProjection.buildHorizonUiState(
                 coordinator: coordinator, chat: chat, fullFillHeightPt: fullHeight,
                 expandOverride: max(coordinator.horizonExpandFraction, 0.35))

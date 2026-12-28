@@ -1,3 +1,4 @@
+import QuartzCore
 import SwiftUI
 import XCTest
 import VipiCore
@@ -211,27 +212,152 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertFalse(coordinator.compactedRiver)
     }
 
-    func testAnimationPolicyUsesNativeRefreshWhenInteractingAndSmooth30FpsWhenExpanded() {
-        XCTAssertNil(LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: true))
-        let passive = LivingHorizonAnimationPolicy.timelineIntervalSeconds(isInteracting: false)
+    func testAnimationPolicyUsesNativeRefreshWhenActiveOrSettlingAndPausesWhenIdle() {
+        XCTAssertGreaterThanOrEqual(LivingHorizonAnimationPolicy.settleWindowSeconds, 2.5)
+        XCTAssertLessThanOrEqual(LivingHorizonAnimationPolicy.settleWindowSeconds, 3.0)
+        XCTAssertNil(
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(
+                isInteracting: true, inSettleWindow: false))
+        XCTAssertNil(
+            LivingHorizonAnimationPolicy.timelineIntervalSeconds(
+                isInteracting: false, inSettleWindow: true))
+        let passive = LivingHorizonAnimationPolicy.timelineIntervalSeconds(
+            isInteracting: false, inSettleWindow: false)
         XCTAssertNotNil(passive)
         XCTAssertLessThanOrEqual(passive ?? 1.0, 1.0 / 30.0 + 0.0001)
 
         XCTAssertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-                scenePhaseActive: false, reduceMotion: false, isInteracting: true, expandFraction: 1.0))
+                scenePhaseActive: false, reduceMotion: false, isInteracting: true, inSettleWindow: true))
         XCTAssertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-                scenePhaseActive: true, reduceMotion: true, isInteracting: true, expandFraction: 1.0))
+                scenePhaseActive: true, reduceMotion: true, isInteracting: true, inSettleWindow: true))
+        // Resting completely idle after settle window pauses to 0 FPS across ALL floors.
         XCTAssertTrue(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-                scenePhaseActive: true, reduceMotion: false, isInteracting: false, expandFraction: 0.0))
+                scenePhaseActive: true, reduceMotion: false, isInteracting: false, inSettleWindow: false))
         XCTAssertFalse(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-                scenePhaseActive: true, reduceMotion: false, isInteracting: true, expandFraction: 0.0))
+                scenePhaseActive: true, reduceMotion: false, isInteracting: true, inSettleWindow: false))
         XCTAssertFalse(
             LivingHorizonAnimationPolicy.shouldPauseAmbientTimeline(
-                scenePhaseActive: true, reduceMotion: false, isInteracting: false, expandFraction: 0.6))
+                scenePhaseActive: true, reduceMotion: false, isInteracting: false, inSettleWindow: true))
+    }
+
+    func testMultiCityPanoramicStripHitsCacheWithZeroMissesAcrossTenPanOffsets() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let places = ["us/nyc/brooklyn/williamsburg", "uk/london/soho", "jp/tokyo/shibuya"]
+        let panOffsets: [CGFloat] = (0..<10).map { CGFloat($0) * 42 }
+        var firstImg: CGImage?
+        for (idx, panPt) in panOffsets.enumerated() {
+            let key = HorizonBackdropCacheKey(
+                widthPt: 375, heightPt: 260, scale: 2,
+                localMinuteOfDay: 600,
+                placeIds: places,
+                selfBuildingId: "brownstone_home",
+                peerBuildingIds: ["p1": "cafe_corner", "p2": "tea_house"],
+                foregroundBuildingIds: ["brownstone_home", "cafe_corner", "tea_house"],
+                expandFraction: 0.85,
+                darkTheme: false,
+                aloneTimeActive: false,
+                panOffsetPt: panPt,
+                activeStudioScene: true,
+                activeRitualWindow: false,
+                hasTimezoneStops: true,
+                worldCircumferencePt: 900
+            )
+            XCTAssertTrue(key.isPanoramicStrip)
+            XCTAssertEqual(key.panBucketPt, 0)
+            XCTAssertLessThanOrEqual(key.stripWidthPx, HorizonBackdropCacheKey.maxPanoramaStripPx)
+            XCTAssertEqual(key.buildingIds, [])
+            let img = cache.resolveBackdropImage(
+                key: key,
+                sizePt: CGSize(width: 900, height: 260)
+            ) { ctx, sz in
+                ctx.fill(Path(CGRect(origin: .zero, size: sz)), with: .color(.blue))
+            }
+            XCTAssertNotNil(img)
+            if idx == 0 {
+                firstImg = img
+            } else {
+                XCTAssertTrue(img === firstImg, "Pan offset \(panPt) must hit cached panorama strip")
+            }
+        }
+        XCTAssertEqual(cache.backdropCacheMisses, 1)
+        XCTAssertEqual(cache.backdropCacheHits, 9)
+
+        // Exceeding 2x maxPanoramaStripPx or non-finite falls back to pan-keyed viewport cache.
+        let fallback = HorizonBackdropCacheKey(
+            widthPt: 375, heightPt: 260, scale: 2,
+            localMinuteOfDay: 600,
+            placeIds: places,
+            selfBuildingId: nil,
+            peerBuildingIds: [:],
+            foregroundBuildingIds: [],
+            expandFraction: 0.85,
+            darkTheme: false,
+            aloneTimeActive: false,
+            panOffsetPt: 135,
+            activeStudioScene: true,
+            activeRitualWindow: false,
+            hasTimezoneStops: true,
+            worldCircumferencePt: 6_000
+        )
+        XCTAssertFalse(fallback.isPanoramicStrip)
+        XCTAssertEqual(fallback.panBucketPt, 135)
+        XCTAssertFalse(HorizonBackdropCacheKey.canCachePanoramaStrip(worldCircumferencePx: .nan, heightPx: 520))
+        XCTAssertEqual(
+            HorizonBackdropCacheKey.resolvePanoramaStripWidthPx(worldCircumferencePx: 6_000, heightPx: 520),
+            HorizonBackdropCacheKey.maxPanoramaStripPx
+        )
+    }
+
+    func testFriendNamePillClampsInsideLandscapeSafeArea() {
+        let hitH: CGFloat = 84
+        let centerLandscape = HorizonOverlayBounds.clampedFriendHitCenterYPt(
+            groundYPt: 306,
+            charHeightPt: 64,
+            hitHeightPt: hitH,
+            canvasHeightPt: 287,
+            bottomSafeInsetPt: 0
+        )
+        XCTAssertGreaterThanOrEqual(centerLandscape - hitH * 0.5, 0)
+        XCTAssertLessThanOrEqual(
+            centerLandscape + hitH * 0.5,
+            287 - HorizonOverlayBounds.friendPillBottomMarginPt + 0.001
+        )
+
+        let centerWithInset = HorizonOverlayBounds.clampedFriendHitCenterYPt(
+            groundYPt: 290,
+            charHeightPt: 64,
+            hitHeightPt: hitH,
+            canvasHeightPt: 287,
+            bottomSafeInsetPt: 21
+        )
+        XCTAssertGreaterThanOrEqual(centerWithInset - hitH * 0.5, 0)
+        XCTAssertLessThanOrEqual(
+            centerWithInset + hitH * 0.5,
+            287 - 21 - HorizonOverlayBounds.friendPillBottomMarginPt + 0.001
+        )
+    }
+
+    func testDisplayLinkFrameIntervalsOnDevice() {
+        let collector = DisplayLinkCollector(targetFrames: 24)
+        let exp = expectation(description: "Collect real CADisplayLink frame intervals")
+        collector.start {
+            exp.fulfill()
+        }
+        wait(for: [exp], timeout: 3.0)
+        collector.stop()
+
+        let deltas = collector.frameDeltasMs
+        XCTAssertGreaterThanOrEqual(deltas.count, 10, "Expected >= 10 real CADisplayLink frame intervals")
+        let sorted = deltas.sorted()
+        let p50 = sorted[sorted.count / 2]
+        let p95 = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))]
+        NSLog("[DisplayLinkProof] frames=%d p50=%.2fms p95=%.2fms max=%.2fms", deltas.count, p50, p95, sorted.last ?? 0)
+        XCTAssertLessThanOrEqual(p50, 20.0, "Expected smooth P50 frame delta <= 20ms, got \(p50)ms")
     }
 
     func testConversationWaterScenePausesOnListSurfaceCalmWatermarkAndRestingChats() {
@@ -348,5 +474,44 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertEqual(oversized?.height, 300)
         // LRU cache stays strictly bounded at maxEntries == 4.
         XCTAssertLessThanOrEqual(cache.cachedCount, 4)
+    }
+}
+
+@MainActor
+private final class DisplayLinkCollector: NSObject {
+    private let targetFrames: Int
+    private var link: CADisplayLink?
+    private var lastTimestamp: CFTimeInterval?
+    private var completion: (() -> Void)?
+    private(set) var frameDeltasMs: [Double] = []
+
+    init(targetFrames: Int) {
+        self.targetFrames = targetFrames
+    }
+
+    func start(onComplete: @escaping () -> Void) {
+        self.completion = onComplete
+        let dl = CADisplayLink(target: self, selector: #selector(step(_:)))
+        self.link = dl
+        dl.add(to: .main, forMode: .common)
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+        completion = nil
+    }
+
+    @objc private func step(_ sender: CADisplayLink) {
+        let ts = sender.timestamp
+        if let prev = lastTimestamp {
+            frameDeltasMs.append((ts - prev) * 1000.0)
+        }
+        lastTimestamp = ts
+        if frameDeltasMs.count >= targetFrames {
+            let cb = completion
+            stop()
+            cb?()
+        }
     }
 }
