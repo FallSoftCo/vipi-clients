@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -1393,8 +1394,94 @@ class CellRoutingAffinityAppTest {
                 )
             )
             assertEquals(2, cellCalls.get())
+
+            // Backwards/stale timestamp after accepted attempt must NOT bypass cooldown or rewind
+            // lastAttemptMonoMs.
+            assertFalse(
+                co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                    gate = gate,
+                    client = client,
+                    records = records,
+                    device = null,
+                    nowMonoMs = 39_999L,
+                    shouldCommit = { true },
+                )
+            )
+            assertEquals(2, cellCalls.get())
         } finally {
             release.countDown()
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun h3CellAffinityRefreshGateIsAtomicUnderContentionAndReleasesOnCancel(): Unit = runBlocking {
+        val gate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+        val winners = AtomicInteger(0)
+        val start = CountDownLatch(1)
+        val threads =
+            (0 until 16).map { idx ->
+                Thread {
+                    start.await()
+                    if (gate.tryAcquire(10_000L + idx)) winners.incrementAndGet()
+                }
+                    .also { it.start() }
+            }
+        start.countDown()
+        threads.forEach { it.join() }
+        assertEquals(1, winners.get())
+        gate.release()
+        // Stale timestamp must stay suppressed inside cooldown.
+        assertFalse(gate.tryAcquire(9_999L))
+        // Cancellation inside refreshHomeCellAffinityWithGate must always release in-flight flag.
+        val entered = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/cell") { exchange ->
+            entered.countDown()
+            Thread.sleep(500)
+            val bytes = """{"detail":"Not Found"}""".toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(404, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        try {
+            val records = makePrivateRecords()
+            records.write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", "user_h3_cancel")
+                        .put("accessToken", "tok")
+                        .put("refreshToken", "rt")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+            val auth = Authentication(appContextOrNull = null, records = records)
+            val client =
+                ServiceClient(
+                    auth,
+                    "user_h3_cancel",
+                    http = makeLoopbackClient(server.address.port),
+                )
+            val cancelGate = co.fallsoft.vipi.chat.CellAffinityRefreshGate(cooldownMs = 30_000L)
+            val job =
+                launch(Dispatchers.IO) {
+                    co.fallsoft.vipi.chat.refreshHomeCellAffinityWithGate(
+                        gate = cancelGate,
+                        client = client,
+                        records = records,
+                        device = null,
+                        nowMonoMs = 1_000L,
+                        shouldCommit = { true },
+                    )
+                }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            job.cancel()
+            job.join()
+            // Once cooldown expires, gate must NOT be stuck in-flight.
+            assertTrue(cancelGate.tryAcquire(31_000L))
+            cancelGate.release()
+        } finally {
             server.stop(0)
         }
     }

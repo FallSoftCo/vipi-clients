@@ -909,6 +909,7 @@ final class CellRoutingAffinityTests: XCTestCase {
         XCTAssertNil(auth.errorMessage)
         XCTAssertEqual(postCount, 2)
         XCTAssertEqual(pinOnSecondPost, "https://eu.api.mambovipi.app")
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
         XCTAssertEqual(auth.session?.userID, "user_new_link_c1")
 
         // Case 2: Repeated 409 account_exists_on_other_cell is strictly bounded to 2 POSTs.
@@ -978,6 +979,7 @@ final class CellRoutingAffinityTests: XCTestCase {
         XCTAssertNil(auth.errorMessage)
         XCTAssertEqual(postCount, 3)
         XCTAssertEqual(pinOnThirdPost, "https://ash.api.mambovipi.app")
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://ash.api.mambovipi.app")
 
         // Case 5: 409 -> pin -> 401 -> refresh -> succeeds in exactly 3 POSTs.
         CellRoutingStore.clearPinnedHomeCellURL()
@@ -1012,6 +1014,7 @@ final class CellRoutingAffinityTests: XCTestCase {
         await auth.resumeFallsoftLink()
         XCTAssertNil(auth.errorMessage)
         XCTAssertEqual(postCount, 3)
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
         XCTAssertEqual(auth.session?.userID, "user_new_link_c1")
     }
 

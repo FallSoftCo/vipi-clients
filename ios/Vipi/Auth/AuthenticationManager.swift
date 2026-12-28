@@ -678,7 +678,6 @@ import WorkOS
                 generation == sessionGeneration
             else { throw SessionFailure.accountChanged }
             if session?.isBound(to: .fallsoftVipiProduction, subject: next.userID) != true {
-                CellRoutingStore.clearPinnedHomeCellURL()
                 ServerClock.shared.reset()
                 sessionGeneration = UUID()
                 refreshID = UUID()
@@ -752,7 +751,6 @@ import WorkOS
         guard let saved = try storedSession(), saved.isBound(to: .fallsoftVipiProduction, subject: next.userID),
             saved.accessToken == next.accessToken, saved.refreshToken == next.refreshToken
         else { throw SessionFailure.accountChanged }
-        CellRoutingStore.clearPinnedHomeCellURL()
         ServerClock.shared.reset()
         sessionGeneration = UUID()
         refreshID = UUID()

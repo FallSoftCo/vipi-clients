@@ -676,10 +676,12 @@ internal suspend fun ChatSession.startSession() {
                 CellRoutingStore.getActivePinnedUrl() == null
         ) {
             attemptedPreMeCellRefresh = true
-            CellRoutingStore.refreshFromService(
-                serviceClient = serviceClient,
+            refreshHomeCellAffinityWithGate(
+                gate = cellRefreshGate,
+                client = serviceClient,
                 records = sessionRecords,
                 device = sessionCore?.device,
+                nowMonoMs = System.nanoTime() / 1_000_000L,
                 shouldCommit = { !isSessionClosed },
             )
             currentCoroutineContext().ensureActive()
@@ -715,25 +717,26 @@ internal const val CELL_AFFINITY_RETRY_COOLDOWN_MS = ChatSession.PUSH_VERIFY_THR
 internal class CellAffinityRefreshGate(
     private val cooldownMs: Long = CELL_AFFINITY_RETRY_COOLDOWN_MS
 ) {
-    private val inFlight = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val lastAttemptMonoMs = java.util.concurrent.atomic.AtomicLong(Long.MIN_VALUE)
+    private var inFlight = false
+    private var lastAttemptMonoMs = Long.MIN_VALUE
 
+    @Synchronized
     fun tryAcquire(nowMonoMs: Long): Boolean {
-        val lastAttempt = lastAttemptMonoMs.get()
+        if (inFlight) return false
         if (
-            lastAttempt != Long.MIN_VALUE &&
-                nowMonoMs >= lastAttempt &&
-                nowMonoMs - lastAttempt < cooldownMs
+            lastAttemptMonoMs != Long.MIN_VALUE &&
+                (nowMonoMs < lastAttemptMonoMs || nowMonoMs - lastAttemptMonoMs < cooldownMs)
         ) {
             return false
         }
-        if (!inFlight.compareAndSet(false, true)) return false
-        lastAttemptMonoMs.set(nowMonoMs)
+        inFlight = true
+        lastAttemptMonoMs = nowMonoMs
         return true
     }
 
+    @Synchronized
     fun release() {
-        inFlight.set(false)
+        inFlight = false
     }
 }
 
@@ -770,20 +773,22 @@ internal fun refreshHomeCellAffinityBestEffort(
     if (session.isSessionClosed || !client.useDynamicHomeCell) return
     val gate = session.cellRefreshGate
     if (!gate.tryAcquire(nowMonoMs)) return
-    session.sessionMediaScope.launch {
-        try {
-            if (!session.isSessionClosed) {
-                CellRoutingStore.refreshFromService(
-                    serviceClient = client,
-                    records = session.sessionRecords,
-                    device = session.sessionCore?.device,
-                    shouldCommit = { !session.isSessionClosed },
-                )
+    val job =
+        session.sessionMediaScope.launch {
+            try {
+                if (!session.isSessionClosed) {
+                    CellRoutingStore.refreshFromService(
+                        serviceClient = client,
+                        records = session.sessionRecords,
+                        device = session.sessionCore?.device,
+                        shouldCommit = { !session.isSessionClosed },
+                    )
+                }
+            } finally {
+                gate.release()
             }
-        } finally {
-            gate.release()
         }
-    }
+    job.invokeOnCompletion { gate.release() }
 }
 
 internal fun isActionableSessionError(error: Exception): Boolean =

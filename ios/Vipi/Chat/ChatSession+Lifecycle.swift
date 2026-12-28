@@ -515,10 +515,17 @@ extension ChatSession {
                 CellRoutingStore.pinnedHomeCellURL() == nil
             {
                 didPreMeCellRefresh = true
-                let outcome = await client.refreshHomeCellAffinity(
-                    device: core?.device,
-                    shouldCommit: { [weak self] in self?.closed == false }
-                )
+                let nowUptime = ProcessInfo.processInfo.systemUptime
+                cellRefreshInFlight = true
+                lastCellRefreshUptime = nowUptime
+                let outcome: ServiceClient.CellAffinityOutcome
+                do {
+                    defer { cellRefreshInFlight = false }
+                    outcome = await client.refreshHomeCellAffinity(
+                        device: core?.device,
+                        shouldCommit: { [weak self] in self?.closed == false }
+                    )
+                }
                 try Task.checkCancellation()
                 guard !closed else {
                     busy = false
