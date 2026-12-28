@@ -699,4 +699,58 @@ class CellRoutingAffinityAppTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun meshBootstrapDefaultsAndServerClockTrustMeshAndRegionalCells() {
+        val bootstrapHost =
+            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL.removePrefix("https://")
+                .substringBefore('/')
+                .substringBefore(':')
+        assertEquals(
+            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL,
+            co.fallsoft.vipi.broadcasts.BroadcastsApiClient.DEFAULT_ENDPOINT,
+        )
+        assertEquals(bootstrapHost, ServerClock.TRUSTED_HOST)
+
+        val meshClock =
+            ServerClock(
+                trustedHost = "mesh.api.mambovipi.app",
+                wallClockMs = { 1_750_000_000_000L },
+                monoClockMs = { 1_000L },
+            )
+        val meshSample = 1_750_000_005_000L
+        assertTrue(
+            meshClock.recordAuthenticatedSample(
+                serverNowMs = meshSample,
+                rttMs = 20L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://mesh.api.mambovipi.app/v1/cell".toHttpUrl(),
+                expectedBaseUrl = "https://mesh.api.mambovipi.app".toHttpUrl(),
+                localWallMs = 1_750_000_000_000L,
+                monoMs = 1_000L,
+            )
+        )
+        assertTrue(
+            meshClock.recordAuthenticatedSample(
+                serverNowMs = meshSample + 1_000L,
+                rttMs = 20L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://ash.api.mambovipi.app/v1/me".toHttpUrl(),
+                expectedBaseUrl = "https://ash.api.mambovipi.app".toHttpUrl(),
+                localWallMs = 1_750_000_001_000L,
+                monoMs = 2_000L,
+            )
+        )
+        assertFalse(
+            meshClock.recordAuthenticatedSample(
+                serverNowMs = meshSample + 99_000L,
+                rttMs = 20L,
+                fromExplicitEndpoint = true,
+                responseUrl = "https://sandbox.api.mambovipi.app/v1/me".toHttpUrl(),
+                expectedBaseUrl = "https://sandbox.api.mambovipi.app".toHttpUrl(),
+                localWallMs = 1_750_000_002_000L,
+                monoMs = 3_000L,
+            )
+        )
+    }
 }

@@ -715,6 +715,9 @@ extension ChatSession {
         }
         busy = false
         if ready {
+            if CellRoutingStore.pinnedHomeCellURL() == nil {
+                refreshHomeCellAffinityBestEffort()
+            }
             if serverReportedPushUnregistered {
                 await PushNotifications.shared.recoverRetiredRegistration(for: self)
             }

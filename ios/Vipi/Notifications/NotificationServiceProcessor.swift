@@ -20,7 +20,10 @@ final class NotificationServiceRefuseRedirects: NSObject, URLSessionTaskDelegate
 final class NotificationServiceProcessor: @unchecked Sendable {
     static let replyCategoryIdentifier = "vipi.message.reply"
     static let maxEnvelopeBytes = 800_000
-    static let defaultEndpoint = URL(string: "https://api.mambovipi.app/v1/notifications/envelope")!
+    static let defaultEndpoint = URL(
+        string: "/v1/notifications/envelope",
+        relativeTo: URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+    )!.absoluteURL
 
     static func envelopeEndpoint(for baseEndpoint: URL) -> URL {
         URL(string: "/v1/notifications/envelope", relativeTo: baseEndpoint)?.absoluteURL ?? defaultEndpoint

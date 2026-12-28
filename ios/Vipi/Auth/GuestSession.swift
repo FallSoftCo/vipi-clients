@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 import os
 
 /// Canonical protocol constants mirroring `qa/protocol/guest-vectors-v1.json`
@@ -450,7 +451,7 @@ enum GuestFlowState: Equatable, Sendable {
 /// Ephemeral redirect-refusing HTTP client for `/v1/guest/*` routes, reusing
 /// `ServiceClient.makeEphemeralSession` and `BoundedHTTPClient.data`.
 final class GuestSessionAPI: Sendable {
-    static let defaultEndpoint = URL(string: "https://api.mambovipi.app")!
+    static let defaultEndpoint = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
     private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "guest")
     private let endpoint: URL
     private let protocolClasses: [AnyClass]?

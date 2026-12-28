@@ -55,7 +55,7 @@ internal class ForegroundInboxEvents(
             )
         }
     private val lifecycleLock = Any()
-    private var job: Job? = null
+    @Volatile private var job: Job? = null
     @Volatile private var started = false
     @Volatile private var generation = 0L
     @Volatile private var connectedBaseUrl: HttpUrl? = null
@@ -376,17 +376,17 @@ internal class ForegroundInboxEvents(
     private data class End(val code: Int, val openedForMs: Long, val retryAfterMs: Long? = null)
 
     internal fun reconnectIfEndpointChanged() {
+        val previousJob: Job?
         synchronized(lifecycleLock) {
             if (!started || job?.isActive != true) return
             val desired = activeBaseUrl()
-            if (connectedBaseUrl != null && connectedBaseUrl != desired) {
-                val previousJob = job
-                connectedBaseUrl = null
-                val nextGen = ++generation
-                previousJob?.cancel()
-                job = launchLoopLocked(nextGen)
-            }
+            if (connectedBaseUrl == null || connectedBaseUrl == desired) return
+            previousJob = job
+            connectedBaseUrl = null
+            val nextGen = ++generation
+            job = launchLoopLocked(nextGen)
         }
+        previousJob?.cancel()
     }
 
     fun stop() {

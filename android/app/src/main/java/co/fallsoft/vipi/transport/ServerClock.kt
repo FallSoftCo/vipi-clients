@@ -236,8 +236,11 @@ internal class ServerClock(
     ): Long = maxOf(localWallMs, effectiveServerNowMs(localWallMs, monoMs))
 
     companion object {
+        val TRUSTED_HOST: String =
+            CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL.removePrefix("https://")
+                .substringBefore('/')
+                .substringBefore(':')
         val shared = ServerClock()
-        const val TRUSTED_HOST = "api.mambovipi.app"
         const val MAX_RTT_MS = 10_000L
         const val MAX_WALL_JUMP_MS = 30_000L
         const val EXPLICIT_SAMPLE_PREFERENCE_MS = 10L * 60L * 1_000L

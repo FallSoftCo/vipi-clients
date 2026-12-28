@@ -353,4 +353,41 @@ final class CellRoutingAffinityTests: XCTestCase {
         bridge.detach()
         XCTAssertEqual(bridge.serviceBaseEndpoint, ServiceClient.defaultBaseURL)
     }
+
+    @MainActor
+    func testSecondaryClientDefaultsAndMeshServerClockFollowBootstrapPolicy() {
+        let bootstrapURL = URL(string: CellRoutingPolicy.defaultBootstrapBaseURL)!
+        XCTAssertEqual(ServiceClient.defaultBaseURL, bootstrapURL)
+        XCTAssertEqual(BroadcastsApiClient.defaultBaseURL, bootstrapURL)
+        XCTAssertEqual(GuestSessionAPI.defaultEndpoint, bootstrapURL)
+        XCTAssertEqual(
+            NotificationServiceProcessor.defaultEndpoint,
+            NotificationServiceProcessor.envelopeEndpoint(for: bootstrapURL)
+        )
+        XCTAssertEqual(ServerClock.trustedHost, bootstrapURL.host)
+
+        let meshClock = ServerClock(trustedHost: "mesh.api.mambovipi.app")
+        let baseWall: Int64 = 1_750_000_000_000
+        let sampleMs: Int64 = 1_750_000_005_000
+        meshClock.recordAuthenticatedSample(
+            serverNowMs: sampleMs,
+            rttMs: 20,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://mesh.api.mambovipi.app/v1/cell"),
+            expectedBaseURL: URL(string: "https://mesh.api.mambovipi.app"),
+            localWallMs: baseWall,
+            monoMs: 1_000
+        )
+        XCTAssertEqual(meshClock.effectiveServerNowMs(localWallMs: baseWall, monoMs: 1_000), sampleMs + 10)
+        meshClock.recordAuthenticatedSample(
+            serverNowMs: sampleMs + 99_000,
+            rttMs: 20,
+            fromExplicitEndpoint: true,
+            responseURL: URL(string: "https://sandbox.api.mambovipi.app/v1/me"),
+            expectedBaseURL: URL(string: "https://sandbox.api.mambovipi.app"),
+            localWallMs: baseWall,
+            monoMs: 2_000
+        )
+        XCTAssertEqual(meshClock.effectiveServerNowMs(localWallMs: baseWall, monoMs: 2_000), sampleMs + 1_010)
+    }
 }

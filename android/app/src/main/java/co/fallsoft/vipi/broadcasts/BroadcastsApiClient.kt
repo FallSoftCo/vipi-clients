@@ -427,7 +427,8 @@ internal class BroadcastsApiClient(
             }
 
     companion object {
-        const val DEFAULT_ENDPOINT = "https://api.mambovipi.app"
+        const val DEFAULT_ENDPOINT =
+            co.fallsoft.vipi.auth.CellRoutingPolicy.DEFAULT_BOOTSTRAP_BASE_URL
         const val PATH_BROADCASTS = "/v1/broadcasts"
         const val PATH_BROADCASTS_ACK = "/v1/broadcasts/ack"
         private const val SCOPE_SEND = "broadcasts-send"
