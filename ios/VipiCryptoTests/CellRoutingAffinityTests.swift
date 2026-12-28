@@ -1067,6 +1067,91 @@ final class CellRoutingAffinityTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(cellCalls.withLock { $0 }, 2)
     }
+
+    @MainActor
+    func testMNew1EventsOnConnectedRetriesCellAffinityUntilPinnedForFullAndGuest() async throws {
+        defer { CellRoutingStore.clearPinnedHomeCellURL() }
+        CellRoutingStore.clearPinnedHomeCellURL()
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-mnew1-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let cellCalls = OSAllocatedUnfairLock(initialState: 0)
+        CellStubURLProtocol.handler = { req in
+            guard req.url?.path == "/v1/cell" else {
+                let resp = HTTPURLResponse(
+                    url: req.url!, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil
+                )!
+                return (resp, Data(#"{"detail":"Not Found"}"#.utf8))
+            }
+            let attempt = cellCalls.withLock { state -> Int in
+                state += 1
+                return state
+            }
+            if attempt == 1 {
+                let resp = HTTPURLResponse(
+                    url: req.url!, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil
+                )!
+                return (resp, Data(#"{"detail":"Not Found"}"#.utf8))
+            }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            let body = Data(
+                """
+                {"cell_id":"us-ash-1","home_public_url":"https://eu.api.mambovipi.app"}
+                """.utf8
+            )
+            return (resp, body)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let auth = StaticTokenSource()
+        let client = try ServiceClient(
+            authentication: auth,
+            userID: "user_mnew1_ios",
+            protocolClasses: [CellStubURLProtocol.self]
+        )
+        let chat = try ChatSession(api: client, userID: "user_mnew1_ios")
+        defer { try? chat.close() }
+        let vault = try MessageVault(account: UUID(), directory: tempDir)
+        let core = try MessagingCore(vault: vault)
+        chat.vault = vault
+        chat.core = core
+
+        // Unpinned full account triggers one GET /v1/cell and resets outbox retry backoff.
+        chat.isGuestAccount = false
+        chat.outboxRetryAttempt = 4
+        await chat.handleEventsConnected(nowUptime: 100.0)
+        XCTAssertEqual(chat.outboxRetryAttempt, 0)
+        // Burst reconnects within the 30s cooldown (full and guest) coalesce to the single request.
+        await chat.handleEventsConnected(nowUptime: 105.0)
+        chat.isGuestAccount = true
+        await chat.handleEventsConnected(nowUptime: 115.0)
+        for _ in 0..<25 where chat.cellRefreshInFlight {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(cellCalls.withLock { $0 }, 1)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL())
+
+        // After cooldown expires, guest account reconnect retries once and pins home cell.
+        await chat.handleEventsConnected(nowUptime: 130.0)
+        for _ in 0..<50 where CellRoutingStore.pinnedHomeCellURL() == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(cellCalls.withLock { $0 }, 2)
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(), "https://eu.api.mambovipi.app")
+
+        // Once pinned, future reconnects skip GET /v1/cell immediately for both guest and full accounts.
+        await chat.handleEventsConnected(nowUptime: 200.0)
+        chat.isGuestAccount = false
+        await chat.handleEventsConnected(nowUptime: 250.0)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(cellCalls.withLock { $0 }, 2)
+    }
 }
 
 @MainActor
