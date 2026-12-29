@@ -211,6 +211,16 @@ object HorizonFlattenedWorldPainter {
     fun skyHazeAlphaForNightGlow(nightGlow: Float): Float =
         (1f - nightGlow.coerceIn(0f, 1f) * 0.85f).coerceIn(0.14f, 1f)
 
+    internal fun isFullWidthSkyHazeBackdrop(
+        layerName: String,
+        prim: HorizonPackPrimitive,
+        viewBoxW: Float,
+    ): Boolean =
+        layerName == "sky_haze" &&
+            prim is HorizonPackPrimitive.Rect &&
+            prim.x <= viewBoxW * 0.05f &&
+            prim.w >= viewBoxW * 0.9f
+
     internal fun isTopClippedSunbeam(
         layerName: String,
         prim: HorizonPackPrimitive,
@@ -545,6 +555,7 @@ object HorizonFlattenedWorldPainter {
         layerOrder: List<String> = HorizonPlaceSceneStore.DEFAULT.layerOrder,
         includeSolarGlaze: Boolean = true,
         logicalWidthPx: Float = size.width,
+        skipSkyHazeBackdrop: Boolean = false,
     ) {
         val targetW = logicalWidthPx.coerceAtLeast(1f)
         val scalePx = viewport.scalePtPerUnit * pxPerPt
@@ -586,6 +597,12 @@ object HorizonFlattenedWorldPainter {
                 scale(scaleX = scalePx, scaleY = scalePx, pivot = Offset.Zero)
             }) {
                 for (prim in prims) {
+                    if (
+                        skipSkyHazeBackdrop &&
+                            isFullWidthSkyHazeBackdrop(layer, prim, scene.viewBoxW)
+                    ) {
+                        continue
+                    }
                     if (isTopClippedSunbeam(layer, prim, viewport.originYPt)) continue
                     drawPackPrimitive(prim, layerAlpha)
                 }

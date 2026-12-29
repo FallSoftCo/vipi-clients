@@ -411,6 +411,81 @@ object HorizonTimezonePanorama {
         )
     }
 
+    /**
+     * Periodic 360° circular sky column sampler for wrapped multi-city panoramas: wraps `xFrac`
+     * modulo `1.0` and cosine-blends across the `last -> first` wrap boundary so `t = 0.0` and `t =
+     * 1.0` match identically with zero vertical seam.
+     */
+    fun sampleCyclicSkyColumn(
+        xFrac: Float,
+        utcMinutes: Int,
+        stops: List<HorizonTimezoneStop>,
+    ): HorizonSkyColumnSample {
+        require(stops.isNotEmpty()) { "Timezone stops must not be empty" }
+        val rawSorted = stops.sortedBy { it.xFrac }
+        val ring =
+            when {
+                rawSorted.size >= 2 &&
+                    rawSorted.first().xFrac <= 0.001f &&
+                    rawSorted.last().xFrac >= 0.999f &&
+                    rawSorted.last().utcOffsetMinutes == rawSorted.first().utcOffsetMinutes ->
+                    rawSorted.dropLast(1)
+                rawSorted.size >= 2 &&
+                    rawSorted.first().xFrac <= 0.001f &&
+                    rawSorted.last().xFrac >= 0.999f ->
+                    rawSorted.mapIndexed { idx, s ->
+                        s.copy(xFrac = idx.toFloat() / rawSorted.size.toFloat())
+                    }
+                else ->
+                    rawSorted
+                        .map { s ->
+                            val wx = if (s.xFrac.isFinite()) ((s.xFrac % 1f) + 1f) % 1f else 0f
+                            s.copy(xFrac = wx)
+                        }
+                        .sortedBy { it.xFrac }
+            }
+        val x = if (xFrac.isFinite()) ((xFrac % 1f) + 1f) % 1f else 0f
+        val (s0, s1, t) =
+            if (ring.size == 1) {
+                Triple(ring[0], ring[0], 0f)
+            } else if (x < ring.first().xFrac) {
+                val a = ring.last()
+                val b = ring.first()
+                val span = (b.xFrac + 1f - a.xFrac).coerceAtLeast(0.0001f)
+                val raw = ((x + 1f - a.xFrac) / span).coerceIn(0f, 1f)
+                Triple(a, b, (1f - cos(raw * PI.toFloat())) * 0.5f)
+            } else if (x >= ring.last().xFrac) {
+                val a = ring.last()
+                val b = ring.first()
+                val span = (b.xFrac + 1f - a.xFrac).coerceAtLeast(0.0001f)
+                val raw = ((x - a.xFrac) / span).coerceIn(0f, 1f)
+                Triple(a, b, (1f - cos(raw * PI.toFloat())) * 0.5f)
+            } else {
+                val idx = ring.indexOfLast { it.xFrac <= x }.coerceIn(0, ring.lastIndex - 1)
+                val a = ring[idx]
+                val b = ring[idx + 1]
+                val span = (b.xFrac - a.xFrac).coerceAtLeast(0.0001f)
+                val raw = ((x - a.xFrac) / span).coerceIn(0f, 1f)
+                Triple(a, b, (1f - cos(raw * PI.toFloat())) * 0.5f)
+            }
+        val m0 = localMinuteOfDay(utcMinutes, s0.utcOffsetMinutes)
+        val m1 = localMinuteOfDay(utcMinutes, s1.utcOffsetMinutes)
+        val c0 = paletteForLocalMinute(m0)
+        val c1 = paletteForLocalMinute(m1)
+        val g0 = localNightGlowFactor(m0)
+        val g1 = localNightGlowFactor(m1)
+        val e0 = sunElevation(m0)
+        val e1 = sunElevation(m1)
+        return HorizonSkyColumnSample(
+            zenithArgb = lerpArgb(c0.first, c1.first, t),
+            midArgb = lerpArgb(c0.second, c1.second, t),
+            horizonArgb = lerpArgb(c0.third, c1.third, t),
+            nightGlow = g0 + (g1 - g0) * t,
+            sunElevation = e0 + (e1 - e0) * t,
+            localMinuteOfDay = if (t < 0.5f) m0 else m1,
+        )
+    }
+
     private fun paletteForLocalMinute(minOfDay: Int): Triple<Long, Long, Long> {
         val h = Math.floorMod(minOfDay, 1440) / 60f
         return when {

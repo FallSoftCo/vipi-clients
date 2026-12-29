@@ -160,6 +160,29 @@ object HorizonForegroundBuildingPainter {
         return ((x - (segLeft - feather)) / (2f * feather)).coerceIn(0f, 1f)
     }
 
+    /**
+     * Resolves 360° cyclic timezone stops aligned to the center `(idx + 0.5) / count` of each city
+     * slice in [drawCyclicMultiPlacePanorama] so seams — including the `last -> first` wrap at `0.0
+     * / 1.0` — sit at the exact 50/50 cosine midpoint between neighboring skies.
+     */
+    internal fun centeredCyclicTimezoneStops(
+        explicitStops: List<HorizonTimezoneStop>,
+        distinctPlaces: List<String>,
+    ): List<HorizonTimezoneStop> {
+        if (explicitStops.size >= 2) return explicitStops
+        if (distinctPlaces.size < 2) return emptyList()
+        val allPlaces =
+            distinctPlaces.mapNotNull(HorizonFlattenedWorldPainter::resolveGeoBiomeFallback)
+        if (allPlaces.size < 2) return emptyList()
+        return allPlaces.mapIndexed { idx, p ->
+            HorizonTimezoneStop(
+                xFrac = (idx + 0.5f) / allPlaces.size.toFloat(),
+                utcOffsetMinutes = p.utcOffsetMinutes,
+                cityLabel = p.name,
+            )
+        }
+    }
+
     fun DrawScope.drawCyclicTimezoneSkyColumns(
         stops: List<HorizonTimezoneStop>,
         utcMinutes: Int,
@@ -169,20 +192,6 @@ object HorizonForegroundBuildingPainter {
         logicalWidthPx: Float = size.width,
     ) {
         if (stops.isEmpty()) return
-        val sorted = stops.sortedBy { it.xFrac }
-        val first = sorted.first()
-        val last = sorted.last()
-        val cyclicStops =
-            if (
-                sorted.size >= 2 &&
-                    (last.xFrac < 0.999f || last.utcOffsetMinutes != first.utcOffsetMinutes)
-            ) {
-                sorted.mapIndexed { idx, s ->
-                    s.copy(xFrac = idx.toFloat() / sorted.size.toFloat())
-                } + HorizonTimezoneStop(1f, first.utcOffsetMinutes, first.cityLabel)
-            } else {
-                sorted
-            }
         val targetW = logicalWidthPx.coerceAtLeast(1f)
         val circ = worldCircumferencePx.coerceAtLeast(targetW)
         var x = 0f
@@ -192,8 +201,8 @@ object HorizonForegroundBuildingPainter {
                     x + columnWidthPx * 0.5f + panOffsetPx,
                     circ,
                 )
-            val frac = (ringPx / circ).coerceIn(0f, 1f)
-            val s = HorizonTimezonePanorama.sampleSkyColumn(frac, utcMinutes, cyclicStops)
+            val frac = ringPx / circ
+            val s = HorizonTimezonePanorama.sampleCyclicSkyColumn(frac, utcMinutes, stops)
             drawRect(
                 Brush.verticalGradient(
                     0f to Color(s.zenithArgb),
@@ -228,6 +237,11 @@ object HorizonForegroundBuildingPainter {
     ) {
         if (placeIds.isEmpty()) return
         val count = placeIds.size
+        val skipSkyHaze =
+            count >= 2 &&
+                placeIds.count {
+                    HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(it) != null
+                } >= 2
         val worldW =
             if (isPanoramicStrip) {
                 (worldCircumferencePt * pxPerPt).coerceAtLeast(size.width.coerceAtLeast(1f))
@@ -284,6 +298,7 @@ object HorizonForegroundBuildingPainter {
                         featherLeftEdge = false,
                         isPanoramicStrip = isPanoramicStrip,
                         worldWidthPx = worldW,
+                        skipSkyHazeBackdrop = skipSkyHaze,
                     )
                 )
             }
@@ -344,6 +359,7 @@ object HorizonForegroundBuildingPainter {
         val featherLeftEdge: Boolean = false,
         val isPanoramicStrip: Boolean = false,
         val worldWidthPx: Float = 0f,
+        val skipSkyHazeBackdrop: Boolean = false,
     )
 
     private fun DrawScope.drawCyclicPlaceSlice(p: CyclicSliceParams) {
@@ -399,6 +415,7 @@ object HorizonForegroundBuildingPainter {
                             layerOrder = p.layerOrder,
                             includeSolarGlaze = false,
                             logicalWidthPx = worldW,
+                            skipSkyHazeBackdrop = p.skipSkyHazeBackdrop,
                         )
                     } else if (p.geo != null) {
                         drawGeoBiomeFallbackScene(

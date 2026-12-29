@@ -59,6 +59,18 @@ enum HorizonFlattenedWorldPainter {
         min(1, max(0.14, 1 - min(max(nightGlow, 0), 1) * 0.85))
     }
 
+    nonisolated static func isFullWidthSkyHazeBackdrop(
+        layerName: String,
+        prim: HorizonPackPrimitive,
+        viewBoxW: Float
+    ) -> Bool {
+        guard layerName == "sky_haze" else { return false }
+        if case .rect(let x, _, let w, _, _, _, _, _) = prim {
+            return x <= viewBoxW * 0.05 && w >= viewBoxW * 0.9
+        }
+        return false
+    }
+
     nonisolated private static func isTopClippedSunbeam(
         layerName: String,
         prim: HorizonPackPrimitive,
@@ -380,6 +392,7 @@ enum HorizonFlattenedWorldPainter {
         aloneTimeActive: Bool = false,
         layerOrder: [String] = HorizonPlaceSceneStore.shared.layerOrder,
         includeSolarGlaze: Bool = true,
+        skipSkyHazeBackdrop: Bool = false,
         in context: inout GraphicsContext,
         size: CGSize
     ) {
@@ -412,6 +425,11 @@ enum HorizonFlattenedWorldPainter {
             layerCtx.translateBy(x: ox, y: oy + parallaxY * scale)
             layerCtx.scaleBy(x: scale, y: scale)
             for prim in prims {
+                if skipSkyHazeBackdrop
+                    && isFullWidthSkyHazeBackdrop(layerName: layer, prim: prim, viewBoxW: scene.viewBoxW)
+                {
+                    continue
+                }
                 if isTopClippedSunbeam(layerName: layer, prim: prim, originYPt: oy) { continue }
                 HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: layerAlpha, in: &layerCtx)
             }

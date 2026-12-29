@@ -60,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.horizon.HorizonForegroundBuildingPainter.centeredCyclicTimezoneStops
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -431,7 +432,7 @@ fun LivingHorizonCanvas(
             }
         val effectiveTimezoneStops =
             remember(state.timezoneStops, orderedDistinctPlaces) {
-                resolveEffectiveTimezoneStops(state.timezoneStops, orderedDistinctPlaces)
+                centeredCyclicTimezoneStops(state.timezoneStops, orderedDistinctPlaces)
             }
         val needsDynamicSkyShader =
             effectiveTimezoneStops.size < 2 && !(activeStudioScene && resolvedPlaceScene != null)
@@ -604,24 +605,6 @@ private data class HorizonBackdropRenderModel(
     val effectivePanOffsetPt: Float,
     val ambientMotionActive: Boolean,
 )
-
-private fun resolveEffectiveTimezoneStops(
-    explicitStops: List<HorizonTimezoneStop>,
-    distinctPlaces: List<String>,
-): List<HorizonTimezoneStop> {
-    if (explicitStops.size >= 2) return explicitStops
-    if (distinctPlaces.size < 2) return emptyList()
-    val allPlaces = distinctPlaces.mapNotNull(HorizonFlattenedWorldPainter::resolveGeoBiomeFallback)
-    if (allPlaces.size < 2) return emptyList()
-    val first = allPlaces.first()
-    return allPlaces.mapIndexed { idx, p ->
-        HorizonTimezoneStop(
-            xFrac = idx.toFloat() / allPlaces.size.toFloat(),
-            utcOffsetMinutes = p.utcOffsetMinutes,
-            cityLabel = p.name,
-        )
-    } + HorizonTimezoneStop(1f, first.utcOffsetMinutes, first.name)
-}
 
 @Composable
 private fun HorizonBackdropCanvas(

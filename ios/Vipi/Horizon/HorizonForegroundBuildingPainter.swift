@@ -190,6 +190,28 @@ enum HorizonForegroundBuildingPainter {
         return min(max((x - (segLeft - feather)) / (2 * feather), 0), 1)
     }
 
+    /// Resolves 360° cyclic timezone stops aligned to the center `(idx + 0.5) / count` of each
+    /// city slice in `drawCyclicMultiPlacePanorama` so seams — including the `last -> first` wrap
+    /// at `0.0 / 1.0` — sit at the exact 50/50 cosine midpoint between neighboring skies.
+    nonisolated static func centeredCyclicTimezoneStops(
+        explicitStops: [HorizonTimezoneStop],
+        distinctPlaceIds: [String]
+    ) -> [HorizonTimezoneStop] {
+        if explicitStops.count >= 2 { return explicitStops }
+        guard distinctPlaceIds.count >= 2 else { return [] }
+        let places = distinctPlaceIds.compactMap {
+            HorizonFlattenedWorldPainter.resolveGeoBiomeFallback($0)
+        }
+        guard places.count >= 2 else { return [] }
+        return places.enumerated().map { idx, p in
+            HorizonTimezoneStop(
+                xFrac: (Float(idx) + 0.5) / Float(places.count),
+                utcOffsetMinutes: p.utcOffsetMinutes,
+                cityLabel: p.name
+            )
+        }
+    }
+
     nonisolated static func drawCyclicTimezoneSkyColumns(
         stops: [HorizonTimezoneStop],
         utcMinutes: Int,
@@ -200,27 +222,6 @@ enum HorizonForegroundBuildingPainter {
         size: CGSize
     ) {
         guard !stops.isEmpty else { return }
-        let sorted = stops.sorted { $0.xFrac < $1.xFrac }
-        guard let first = sorted.first, let last = sorted.last else { return }
-        let cyclicStops: [HorizonTimezoneStop]
-        if sorted.count >= 2 && (last.xFrac < 0.999 || last.utcOffsetMinutes != first.utcOffsetMinutes) {
-            cyclicStops =
-                sorted.enumerated().map { idx, s in
-                    HorizonTimezoneStop(
-                        xFrac: Float(idx) / Float(sorted.count),
-                        utcOffsetMinutes: s.utcOffsetMinutes,
-                        cityLabel: s.cityLabel
-                    )
-                } + [
-                    HorizonTimezoneStop(
-                        xFrac: 1.0,
-                        utcOffsetMinutes: first.utcOffsetMinutes,
-                        cityLabel: first.cityLabel
-                    )
-                ]
-        } else {
-            cyclicStops = sorted
-        }
         let circ = max(max(1, size.width), worldCircumferencePt)
         var x: CGFloat = 0
         while x < size.width {
@@ -230,11 +231,11 @@ enum HorizonForegroundBuildingPainter {
                     Float(circ)
                 )
             )
-            let frac = Float(min(1, max(0, ringPt / circ)))
-            let s = HorizonTimezonePanorama.sampleSkyColumn(
+            let frac = Float(ringPt / circ)
+            let s = HorizonTimezonePanorama.sampleCyclicSkyColumn(
                 xFrac: frac,
                 utcMinutes: utcMinutes,
-                stops: cyclicStops
+                stops: stops
             )
             context.fill(
                 Path(CGRect(x: x, y: 0, width: columnWidth + 1, height: size.height)),
@@ -269,6 +270,9 @@ enum HorizonForegroundBuildingPainter {
     ) {
         guard !placeIds.isEmpty else { return }
         let count = placeIds.count
+        let skipSkyHaze =
+            count >= 2
+            && placeIds.filter { HorizonFlattenedWorldPainter.resolveGeoBiomeFallback($0) != nil }.count >= 2
         let circPt = isPanoramicStrip ? max(1, size.width) : max(max(1, size.width), worldCircumferencePt)
         let wrappedPan =
             isPanoramicStrip
@@ -316,6 +320,7 @@ enum HorizonForegroundBuildingPainter {
                         layerOrder: store.layerOrder,
                         featherLeftEdge: false,
                         isPanoramicStrip: isPanoramicStrip,
+                        skipSkyHazeBackdrop: skipSkyHaze,
                         renderScale: renderScale
                     )
                 )
@@ -358,6 +363,7 @@ enum HorizonForegroundBuildingPainter {
         let layerOrder: [String]
         var featherLeftEdge: Bool
         let isPanoramicStrip: Bool
+        let skipSkyHazeBackdrop: Bool
         let renderScale: CGFloat
     }
 
@@ -411,6 +417,7 @@ enum HorizonForegroundBuildingPainter {
                     aloneTimeActive: p.aloneTimeActive,
                     layerOrder: p.layerOrder,
                     includeSolarGlaze: false,
+                    skipSkyHazeBackdrop: p.skipSkyHazeBackdrop,
                     in: &layerCtx,
                     size: size
                 )

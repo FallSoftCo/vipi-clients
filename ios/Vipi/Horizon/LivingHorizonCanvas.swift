@@ -713,25 +713,10 @@ private struct HorizonWatercolorBackdropCanvas: View {
         stateStops: [HorizonTimezoneStop],
         distinctPlaceIds: [String]
     ) -> [HorizonTimezoneStop] {
-        if stateStops.count >= 2 { return stateStops }
-        guard distinctPlaceIds.count >= 2 else { return [] }
-        let places = distinctPlaceIds.compactMap {
-            HorizonFlattenedWorldPainter.resolveGeoBiomeFallback($0)
-        }
-        guard places.count >= 2, let first = places.first else { return [] }
-        return places.enumerated().map { idx, p in
-            HorizonTimezoneStop(
-                xFrac: Float(idx) / Float(places.count),
-                utcOffsetMinutes: p.utcOffsetMinutes,
-                cityLabel: p.name
-            )
-        } + [
-            HorizonTimezoneStop(
-                xFrac: 1.0,
-                utcOffsetMinutes: first.utcOffsetMinutes,
-                cityLabel: first.name
-            )
-        ]
+        HorizonForegroundBuildingPainter.centeredCyclicTimezoneStops(
+            explicitStops: stateStops,
+            distinctPlaceIds: distinctPlaceIds
+        )
     }
 
     var body: some View {

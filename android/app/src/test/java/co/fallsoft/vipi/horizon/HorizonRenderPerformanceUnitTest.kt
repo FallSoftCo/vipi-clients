@@ -1042,4 +1042,103 @@ class HorizonRenderPerformanceUnitTest {
         assertEquals(40f, vpCompact.characterHeightPt, 0.01f)
         assertEquals(68f, vpExpanded.characterHeightPt, 0.01f)
     }
+
+    @Test
+    fun cyclicTimezoneSkyColumnsWrapSeamlesslyAcrossZeroAndOneAndSkipFullWidthSkyHaze() {
+        val places = listOf("us/nyc/brooklyn/williamsburg", "de/berlin/mitte", "sg/singapore")
+        val stops =
+            HorizonForegroundBuildingPainter.centeredCyclicTimezoneStops(
+                explicitStops = emptyList(),
+                distinctPlaces = places,
+            )
+        assertEquals(3, stops.size)
+        assertEquals(1f / 6f, stops[0].xFrac, 0.0005f)
+        assertEquals(3f / 6f, stops[1].xFrac, 0.0005f)
+        assertEquals(5f / 6f, stops[2].xFrac, 0.0005f)
+
+        fun maxChannelDiff(a: Long, b: Long): Int =
+            listOf(16, 8, 0).maxOf { shift ->
+                kotlin.math.abs(((a ushr shift) and 0xFFL) - ((b ushr shift) and 0xFFL)).toInt()
+            }
+
+        // Across golden dusk (NYC ~19:00) -> night (Berlin ~01:00) -> dawn/morning (SG ~08:00),
+        // t = 0.0 and t = 1.0 MUST be identical and 0.999 -> 0.001 MUST blend smoothly.
+        for (utc in listOf(0, 360, 720, 1080, 1380)) {
+            val s0 = HorizonTimezonePanorama.sampleCyclicSkyColumn(0f, utc, stops)
+            val s1 = HorizonTimezonePanorama.sampleCyclicSkyColumn(1f, utc, stops)
+            assertEquals("zenith mismatch at utc=$utc", s0.zenithArgb, s1.zenithArgb)
+            assertEquals("mid mismatch at utc=$utc", s0.midArgb, s1.midArgb)
+            assertEquals("horizon mismatch at utc=$utc", s0.horizonArgb, s1.horizonArgb)
+
+            val beforeWrap = HorizonTimezonePanorama.sampleCyclicSkyColumn(0.999f, utc, stops)
+            val afterWrap = HorizonTimezonePanorama.sampleCyclicSkyColumn(0.001f, utc, stops)
+            assertTrue(
+                "zenith discontinuity across wrap at utc=$utc",
+                maxChannelDiff(beforeWrap.zenithArgb, afterWrap.zenithArgb) <= 3,
+            )
+            assertTrue(
+                "mid discontinuity across wrap at utc=$utc",
+                maxChannelDiff(beforeWrap.midArgb, afterWrap.midArgb) <= 3,
+            )
+            assertTrue(
+                "horizon discontinuity across wrap at utc=$utc",
+                maxChannelDiff(beforeWrap.horizonArgb, afterWrap.horizonArgb) <= 3,
+            )
+
+            // Every city slice center must show that city's exact local sky.
+            stops.forEachIndexed { idx, stop ->
+                val atCenter =
+                    HorizonTimezonePanorama.sampleCyclicSkyColumn(
+                        (idx + 0.5f) / stops.size,
+                        utc,
+                        stops,
+                    )
+                val expectedLocal =
+                    HorizonTimezonePanorama.localMinuteOfDay(utc, stop.utcOffsetMinutes)
+                assertEquals(expectedLocal, atCenter.localMinuteOfDay)
+            }
+        }
+
+        // Full-width sky_haze backdrop rects are skipped in multi-city cyclic panoramas, while
+        // clouds/sunbeams/narrow accents and other layers remain rendered.
+        val fullBackdrop =
+            HorizonPackPrimitive.Rect(
+                x = 0f,
+                y = 0f,
+                w = 960f,
+                h = 190f,
+                rx = 0f,
+                fillHex = "#5E5486",
+                gradient = null,
+                alpha = 1f,
+            )
+        val narrowCloudRect =
+            HorizonPackPrimitive.Rect(
+                x = 120f,
+                y = 20f,
+                w = 180f,
+                h = 16f,
+                rx = 8f,
+                fillHex = "#FDE4C8",
+                gradient = null,
+                alpha = 0.3f,
+            )
+        assertTrue(
+            HorizonFlattenedWorldPainter.isFullWidthSkyHazeBackdrop("sky_haze", fullBackdrop, 960f)
+        )
+        assertFalse(
+            HorizonFlattenedWorldPainter.isFullWidthSkyHazeBackdrop(
+                "sky_haze",
+                narrowCloudRect,
+                960f,
+            )
+        )
+        assertFalse(
+            HorizonFlattenedWorldPainter.isFullWidthSkyHazeBackdrop(
+                "ground_surface",
+                fullBackdrop,
+                960f,
+            )
+        )
+    }
 }

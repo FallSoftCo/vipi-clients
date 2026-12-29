@@ -163,4 +163,49 @@ final class HorizonBuildingPackV1Tests: XCTestCase {
         XCTAssertGreaterThan(HorizonWorldBiome.alpineMountain.profile.elevationJitterPt, 10)
         XCTAssertEqual(HorizonWorldBiome.denseMetropolis.profile.depthLayers, 2)
     }
+
+    func testCyclicSkyColumnWrapsSeamlesslyAcrossZeroAndOneForThreeTimezones() {
+        let centeredStops = [
+            HorizonTimezoneStop(xFrac: 1.0 / 6.0, utcOffsetMinutes: -240, cityLabel: "NYC"),
+            HorizonTimezoneStop(xFrac: 3.0 / 6.0, utcOffsetMinutes: 60, cityLabel: "Berlin"),
+            HorizonTimezoneStop(xFrac: 5.0 / 6.0, utcOffsetMinutes: 480, cityLabel: "Singapore")
+        ]
+        func maxChannelDiff(_ a: UInt32, _ b: UInt32) -> Int {
+            [UInt32(16), UInt32(8), UInt32(0)].map { shift in
+                abs(Int((a >> shift) & 0xFF) - Int((b >> shift) & 0xFF))
+            }.max() ?? 0
+        }
+
+        for utc in [0, 360, 720, 1080, 1380] {
+            let s0 = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+                xFrac: 0.0, utcMinutes: utc, stops: centeredStops)
+            let s1 = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+                xFrac: 1.0, utcMinutes: utc, stops: centeredStops)
+            XCTAssertEqual(s0.zenithArgb, s1.zenithArgb, "utc=\(utc)")
+            XCTAssertEqual(s0.midArgb, s1.midArgb, "utc=\(utc)")
+            XCTAssertEqual(s0.horizonArgb, s1.horizonArgb, "utc=\(utc)")
+
+            let beforeWrap = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+                xFrac: 0.999, utcMinutes: utc, stops: centeredStops)
+            let afterWrap = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+                xFrac: 0.001, utcMinutes: utc, stops: centeredStops)
+            XCTAssertLessThanOrEqual(maxChannelDiff(beforeWrap.zenithArgb, afterWrap.zenithArgb), 3)
+            XCTAssertLessThanOrEqual(maxChannelDiff(beforeWrap.midArgb, afterWrap.midArgb), 3)
+            XCTAssertLessThanOrEqual(maxChannelDiff(beforeWrap.horizonArgb, afterWrap.horizonArgb), 3)
+        }
+
+        // Legacy explicit stops with distinct city at x=1.0 still wrap without a hard seam.
+        let unclosed = [
+            HorizonTimezoneStop(xFrac: 0.0, utcOffsetMinutes: -240, cityLabel: "NYC"),
+            HorizonTimezoneStop(xFrac: 0.5, utcOffsetMinutes: 60, cityLabel: "Berlin"),
+            HorizonTimezoneStop(xFrac: 1.0, utcOffsetMinutes: 480, cityLabel: "Singapore")
+        ]
+        let uBefore = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+            xFrac: 0.999, utcMinutes: 1380, stops: unclosed)
+        let uAfter = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+            xFrac: 0.001, utcMinutes: 1380, stops: unclosed)
+        XCTAssertLessThanOrEqual(maxChannelDiff(uBefore.zenithArgb, uAfter.zenithArgb), 3)
+        XCTAssertLessThanOrEqual(maxChannelDiff(uBefore.midArgb, uAfter.midArgb), 3)
+        XCTAssertLessThanOrEqual(maxChannelDiff(uBefore.horizonArgb, uAfter.horizonArgb), 3)
+    }
 }
