@@ -48,6 +48,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var pendingShare: StagedShareManifest?
     let shareCoordinator = ShareHostCoordinator()
     let spatialShell: SpatialShellCoordinator
+    let myPhoneAi: MyPhoneAiStore
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -310,9 +311,14 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         return trusted.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }
     }
 
-    init(defaults: UserDefaults = .standard, translationServices: MessageTranslationServices? = nil) {
+    init(
+        defaults: UserDefaults = .standard,
+        translationServices: MessageTranslationServices? = nil,
+        myPhoneAi: MyPhoneAiStore? = nil
+    ) {
         let services = translationServices ?? MessageTranslationServices()
         self.translationServices = services
+        self.myPhoneAi = myPhoneAi ?? MyPhoneAiStore()
         onboardingLanguagePreparation = services.makePreparation()
         chatReading = ChatReadingState(defaults: defaults)
         gestureCoach = GestureDiscoveryCoach(defaults: defaults)

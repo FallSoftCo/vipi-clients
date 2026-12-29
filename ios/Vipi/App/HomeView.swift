@@ -331,6 +331,7 @@ struct HomeView: View {
                             inboxListHeader(
                                 chat: chat, baseInbox: baseInbox, searching: searching,
                                 hasNoAccountChats: hasNoAccount, visibleIDs: visibleIDs)
+                            myPhoneAiInboxRowIfVisible(searching: searching)
                             if let chat, !conversations.isEmpty {
                                 if showsPopulatedNotification {
                                     PopulatedInboxNotificationBanner(coordinator: NotificationPromptCoordinator.shared)
@@ -615,6 +616,7 @@ struct HomeView: View {
         .overlay(alignment: .top) { foregroundBannerOverlay }
         .onChange(of: visibleForegroundPreview?.id, initial: true) { _, _ in syncBannerBridge() }
         .onChange(of: chat?.revision) { _, _ in syncBannerBridge() }
+        .onChange(of: scenePhase) { _, phase in refreshMyPhoneIfActive(phase) }
         .onChange(of: path) { old, new in
             if !new.isEmpty { chat?.dismissFundingCard() }
             returnedToChats = !old.isEmpty && new.isEmpty
@@ -1054,6 +1056,22 @@ struct HomeView: View {
             .frame(maxWidth: .infinity).padding(.vertical, 32)
         }
     }
+    @ViewBuilder private func myPhoneAiInboxRowIfVisible(searching: Bool) -> some View {
+        if state.myPhoneAi.availability.showsInInbox, !selectionMode,
+            !searching
+                || MyPhoneAiPromptPolicy.matchesSearchQuery(
+                    query: searchQuery, messages: state.myPhoneAi.messages)
+        {
+            MyPhoneAiInboxRow(store: state.myPhoneAi) {
+                path.append(.myPhone)
+            }
+        }
+    }
+    private func refreshMyPhoneIfActive(_ phase: ScenePhase) {
+        if phase == .active {
+            state.myPhoneAi.refreshAvailability()
+        }
+    }
     @ViewBuilder private func homeDestinationView(_ destination: HomeDestination) -> some View {
         switch destination {
         case .friend(let peer): if let chat { FriendConversationView(chat: chat, peer: peer).id(peer) }
@@ -1068,6 +1086,8 @@ struct HomeView: View {
             if let chat {
                 ArchivedChatsView(chat: chat) { dest in path.append(dest) }
             }
+        case .myPhone:
+            MyPhoneAiConversationView(store: state.myPhoneAi)
         }
     }
     private func inboxSwipeRow(_ conversation: InboxConversation, chat: ChatSession) -> some View {

@@ -265,6 +265,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         CustomSoundStore.wipeAllCachedSoundFiles()
         MirrorLocalVault.shared.resetForAccountDeletion()
         MeSpaceStore.wipeAllLocalData()
+        MyPhoneAiStore.wipeAllLocalData()
         AloneTimeLocalStore.wipeAllLocalData()
         BroadcastsLocalStore.wipeAllLocalData()
         _ = LegacyUpgradeCleanup.sweepRemovedDependencies()

@@ -1099,6 +1099,23 @@ private fun LazyListScope.inboxMainContentSection(input: InboxMainContentInput) 
             !input.searchActive &&
             !input.mgmt.selectMode &&
             input.archivedRows.isNotEmpty()
+    val showMyPhoneRow =
+        input.model.myPhoneAi.availability.showsInInbox &&
+            !input.mgmt.selectMode &&
+            (!input.searchActive ||
+                co.fallsoft.vipi.mebot.MyPhoneAiPromptPolicy.matchesSearchQuery(
+                    input.searchQuery,
+                    input.model.myPhoneAi.messages,
+                ))
+    if (showMyPhoneRow) {
+        item(key = "my-phone-local-ai", contentType = "my-phone") {
+            MyPhoneAiInboxRow(
+                store = input.model.myPhoneAi,
+                onOpen = { input.model.openMyPhoneConversation() },
+                modifier = vipiAnimateItem(input.motionEnabled),
+            )
+        }
+    }
     if (
         shouldRenderInboxRowsSection(input.rows, input.archivedRows, input.searchQuery) &&
             input.chat != null

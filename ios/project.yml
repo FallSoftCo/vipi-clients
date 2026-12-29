@@ -196,7 +196,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
         'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
-        OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++ -liconv -ObjC -weak_framework CoreML
+        OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++ -liconv -ObjC -weak_framework CoreML -weak_framework FoundationModels
       configs:
         Debug:
           WORKOS_CLIENT_ID: client_01M5S2CDSQ8F7FEX26G3CY9VS1
@@ -421,6 +421,8 @@ targets:
       - path: ../qa/protocol/keyboard-autocorrect-vectors-v1.json
         buildPhase: resources
       - path: ../qa/protocol/keyboard-wave1-layouts-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/my-phone-ai-vectors-v1.json
         buildPhase: resources
     dependencies:
       - target: Vipi

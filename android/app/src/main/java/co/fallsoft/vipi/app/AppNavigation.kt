@@ -29,6 +29,7 @@ enum class Screen {
     BACKUP,
     LICENSES,
     HELP,
+    MY_PHONE,
 }
 
 internal val guestSafeScreens: Set<Screen> =
@@ -42,6 +43,7 @@ internal val guestSafeScreens: Set<Screen> =
         Screen.LANGUAGE_DOWNLOAD,
         Screen.LICENSES,
         Screen.HELP,
+        Screen.MY_PHONE,
     )
 
 internal fun resolveGuestSafeScreen(
@@ -97,7 +99,8 @@ internal fun vipiScreenDepth(
         Screen.CONVERSATION,
         Screen.GROUPS,
         Screen.BACKUP,
-        Screen.HELP -> 7
+        Screen.HELP,
+        Screen.MY_PHONE -> 7
         Screen.LICENSES -> if (audioCreditsFromDownloads) 9 else 7
         Screen.LANGUAGE_DOWNLOAD,
         Screen.DELETE_ACCOUNT -> 8

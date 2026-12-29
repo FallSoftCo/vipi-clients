@@ -220,6 +220,7 @@ private fun VipiAppContent(model: VipiModel) {
                 val nowAllowed = model.notificationPrompts.refreshAvailability()
                 if (!wasAllowed && nowAllowed) model.notificationPermissionChanged()
                 model.ensurePushRegistered()
+                model.myPhoneAi.refreshAvailability()
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
                 PushDelivery.clearFallbackAlert(model.getApplication())
                 syncScope.launch {
@@ -392,10 +393,16 @@ private fun VipiAppContent(model: VipiModel) {
                                 ) {
                                     model.back()
                                 }
-                            target.screen == Screen.CONVERSATION &&
-                                activeChat != null &&
-                                peer != null ->
-                                FriendConversationRoute(model, activeChat, peer, waterClock)
+                            target.screen == Screen.MY_PHONE ||
+                                target.screen == Screen.CONVERSATION ->
+                                VipiConversationRoute(
+                                    target = target,
+                                    model = model,
+                                    activeChat = activeChat,
+                                    peer = peer,
+                                    waterClock = waterClock,
+                                    largeText = largeText,
+                                )
                             else -> {
                                 val onboarding =
                                     target.screen in
@@ -479,6 +486,7 @@ private fun VipiAppContent(model: VipiModel) {
                                                     SignedInUnavailableDestination(model)
                                                 Screen.CONVERSATION ->
                                                     MissingConversationDestination(model, peer)
+                                                Screen.MY_PHONE -> Unit
                                                 Screen.HOME,
                                                 Screen.GROUPS,
                                                 Screen.LICENSES -> Unit
@@ -501,6 +509,48 @@ private fun VipiAppContent(model: VipiModel) {
         )
         VoiceCallOverlayHost(model.chat)
         ShareHostOverlayHost(model)
+    }
+}
+
+@Composable
+private fun VipiConversationRoute(
+    target: VipiNavDestination,
+    model: VipiModel,
+    activeChat: co.fallsoft.vipi.chat.ChatSession?,
+    peer: UUID?,
+    waterClock: co.fallsoft.vipi.ui.WaterClock,
+    largeText: Boolean,
+) {
+    when {
+        target.screen == Screen.MY_PHONE ->
+            co.fallsoft.vipi.chat.MyPhoneAiConversationScreen(
+                store = model.myPhoneAi,
+                knownLanguage = model.knownLanguage,
+                defaultTargetLanguage = model.targetLanguage,
+                initialMode = model.immersionMode,
+                translator = model.myPhoneTranslator,
+                waterClock = waterClock,
+                onBack = { model.back() },
+            )
+        activeChat != null && peer != null ->
+            FriendConversationRoute(model, activeChat, peer, waterClock)
+        else -> {
+            val scrollState = rememberScrollState()
+            Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+                Column(
+                    Modifier.fillMaxSize()
+                        .padding(padding)
+                        .consumeWindowInsets(padding)
+                        .padding(horizontal = 26.dp)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    TopBar(model)
+                    MissingConversationDestination(model, peer)
+                    if (largeText) Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
     }
 }
 
