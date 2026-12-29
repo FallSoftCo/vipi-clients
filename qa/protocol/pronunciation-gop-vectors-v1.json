@@ -1,0 +1,449 @@
+{
+  "schema_version": 1,
+  "description": "Canonical cross-platform golden vectors for Wave 3 Clean-Room Dual-Head Pronunciation GOP Viterbi alignment, native-clip calibration, and boss-language fusion.",
+  "alignment_cases": [
+    {
+      "id": "clean_spanish_pero",
+      "blank_id": 0,
+      "frame_ms": 20.0,
+      "target_ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "log_probs": [
+        [
+          -0.078182,
+          -3.378182,
+          -4.578182,
+          -4.578182,
+          -4.578182,
+          -4.578182
+        ],
+        [
+          -4.730686,
+          -0.030686,
+          -5.230686,
+          -5.230686,
+          -5.230686,
+          -5.230686
+        ],
+        [
+          -4.347179,
+          -0.047179,
+          -4.647179,
+          -4.847179,
+          -4.847179,
+          -4.847179
+        ],
+        [
+          -5.227141,
+          -4.927141,
+          -0.027141,
+          -5.227141,
+          -5.427141,
+          -5.427141
+        ],
+        [
+          -4.935163,
+          -5.135163,
+          -0.035163,
+          -4.635163,
+          -5.135163,
+          -5.135163
+        ],
+        [
+          -4.829953,
+          -5.329953,
+          -5.129953,
+          -0.029953,
+          -5.129953,
+          -5.329953
+        ],
+        [
+          -5.025411,
+          -5.525411,
+          -5.525411,
+          -5.025411,
+          -0.025411,
+          -5.525411
+        ],
+        [
+          -4.730686,
+          -5.230686,
+          -5.230686,
+          -5.230686,
+          -0.030686,
+          -5.230686
+        ],
+        [
+          -0.114036,
+          -4.314036,
+          -4.314036,
+          -4.314036,
+          -2.914036,
+          -4.314036
+        ],
+        [
+          -0.033135,
+          -5.033135,
+          -5.033135,
+          -5.033135,
+          -5.033135,
+          -5.033135
+        ]
+      ],
+      "expected": [
+        {
+          "target_id": 1,
+          "start_frame": 1,
+          "end_frame": 2,
+          "duration_ms": 40.0,
+          "gop_log_prob": -0.030686,
+          "heard_id": 1
+        },
+        {
+          "target_id": 2,
+          "start_frame": 3,
+          "end_frame": 4,
+          "duration_ms": 40.0,
+          "gop_log_prob": -0.027141,
+          "heard_id": 2
+        },
+        {
+          "target_id": 3,
+          "start_frame": 5,
+          "end_frame": 5,
+          "duration_ms": 20.0,
+          "gop_log_prob": -0.029953,
+          "heard_id": 3
+        },
+        {
+          "target_id": 4,
+          "start_frame": 6,
+          "end_frame": 7,
+          "duration_ms": 40.0,
+          "gop_log_prob": -0.025411,
+          "heard_id": 4
+        }
+      ]
+    },
+    {
+      "id": "substituted_tap_for_trill",
+      "blank_id": 0,
+      "frame_ms": 20.0,
+      "target_ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "log_probs": [
+        [
+          -0.078182,
+          -3.378182,
+          -4.578182,
+          -4.578182,
+          -4.578182,
+          -4.578182
+        ],
+        [
+          -4.730686,
+          -0.030686,
+          -5.230686,
+          -5.230686,
+          -5.230686,
+          -5.230686
+        ],
+        [
+          -5.12888,
+          -4.82888,
+          -0.02888,
+          -5.32888,
+          -5.32888,
+          -5.32888
+        ],
+        [
+          -4.834577,
+          -5.034577,
+          -0.034577,
+          -5.034577,
+          -5.034577,
+          -5.034577
+        ],
+        [
+          -5.117855,
+          -5.617855,
+          -5.617855,
+          -7.117855,
+          -5.617855,
+          -0.017855
+        ],
+        [
+          -5.31447,
+          -5.81447,
+          -5.81447,
+          -7.61447,
+          -5.81447,
+          -0.01447
+        ],
+        [
+          -4.921672,
+          -5.421672,
+          -5.421672,
+          -7.021672,
+          -5.421672,
+          -0.021672
+        ],
+        [
+          -5.023707,
+          -5.523707,
+          -5.523707,
+          -5.523707,
+          -0.023707,
+          -5.323707
+        ],
+        [
+          -4.730686,
+          -5.230686,
+          -5.230686,
+          -5.230686,
+          -0.030686,
+          -5.230686
+        ],
+        [
+          -0.033135,
+          -5.033135,
+          -5.033135,
+          -5.033135,
+          -5.033135,
+          -5.033135
+        ]
+      ],
+      "expected": [
+        {
+          "target_id": 1,
+          "start_frame": 1,
+          "end_frame": 1,
+          "duration_ms": 20.0,
+          "gop_log_prob": -0.030686,
+          "heard_id": 1
+        },
+        {
+          "target_id": 2,
+          "start_frame": 2,
+          "end_frame": 3,
+          "duration_ms": 40.0,
+          "gop_log_prob": -0.02888,
+          "heard_id": 2
+        },
+        {
+          "target_id": 3,
+          "start_frame": 4,
+          "end_frame": 4,
+          "duration_ms": 20.0,
+          "gop_log_prob": -5.034577,
+          "heard_id": 5
+        },
+        {
+          "target_id": 4,
+          "start_frame": 7,
+          "end_frame": 8,
+          "duration_ms": 40.0,
+          "gop_log_prob": -0.023707,
+          "heard_id": 4
+        }
+      ]
+    },
+    {
+      "id": "geminate_same_adjacent_requires_blank",
+      "blank_id": 0,
+      "frame_ms": 20.0,
+      "target_ids": [
+        1,
+        2,
+        2,
+        4
+      ],
+      "log_probs": [
+        [
+          -4.730686,
+          -0.030686,
+          -5.230686,
+          -5.230686,
+          -5.230686,
+          -5.230686
+        ],
+        [
+          -4.926168,
+          -5.226168,
+          -0.026168,
+          -5.426168,
+          -5.426168,
+          -5.426168
+        ],
+        [
+          -0.021114,
+          -5.521114,
+          -5.321114,
+          -5.521114,
+          -5.521114,
+          -5.521114
+        ],
+        [
+          -4.827806,
+          -5.327806,
+          -0.027806,
+          -5.327806,
+          -5.327806,
+          -5.327806
+        ],
+        [
+          -4.633859,
+          -5.133859,
+          -0.033859,
+          -5.133859,
+          -5.133859,
+          -5.133859
+        ],
+        [
+          -5.022823,
+          -5.522823,
+          -5.522823,
+          -5.522823,
+          -0.022823,
+          -5.522823
+        ],
+        [
+          -0.030686,
+          -5.230686,
+          -5.230686,
+          -5.230686,
+          -4.730686,
+          -5.230686
+        ]
+      ],
+      "expected": [
+        {
+          "target_id": 1,
+          "start_frame": 0,
+          "end_frame": 0,
+          "duration_ms": 20.0,
+          "gop_log_prob": -0.030686,
+          "heard_id": 1
+        },
+        {
+          "target_id": 2,
+          "start_frame": 1,
+          "end_frame": 1,
+          "duration_ms": 20.0,
+          "gop_log_prob": -0.026168,
+          "heard_id": 2
+        },
+        {
+          "target_id": 2,
+          "start_frame": 3,
+          "end_frame": 4,
+          "duration_ms": 40.0,
+          "gop_log_prob": -0.027806,
+          "heard_id": 2
+        },
+        {
+          "target_id": 4,
+          "start_frame": 5,
+          "end_frame": 5,
+          "duration_ms": 20.0,
+          "gop_log_prob": -0.022823,
+          "heard_id": 4
+        }
+      ]
+    }
+  ],
+  "fusion_cases": [
+    {
+      "id": "clear_native_match",
+      "raw_gop": -0.6,
+      "native_ref_gop": -0.5,
+      "pitch_mae_semi": 0.9,
+      "expected_creaky": false,
+      "learner_creaky_prob": 0.08,
+      "expected_breathy": false,
+      "learner_breathy_prob": 0.05,
+      "relative_duration_ratio": 1.05,
+      "tone_sensitive": true,
+      "length_sensitive": true,
+      "expected_verdict": "clear"
+    },
+    {
+      "id": "calibrated_segment_mismatch",
+      "raw_gop": -5.8,
+      "native_ref_gop": -0.6,
+      "pitch_mae_semi": 0.7,
+      "expected_creaky": false,
+      "learner_creaky_prob": 0.05,
+      "expected_breathy": false,
+      "learner_breathy_prob": 0.05,
+      "relative_duration_ratio": 1.0,
+      "tone_sensitive": false,
+      "length_sensitive": false,
+      "expected_verdict": "check_segment"
+    },
+    {
+      "id": "calibrated_accent_safe_pass",
+      "raw_gop": -4.6,
+      "native_ref_gop": -3.8,
+      "pitch_mae_semi": 0.8,
+      "expected_creaky": false,
+      "learner_creaky_prob": 0.05,
+      "expected_breathy": false,
+      "learner_breathy_prob": 0.05,
+      "relative_duration_ratio": 1.0,
+      "tone_sensitive": false,
+      "length_sensitive": false,
+      "expected_verdict": "clear"
+    },
+    {
+      "id": "vietnamese_nga_missing_creak",
+      "raw_gop": -0.8,
+      "native_ref_gop": -0.7,
+      "pitch_mae_semi": 1.1,
+      "expected_creaky": true,
+      "learner_creaky_prob": 0.12,
+      "expected_breathy": false,
+      "learner_breathy_prob": 0.04,
+      "relative_duration_ratio": 1.0,
+      "tone_sensitive": true,
+      "length_sensitive": false,
+      "expected_verdict": "check_phonation"
+    },
+    {
+      "id": "mandarin_wrong_tone_contour",
+      "raw_gop": -0.7,
+      "native_ref_gop": -0.6,
+      "pitch_mae_semi": 3.4,
+      "expected_creaky": false,
+      "learner_creaky_prob": 0.05,
+      "expected_breathy": false,
+      "learner_breathy_prob": 0.05,
+      "relative_duration_ratio": 1.0,
+      "tone_sensitive": true,
+      "length_sensitive": false,
+      "expected_verdict": "check_tone"
+    },
+    {
+      "id": "japanese_shortened_geminate",
+      "raw_gop": -0.9,
+      "native_ref_gop": -0.7,
+      "pitch_mae_semi": 0.8,
+      "expected_creaky": false,
+      "learner_creaky_prob": 0.04,
+      "expected_breathy": false,
+      "learner_breathy_prob": 0.04,
+      "relative_duration_ratio": 0.52,
+      "tone_sensitive": false,
+      "length_sensitive": true,
+      "expected_verdict": "check_length"
+    }
+  ]
+}
