@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "description": "Canonical cross-platform golden vectors for Wave 2 ShallowProductionKeyboardCore (auto-fading phonetic keycaps, Shallow Production 1-tap swap chips, and mixed-draft code-switch gap detection).",
+  "keycap_fade_vectors": [
+    { "name": "initial_zero_taps", "correct_taps": 0, "holding_to_peek": false, "expected_alpha": 1.0 },
+    { "name": "negative_clamped", "correct_taps": -3, "holding_to_peek": false, "expected_alpha": 1.0 },
+    { "name": "still_learning_4_taps", "correct_taps": 4, "holding_to_peek": false, "expected_alpha": 1.0 },
+    { "name": "mid_fade_12_taps", "correct_taps": 12, "holding_to_peek": false, "expected_alpha": 0.575 },
+    { "name": "near_mastery_20_taps", "correct_taps": 20, "holding_to_peek": false, "expected_alpha": 0.15 },
+    { "name": "tail_fade_22_taps", "correct_taps": 22, "holding_to_peek": false, "expected_alpha": 0.075 },
+    { "name": "mastered_25_taps_clean_keycap", "correct_taps": 25, "holding_to_peek": false, "expected_alpha": 0.0 },
+    { "name": "hold_to_peek_overrides_mastery", "correct_taps": 30, "holding_to_peek": true, "expected_alpha": 1.0 }
+  ],
+  "keycap_tap_update_vectors": [
+    { "name": "correct_increments", "current_taps": 7, "was_correct": true, "expected_taps": 8 },
+    { "name": "correct_caps_at_30", "current_taps": 30, "was_correct": true, "expected_taps": 30 },
+    { "name": "miss_steps_back_3", "current_taps": 10, "was_correct": false, "expected_taps": 7 },
+    { "name": "miss_floors_at_0", "current_taps": 2, "was_correct": false, "expected_taps": 0 }
+  ],
+  "shallow_chip_vectors": [
+    {
+      "name": "exact_match_prioritizes_unproduced_nudge_and_preserves_capitalization",
+      "draft": "Let us grab Coffee",
+      "max_chips": 3,
+      "candidates": [
+        { "known_lemma": "coffee", "target_lemma": "cafecito", "receptive_count": 10, "produced_count": 2, "reading_hint": null },
+        { "known_lemma": "coffee", "target_lemma": "café", "receptive_count": 6, "produced_count": 0, "reading_hint": null },
+        { "known_lemma": "coffeehouse", "target_lemma": "cafetería", "receptive_count": 8, "produced_count": 0, "reading_hint": null }
+      ],
+      "expected": [
+        { "target_text": "Café", "source_gloss": "coffee", "replace_start": 12, "replace_end": 18, "is_production_nudge": true, "is_exact_match": true },
+        { "target_text": "Cafecito", "source_gloss": "coffee", "replace_start": 12, "replace_end": 18, "is_production_nudge": false, "is_exact_match": true },
+        { "target_text": "Cafetería", "source_gloss": "coffeehouse", "replace_start": 12, "replace_end": 18, "is_production_nudge": true, "is_exact_match": false }
+      ]
+    },
+    {
+      "name": "skips_word_already_used_in_draft_and_handles_prefix_match",
+      "draft": "I drank café and now want wat",
+      "max_chips": 3,
+      "candidates": [
+        { "known_lemma": "water", "target_lemma": "agua", "receptive_count": 5, "produced_count": 0, "reading_hint": null },
+        { "known_lemma": "watch", "target_lemma": "reloj", "receptive_count": 3, "produced_count": 0, "reading_hint": null },
+        { "known_lemma": "water", "target_lemma": "café", "receptive_count": 9, "produced_count": 0, "reading_hint": null }
+      ],
+      "expected": [
+        { "target_text": "agua", "source_gloss": "water", "replace_start": 26, "replace_end": 29, "is_production_nudge": true, "is_exact_match": false },
+        { "target_text": "reloj", "source_gloss": "watch", "replace_start": 26, "replace_end": 29, "is_production_nudge": true, "is_exact_match": false }
+      ]
+    },
+    {
+      "name": "ignores_handle_and_single_char_prefix",
+      "draft": "hey @coffee a",
+      "max_chips": 3,
+      "candidates": [
+        { "known_lemma": "apple", "target_lemma": "manzana", "receptive_count": 6, "produced_count": 0, "reading_hint": null }
+      ],
+      "expected": []
+    },
+    {
+      "name": "trailing_space_means_no_active_token",
+      "draft": "I want coffee ",
+      "max_chips": 3,
+      "candidates": [
+        { "known_lemma": "coffee", "target_lemma": "café", "receptive_count": 6, "produced_count": 0, "reading_hint": null }
+      ],
+      "expected": []
+    }
+  ],
+  "code_switch_gap_vectors": [
+    {
+      "name": "mixed_spanish_english_extracts_only_english_gap_words",
+      "draft": "Voy al airport mañana con my friend",
+      "known_lexicon": ["airport", "my", "friend", "hotel", "go", "tomorrow"],
+      "target_lexicon": ["voy", "al", "mañana", "con", "hotel", "aeropuerto"],
+      "expected_gaps": [
+        { "token": "airport", "start": 7, "end": 14 },
+        { "token": "my", "start": 26, "end": 28 },
+        { "token": "friend", "start": 29, "end": 35 }
+      ]
+    },
+    {
+      "name": "cognate_in_both_lexicons_is_not_a_gap",
+      "draft": "Voy al hotel mañana",
+      "known_lexicon": ["hotel", "go", "tomorrow"],
+      "target_lexicon": ["voy", "al", "hotel", "mañana"],
+      "expected_gaps": []
+    },
+    {
+      "name": "pure_known_draft_produces_no_code_switch_gaps",
+      "draft": "Going to the airport tomorrow",
+      "known_lexicon": ["going", "to", "the", "airport", "tomorrow"],
+      "target_lexicon": ["voy", "mañana", "aeropuerto"],
+      "expected_gaps": []
+    },
+    {
+      "name": "pure_target_draft_produces_no_code_switch_gaps",
+      "draft": "Voy al aeropuerto mañana",
+      "known_lexicon": ["going", "airport", "tomorrow"],
+      "target_lexicon": ["voy", "al", "aeropuerto", "mañana"],
+      "expected_gaps": []
+    },
+    {
+      "name": "non_latin_target_script_triggers_mixed_detection_without_lexicon_hit",
+      "draft": "明日 airport に行きます",
+      "known_lexicon": ["airport", "tomorrow"],
+      "target_lexicon": ["あした"],
+      "expected_gaps": [
+        { "token": "airport", "start": 3, "end": 10 }
+      ]
+    }
+  ]
+}
