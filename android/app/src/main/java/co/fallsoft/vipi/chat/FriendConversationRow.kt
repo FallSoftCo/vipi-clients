@@ -129,6 +129,7 @@ internal fun FriendConversationRow(
                 !isMessageRequest && !bypassImmersionForCallMe,
                 item.text,
                 translation,
+                fallbackLanguage = chat.targetLanguage(conversation),
             )
             val reactions =
                 rememberVisibleReactions(
@@ -471,7 +472,11 @@ internal fun FriendConversationRow(
                             GrammarZoomInlineSection(
                                 target = inlineTarget,
                                 onExpandFull = { tokIdx ->
-                                    gestures.actions.promoteToFullGrammar(msgId, tokIdx)
+                                    gestures.actions.promoteToFullGrammar(
+                                        msgId,
+                                        tokIdx,
+                                        explicitTarget = inlineTarget,
+                                    )
                                 },
                                 onCollapse = { gestures.actions.collapseInlineGrammar(msgId) },
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

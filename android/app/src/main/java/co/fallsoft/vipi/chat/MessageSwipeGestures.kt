@@ -216,9 +216,14 @@ internal class TranscriptActions {
         }
     }
 
-    fun promoteToFullGrammar(messageId: String, initialTokIdx: Int = -1) {
+    fun promoteToFullGrammar(
+        messageId: String,
+        initialTokIdx: Int = -1,
+        explicitTarget: GrammarSheetTarget? = null,
+    ) {
         val target =
-            grammarTargetFor(messageId, initialZoomLevel = 2, initialTokIdx = initialTokIdx)
+            explicitTarget?.copy(initialZoomLevel = 2, initialTokIdx = initialTokIdx)
+                ?: grammarTargetFor(messageId, initialZoomLevel = 2, initialTokIdx = initialTokIdx)
                 ?: return
         inlineGrammarMessageId = messageId
         grammarTarget = target
@@ -241,10 +246,19 @@ internal class TranscriptActions {
         text: String,
         translationState: co.fallsoft.vipi.immersion.ConversationTranslation?,
         renderId: String = messageId,
+        fallbackLanguage: String? = null,
     ): (() -> Unit)? {
         val factory: (() -> GrammarSheetTarget)? =
             if (enabled && text.isNotBlank()) {
-                { buildGrammarSheetTarget(messageId, text, translationState, renderId) }
+                {
+                    buildGrammarSheetTarget(
+                        messageId,
+                        text,
+                        translationState,
+                        renderId,
+                        fallbackLanguage,
+                    )
+                }
             } else null
         val open: (() -> Unit)? =
             if (factory != null) {
@@ -255,7 +269,9 @@ internal class TranscriptActions {
             messageId,
             factory != null,
             text,
-            translationState?.target,
+            translationState,
+            renderId,
+            fallbackLanguage,
         ) {
             registerGrammarTargetFactory(messageId, factory)
             registerGrammarAction(messageId, open)

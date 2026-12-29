@@ -605,7 +605,13 @@ private fun GroupMessageBodySlot(
             )
         GrammarZoomInlineSection(
             target = inlineTarget,
-            onExpandFull = { tokIdx -> ctx.gestures.actions.promoteToFullGrammar(msgId, tokIdx) },
+            onExpandFull = { tokIdx ->
+                ctx.gestures.actions.promoteToFullGrammar(
+                    msgId,
+                    tokIdx,
+                    explicitTarget = inlineTarget,
+                )
+            },
             onCollapse = { ctx.gestures.actions.collapseInlineGrammar(msgId) },
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             conversationSpeech = ctx.audio.speech,
@@ -801,4 +807,5 @@ private fun registerGroupGrammar(
         message.text,
         translation,
         message.renderID,
+        fallbackLanguage = translation.target,
     )
