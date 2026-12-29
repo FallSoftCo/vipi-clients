@@ -5,10 +5,18 @@ import Foundation
 /// and automatic reading guides once encounters reach `familiarityThreshold` (5).
 public enum SpacedExposureScorer: Sendable {
     public static let familiarityThreshold = 5
+    public static let productionMasteryThreshold = 3
     public static let reviewIntervalsDays: [Double] = [1.0, 3.0, 7.0]
     private static let intervalSigmasDays: [Double] = [0.45, 0.65, 1.0]
     private static let intervalWeights: [Double] = [1.0, 0.95, 0.90]
     private static let secondsPerDay = 86_400.0
+
+    public enum ProductionStage: String, Codable, Equatable, Sendable {
+        case learningReceptive = "learning_receptive"
+        case readyToProduce = "ready_to_produce"
+        case practicingProduction = "practicing_production"
+        case activeMastered = "active_mastered"
+    }
 
     public struct EncounterRecord: Codable, Equatable, Sendable {
         public let language: String
@@ -18,6 +26,8 @@ public enum SpacedExposureScorer: Sendable {
         public let count: Int
         public let firstSeenAt: TimeInterval
         public let lastSeenAt: TimeInterval
+        public let producedCount: Int
+        public let lastProducedAt: TimeInterval?
 
         public init(
             language: String,
@@ -26,7 +36,9 @@ public enum SpacedExposureScorer: Sendable {
             sourceLemma: String? = nil,
             count: Int,
             firstSeenAt: TimeInterval,
-            lastSeenAt: TimeInterval
+            lastSeenAt: TimeInterval,
+            producedCount: Int = 0,
+            lastProducedAt: TimeInterval? = nil
         ) {
             self.language = language
             self.lemma = lemma
@@ -35,7 +47,51 @@ public enum SpacedExposureScorer: Sendable {
             self.count = count
             self.firstSeenAt = firstSeenAt
             self.lastSeenAt = lastSeenAt
+            self.producedCount = max(0, producedCount)
+            self.lastProducedAt = lastProducedAt
         }
+
+        private enum CodingKeys: String, CodingKey {
+            case language, lemma, sourceLanguage, sourceLemma, count, firstSeenAt, lastSeenAt
+            case producedCount, lastProducedAt
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.language = try c.decode(String.self, forKey: .language)
+            self.lemma = try c.decode(String.self, forKey: .lemma)
+            self.sourceLanguage = try c.decodeIfPresent(String.self, forKey: .sourceLanguage)
+            self.sourceLemma = try c.decodeIfPresent(String.self, forKey: .sourceLemma)
+            self.count = try c.decode(Int.self, forKey: .count)
+            self.firstSeenAt = try c.decode(TimeInterval.self, forKey: .firstSeenAt)
+            self.lastSeenAt = try c.decode(TimeInterval.self, forKey: .lastSeenAt)
+            self.producedCount = max(0, try c.decodeIfPresent(Int.self, forKey: .producedCount) ?? 0)
+            self.lastProducedAt = try c.decodeIfPresent(TimeInterval.self, forKey: .lastProducedAt)
+        }
+    }
+
+    public static func productionStage(
+        receptiveCount: Int,
+        producedCount: Int
+    ) -> ProductionStage {
+        if producedCount >= productionMasteryThreshold {
+            return .activeMastered
+        }
+        if producedCount > 0 {
+            return .practicingProduction
+        }
+        if isFamiliar(count: receptiveCount) {
+            return .readyToProduce
+        }
+        return .learningReceptive
+    }
+
+    public static func needsProductionNudge(
+        receptiveCount: Int,
+        producedCount: Int
+    ) -> Bool {
+        productionStage(receptiveCount: receptiveCount, producedCount: producedCount)
+            == .readyToProduce
     }
 
     public static func isFamiliar(count: Int) -> Bool {

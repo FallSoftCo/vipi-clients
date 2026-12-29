@@ -12,6 +12,41 @@ public enum LiveComposerLensPolicy: Sendable {
         case immersed
     }
 
+    public enum LensDirection: String, Codable, Equatable, Sendable {
+        case forwardToTarget = "forward_to_target"
+        case backTranslationMirror = "back_translation_mirror"
+        case disabled
+    }
+
+    /// Resolves whether `LiveComposerLens` runs forward (`known -> target`) or flips to a
+    /// back-translation sanity mirror (`target -> known`) when the user writes/dictates directly
+    /// in their target language.
+    public static func resolveLensDirection(
+        draftLanguage: String?,
+        knownLanguage: String,
+        targetLanguage: String
+    ) -> LensDirection {
+        let known = AmbientChromeLocale.canonicalCode(knownLanguage)
+        let target = AmbientChromeLocale.canonicalCode(targetLanguage)
+        guard !known.isEmpty, !target.isEmpty, known != target else {
+            return .disabled
+        }
+        if let draft = draftLanguage.map(AmbientChromeLocale.canonicalCode), draft == target {
+            return .backTranslationMirror
+        }
+        return .forwardToTarget
+    }
+
+    /// True when holding Mic/Walkie should pin the live target line above the waveform as a
+    /// zero-quota speaking teleprompter.
+    public static func shouldPinVoiceTeleprompter(
+        lensVisible: Bool,
+        holdingVoiceCapture: Bool,
+        direction: LensDirection
+    ) -> Bool {
+        lensVisible && holdingVoiceCapture && direction != .disabled
+    }
+
     /// True only when the local translation pair is ready, the trimmed draft meets
     /// the minimum length, the selection is collapsed at the end of the draft (and
     /// not mid-IME-composition), and the user has not tapped to reveal this exact text.

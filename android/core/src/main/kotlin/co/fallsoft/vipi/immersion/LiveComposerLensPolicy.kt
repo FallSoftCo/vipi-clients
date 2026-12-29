@@ -99,6 +99,33 @@ object LiveComposerLensPolicy {
     const val IDLE_DELAY_MS: Long = 600L
     const val MIN_NON_WHITESPACE_CHARS: Int = 2
 
+    enum class LensDirection(val wire: String) {
+        FORWARD_TO_TARGET("forward_to_target"),
+        BACK_TRANSLATION_MIRROR("back_translation_mirror"),
+        DISABLED("disabled"),
+    }
+
+    fun resolveLensDirection(
+        draftLanguage: String?,
+        knownLanguage: String,
+        targetLanguage: String,
+    ): LensDirection {
+        val known = canonicalLanguageTag(knownLanguage)
+        val target = canonicalLanguageTag(targetLanguage)
+        if (known.isEmpty() || target.isEmpty() || known == target) {
+            return LensDirection.DISABLED
+        }
+        val draft = draftLanguage?.let(::canonicalLanguageTag)
+        return if (draft == target) LensDirection.BACK_TRANSLATION_MIRROR
+        else LensDirection.FORWARD_TO_TARGET
+    }
+
+    fun shouldPinVoiceTeleprompter(
+        lensVisible: Boolean,
+        holdingVoiceCapture: Boolean,
+        direction: LensDirection,
+    ): Boolean = lensVisible && holdingVoiceCapture && direction != LensDirection.DISABLED
+
     fun canEnterLens(
         text: String,
         selectionCollapsed: Boolean,

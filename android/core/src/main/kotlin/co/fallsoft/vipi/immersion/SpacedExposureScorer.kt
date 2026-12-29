@@ -2,7 +2,19 @@ package co.fallsoft.vipi.immersion
 
 import kotlin.math.exp
 
-data class VocabEncounter(val count: Int, val lastEncounteredAtMs: Long)
+data class VocabEncounter(
+    val count: Int,
+    val lastEncounteredAtMs: Long,
+    val producedCount: Int = 0,
+    val lastProducedAtMs: Long? = null,
+)
+
+enum class VocabProductionStage(val wire: String) {
+    LEARNING_RECEPTIVE("learning_receptive"),
+    READY_TO_PRODUCE("ready_to_produce"),
+    PRACTICING_PRODUCTION("practicing_production"),
+    ACTIVE_MASTERED("active_mastered"),
+}
 
 /**
  * Pure JVM spaced-repetition & familiarity scorer.
@@ -10,13 +22,36 @@ data class VocabEncounter(val count: Int, val lastEncounteredAtMs: Long)
  * Boost peaks occur around `1 day`, `3 days`, and `7 days` after an encounter (`PhotoVision` label
  * or prior chat word) so Shallow mode quietly prioritizes timely re-exposure without any extra UI.
  * Words at or above [FAMILIARITY_THRESHOLD] (`5`) graduate off automatic training-wheel highlights
- * and readings.
+ * and readings, and enter [VocabProductionStage.READY_TO_PRODUCE] until actively used.
  */
 object SpacedExposureScorer {
     const val DAY_MS = 86_400_000L
     const val DEFAULT_FAMILIARITY_THRESHOLD = 5
+    const val DEFAULT_PRODUCTION_MASTERY_THRESHOLD = 3
     const val ACTIVE_HIGHLIGHT_ALPHA = 1.0f
     const val GRADUATED_HIGHLIGHT_ALPHA = 0.24f
+
+    fun productionStage(
+        receptiveCount: Int,
+        producedCount: Int,
+        familiarityThreshold: Int = DEFAULT_FAMILIARITY_THRESHOLD,
+        masteryThreshold: Int = DEFAULT_PRODUCTION_MASTERY_THRESHOLD,
+    ): VocabProductionStage =
+        when {
+            producedCount >= masteryThreshold -> VocabProductionStage.ACTIVE_MASTERED
+            producedCount > 0 -> VocabProductionStage.PRACTICING_PRODUCTION
+            isFamiliarityGraduated(receptiveCount, familiarityThreshold) ->
+                VocabProductionStage.READY_TO_PRODUCE
+            else -> VocabProductionStage.LEARNING_RECEPTIVE
+        }
+
+    fun needsProductionNudge(
+        receptiveCount: Int,
+        producedCount: Int,
+        familiarityThreshold: Int = DEFAULT_FAMILIARITY_THRESHOLD,
+    ): Boolean =
+        productionStage(receptiveCount, producedCount, familiarityThreshold) ==
+            VocabProductionStage.READY_TO_PRODUCE
 
     private const val PEAK_1_DAY = 1.0
     private const val PEAK_1_WEIGHT = 1.00
