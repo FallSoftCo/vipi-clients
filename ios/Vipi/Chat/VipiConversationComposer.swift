@@ -17,6 +17,7 @@ struct VipiConversationComposerDock<LeadingAttachments: View, TrailingAction: Vi
     let speech: SpeechPlayback
     let speechScopeID: String
     let enabled: Bool
+    var onStartVoiceTeleprompter: (() -> Void)? = nil
     let accessibilityIdentifier: String
     var minimumHeight: CGFloat? = nil
     var cornerRadius: CGFloat? = nil
@@ -26,29 +27,47 @@ struct VipiConversationComposerDock<LeadingAttachments: View, TrailingAction: Vi
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 6) {
-            if voiceActive {
-                InlineVoiceStatus(voice: voice)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
-            } else {
-                leadingAttachments()
-                LiveComposerLensInput(
-                    text: $text,
-                    placeholder: placeholder,
-                    focus: $focus,
-                    maximumBytes: maximumBytes,
-                    rejected: onRejected,
-                    controller: controller,
-                    immersion: immersion,
-                    speech: speech,
-                    speechScopeID: speechScopeID,
-                    enabled: enabled,
-                    accessibilityIdentifier: accessibilityIdentifier,
-                    minimumHeight: minimumHeight ?? 44,
-                    cornerRadius: cornerRadius ?? 22
+        VStack(spacing: 8) {
+            if voiceActive,
+                let teleprompter = controller.pinnedTeleprompter,
+                !teleprompter.isReverseMeaningCheck,
+                LiveComposerLensPolicy.shouldPinVoiceTeleprompter(
+                    lensVisible: true,
+                    holdingVoiceCapture: voiceActive,
+                    direction: .forwardToTarget
                 )
+            {
+                VoiceTeleprompterBanner(
+                    snapshot: teleprompter,
+                    onDismiss: { controller.dismissVoiceTeleprompter() }
+                )
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            trailingAction()
+            HStack(alignment: .bottom, spacing: 6) {
+                if voiceActive {
+                    InlineVoiceStatus(voice: voice)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+                } else {
+                    leadingAttachments()
+                    LiveComposerLensInput(
+                        text: $text,
+                        placeholder: placeholder,
+                        focus: $focus,
+                        maximumBytes: maximumBytes,
+                        rejected: onRejected,
+                        controller: controller,
+                        immersion: immersion,
+                        speech: speech,
+                        speechScopeID: speechScopeID,
+                        enabled: enabled,
+                        onStartVoiceTeleprompter: onStartVoiceTeleprompter,
+                        accessibilityIdentifier: accessibilityIdentifier,
+                        minimumHeight: minimumHeight ?? 44,
+                        cornerRadius: cornerRadius ?? 22
+                    )
+                }
+                trailingAction()
+            }
         }
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voiceActive)
         .padding(.horizontal, 14)

@@ -441,8 +441,42 @@ internal class ConversationTranslation(
                     } else {
                         suspendRunCatching { store.recordImmersedMarker(id) }
                     }
+                    if (value.inputLanguage == target) {
+                        suspendRunCatching {
+                            vocabulary.recordProducedText(
+                                sourceId = "msg:$id",
+                                targetLanguage = target,
+                                text = value.practiceText,
+                            )
+                        }
+                    }
                 }
             }
+        } else if (value.inputLanguage == target) {
+            vocabulary.recordProducedText(
+                sourceId = "msg:$id",
+                targetLanguage = target,
+                text = value.practiceText,
+            )
+        }
+    }
+
+    internal fun recordProducedOutgoing(sourceId: String, text: String) {
+        if (synchronized(lock) { closed } || text.isBlank()) return
+        if (store != null) {
+            scope.launch(Dispatchers.IO) {
+                if (!synchronized(lock) { closed }) {
+                    suspendRunCatching {
+                        vocabulary.recordProducedText(
+                            sourceId = sourceId,
+                            targetLanguage = target,
+                            text = text,
+                        )
+                    }
+                }
+            }
+        } else {
+            vocabulary.recordProducedText(sourceId = sourceId, targetLanguage = target, text = text)
         }
     }
 

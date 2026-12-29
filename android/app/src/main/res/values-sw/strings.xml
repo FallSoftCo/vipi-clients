@@ -2277,4 +2277,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">Ondoa</string>
     <string name="grammar_packs_cancel" formatted="false">Ghairi</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">Bana au gusa kupanua uchambuzi wa sarufi</string>
+    <string name="composer_lens_say_it" formatted="false">Soma kwa sauti kama ujumbe wa sauti</string>
+    <string name="composer_lens_meaning_check" formatted="false">Ukaguzi wa maana</string>
+    <string name="voice_teleprompter_label" formatted="false">Soma kwa sauti</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">Ficha mwongozo wa kusoma</string>
+    <string name="prosody_shadow_action" formatted="false">Fuata</string>
+    <string name="prosody_mirror_title" formatted="false">Fanya mazoezi ya matamshi</string>
+    <string name="prosody_mirror_record" formatted="false">Gusa ili kujaribu</string>
+    <string name="prosody_mirror_stop" formatted="false">Acha kurekodi</string>
+    <string name="prosody_mirror_listen_step">Sikiliza %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">Jaribu peke yako</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">Sauti ya koromeo imegunduliwa</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">Mwendo wa sauti</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">Mlio wa sauti</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">Ruhusu maikrofoni ili kulinganisha sauti yako kwenye kifaa.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">Huchanganuliwa kwenye kumbukumbu pekee · haihifadhiwi wala kutumwa</string>
 </resources>

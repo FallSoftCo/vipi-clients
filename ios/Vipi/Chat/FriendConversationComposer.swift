@@ -259,6 +259,15 @@ extension FriendConversationView {
                     speech: ui.speech,
                     speechScopeID: peer.uuidString.lowercased(),
                     enabled: ui.loaded,
+                    onStartVoiceTeleprompter: (!chat.isGuestAccount && ui.loaded && chat.canViewPhoto(peer: peer))
+                        ? {
+                            guard ui.composerLens.pinCurrentPreviewForVoiceTeleprompter() != nil else { return }
+                            ui.composing = false
+                            ui.composerLens.pause()
+                            ui.speech.stop()
+                            ui.voice.begin(lock: true)
+                        }
+                        : nil,
                     accessibilityIdentifier: "message-input"
                 ) {
                     if chat.isGuestAccount {
@@ -349,10 +358,24 @@ extension FriendConversationView {
         )
         .onAppear {
             ui.voice.bind(chat, peer: peer) {
+                if let snapshot = ui.composerLens.pinnedTeleprompter {
+                    ui.immersion.recordProducedOutgoing(
+                        text: snapshot.targetText,
+                        provenanceID: "v:" + UUID().uuidString.lowercased()
+                    )
+                    ui.composerLens.didSend()
+                    ui.text = ""
+                    ensureDraftDebouncer().persistCleared()
+                }
                 ui.followingLatest = true
                 refresh()
                 offerReplyNotificationsAfterSend()
                 Task { await chat.synchronize() }
+            }
+        }
+        .onChange(of: ui.voice.active) { wasActive, isActive in
+            if wasActive && !isActive {
+                ui.composerLens.dismissVoiceTeleprompter()
             }
         }
         .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in

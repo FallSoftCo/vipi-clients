@@ -16,6 +16,7 @@ import VipiCore
     private(set) var pairReady = false
     private(set) var text: String = ""
     private(set) var selectedConversationalPhrase: ResolvedConversationalPhrase?
+    private(set) var pinnedTeleprompter: VoiceTeleprompterSnapshot?
 
     @ObservationIgnored private var selectionRange: NSRange?
     @ObservationIgnored private var hasMarkedText = false
@@ -235,6 +236,39 @@ import VipiCore
         return candidate
     }
 
+    func pinCurrentPreviewForVoiceTeleprompter() -> VoiceTeleprompterSnapshot? {
+        guard let candidate = preview ?? preparedForSend else { return nil }
+        let targetText = candidate.translation.practiceText
+        let direction = LiveComposerLensPolicy.resolveLensDirection(
+            draftLanguage: candidate.isReverseMeaningCheck
+                ? candidate.pair.target
+                : candidate.pair.source,
+            knownLanguage: candidate.pair.source,
+            targetLanguage: candidate.pair.target
+        )
+        guard
+            direction == .forwardToTarget,
+            !targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            LiveComposerLensPolicy.shouldPinVoiceTeleprompter(
+                lensVisible: true,
+                holdingVoiceCapture: true,
+                direction: direction
+            )
+        else { return nil }
+        let snapshot = VoiceTeleprompterSnapshot(
+            targetText: targetText,
+            readingGuide: candidate.translation.practiceReading,
+            targetLanguage: candidate.translation.practiceLanguage,
+            isReverseMeaningCheck: candidate.isReverseMeaningCheck
+        )
+        pinnedTeleprompter = snapshot
+        return snapshot
+    }
+
+    func dismissVoiceTeleprompter() {
+        pinnedTeleprompter = nil
+    }
+
     func didSend() {
         stopComposerSpeechIfActive()
         cancelScheduledWork(resetPhase: true)
@@ -244,6 +278,7 @@ import VipiCore
         revealedDraftText = nil
         preview = nil
         preparedForSend = nil
+        pinnedTeleprompter = nil
         draftSeedID = UUID()
     }
 
@@ -259,6 +294,7 @@ import VipiCore
         cancelScheduledWork(resetPhase: true)
         preview = nil
         preparedForSend = nil
+        pinnedTeleprompter = nil
     }
 
     private func scheduleReadinessCheck() {
@@ -433,6 +469,7 @@ struct LiveComposerLensInput: View {
     let speech: SpeechPlayback?
     let speechScopeID: String
     var enabled: Bool = true
+    var onStartVoiceTeleprompter: (() -> Void)? = nil
     var accessibilityIdentifier: String = "message-input"
     var minimumHeight: CGFloat = 46
     var cornerRadius: CGFloat = 23
@@ -452,10 +489,35 @@ struct LiveComposerLensInput: View {
 
     private var showLens: Bool { controller.lensVisible }
     private var showSpeaker: Bool { controller.canSpeak }
+    private var showSayIt: Bool {
+        guard showLens, let preview = controller.preview, onStartVoiceTeleprompter != nil else { return false }
+        let direction = LiveComposerLensPolicy.resolveLensDirection(
+            draftLanguage: preview.isReverseMeaningCheck ? preview.pair.target : preview.pair.source,
+            knownLanguage: preview.pair.source,
+            targetLanguage: preview.pair.target
+        )
+        return direction == .forwardToTarget
+            && !preview.translation.practiceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && LiveComposerLensPolicy.shouldPinVoiceTeleprompter(
+                lensVisible: true,
+                holdingVoiceCapture: true,
+                direction: direction
+            )
+    }
+    private var trailingAccessoryPadding: CGFloat {
+        (showSpeaker ? 34 : 0) + (showSayIt ? 36 : 0)
+    }
 
     private var editorHint: String? {
         guard showLens, let preview = controller.preview else { return nil }
-        return String(localized: "Live translation: \(preview.displayText)")
+        let direction = LiveComposerLensPolicy.resolveLensDirection(
+            draftLanguage: preview.isReverseMeaningCheck ? preview.pair.target : preview.pair.source,
+            knownLanguage: preview.pair.source,
+            targetLanguage: preview.pair.target
+        )
+        return direction == .backTranslationMirror
+            ? String(localized: "Meaning check: \(preview.displayText)")
+            : String(localized: "Live translation: \(preview.displayText)")
     }
 
     var body: some View {
@@ -476,7 +538,7 @@ struct LiveComposerLensInput: View {
                 accessibilityHintText: editorHint,
                 accessibilityIdentifier: accessibilityIdentifier,
                 contentInsets: UIEdgeInsets(
-                    top: 12, left: 14, bottom: 12, right: showSpeaker ? 48 : 14),
+                    top: 12, left: 14, bottom: 12, right: 14 + trailingAccessoryPadding),
                 minimumHeight: minimumHeight
             )
             .disabled(!enabled)
@@ -486,7 +548,7 @@ struct LiveComposerLensInput: View {
                 previewTextView(preview)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
-                    .padding(.trailing, showSpeaker ? 34 : 0)
+                    .padding(.trailing, trailingAccessoryPadding)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .accessibilityHidden(true)
                     .transition(.opacity)
@@ -521,11 +583,29 @@ struct LiveComposerLensInput: View {
                 lineWidth: focus ? 1.5 : 1)
         )
         .overlay(alignment: .bottomTrailing) {
-            if showSpeaker {
-                speakerButton
-                    .padding(.trailing, 2)
-                    .padding(.bottom, 1)
-                    .transition(.opacity)
+            if showSpeaker || showSayIt {
+                HStack(spacing: 0) {
+                    if showSayIt, let onStartVoiceTeleprompter {
+                        Button(action: onStartVoiceTeleprompter) {
+                            Image(systemName: "mic.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(VipiDesign.practiceInk)
+                                .frame(width: 32, height: 32)
+                                .background(VipiDesign.practiceFill.opacity(0.28), in: Circle())
+                                .frame(width: 40, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .accessibilityLabel(String(localized: "Read translation aloud as a voice note"))
+                        .accessibilityIdentifier("composer-lens-say-it")
+                    }
+                    if showSpeaker {
+                        speakerButton
+                    }
+                }
+                .padding(.trailing, 2)
+                .padding(.bottom, 1)
+                .transition(.opacity)
             }
         }
         .animation(

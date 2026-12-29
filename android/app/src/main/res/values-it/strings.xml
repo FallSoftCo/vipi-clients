@@ -2277,4 +2277,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">Rimuovi</string>
     <string name="grammar_packs_cancel" formatted="false">Annulla</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">Pizzica o tocca per aprire l’analisi grammaticale</string>
+    <string name="composer_lens_say_it" formatted="false">Leggi ad alta voce come messaggio vocale</string>
+    <string name="composer_lens_meaning_check" formatted="false">Verifica del significato</string>
+    <string name="voice_teleprompter_label" formatted="false">Leggi ad alta voce</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">Nascondi suggerimento</string>
+    <string name="prosody_shadow_action" formatted="false">Ripeti</string>
+    <string name="prosody_mirror_title" formatted="false">Pratica la pronuncia</string>
+    <string name="prosody_mirror_record" formatted="false">Tocca per provare</string>
+    <string name="prosody_mirror_stop" formatted="false">Interrompi registrazione</string>
+    <string name="prosody_mirror_listen_step">Ascolta %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">Prova da solo</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">Tono glottidale rilevato</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">Ritmo</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">Intonazione</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">Consenti l’accesso al microfono per confrontare la tua voce sul dispositivo.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">Analizzato solo in memoria · mai salvato né inviato</string>
 </resources>

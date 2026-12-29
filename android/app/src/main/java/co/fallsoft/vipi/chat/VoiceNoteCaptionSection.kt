@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.ProsodyMirrorPracticeSheet
 import co.fallsoft.vipi.immersion.VoiceTranscriptImmersion
 import co.fallsoft.vipi.immersion.VoiceTranscriptTranslationResult
 import co.fallsoft.vipi.immersion.VoiceTranscriptTranslationStatus
@@ -450,6 +452,8 @@ private fun VoiceTranscriptReadyContent(
         remember(controller.attachmentId, metadata.fullText, practiceLanguage, nativeLanguage) {
             mutableStateOf<VoiceTranscriptTranslationResult?>(null)
         }
+    var showShadowSheet by
+        remember(controller.attachmentId, metadata.fullText) { mutableStateOf(false) }
 
     LaunchedEffect(
         metadata.fullText,
@@ -534,55 +538,23 @@ private fun VoiceTranscriptReadyContent(
             }
         }
 
-        if (canOfferTranslate) {
-            val translateLabel =
-                stringResource(
-                    if (translateToggled) R.string.voice_captions_show_original
-                    else R.string.voice_captions_translate
-                )
-            Surface(
-                shape = CircleShape,
-                color =
-                    if (translateToggled) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier =
-                    Modifier.testTag("voice-captions-translate-${controller.attachmentId}")
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = translateLabel) {
-                            if (canRevealTranslation) {
-                                translateToggled = !translateToggled
-                                translationMissingNotice = false
-                            } else if (
-                                translated?.status ==
-                                    VoiceTranscriptTranslationStatus.MODEL_NOT_DOWNLOADED
-                            ) {
-                                translationMissingNotice = true
-                            }
-                        },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+        VoiceTranscriptHeaderActions(
+            attachmentId = controller.attachmentId,
+            canShadow = controller.hasTrustedPeer,
+            canOfferTranslate = canOfferTranslate,
+            translateToggled = translateToggled,
+            onShadow = { showShadowSheet = true },
+            onToggleTranslate = {
+                if (canRevealTranslation) {
+                    translateToggled = !translateToggled
+                    translationMissingNotice = false
+                } else if (
+                    translated?.status == VoiceTranscriptTranslationStatus.MODEL_NOT_DOWNLOADED
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Translate,
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                        tint =
-                            if (translateToggled) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = translateLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color =
-                            if (translateToggled) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurface,
-                    )
+                    translationMissingNotice = true
                 }
-            }
-        }
+            },
+        )
     }
 
     val activeIndex = VoiceTranscriptSync.activeSegmentIndex(metadata.segments, elapsedMs)
@@ -708,5 +680,111 @@ private fun VoiceTranscriptReadyContent(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+
+    if (showShadowSheet) {
+        ProsodyMirrorPracticeSheet(
+            phraseText = metadata.fullText,
+            openReferenceAudio = openAudio,
+            onPracticed = { practiced ->
+                translation?.recordProducedOutgoing(
+                    sourceId = "shadow:${controller.attachmentId}",
+                    text = practiced,
+                )
+            },
+            onDismiss = { showShadowSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun VoiceTranscriptHeaderActions(
+    attachmentId: String,
+    canShadow: Boolean,
+    canOfferTranslate: Boolean,
+    translateToggled: Boolean,
+    onShadow: () -> Unit,
+    onToggleTranslate: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (canShadow) {
+            val shadowLabel = stringResource(R.string.prosody_shadow_action)
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier =
+                    Modifier.testTag("voice-captions-shadow-$attachmentId")
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = shadowLabel,
+                            onClick = onShadow,
+                        ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.GraphicEq,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = shadowLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        if (canOfferTranslate) {
+            val translateLabel =
+                stringResource(
+                    if (translateToggled) R.string.voice_captions_show_original
+                    else R.string.voice_captions_translate
+                )
+            Surface(
+                shape = CircleShape,
+                color =
+                    if (translateToggled) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier =
+                    Modifier.testTag("voice-captions-translate-$attachmentId")
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = translateLabel,
+                            onClick = onToggleTranslate,
+                        ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint =
+                            if (translateToggled) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = translateLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color =
+                            if (translateToggled) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
     }
 }

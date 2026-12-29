@@ -491,6 +491,54 @@ struct ChatMessageArrival {
         )
     }
 
+    func wordsReadyToProduce(limit: Int = 8) -> [SpacedExposureStore.Entry] {
+        SpacedExposureStore.wordsReadyToProduce(
+            entries: encounteredEntries,
+            targetLanguage: pair.target,
+            limit: limit
+        )
+    }
+
+    /// Persists active target-language production (sent message, teleprompter voice note, or
+    /// prosody shadowing) off-`@MainActor` in the encrypted `MessageVault` without touching quota.
+    func recordProducedOutgoing(text: String, provenanceID: String) {
+        guard !closed, pair.valid, let vault = cacheVault else { return }
+        let writer = cacheWriter
+        guard !writer.shouldAbort else { return }
+        let targetLang = pair.target
+        let now = exposureClock()
+        let writeTask = Task.detached(priority: .utility) { [weak self] in
+            guard !writer.shouldAbort else { return }
+            let wrote =
+                await writer.run { () -> Bool in
+                    guard !writer.shouldAbort else { return false }
+                    do {
+                        try vault.transaction(shouldAbort: { writer.shouldAbort }) {
+                            try SpacedExposureStore.recordProducedWordsInTransaction(
+                                vault,
+                                targetLanguage: targetLang,
+                                text: text,
+                                provenanceID: provenanceID,
+                                now: now
+                            )
+                        }
+                        return true
+                    } catch {
+                        return false
+                    }
+                } == true
+            if wrote {
+                await MainActor.run { [weak self] in
+                    guard let self, !self.closed, !writer.shouldAbort else { return }
+                    Task { @MainActor [weak self] in
+                        await self?.reloadEncounteredVocabAsync()
+                    }
+                }
+            }
+        }
+        trackCacheWrite(writeTask)
+    }
+
     func familiarWordIDs(for value: FullMessageTranslation) -> Set<Int> {
         guard let words = value.words, !words.isEmpty, !encounteredEntries.isEmpty else { return [] }
         let counts = SpacedExposureStore.familiarityCounts(

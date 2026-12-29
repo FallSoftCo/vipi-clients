@@ -105,6 +105,29 @@ private fun VoiceActionOrbContent(
     }
 }
 
+private fun initialRecordingPhase(clip: AttachmentManifest?, restoring: Any?): RecordingPhase =
+    when {
+        clip != null -> RecordingPhase.PREVIEW
+        restoring != null -> RecordingPhase.SAVING
+        else -> RecordingPhase.IDLE
+    }
+
+@Composable
+private fun ObserveHandsFreeVoiceRequest(
+    drafts: VoiceDrafts,
+    peer: UUID,
+    enabled: Boolean,
+    phase: RecordingPhase,
+    onStartLocked: () -> Unit,
+) {
+    LaunchedEffect(drafts.handsFreeRequestToken, drafts.handsFreeRequestPeer, enabled) {
+        if (drafts.handsFreeRequestPeer == peer && enabled) {
+            drafts.consumeHandsFree(peer)
+            if (phase in setOf(RecordingPhase.IDLE, RecordingPhase.TIP)) onStartLocked()
+        }
+    }
+}
+
 @Composable
 internal fun VoiceComposer(
     drafts: VoiceDrafts,
@@ -131,16 +154,7 @@ internal fun VoiceComposer(
     val mic = remember(drafts, peer) { MicCapture(context, drafts.repository.account) }
     val restoring = remember(drafts, peer) { drafts.pending(peer) }
     var clip by remember(drafts, peer) { mutableStateOf(drafts.current(peer)) }
-    var phase by
-        remember(drafts, peer) {
-            mutableStateOf(
-                when {
-                    clip != null -> RecordingPhase.PREVIEW
-                    restoring != null -> RecordingPhase.SAVING
-                    else -> RecordingPhase.IDLE
-                }
-            )
-        }
+    var phase by remember(drafts, peer) { mutableStateOf(initialRecordingPhase(clip, restoring)) }
     var gestureGeneration by remember { mutableIntStateOf(0) }
     var duration by remember { mutableLongStateOf(clip?.durationMillis ?: 0L) }
     var sending by remember { mutableStateOf<Job?>(null) }
@@ -310,6 +324,7 @@ internal fun VoiceComposer(
         }
     }
     LaunchedEffect(enabled) { if (!enabled) interrupt() }
+    ObserveHandsFreeVoiceRequest(drafts, peer, enabled, phase) { begin(locked = true) }
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) interrupt()

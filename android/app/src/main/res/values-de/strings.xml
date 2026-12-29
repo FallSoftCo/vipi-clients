@@ -2277,4 +2277,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">Entfernen</string>
     <string name="grammar_packs_cancel" formatted="false">Abbrechen</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">Mit zwei Fingern zoomen oder tippen für Grammatikanalyse</string>
+    <string name="composer_lens_say_it" formatted="false">Als Sprachnachricht vorlesen</string>
+    <string name="composer_lens_meaning_check" formatted="false">Bedeutungsprüfung</string>
+    <string name="voice_teleprompter_label" formatted="false">Vorlesen</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">Vorlesehinweis ausblenden</string>
+    <string name="prosody_shadow_action" formatted="false">Nachsprechen</string>
+    <string name="prosody_mirror_title" formatted="false">Aussprache üben</string>
+    <string name="prosody_mirror_record" formatted="false">Zum Sprechen tippen</string>
+    <string name="prosody_mirror_stop" formatted="false">Aufnahme stoppen</string>
+    <string name="prosody_mirror_listen_step">Anhören %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">Allein sprechen</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">Knarrstimme / Glottiston erkannt</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">Rhythmus</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">Tonverlauf</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">Erlaube den Mikrofonzugriff, um deine Stimme lokal zu vergleichen.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">Nur im Arbeitsspeicher analysiert · nie gespeichert oder gesendet</string>
 </resources>

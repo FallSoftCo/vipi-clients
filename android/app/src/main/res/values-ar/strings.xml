@@ -2349,4 +2349,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">إزالة</string>
     <string name="grammar_packs_cancel" formatted="false">إلغاء</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">قرّب بإصبعين أو اضغط لتوسيع تحليل القواعد</string>
+    <string name="composer_lens_say_it" formatted="false">اقرأ بصوت عالٍ كرسالة صوتية</string>
+    <string name="composer_lens_meaning_check" formatted="false">التحقق من المعنى</string>
+    <string name="voice_teleprompter_label" formatted="false">اقرأ بصوت عالٍ</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">إخفاء نص القراءة</string>
+    <string name="prosody_shadow_action" formatted="false">ترديد</string>
+    <string name="prosody_mirror_title" formatted="false">تدرّب على النطق</string>
+    <string name="prosody_mirror_record" formatted="false">اضغط للتجربة</string>
+    <string name="prosody_mirror_stop" formatted="false">إيقاف التسجيل</string>
+    <string name="prosody_mirror_listen_step">استمع %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">جرّب بمفردك</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">تم رصد نغمة حنجرية</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">تطابق الإيقاع</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">تطابق النبرة</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">اسمح بالوصول إلى الميكروفون لمقارنة صوتك على الجهاز.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">يُحلَّل في الذاكرة فقط · لا يُحفظ ولا يُرسل</string>
 </resources>

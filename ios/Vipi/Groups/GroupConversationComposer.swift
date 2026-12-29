@@ -63,6 +63,15 @@ extension GroupConversationView {
                 speech: ui.speech,
                 speechScopeID: "group-\(groupID.uuidString.lowercased())",
                 enabled: !composerDisabled,
+                onStartVoiceTeleprompter: canMedia
+                    ? {
+                        guard ui.composerLens.pinCurrentPreviewForVoiceTeleprompter() != nil else { return }
+                        ui.composing = false
+                        ui.composerLens.pause()
+                        ui.speech.stop()
+                        ui.voice.begin(lock: true)
+                    }
+                    : nil,
                 accessibilityIdentifier: "group-message-input",
                 minimumHeight: 48,
                 cornerRadius: 23
@@ -166,9 +175,22 @@ extension GroupConversationView {
                     }
                 )
             ) {
+                if let snapshot = ui.composerLens.pinnedTeleprompter {
+                    ui.immersion.recordProducedOutgoing(
+                        text: snapshot.targetText,
+                        provenanceID: "v:" + UUID().uuidString.lowercased()
+                    )
+                    ui.composerLens.didSend()
+                    ui.text = ""
+                }
                 ui.followingLatest = true
                 refreshGroupMessages()
                 offerGroupNotifications(trigger: .postSend)
+            }
+        }
+        .onChange(of: ui.voice.active) { wasActive, isActive in
+            if wasActive && !isActive {
+                ui.composerLens.dismissVoiceTeleprompter()
             }
         }
         .onChange(of: canMedia) { _, allowed in

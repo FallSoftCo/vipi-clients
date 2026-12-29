@@ -32,7 +32,9 @@ internal suspend fun ConversationTranslation.previewLiveDraft(
         if (closed || draftText.trim().length < LiveComposerLensPolicy.MIN_NON_WHITESPACE_CHARS) {
             return@withContext null
         }
-        if (!translator.isReady(source, target)) return@withContext null
+        if (!translator.isReady(source, target) && !translator.isReady(target, source)) {
+            return@withContext null
+        }
         val groups = classifyGroups(draftText, forcedInput = null)
         currentCoroutineContext().ensureActive()
 

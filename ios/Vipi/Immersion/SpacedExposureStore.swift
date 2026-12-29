@@ -23,6 +23,60 @@ enum SpacedExposureStore {
         var firstSeenAt: TimeInterval
         var lastSeenAt: TimeInterval
         var provenance: [String]
+        var producedCount: Int
+        var lastProducedAt: TimeInterval?
+        var producedProvenance: [String]
+
+        init(
+            language: String,
+            lemma: String,
+            sourceLanguage: String?,
+            sourceLemma: String?,
+            count: Int,
+            firstSeenAt: TimeInterval,
+            lastSeenAt: TimeInterval,
+            provenance: [String],
+            producedCount: Int = 0,
+            lastProducedAt: TimeInterval? = nil,
+            producedProvenance: [String] = []
+        ) {
+            self.language = language
+            self.lemma = lemma
+            self.sourceLanguage = sourceLanguage
+            self.sourceLemma = sourceLemma
+            self.count = count
+            self.firstSeenAt = firstSeenAt
+            self.lastSeenAt = lastSeenAt
+            self.provenance = provenance
+            self.producedCount = producedCount
+            self.lastProducedAt = lastProducedAt
+            self.producedProvenance = producedProvenance
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case language, lemma, sourceLanguage, sourceLemma, count, firstSeenAt, lastSeenAt,
+                provenance, producedCount, lastProducedAt, producedProvenance
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            language = try container.decode(String.self, forKey: .language)
+            lemma = try container.decode(String.self, forKey: .lemma)
+            sourceLanguage = try container.decodeIfPresent(String.self, forKey: .sourceLanguage)
+            sourceLemma = try container.decodeIfPresent(String.self, forKey: .sourceLemma)
+            count = try container.decode(Int.self, forKey: .count)
+            firstSeenAt = try container.decode(TimeInterval.self, forKey: .firstSeenAt)
+            lastSeenAt = try container.decode(TimeInterval.self, forKey: .lastSeenAt)
+            provenance = try container.decodeIfPresent([String].self, forKey: .provenance) ?? []
+            producedCount = try container.decodeIfPresent(Int.self, forKey: .producedCount) ?? 0
+            lastProducedAt = try container.decodeIfPresent(TimeInterval.self, forKey: .lastProducedAt)
+            producedProvenance =
+                try container.decodeIfPresent([String].self, forKey: .producedProvenance) ?? []
+        }
+
+        var productionStage: SpacedExposureScorer.ProductionStage {
+            SpacedExposureScorer.productionStage(receptiveCount: count, producedCount: producedCount)
+        }
 
         var asRecord: SpacedExposureScorer.EncounterRecord {
             SpacedExposureScorer.EncounterRecord(
@@ -32,7 +86,9 @@ enum SpacedExposureStore {
                 sourceLemma: sourceLemma,
                 count: count,
                 firstSeenAt: firstSeenAt,
-                lastSeenAt: lastSeenAt
+                lastSeenAt: lastSeenAt,
+                producedCount: producedCount,
+                lastProducedAt: lastProducedAt
             )
         }
     }
@@ -121,6 +177,136 @@ enum SpacedExposureStore {
                 now: now
             )
         }
+    }
+
+    /// Records active learner production (sent target-language message, voice teleprompter,
+    /// shadowing practice, or `"Me"` reflection) so passively encountered lemmas graduate cleanly.
+    static func recordProducedWords(
+        vault: MessageVault,
+        targetLanguage: String,
+        text: String,
+        provenanceID: String,
+        now: TimeInterval = Date().timeIntervalSince1970
+    ) {
+        try? vault.transaction {
+            try recordProducedWordsInTransaction(
+                vault,
+                targetLanguage: targetLanguage,
+                text: text,
+                provenanceID: provenanceID,
+                now: now
+            )
+        }
+    }
+
+    static func recordProducedWordsInTransaction(
+        _ vault: MessageVault,
+        targetLanguage: String,
+        text: String,
+        provenanceID: String,
+        now: TimeInterval = Date().timeIntervalSince1970
+    ) throws {
+        let cleanProvenance = provenanceID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let targetLang = canonicalLanguage(targetLanguage)
+        guard !cleanProvenance.isEmpty, !targetLang.isEmpty else { return }
+
+        let lemmas = extractTargetLemmas(from: text, language: targetLang)
+        guard !lemmas.isEmpty else { return }
+
+        let token = "p:" + cleanProvenance
+        for lemma in lemmas {
+            try upsertProducedInTransaction(
+                vault,
+                language: targetLang,
+                lemma: lemma,
+                producedProvenanceID: token,
+                now: now
+            )
+        }
+    }
+
+    static func wordsReadyToProduce(
+        entries: [Entry],
+        targetLanguage: String,
+        limit: Int = 8
+    ) -> [Entry] {
+        guard limit > 0 else { return [] }
+        let targetCode = canonicalLanguage(targetLanguage)
+        guard !targetCode.isEmpty else { return [] }
+        let eligible = entries.filter { entry in
+            entry.language == targetCode
+                && SpacedExposureScorer.needsProductionNudge(
+                    receptiveCount: entry.count,
+                    producedCount: entry.producedCount
+                )
+        }
+        let sorted = eligible.sorted { lhs, rhs in
+            if lhs.count != rhs.count { return lhs.count > rhs.count }
+            if lhs.lastSeenAt != rhs.lastSeenAt { return lhs.lastSeenAt > rhs.lastSeenAt }
+            return lhs.lemma < rhs.lemma
+        }
+        return Array(sorted.prefix(limit))
+    }
+
+    private static func extractTargetLemmas(from text: String, language: String) -> [String] {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        var seen = Set<String>()
+        var lemmas: [String] = []
+        trimmed.enumerateSubstrings(
+            in: trimmed.startIndex..<trimmed.endIndex,
+            options: [.byWords, .localized]
+        ) { substring, _, _, _ in
+            guard let raw = substring else { return }
+            guard raw.unicodeScalars.contains(where: CharacterSet.letters.contains) else { return }
+            let lemma = normalizedLemma(raw, language: language)
+            guard !lemma.isEmpty, lemma.utf8.count <= 256, seen.insert(lemma).inserted else { return }
+            lemmas.append(lemma)
+        }
+        return lemmas
+    }
+
+    private static func upsertProducedInTransaction(
+        _ vault: MessageVault,
+        language: String,
+        lemma: String,
+        producedProvenanceID: String,
+        now: TimeInterval
+    ) throws {
+        let key = recordKey(vault: vault, language: language, lemma: lemma)
+        var entry: Entry
+        if let bytes = try vault.get(recordKind, key),
+            let decoded = try? JSONDecoder().decode(Entry.self, from: bytes),
+            decoded.language == language,
+            decoded.lemma == lemma
+        {
+            entry = decoded
+            if entry.producedProvenance.contains(producedProvenanceID) {
+                return
+            }
+            entry.producedCount += 1
+            entry.lastProducedAt = max(entry.lastProducedAt ?? 0, now)
+            entry.lastSeenAt = max(entry.lastSeenAt, now)
+            entry.producedProvenance.append(producedProvenanceID)
+            if entry.producedProvenance.count > maxProvenanceCount {
+                entry.producedProvenance.removeFirst(entry.producedProvenance.count - maxProvenanceCount)
+            }
+        } else {
+            entry = Entry(
+                language: language,
+                lemma: lemma,
+                sourceLanguage: nil,
+                sourceLemma: nil,
+                count: 1,
+                firstSeenAt: now,
+                lastSeenAt: now,
+                provenance: [],
+                producedCount: 1,
+                lastProducedAt: now,
+                producedProvenance: [producedProvenanceID]
+            )
+        }
+        try vault.put(recordKind, key, JSONEncoder().encode(entry))
     }
 
     private static func upsertInTransaction(
@@ -227,6 +413,10 @@ enum SpacedExposureStore {
             attachmentIDs.map { "a:" + $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 + messageIDs.map { "m:" + $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
         )
+        let removedProducedTokens = Set(
+            attachmentIDs.map { "p:a:" + $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                + messageIDs.map { "p:m:" + $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        )
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
         for id in try vault.ids(recordKind) {
@@ -237,9 +427,19 @@ enum SpacedExposureStore {
             let before = entry.provenance.count
             entry.provenance.removeAll { removedTokens.contains($0) }
             let removedCount = before - entry.provenance.count
-            guard removedCount > 0 else { continue }
+
+            let beforeProduced = entry.producedProvenance.count
+            entry.producedProvenance.removeAll { removedProducedTokens.contains($0) }
+            let removedProducedCount = beforeProduced - entry.producedProvenance.count
+
+            guard removedCount > 0 || removedProducedCount > 0 else { continue }
             entry.count = max(0, entry.count - removedCount)
-            if entry.count == 0 || entry.provenance.isEmpty {
+            entry.producedCount = max(0, entry.producedCount - removedProducedCount)
+            if entry.producedCount == 0 {
+                entry.lastProducedAt = nil
+            }
+            let hasNoProvenance = entry.provenance.isEmpty && entry.producedProvenance.isEmpty
+            if (entry.count == 0 && entry.producedCount == 0) || hasNoProvenance {
                 try vault.remove(recordKind, id)
             } else {
                 try vault.put(recordKind, id, encoder.encode(entry))

@@ -109,6 +109,12 @@ extension ConversationImmersion {
             }
             readingRevision += 1
         }
+        if alreadyTarget {
+            recordProducedOutgoing(
+                text: prepared.translation.practiceText,
+                provenanceID: "m:" + messageID.lowercased()
+            )
+        }
     }
 
     private func commitIncrementalOutgoingSeed(

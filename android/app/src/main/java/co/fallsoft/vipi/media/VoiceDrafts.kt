@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.crypto.VaultStore
 import java.io.Closeable
 import java.io.File
@@ -41,6 +45,21 @@ internal class VoiceDrafts(
     private val commitLock = Any()
     private val saves = mutableMapOf<String, Deferred<AttachmentManifest>>()
     @Volatile private var closed = false
+
+    internal var handsFreeRequestPeer by mutableStateOf<UUID?>(null)
+        private set
+
+    internal var handsFreeRequestToken by mutableIntStateOf(0)
+        private set
+
+    internal fun requestHandsFree(peer: UUID) {
+        handsFreeRequestPeer = peer
+        handsFreeRequestToken++
+    }
+
+    internal fun consumeHandsFree(peer: UUID) {
+        if (handsFreeRequestPeer == peer) handsFreeRequestPeer = null
+    }
 
     fun current(peer: UUID): AttachmentManifest? = vault.transaction {
         vault.get(RECORD, key(peer))?.let {

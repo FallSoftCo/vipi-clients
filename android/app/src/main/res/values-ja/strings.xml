@@ -2260,4 +2260,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">削除</string>
     <string name="grammar_packs_cancel" formatted="false">キャンセル</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">ピンチまたはタップして文法解説を拡大</string>
+    <string name="composer_lens_say_it" formatted="false">音声メッセージとして音読する</string>
+    <string name="composer_lens_meaning_check" formatted="false">意味の確認</string>
+    <string name="voice_teleprompter_label" formatted="false">音読ガイド</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">音読ガイドを閉じる</string>
+    <string name="prosody_shadow_action" formatted="false">シャドーイング</string>
+    <string name="prosody_mirror_title" formatted="false">発音を練習</string>
+    <string name="prosody_mirror_record" formatted="false">タップして話してみる</string>
+    <string name="prosody_mirror_stop" formatted="false">録音を停止</string>
+    <string name="prosody_mirror_listen_step">聴く %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">ひとりで発音</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">声門・きしみ音を検出</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">リズム一致</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">ピッチ一致</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">端末内で発音を比較するにはマイクへのアクセスを許可してください。</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">メモリ内のみで解析 · 保存や送信は一切されません</string>
 </resources>

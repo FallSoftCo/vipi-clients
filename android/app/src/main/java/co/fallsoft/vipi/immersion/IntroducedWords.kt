@@ -18,6 +18,7 @@ internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
     private val transientPlans = mutableMapOf<String, WordMessagePlan>()
     private val transientEncounters = mutableMapOf<Pair<String, String>, VocabEncounter>()
     private val transientEncounterSources = mutableMapOf<Pair<String, String>, MutableSet<String>>()
+    private val transientProducedSources = mutableMapOf<Pair<String, String>, MutableSet<String>>()
 
     fun transientPlan(key: String) = transientPlans[key]
 
@@ -178,6 +179,8 @@ internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
                     VocabEncounter(
                         count = (prior?.count ?: 0) + 1,
                         lastEncounteredAtMs = maxOf(prior?.lastEncounteredAtMs ?: 0L, nowMs),
+                        producedCount = prior?.producedCount ?: 0,
+                        lastProducedAtMs = prior?.lastProducedAtMs,
                     )
                 changed = true
             }
@@ -185,11 +188,71 @@ internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
         return changed
     }
 
+    fun recordProducedText(
+        sourceId: String,
+        targetLanguage: String,
+        text: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (vault != null) {
+            return EncounteredVocabStore.recordProducedText(
+                vault,
+                sourceId,
+                targetLanguage,
+                text,
+                nowMs,
+            )
+        }
+        val cleanLang = canonicalLanguageTag(targetLanguage)
+        if (cleanLang.isEmpty() || text.isBlank() || sourceId.isBlank()) return false
+        var changed = false
+        for (token in IncrementalWords.tokens(text.trim(), cleanLang)) {
+            if (token.key.isBlank()) continue
+            val entry = cleanLang to token.key
+            val sources = transientProducedSources.getOrPut(entry) { mutableSetOf() }
+            if (sources.add(sourceId)) {
+                val prior = transientEncounters[entry]
+                transientEncounters[entry] =
+                    VocabEncounter(
+                        count = maxOf(1, prior?.count ?: 0),
+                        lastEncounteredAtMs = maxOf(prior?.lastEncounteredAtMs ?: 0L, nowMs),
+                        producedCount = (prior?.producedCount ?: 0) + 1,
+                        lastProducedAtMs = maxOf(prior?.lastProducedAtMs ?: 0L, nowMs),
+                    )
+                changed = true
+            }
+        }
+        return changed
+    }
+
+    fun wordsReadyToProduce(targetLanguage: String, limit: Int = 8): List<ReadyToProduceWord> {
+        if (vault != null) {
+            return EncounteredVocabStore.readReadyToProduce(vault, targetLanguage, limit)
+        }
+        val cleanLang = canonicalLanguageTag(targetLanguage)
+        if (cleanLang.isEmpty() || limit <= 0) return emptyList()
+        return transientEncounters.entries
+            .asSequence()
+            .filter { (key, enc) ->
+                key.first == cleanLang &&
+                    SpacedExposureScorer.needsProductionNudge(enc.count, enc.producedCount)
+            }
+            .map { (key, enc) -> ReadyToProduceWord(key.first, key.second, enc) }
+            .sortedWith(
+                compareByDescending<ReadyToProduceWord> { it.encounter.count }
+                    .thenByDescending { it.encounter.lastEncounteredAtMs }
+                    .thenBy { it.lemma }
+            )
+            .take(limit)
+            .toList()
+    }
+
     override fun close() {
         transient.clear()
         transientPlans.clear()
         transientEncounters.clear()
         transientEncounterSources.clear()
+        transientProducedSources.clear()
         if (indexKeyLazy.isInitialized()) indexKeyLazy.value?.fill(0)
     }
 

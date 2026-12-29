@@ -440,6 +440,21 @@
 
     <!-- Immersion, Translation & Languages -->
     <string name="composer_lens_speak" formatted="false">Hear preview</string>
+    <string name="composer_lens_say_it" formatted="false">Read aloud as voice note</string>
+    <string name="composer_lens_meaning_check" formatted="false">Meaning check</string>
+    <string name="voice_teleprompter_label" formatted="false">Read aloud</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">Hide read-aloud prompt</string>
+    <string name="prosody_shadow_action" formatted="false">Shadow</string>
+    <string name="prosody_mirror_title" formatted="false">Practice pronunciation</string>
+    <string name="prosody_mirror_record" formatted="false">Hold or tap to try</string>
+    <string name="prosody_mirror_stop" formatted="false">Stop recording</string>
+    <string name="prosody_mirror_listen_step" formatted="false">Listen %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">Try solo</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">Glottal / creaky tone detected</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">Rhythm match</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">Pitch match</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">Allow microphone access to compare your voice on device.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">Analyzed only in memory · never saved or sent</string>
     <string name="conversation_language">Practice language</string>
     <string name="conversation_language_change">Change the practice language for this conversation</string>
     <string name="conversation_language_use_default">Use account default (%1$s)</string>

@@ -2260,4 +2260,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">移除</string>
     <string name="grammar_packs_cancel" formatted="false">取消</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">雙指捏合或點擊以展開文法解析</string>
+    <string name="composer_lens_say_it" formatted="false">朗讀為語音訊息</string>
+    <string name="composer_lens_meaning_check" formatted="false">語意核對</string>
+    <string name="voice_teleprompter_label" formatted="false">朗讀提詞</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">隱藏提詞</string>
+    <string name="prosody_shadow_action" formatted="false">跟讀</string>
+    <string name="prosody_mirror_title" formatted="false">練習發音</string>
+    <string name="prosody_mirror_record" formatted="false">點擊試讀</string>
+    <string name="prosody_mirror_stop" formatted="false">停止錄音</string>
+    <string name="prosody_mirror_listen_step">聽原聲 %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">獨立試讀</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">偵測到嘎裂聲／喉塞聲調</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">節奏比對</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">音高比對</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">請允許存取麥克風，以在裝置本機比對發音。</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">僅在記憶體中分析 · 絕不儲存或傳送</string>
 </resources>

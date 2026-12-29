@@ -20,7 +20,13 @@ extension FriendConversationView {
                 vault: chat.vault,
                 immersion: ui.immersion,
                 knownLanguage: state.knownLanguage,
-                targetLanguage: languageSelection.target
+                targetLanguage: languageSelection.target,
+                onPracticedShadow: { shadowedText in
+                    ui.immersion.recordProducedOutgoing(
+                        text: shadowedText,
+                        provenanceID: "s:" + voiceAttachment.id.lowercased()
+                    )
+                }
             ) {
                 ui.speech.stop()
                 return try await chat.openMedia(voiceAttachment, peer: peer)
@@ -40,9 +46,11 @@ struct VoiceNoteTranscriptRow: View {
     let captionsEnabled: Bool
     let knownLanguage: String
     let targetLanguage: String
+    let onPracticedShadow: ((String) -> Void)?
     let load: @MainActor () async throws -> URL
 
     @StateObject private var controller: VoiceNoteTranscriptController
+    @State private var shadowMetadata: VoiceTranscriptMetadata?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @GestureState private var isHoldingReveal = false
@@ -57,6 +65,7 @@ struct VoiceNoteTranscriptRow: View {
         immersion: ConversationImmersion?,
         knownLanguage: String,
         targetLanguage: String,
+        onPracticedShadow: ((String) -> Void)? = nil,
         engine: any VoiceNoteTranscriptEngine = AppleOfflineVoiceTranscriber(),
         coordinator: VoiceTranscriptCoordinator = .shared,
         load: @escaping @MainActor () async throws -> URL
@@ -68,6 +77,7 @@ struct VoiceNoteTranscriptRow: View {
         self.captionsEnabled = captionsEnabled
         self.knownLanguage = knownLanguage
         self.targetLanguage = targetLanguage
+        self.onPracticedShadow = onPracticedShadow
         self.load = load
         _controller = StateObject(
             wrappedValue: VoiceNoteTranscriptController(
@@ -163,6 +173,23 @@ struct VoiceNoteTranscriptRow: View {
         }
         .onDisappear {
             controller.cancel()
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { shadowMetadata != nil },
+                set: { if !$0 { shadowMetadata = nil } }
+            )
+        ) {
+            if let metadata = shadowMetadata {
+                ProsodyMirrorPracticeSheet(
+                    phraseText: metadata.fullText,
+                    targetLanguage: metadata.languageCode,
+                    loadReferenceAudio: load,
+                    onPracticed: { practiced in
+                        onPracticedShadow?(practiced)
+                    }
+                )
+            }
         }
     }
 
@@ -300,6 +327,26 @@ struct VoiceNoteTranscriptRow: View {
         HStack(spacing: 6) {
             languageSwitchChip(currentCode: metadata.languageCode)
             Spacer(minLength: 4)
+            if available && isTrusted {
+                Button {
+                    shadowMetadata = metadata
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "waveform")
+                            .font(.caption2.weight(.semibold))
+                        Text("Shadow")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .foregroundStyle(VipiDesign.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(VipiDesign.subdued, in: Capsule())
+                    .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                }
+                .buttonStyle(VipiPressStyle())
+                .accessibilityLabel(Text("Shadow this voice note"))
+                .accessibilityIdentifier("voice-captions-shadow-" + manifest.id)
+            }
             if controller.canAttemptTranslation {
                 translateButton(displayingTranslation: displayingTranslation)
             }

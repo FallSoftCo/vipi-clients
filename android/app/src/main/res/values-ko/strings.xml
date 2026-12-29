@@ -2260,4 +2260,19 @@
     <string name="grammar_packs_remove_confirm" formatted="false">삭제</string>
     <string name="grammar_packs_cancel" formatted="false">취소</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">핀치하거나 탭하여 문법 분석 확대</string>
+    <string name="composer_lens_say_it" formatted="false">음성 메시지로 소리 내어 읽기</string>
+    <string name="composer_lens_meaning_check" formatted="false">의미 확인</string>
+    <string name="voice_teleprompter_label" formatted="false">소리 내어 읽기</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">읽기 안내 숨기기</string>
+    <string name="prosody_shadow_action" formatted="false">따라 말하기</string>
+    <string name="prosody_mirror_title" formatted="false">발음 연습</string>
+    <string name="prosody_mirror_record" formatted="false">눌러서 말해 보기</string>
+    <string name="prosody_mirror_stop" formatted="false">녹음 중지</string>
+    <string name="prosody_mirror_listen_step">듣기 %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">혼자 말해 보기</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">성문음/삐걱거리는 성조 감지됨</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">리듬 일치</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">억양 일치</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">기기에서 음성을 비교하려면 마이크 접근을 허용해 주세요.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">메모리에서만 분석 · 저장되거나 전송되지 않음</string>
 </resources>

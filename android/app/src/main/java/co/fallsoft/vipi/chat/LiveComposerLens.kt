@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,6 +102,11 @@ internal class LiveComposerLensController(
     var state by mutableStateOf(LiveComposerLensState())
         private set
 
+    var pinnedTeleprompter by mutableStateOf<VoiceTeleprompterSnapshot?>(null)
+        private set
+
+    internal var onStartVoiceTeleprompter: (() -> Unit)? = null
+
     private var lastPrepared: FullMessageTranslation? = null
     private var pendingJob: Job? = null
     private var pendingText: String? = null
@@ -172,6 +179,42 @@ internal class LiveComposerLensController(
         state = state.onTapToReveal()
     }
 
+    fun pinCurrentPreviewForVoiceTeleprompter(): VoiceTeleprompterSnapshot? {
+        val currentPreview = state.preview ?: return null
+        val targetText =
+            lastPrepared?.practiceText?.takeIf { it.isNotBlank() } ?: currentPreview.spokenText
+        val direction =
+            if (currentPreview.isReverseMeaning) {
+                LiveComposerLensPolicy.LensDirection.BACK_TRANSLATION_MIRROR
+            } else {
+                LiveComposerLensPolicy.LensDirection.FORWARD_TO_TARGET
+            }
+        if (
+            direction != LiveComposerLensPolicy.LensDirection.FORWARD_TO_TARGET ||
+                targetText.isBlank() ||
+                !LiveComposerLensPolicy.shouldPinVoiceTeleprompter(
+                    lensVisible = true,
+                    holdingVoiceCapture = true,
+                    direction = direction,
+                )
+        ) {
+            return null
+        }
+        val snapshot =
+            VoiceTeleprompterSnapshot(
+                targetText = targetText,
+                readingGuide = lastPrepared?.practiceReading,
+                targetLanguage = currentPreview.spokenLanguage,
+                isReverseMeaningCheck = currentPreview.isReverseMeaning,
+            )
+        pinnedTeleprompter = snapshot
+        return snapshot
+    }
+
+    fun dismissVoiceTeleprompter() {
+        pinnedTeleprompter = null
+    }
+
     fun consumePreparedForSend(draftText: String): FullMessageTranslation? = lastPrepared?.takeIf {
         it.original == draftText
     }
@@ -182,6 +225,7 @@ internal class LiveComposerLensController(
         readinessJob = null
         cancelPending()
         lastPrepared = null
+        pinnedTeleprompter = null
     }
 
     private fun cancelPending() {
@@ -231,7 +275,8 @@ internal fun rememberLiveComposerLensController(
                 scope = scope,
                 isPairReady = {
                     val owner = currentTranslation ?: return@LiveComposerLensController false
-                    owner.translator.isReady(owner.source, owner.target)
+                    owner.translator.isReady(owner.source, owner.target) ||
+                        owner.translator.isReady(owner.target, owner.source)
                 },
                 resolvePreview = { draft ->
                     currentTranslation?.previewLiveDraft(draft)
@@ -249,7 +294,8 @@ internal fun rememberLiveComposerLensController(
         controller.updateProviders(
             isPairReady = {
                 val owner = currentTranslation ?: return@updateProviders false
-                owner.translator.isReady(owner.source, owner.target)
+                owner.translator.isReady(owner.source, owner.target) ||
+                    owner.translator.isReady(owner.target, owner.source)
             },
             resolvePreview = { draft ->
                 currentTranslation?.previewLiveDraft(draft)
@@ -374,11 +420,24 @@ internal fun LiveComposerLensInput(
     val selectionSpeechAvailable =
         speechReady && !lensVisible && selectedConversationalPhrase != null
     val showSpeaker = (lensVisible && speechAvailable) || selectionSpeechAvailable
+    val teleprompterAction = controller.onStartVoiceTeleprompter
+    val showSayIt =
+        lensVisible &&
+            activePreview != null &&
+            !activePreview.isReverseMeaning &&
+            activePreview.spokenText.isNotBlank() &&
+            teleprompterAction != null &&
+            LiveComposerLensPolicy.shouldPinVoiceTeleprompter(
+                lensVisible = true,
+                holdingVoiceCapture = true,
+                direction = LiveComposerLensPolicy.LensDirection.FORWARD_TO_TARGET,
+            )
+    val showTrailing = showSpeaker || showSayIt
 
     var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var trailingCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    LaunchedEffect(showSpeaker) {
-        if (!showSpeaker) trailingCoords = null
+    LaunchedEffect(showTrailing) {
+        if (!showTrailing) trailingCoords = null
     }
 
     val baseTextColor =
@@ -510,64 +569,26 @@ internal fun LiveComposerLensInput(
                 isError = false,
                 placeholder = placeholder,
                 trailingIcon =
-                    if (showSpeaker && speech != null) {
+                    if (showTrailing) {
                         {
-                            val speakerAlpha = if (lensVisible) effectiveLensAlpha else 1f
-                            val activeSelectionSpeechKey = selectedConversationalPhrase?.let {
-                                "$COMPOSER_LENS_SPEECH_KEY:sel:${it.canonicalKey}"
-                            }
-                            Box(
-                                Modifier.onPlaced { trailingCoords = it }
-                                    .graphicsLayer { alpha = speakerAlpha }
-                            ) {
-                                val speakingThis =
-                                    (speech.activeMessage == COMPOSER_LENS_SPEECH_KEY ||
-                                        (activeSelectionSpeechKey != null &&
-                                            speech.activeMessage == activeSelectionSpeechKey)) &&
-                                        (speech.state == SpeechState.PLAYING ||
-                                            speech.state == SpeechState.RENDERING)
-                                val speakBaseDesc = stringResource(R.string.composer_lens_speak)
-                                IconButton(
-                                    onClick = {
-                                        val selectedPhrase = selectedConversationalPhrase
-                                        if (!lensVisible && selectedPhrase != null) {
-                                            onBeforeSpeak()
-                                            speech.showMutedVolumeControl()
-                                            speech.toggle(
-                                                "$COMPOSER_LENS_SPEECH_KEY:sel:${selectedPhrase.canonicalKey}",
-                                                listOf(
-                                                    SpeechSpan(
-                                                        selectedPhrase.surfaceText,
-                                                        speechTarget,
-                                                    )
-                                                ),
-                                            )
-                                            return@IconButton
-                                        }
-                                        val preview = controller.state.preview ?: return@IconButton
-                                        onBeforeSpeak()
-                                        speech.showMutedVolumeControl()
-                                        speech.toggle(
-                                            COMPOSER_LENS_SPEECH_KEY,
-                                            listOf(
-                                                SpeechSpan(
-                                                    preview.spokenText,
-                                                    preview.spokenLanguage,
-                                                )
-                                            ),
-                                        )
-                                    },
-                                    modifier = Modifier.size(48.dp).testTag("composer-lens-speak"),
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Outlined.VolumeUp,
-                                        contentDescription = speakBaseDesc,
-                                        tint =
-                                            if (speakingThis) speakerActiveColor
-                                            else practiceInkColor.copy(alpha = 0.78f),
-                                    )
-                                }
-                            }
+                            LiveComposerLensTrailingActions(
+                                spec =
+                                    LensTrailingSpec(
+                                        controller = controller,
+                                        speech = speech,
+                                        speechTarget = speechTarget,
+                                        lensVisible = lensVisible,
+                                        effectiveLensAlpha = effectiveLensAlpha,
+                                        showSayIt = showSayIt,
+                                        showSpeaker = showSpeaker,
+                                        selectedPhrase = selectedConversationalPhrase,
+                                        speakerActiveColor = speakerActiveColor,
+                                        practiceInkColor = practiceInkColor,
+                                    ),
+                                onBeforeSpeak = onBeforeSpeak,
+                                onStartVoiceTeleprompter = teleprompterAction,
+                                onPlaced = { trailingCoords = it },
+                            )
                         }
                     } else {
                         null
@@ -586,6 +607,89 @@ internal fun LiveComposerLensInput(
             )
         },
     )
+}
+
+private data class LensTrailingSpec(
+    val controller: LiveComposerLensController,
+    val speech: ConversationSpeech?,
+    val speechTarget: String,
+    val lensVisible: Boolean,
+    val effectiveLensAlpha: Float,
+    val showSayIt: Boolean,
+    val showSpeaker: Boolean,
+    val selectedPhrase: ResolvedConversationalPhrase?,
+    val speakerActiveColor: Color,
+    val practiceInkColor: Color,
+)
+
+@Composable
+private fun LiveComposerLensTrailingActions(
+    spec: LensTrailingSpec,
+    onBeforeSpeak: () -> Unit,
+    onStartVoiceTeleprompter: (() -> Unit)?,
+    onPlaced: (LayoutCoordinates) -> Unit,
+) {
+    val speakerAlpha = if (spec.lensVisible) spec.effectiveLensAlpha else 1f
+    val activeSelectionSpeechKey =
+        spec.selectedPhrase?.let {
+            "$COMPOSER_LENS_SPEECH_KEY:sel:${it.canonicalKey}"
+        }
+    Row(Modifier.onPlaced(onPlaced).graphicsLayer { alpha = speakerAlpha }) {
+        if (spec.showSayIt && onStartVoiceTeleprompter != null) {
+            IconButton(
+                onClick = {
+                    onBeforeSpeak()
+                    onStartVoiceTeleprompter()
+                },
+                modifier = Modifier.size(44.dp).testTag("composer-lens-say-it"),
+            ) {
+                Icon(
+                    Icons.Outlined.Mic,
+                    contentDescription = stringResource(R.string.composer_lens_say_it),
+                    tint = spec.practiceInkColor.copy(alpha = 0.78f),
+                )
+            }
+        }
+        val speech = spec.speech
+        if (spec.showSpeaker && speech != null) {
+            val speakingThis =
+                (speech.activeMessage == COMPOSER_LENS_SPEECH_KEY ||
+                    (activeSelectionSpeechKey != null &&
+                        speech.activeMessage == activeSelectionSpeechKey)) &&
+                    (speech.state == SpeechState.PLAYING || speech.state == SpeechState.RENDERING)
+            val speakBaseDesc = stringResource(R.string.composer_lens_speak)
+            IconButton(
+                onClick = {
+                    val selectedPhrase = spec.selectedPhrase
+                    if (!spec.lensVisible && selectedPhrase != null) {
+                        onBeforeSpeak()
+                        speech.showMutedVolumeControl()
+                        speech.toggle(
+                            "$COMPOSER_LENS_SPEECH_KEY:sel:${selectedPhrase.canonicalKey}",
+                            listOf(SpeechSpan(selectedPhrase.surfaceText, spec.speechTarget)),
+                        )
+                        return@IconButton
+                    }
+                    val preview = spec.controller.state.preview ?: return@IconButton
+                    onBeforeSpeak()
+                    speech.showMutedVolumeControl()
+                    speech.toggle(
+                        COMPOSER_LENS_SPEECH_KEY,
+                        listOf(SpeechSpan(preview.spokenText, preview.spokenLanguage)),
+                    )
+                },
+                modifier = Modifier.size(48.dp).testTag("composer-lens-speak"),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.VolumeUp,
+                    contentDescription = speakBaseDesc,
+                    tint =
+                        if (speakingThis) spec.speakerActiveColor
+                        else spec.practiceInkColor.copy(alpha = 0.78f),
+                )
+            }
+        }
+    }
 }
 
 @Composable

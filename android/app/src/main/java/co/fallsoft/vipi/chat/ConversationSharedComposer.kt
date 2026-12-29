@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,8 +23,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,6 +49,7 @@ import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LiveComposerLensPolicy
 import co.fallsoft.vipi.immersion.SpeechNoticeDedupe
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -117,61 +123,113 @@ internal fun VipiComposerDock(
     actions: VipiComposerActions,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
-    Row(
-        Modifier.fillMaxWidth()
-            .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
-            .padding(horizontal = 12.dp, vertical = if (config.compact) 0.dp else 8.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    var wasVoiceActive by remember(config.conversationKey) { mutableStateOf(false) }
+    val pinnedTeleprompter = config.lensController.pinnedTeleprompter
+    val canStartTeleprompter =
+        media.voiceDrafts != null &&
+            config.enabled &&
+            media.mediaEnabled &&
+            media.leadingGuestSlot == null
+    SideEffect {
+        config.lensController.onStartVoiceTeleprompter =
+            if (canStartTeleprompter) {
+                {
+                    if (config.lensController.pinCurrentPreviewForVoiceTeleprompter() != null) {
+                        config.speech.stop()
+                        media.voiceDrafts?.requestHandsFree(media.voiceKey)
+                    }
+                }
+            } else null
+    }
+    LaunchedEffect(config.voiceActive) {
+        if (wasVoiceActive && !config.voiceActive) {
+            config.lensController.dismissVoiceTeleprompter()
+        }
+        wasVoiceActive = config.voiceActive
+    }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
+                .padding(horizontal = 12.dp, vertical = if (config.compact) 0.dp else 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (!config.voiceActive) {
-            VipiComposerLeadingRow(config, media, actions)
-            LiveComposerLensInput(
-                text = config.text,
-                onTextChange = actions.onTextChange,
-                controller = config.lensController,
-                speech = config.speech,
-                speechTarget = config.targetLanguage,
-                modifier =
-                    Modifier.weight(1f)
-                        .focusRequester(config.inputFocus)
-                        .heightIn(
-                            min = config.minimumComposerHeight,
-                            max = config.composerMaxHeight,
-                        )
-                        .onFocusChanged { actions.onFocusChange(it.isFocused) }
-                        .testTag("message-input"),
-                conversationKey = config.conversationKey,
-                canAcceptText = { candidate ->
-                    !Utf8ByteBounds.exceeds(candidate, ConversationHistory.MAX_DRAFT_BYTES)
-                },
-                onRejectedTextChange = actions.onRejectedTextChange,
-                onBeforeSpeak = actions.onBeforeSpeak,
-                enabled = config.enabled,
-                placeholder = {
-                    val composerHint =
-                        remember(
-                            config.targetLanguage,
-                            config.translation?.mode,
-                            config.placeholderFallback,
-                        ) {
-                            AmbientChromeLocale.resolveComposerPlaceholder(
-                                targetLanguage = config.targetLanguage,
-                                isDeepMode =
-                                    config.translation?.mode == ImmersionMode.FULL_MESSAGES,
-                                fallback = config.placeholderFallback,
-                            )
-                        }
-                    Text(composerHint)
-                },
-                textStyle =
-                    MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                maxLines = 6,
-                shape = RoundedCornerShape(24.dp),
-                colors = vipiTextFieldColors(),
+        if (
+            config.voiceActive &&
+                pinnedTeleprompter != null &&
+                !pinnedTeleprompter.isReverseMeaningCheck &&
+                LiveComposerLensPolicy.shouldPinVoiceTeleprompter(
+                    lensVisible = true,
+                    holdingVoiceCapture = config.voiceActive,
+                    direction = LiveComposerLensPolicy.LensDirection.FORWARD_TO_TARGET,
+                )
+        ) {
+            VoiceTeleprompterBanner(
+                snapshot = pinnedTeleprompter,
+                onDismiss = { config.lensController.dismissVoiceTeleprompter() },
             )
         }
-        VipiComposerTrailingMorph(config, media, actions, motionEnabled)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (!config.voiceActive) {
+                VipiComposerLeadingRow(config, media, actions)
+                LiveComposerLensInput(
+                    text = config.text,
+                    onTextChange = actions.onTextChange,
+                    controller = config.lensController,
+                    speech = config.speech,
+                    speechTarget = config.targetLanguage,
+                    modifier =
+                        Modifier.weight(1f)
+                            .focusRequester(config.inputFocus)
+                            .heightIn(
+                                min = config.minimumComposerHeight,
+                                max = config.composerMaxHeight,
+                            )
+                            .onFocusChanged { actions.onFocusChange(it.isFocused) }
+                            .testTag("message-input"),
+                    conversationKey = config.conversationKey,
+                    canAcceptText = { candidate ->
+                        !Utf8ByteBounds.exceeds(candidate, ConversationHistory.MAX_DRAFT_BYTES)
+                    },
+                    onRejectedTextChange = actions.onRejectedTextChange,
+                    onBeforeSpeak = actions.onBeforeSpeak,
+                    enabled = config.enabled,
+                    placeholder = {
+                        val composerHint =
+                            remember(
+                                config.targetLanguage,
+                                config.translation?.mode,
+                                config.placeholderFallback,
+                            ) {
+                                AmbientChromeLocale.resolveComposerPlaceholder(
+                                    targetLanguage = config.targetLanguage,
+                                    isDeepMode =
+                                        config.translation?.mode == ImmersionMode.FULL_MESSAGES,
+                                    fallback = config.placeholderFallback,
+                                )
+                            }
+                        Text(composerHint)
+                    },
+                    textStyle =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            textDirection = TextDirection.Content
+                        ),
+                    maxLines = 6,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = vipiTextFieldColors(),
+                )
+            }
+            VipiComposerTrailingMorph(
+                config = config,
+                media = media,
+                actions = actions,
+                motionEnabled = motionEnabled,
+            )
+        }
     }
 }
 
@@ -237,8 +295,10 @@ private fun VipiComposerTrailingMorph(
     actions: VipiComposerActions,
     motionEnabled: Boolean,
 ) {
+    val teleprompterArmed = config.lensController.pinnedTeleprompter != null
+    val effectiveShowSend = config.showSend && !teleprompterArmed
     AnimatedContent(
-        targetState = config.showSend,
+        targetState = effectiveShowSend,
         modifier = if (config.voiceActive) Modifier.fillMaxWidth() else Modifier,
         transitionSpec = {
             if (!motionEnabled) {
@@ -298,10 +358,21 @@ private fun VipiComposerTrailingMorph(
                     VoiceComposer(
                         media.voiceDrafts,
                         media.voiceKey,
-                        config.voiceEnabled,
+                        config.voiceEnabled || (teleprompterArmed && media.mediaEnabled),
                         checkPeer = actions.onCheckMediaReady,
                         send = { manifest, committed ->
-                            actions.onSendMedia(manifest, null, committed)
+                            val teleprompter = config.lensController.pinnedTeleprompter
+                            actions.onSendMedia(manifest, null) {
+                                if (teleprompter != null) {
+                                    config.translation?.recordProducedOutgoing(
+                                        sourceId = "voice:${manifest.id}",
+                                        text = teleprompter.targetText,
+                                    )
+                                    config.lensController.dismissVoiceTeleprompter()
+                                    actions.onTextChange("")
+                                }
+                                committed()
+                            }
                         },
                         onActive = actions.onVoiceActiveChange,
                         onError = actions.onMediaError,
