@@ -48333,6 +48333,26 @@
       "polarity": "neutral",
       "accent_fold_safe": true,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "lp",
+      "en": "best regards",
+      "canonical": "lep pozdrav",
+      "gloss": "Slovenian sign-off",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "bp",
+      "en": "no problem",
+      "canonical": "brez problema",
+      "gloss": "Slovenian reassurance",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -48351,15 +48371,6 @@
       "gloss": "chat shorthand for pojdi (go)",
       "register": "internet",
       "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "lp",
-      "canonical": "lep pozdrav",
-      "gloss": "standard Slovene email/chat signoff (best regards)",
-      "register": "internet",
-      "clause_opener_only": true,
       "accent_fold_safe": true,
       "origin": "web_crossref"
     },
@@ -48387,15 +48398,6 @@
       "gloss": "Slovene chat acronym for take care / have a good one",
       "register": "internet",
       "clause_opener_only": true,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "bp",
-      "canonical": "brez problema",
-      "gloss": "Slovene chat acronym for no problem",
-      "register": "internet",
-      "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
     },

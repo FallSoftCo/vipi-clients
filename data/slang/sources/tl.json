@@ -49113,6 +49113,36 @@
       "polarity": "neutral",
       "accent_fold_safe": true,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "wc",
+      "en": "you're welcome",
+      "canonical": "walang anuman",
+      "gloss": "Tagalog reply to thanks",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "gm",
+      "en": "good morning",
+      "canonical": "magandang umaga",
+      "gloss": "Tagalog morning greeting",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "gn",
+      "en": "good night",
+      "canonical": "magandang gabi",
+      "gloss": "Tagalog night greeting",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -49138,15 +49168,6 @@
       "key": "tym",
       "canonical": "salamat nang marami",
       "gloss": "PH chat shorthand: thank you much",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "wc",
-      "canonical": "walang anuman",
-      "gloss": "PH chat shorthand: welcome",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
@@ -49426,24 +49447,6 @@
       "key": "tc",
       "canonical": "ingat ka",
       "gloss": "PH chat acronym: take care",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "gm",
-      "canonical": "magandang umaga",
-      "gloss": "PH SMS acronym: good morning / group message",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "gn",
-      "canonical": "magandang gabi",
-      "gloss": "PH chat acronym: good night",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,

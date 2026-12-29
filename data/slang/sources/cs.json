@@ -48579,15 +48579,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "nz",
-      "canonical": "není zač",
-      "gloss": "chat acronym for není zač (you're welcome)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "nwm",
       "canonical": "nevím",
       "gloss": "chat shorthand for nevím (IDK)",

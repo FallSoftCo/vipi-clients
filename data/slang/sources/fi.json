@@ -49337,15 +49337,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "mm.",
-      "canonical": "muun muassa",
-      "gloss": "among other things",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "jne.",
       "canonical": "ja niin edelleen",
       "gloss": "etc. / and so on",

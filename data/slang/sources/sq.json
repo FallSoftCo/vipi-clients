@@ -48285,15 +48285,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
-    },
-    {
-      "key": "qr",
-      "canonical": "turp / çudi",
-      "gloss": "very common Albanian texting slang (softened canonical)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
     }
   ],
   "en_to_local": [

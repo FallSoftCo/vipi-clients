@@ -45400,69 +45400,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "map",
-      "canonical": "m ap",
-      "gloss": "I am / will (mwen ap)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
-      "key": "wap",
-      "canonical": "w ap",
-      "gloss": "you are / will (ou ap)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
-      "key": "nap",
-      "canonical": "n ap",
-      "gloss": "we are / will (nou ap)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
-      "key": "lap",
-      "canonical": "l ap",
-      "gloss": "he/she is / will (li ap)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
-      "key": "pap",
-      "canonical": "p ap",
-      "gloss": "isn't / won't (pa ap)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
-      "key": "pat",
-      "canonical": "pa t",
-      "gloss": "didn't / wasn't (pa te)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
-      "key": "tap",
-      "canonical": "t ap",
-      "gloss": "was doing (te ap)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
       "key": "mesi",
       "canonical": "mèsi",
       "gloss": "thank you (unaccented mobile)",

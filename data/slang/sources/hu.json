@@ -48339,24 +48339,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "pl.",
-      "canonical": "például",
-      "gloss": "for example",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "kb.",
-      "canonical": "körülbelül",
-      "gloss": "approximately / about",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "üdv",
       "canonical": "üdvözlet",
       "gloss": "regards / greetings",

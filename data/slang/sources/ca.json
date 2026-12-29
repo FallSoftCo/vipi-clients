@@ -47506,15 +47506,6 @@
       "origin": "wiktionary_api"
     },
     {
-      "key": "tb",
-      "canonical": "també",
-      "gloss": "també (also / too)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "tmb",
       "canonical": "també",
       "gloss": "també (also / too)",

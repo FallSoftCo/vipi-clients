@@ -50182,15 +50182,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "kt",
-      "canonical": "dekat",
-      "gloss": "chat shorthand: kat / dekat (at)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "dkat",
       "canonical": "dekat",
       "gloss": "chat shorthand: dekat (near / at)",
@@ -50221,15 +50212,6 @@
       "key": "yg",
       "canonical": "yang",
       "gloss": "chat abbreviation: yang (that / which)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "org",
-      "canonical": "orang",
-      "gloss": "chat abbreviation: orang (person)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
@@ -50288,15 +50270,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "wiktionary_api"
-    },
-    {
-      "key": "tp",
-      "canonical": "tapi",
-      "gloss": "chat abbreviation: tapi (but)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
     },
     {
       "key": "sbb",
@@ -50398,26 +50371,8 @@
       "origin": "web_crossref"
     },
     {
-      "key": "pm",
-      "canonical": "mesej peribadi",
-      "gloss": "MY e-commerce shorthand: private message me",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "ws",
-      "canonical": "WhatsApp",
-      "gloss": "Malaysian shorthand for WhatsApp",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "huhu",
-      "canonical": "sedih / aduh",
+      "canonical": "sedih",
       "gloss": "playful sighing chat sound",
       "register": "internet",
       "clause_opener_only": false,

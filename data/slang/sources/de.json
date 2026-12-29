@@ -48946,6 +48946,46 @@
       "polarity": "neutral",
       "accent_fold_safe": true,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "lg",
+      "en": "warm regards",
+      "canonical": "liebe Grüße",
+      "gloss": "casual German sign-off",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "kp",
+      "en": "no idea",
+      "canonical": "kein Plan",
+      "gloss": "casual German slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "kb",
+      "en": "not in the mood",
+      "canonical": "kein Bock",
+      "gloss": "casual German slang",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "kd",
+      "en": "no problem",
+      "canonical": "kein Ding",
+      "gloss": "casual German reassurance",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -48989,15 +49029,6 @@
       "key": "mfg",
       "canonical": "mit freundlichen Grüßen",
       "gloss": "mit freundlichen Grüßen (sincerely)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_seed_verified"
-    },
-    {
-      "key": "lg",
-      "canonical": "liebe Grüße",
-      "gloss": "liebe Grüße (warm regards)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
@@ -49067,33 +49098,6 @@
       "origin": "wiktionary_api"
     },
     {
-      "key": "kp",
-      "canonical": "kein Plan",
-      "gloss": "kein Plan / kein Problem (no clue)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
-      "key": "kb",
-      "canonical": "kein Bock",
-      "gloss": "kein Bock (not in the mood)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "kd",
-      "canonical": "kein Ding",
-      "gloss": "kein Ding (no problem)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "gn8",
       "canonical": "gute Nacht",
       "gloss": "gute Nacht (good night)",
@@ -49151,15 +49155,6 @@
       "key": "lw",
       "canonical": "langweilig",
       "gloss": "langweilig (boring)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "wv",
-      "canonical": "wie viel",
-      "gloss": "wie viel (how much)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,

@@ -47712,15 +47712,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "kv.",
-      "canonical": "kveðja",
-      "gloss": "regards / sign-off",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "mbk",
       "canonical": "með bestu kveðju",
       "gloss": "with best regards",

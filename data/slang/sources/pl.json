@@ -48735,15 +48735,6 @@
       "origin": "grammar_seed_verified"
     },
     {
-      "key": "tb",
-      "canonical": "tobie",
-      "gloss": "chat shorthand for tobie (to you)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "msz",
       "canonical": "muszę",
       "gloss": "chat shorthand for muszę (I must)",

@@ -48154,15 +48154,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "fx",
-      "canonical": "for eksempel",
-      "gloss": "for eksempel (for example)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "dvs",
       "canonical": "det vil sige",
       "gloss": "det vil sige (that is to say / i.e.)",
@@ -48190,15 +48181,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "ca.",
-      "canonical": "cirka",
-      "gloss": "cirka (approximately)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "ikk",
       "canonical": "ikke",
       "gloss": "ikke (not / right?)",
@@ -48206,15 +48188,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
-    },
-    {
-      "key": "sq",
-      "canonical": "sgu",
-      "gloss": "sgu (really / darn — intensifier)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
     },
     {
       "key": "self",

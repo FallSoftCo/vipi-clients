@@ -49623,6 +49623,76 @@
       "polarity": "neutral",
       "accent_fold_safe": false,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "666",
+      "en": "awesome",
+      "canonical": "厉害",
+      "gloss": "internet slang praise",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "886",
+      "en": "bye bye",
+      "canonical": "拜拜了",
+      "gloss": "internet slang farewell",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "2333",
+      "en": "hahaha",
+      "canonical": "哈哈哈哈",
+      "gloss": "internet slang laughter",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "520",
+      "en": "I love you",
+      "canonical": "我爱你",
+      "gloss": "internet slang homophone",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "99",
+      "en": "wishing you lasting love",
+      "canonical": "久久",
+      "gloss": "internet slang blessing",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "1314",
+      "en": "forever",
+      "canonical": "一生一世",
+      "gloss": "internet slang homophone",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "88",
+      "en": "bye bye",
+      "canonical": "拜拜",
+      "gloss": "internet slang (homophone of bye-bye)",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -49780,42 +49850,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "666",
-      "canonical": "厉害",
-      "gloss": "numeric homophone with 溜 (slick/skilled): awesome!",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "886",
-      "canonical": "拜拜了",
-      "gloss": "numeric homophone: bābā-liù (bye-bye)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "2333",
-      "canonical": "哈哈哈哈",
-      "gloss": "classic forum emote #233 (rolling laughing)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "520",
-      "canonical": "我爱你",
-      "gloss": "numeric homophone: wǔ èr líng ≈ wǒ ài nǐ (I love you)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
       "key": "3q",
       "canonical": "谢谢",
       "gloss": "English homophone: thank you",
@@ -49823,15 +49857,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": false,
       "origin": "wiktionary_api"
-    },
-    {
-      "key": "nb",
-      "canonical": "牛逼",
-      "gloss": "pinyin acronym: awesome / incredible",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "web_crossref"
     },
     {
       "key": "gg",
@@ -49852,42 +49877,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "99",
-      "canonical": "久久",
-      "gloss": "numeric homophone: wishing a couple lasts forever",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "1314",
-      "canonical": "一生一世",
-      "gloss": "numeric homophone: forever / whole lifetime",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "88",
-      "canonical": "拜拜",
-      "gloss": "numeric homophone: bābā (bye-bye)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "cp",
-      "canonical": "情侣组合",
-      "gloss": "internet slang: ship / couple pairing",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "bgm",
       "canonical": "背景音乐",
       "gloss": "background music",
@@ -49895,15 +49884,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": false,
       "origin": "web_crossref"
-    },
-    {
-      "key": "emo",
-      "canonical": "情绪低落",
-      "gloss": "feeling down / moody in Chinese chat",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": false,
-      "origin": "wiktionary_api"
     }
   ],
   "en_to_local": [

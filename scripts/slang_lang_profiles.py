@@ -200,7 +200,7 @@ PROFILES: dict[str, LangProfile] = {
         banned_formal_patterns=(r"कृपया", r"प्रतीक्षा", r"क्षमा कीजिए", r"अत्यधिक", r"महोदय", r"आप कैसे हैं"),
     ),
     "ru": LangProfile(
-        lang="ru", name="Russian", script="cyrillic", accent_fold_safe=True, question_mark="?", tier=1,
+        lang="ru", name="Russian", script="cyrillic", accent_fold_safe=False, question_mark="?", tier=1,
         register_guide=(
             "Natural casual friend-to-friend texting Russian (ты register).\n"
             "DO: как дела?, чем занимаешься?, уже еду, подожди секунду, без проблем, не переживай, ты поел?, жутко устал, договорились, свободен сегодня?, серьёзно?, без понятия, пока.\n"
@@ -218,7 +218,7 @@ PROFILES: dict[str, LangProfile] = {
         banned_formal_patterns=(r"\befendim\b", r"\bbekleyiniz\b", r"\blütfen bekleyiniz\b"),
     ),
     "vi": LangProfile(
-        lang="vi", name="Vietnamese", script="latin", accent_fold_safe=True, question_mark="?", tier=1, allow_latin_ratio=1.0,
+        lang="vi", name="Vietnamese", script="latin", accent_fold_safe=False, question_mark="?", tier=1, allow_latin_ratio=1.0,
         register_guide=(
             "Natural casual friend-to-friend texting Vietnamese (natural informal pronouns like mình/bạn or cậu/tớ or dropped subject).\n"
             "DO: khỏe không?, đang làm gì thế?, đang trên đường nè, đợi xíu nha, không sao đâu, ăn cơm chưa?, mệt quá trời, ok luôn, tối nay rảnh không?, thiệt hả?, chịu thôi, lát gặp nha.\n"
@@ -353,7 +353,7 @@ PROFILES: dict[str, LangProfile] = {
         banned_formal_patterns=(r"\bhoe maakt u het\b", r"\balstublieft\b"),
     ),
     "uk": LangProfile(
-        lang="uk", name="Ukrainian", script="cyrillic", accent_fold_safe=True, question_mark="?", tier=2,
+        lang="uk", name="Ukrainian", script="cyrillic", accent_fold_safe=False, question_mark="?", tier=2,
         register_guide=(
             "Natural casual friend-to-friend texting Ukrainian (ти register).\n"
             "DO: як справи?, що робиш?, вже їду, почекай секунду, без проблем, не хвилюйся, ти вже поїв?, дуже втомився, домовились, вільний сьогодні?, серйозно?, без поняття.\n"
@@ -396,9 +396,9 @@ PROFILES: dict[str, LangProfile] = {
     "sk": LangProfile("sk", "Slovak", "latin", True, "?", 3, "Natural casual friend-to-friend texting Slovak (ty). DO: ako sa máš?, čo robíš?, už idem, počkaj chvíľku, v pohode, nevadí, už si jedol?, som úplne unavený, znie to super, máš dnes čas?, fakt?, netuším.", allow_latin_ratio=1.0),
     "hu": LangProfile("hu", "Hungarian", "latin", True, "?", 3, "Natural casual friend-to-friend texting Hungarian (tegeződés, NEVER magázódás!). DO: hogy vagy?, mit csinálsz?, úton vagyok, várj egy pillanatot, semmi baj, nyugodtan, ettél már?, nagyon fáradt vagyok, jól hangzik, ráérsz ma?, komolyan?, fogalmam sincs.", allow_latin_ratio=1.0),
     "ro": LangProfile("ro", "Romanian", "latin", True, "?", 3, "Natural casual friend-to-friend texting Romanian (tu, NEVER dumneavoastră). DO: ce faci?, cum ești?, sunt pe drum, stai o secundă, nicio problemă, liniștit, ai mâncat?, sunt rupt de oboseală, sună bine, ești liber azi?, pe bune?, habar n-am.", allow_latin_ratio=1.0),
-    "bg": LangProfile("bg", "Bulgarian", "cyrillic", True, "?", 3, "Natural casual friend-to-friend texting Bulgarian (ти, NEVER Вие). DO: как си?, какво правиш?, идвам, чакай секунда, няма проблем, спокойно, яде ли?, много съм изморен, супер звучи, свободен ли си днес?, сериозно?, нямам идея."),
+    "bg": LangProfile("bg", "Bulgarian", "cyrillic", False, "?", 3, "Natural casual friend-to-friend texting Bulgarian (ти, NEVER Вие). DO: как си?, какво правиш?, идвам, чакай секунда, няма проблем, спокойно, яде ли?, много съм изморен, супер звучи, свободен ли си днес?, сериозно?, нямам идея."),
     "hr": LangProfile("hr", "Croatian", "latin", True, "?", 3, "Natural casual friend-to-friend texting Croatian (ti, NEVER Vi). DO: kako si?, šta radiš?, na putu sam, čekaj sekundu, nema problema, sve ok, jesi jeo?, mrtav sam umoran, zvuči super, jesi slobodan danas?, ozbiljno?, nemam pojma.", allow_latin_ratio=1.0),
-    "sr": LangProfile("sr", "Serbian", "cyrillic", True, "?", 3, "Natural casual friend-to-friend texting Serbian in Cyrillic (ти, NEVER Ви). DO: како си?, шта радиш?, на путу сам, чекај секунду, нема проблема, опуштено, јеси јео?, мртав сам уморан, звучи супер, јеси слободан данас?, озбиљно?, немам појма."),
+    "sr": LangProfile("sr", "Serbian", "cyrillic", False, "?", 3, "Natural casual friend-to-friend texting Serbian in Cyrillic (ти, NEVER Ви). DO: како си?, шта радиш?, на путу сам, чекај секунду, нема проблема, опуштено, јеси јео?, мртав сам уморан, звучи супер, јеси слободан данас?, озбиљно?, немам појма."),
     "bs": LangProfile("bs", "Bosnian", "latin", True, "?", 3, "Natural casual friend-to-friend texting Bosnian (ti, NEVER Vi). DO: kako si?, šta radiš?, na putu sam, sačekaj sekundu, nema problema, sve u redu, jesi li jeo?, preumoran sam, zvuči super, jesi li slobodan danas?, ozbiljno?, nemam pojma.", allow_latin_ratio=1.0),
     "sl": LangProfile("sl", "Slovenian", "latin", True, "?", 3, "Natural casual friend-to-friend texting Slovenian (ti, NEVER Vi). DO: kako si?, kaj delaš?, sem na poti, počakaj sekundo, ni problema, vse kul, si že jedel?, čisto sem zmatran, super se sliši, imaš danes čas?, resno?, nimam pojma.", allow_latin_ratio=1.0),
     "ca": LangProfile("ca", "Catalan", "latin", True, "?", 3, "Natural casual friend-to-friend texting Catalan (tu, NEVER vostè). DO: com estàs?, què fas?, ja vinc, espera un segon, cap problema, tranquil, ja has dinat?, estic rebentat, sona bé, estàs lliure avui?, de debò?, ni idea.", allow_latin_ratio=1.0),
@@ -406,7 +406,7 @@ PROFILES: dict[str, LangProfile] = {
     "af": LangProfile("af", "Afrikaans", "latin", True, "?", 3, "Natural casual friend-to-friend texting Afrikaans (jy). DO: hoe gaan dit?, wat maak jy?, ek's op pad, wag gou, geen probleem, dis reg, het jy geëet?, ek's doodmoeg, klink goed, is jy vanaand vry?, ernstig?, geen idee.", allow_latin_ratio=1.0),
     # === TIER 4: Remaining 17 Languages ===
     "az": LangProfile("az", "Azerbaijani", "latin", True, "?", 4, "Natural casual friend-to-friend texting Azerbaijani (sən). DO: necəsən?, nə edirsən?, yoldayam, bir saniyə gözlə, problem deyil, eybi yox, yemək yemisən?, çox yorğunam, əla olar, bu gün boşsan?, doğrudan?, bilmirəm.", allow_latin_ratio=1.0),
-    "be": LangProfile("be", "Belarusian", "cyrillic", True, "?", 4, "Natural casual friend-to-friend texting Belarusian (ты). DO: як справы?, што робіш?, ужо еду, пачакай хвілінку, без праблем, не хвалюйся, ты ўжо паеў?, вельмі стаміўся, гучыць добра, вольны сёння?, сур'ёзна?, паняцця не маю."),
+    "be": LangProfile("be", "Belarusian", "cyrillic", False, "?", 4, "Natural casual friend-to-friend texting Belarusian (ты). DO: як справы?, што робіш?, ужо еду, пачакай хвілінку, без праблем, не хвалюйся, ты ўжо паеў?, вельмі стаміўся, гучыць добра, вольны сёння?, сур'ёзна?, паняцця не маю."),
     "cy": LangProfile("cy", "Welsh", "latin", True, "?", 4, "Natural casual spoken/texting Welsh (ti, colloquial spoken Welsh — NOT stiff literary Welsh!). DO: sut wyt ti?, be wyt ti'n wneud?, dw i ar y ffordd, aros eiliad, dim problem, mae'n iawn, wyt ti wedi bwyta?, dw i wedi blino'n lân, swnio'n wych, wyt ti'n rhydd heno?, go iawn?, dim syniad.", allow_latin_ratio=1.0),
     "eo": LangProfile("eo", "Esperanto", "latin", True, "?", 4, "Natural warm casual texting Esperanto. DO: kiel vi fartas?, kion vi faras?, mi estas survoje, atendu momenton, neniu problemo, ne zorgu, ĉu vi jam manĝis?, mi estas tre laca, bonege, ĉu vi liberus hodiaŭ?, vere?, mi ne scias.", allow_latin_ratio=1.0),
     "et": LangProfile("et", "Estonian", "latin", True, "?", 4, "Natural casual friend-to-friend texting Estonian (sa/sina, NEVER Teie). DO: kuidas läheb?, mis teed?, olen teel, oota korra, pole probleemi, pole hullu, kas oled söönud?, olen nii väsinud, kõlab hästi, kas oled täna vaba?, päriselt?, pole aimugi.", allow_latin_ratio=1.0),
@@ -417,7 +417,7 @@ PROFILES: dict[str, LangProfile] = {
     "ka": LangProfile("ka", "Georgian", "georgian", False, "?", 4, "Natural casual friend-to-friend texting Georgian (შენ, NEVER თქვენ!). DO: როგორ ხარ?, რას შვები?, გზაში ვარ, ერთი წამით, არაა პრობლემა, არ ინერვიულო, ჭამე?, ძაან დავიღალე, კაია, დღეს თავისუფალი ხარ?, მართლა?, აზრზე არ ვარ."),
     "lt": LangProfile("lt", "Lithuanian", "latin", True, "?", 4, "Natural casual friend-to-friend texting Lithuanian (tu, NEVER Jūs). DO: kaip sekasi?, ką veiki?, jau važiuoju, palauk sekundę, nėra problemų, nesijaudink, ar jau valgei?, labai pavargau, skamba gerai, ar šiandien laisvas?, rimtai?, neįsivaizduoju.", allow_latin_ratio=1.0),
     "lv": LangProfile("lv", "Latvian", "latin", True, "?", 4, "Natural casual friend-to-friend texting Latvian (tu, NEVER Jūs). DO: kā iet?, ko dari?, esmu ceļā, pagaidi mirkli, nav problēmu, neuztraucies, vai jau paēdi?, esmu ļoti noguris, izklausās labi, vai šovakar esi brīvs?, nopietni?, nav ne jausmas.", allow_latin_ratio=1.0),
-    "mk": LangProfile("mk", "Macedonian", "cyrillic", True, "?", 4, "Natural casual friend-to-friend texting Macedonian (ти). DO: како си?, што правиш?, на пат сум, чекај секунда, нема проблем, опуштено, јадеше ли?, многу сум уморен, супер звучи, слободен ли си денес?, сериозно?, немам поим."),
+    "mk": LangProfile("mk", "Macedonian", "cyrillic", False, "?", 4, "Natural casual friend-to-friend texting Macedonian (ти). DO: како си?, што правиш?, на пат сум, чекај секунда, нема проблем, опуштено, јадеше ли?, многу сум уморен, супер звучи, слободен ли си денес?, сериозно?, немам поим."),
     "mt": LangProfile("mt", "Maltese", "latin", True, "?", 4, "Natural casual friend-to-friend texting Maltese. DO: kif int?, x'qed tagħmel?, ġej fit-triq, stenna sekonda, mhux problema, tinkwetax, kilt?, għajjien ħafna, tajjeb ħafna, liberu llejla?, bis-serjetà?, m'għandix idea.", allow_latin_ratio=1.0),
     "sq": LangProfile("sq", "Albanian", "latin", True, "?", 4, "Natural casual friend-to-friend texting Albanian (ti, NEVER ju). DO: si je?, çfarë po bën?, jam rrugës, prit një sekondë, s'ka problem, mos u shqetëso, a ke ngrënë?, jam shumë i lodhur, tingëllon mirë, a je i lirë sonte?, seriozisht?, s'kam ide.", allow_latin_ratio=1.0),
     "ug": LangProfile("ug", "Uyghur", "arabic", False, "؟", 4, "Natural casual everyday texting Uyghur in standard Perso-Arabic Uyghur script (سەن casual register). DO: ياخشىمۇسەن؟, نېمە قىلىۋاتىسەن؟, يولدا كېلىۋاتىمەن, بىر سېكۇنت ساقلا, ھېچقىسى يوق, تاماق يېدىڭمۇ؟, بەك چارچاپ كەتتىم, بولىدۇ, بۈگۈن بىكارمۇسەن؟, راستمۇ؟, بىلمىدىم."),

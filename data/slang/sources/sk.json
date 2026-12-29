@@ -48608,15 +48608,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "nz",
-      "canonical": "nemáš za čo",
-      "gloss": "chat acronym for you're welcome",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "nvm",
       "canonical": "neviem",
       "gloss": "chat shorthand for I don't know / never mind",

@@ -49484,36 +49484,39 @@
       "polarity": "neutral",
       "accent_fold_safe": false,
       "origin": "vipi_casual_5k_v2"
-    }
-  ],
-  "shorthand_rewrites": [
+    },
     {
       "key": "555",
+      "en": "haha",
       "canonical": "ฮ่าฮ่าฮ่า",
-      "gloss": "iconic Thai laughter: 5 = ห้า (hâa), sounds like ha-ha-ha",
+      "gloss": "Thai 5 = ha",
       "register": "internet",
-      "clause_opener_only": false,
+      "polarity": "neutral",
       "accent_fold_safe": false,
-      "origin": "wiktionary_api"
+      "origin": "sec2_promoted_standalone_v2"
     },
     {
       "key": "5555",
+      "en": "hahaha",
       "canonical": "ฮ่าฮ่าฮ่าฮ่า",
-      "gloss": "extended Thai chat laughter",
+      "gloss": "Thai laughter",
       "register": "internet",
-      "clause_opener_only": false,
+      "polarity": "neutral",
       "accent_fold_safe": false,
-      "origin": "web_crossref"
+      "origin": "sec2_promoted_standalone_v2"
     },
     {
       "key": "55555",
+      "en": "hahahaha",
       "canonical": "ฮ่าฮ่าฮ่าฮ่าฮ่า",
-      "gloss": "big Thai chat laugh (LMAO)",
+      "gloss": "Thai laughter",
       "register": "internet",
-      "clause_opener_only": false,
+      "polarity": "neutral",
       "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
+      "origin": "sec2_promoted_standalone_v2"
+    }
+  ],
+  "shorthand_rewrites": [
     {
       "key": "ป่ะ",
       "canonical": "หรือเปล่า",

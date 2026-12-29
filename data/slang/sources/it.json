@@ -47971,15 +47971,6 @@
       "origin": "wiktionary_and_grammar_seed"
     },
     {
-      "key": "cm",
-      "canonical": "come",
-      "gloss": "come (how / like)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "sn",
       "canonical": "sono",
       "gloss": "sono (I am / they are)",
@@ -48127,15 +48118,6 @@
       "key": "tnt",
       "canonical": "tanto",
       "gloss": "tanto (so much)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "tt",
-      "canonical": "tutto",
-      "gloss": "tutto (everything)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,

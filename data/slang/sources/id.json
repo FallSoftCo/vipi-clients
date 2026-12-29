@@ -49956,15 +49956,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "ga",
-      "canonical": "tidak",
-      "gloss": "colloquial negation shorthand for tidak",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_sqlite"
-    },
-    {
       "key": "gak",
       "canonical": "tidak",
       "gloss": "colloquial negation shorthand for tidak",
@@ -50073,27 +50064,9 @@
       "origin": "web_crossref"
     },
     {
-      "key": "lg",
-      "canonical": "lagi",
-      "gloss": "chat abbreviation for lagi (currently / again)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "dlm",
       "canonical": "dalam",
       "gloss": "chat abbreviation for dalam (inside / in)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "sm",
-      "canonical": "sama",
-      "gloss": "chat abbreviation for sama (with / same)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
@@ -50136,27 +50109,9 @@
       "origin": "web_crossref"
     },
     {
-      "key": "kl",
-      "canonical": "kalau",
-      "gloss": "chat abbreviation for kalau (if)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "klo",
       "canonical": "kalau",
       "gloss": "chat abbreviation for kalau (if)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "tp",
-      "canonical": "tapi",
-      "gloss": "chat abbreviation for tapi (but)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
@@ -50208,15 +50163,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "cm",
-      "canonical": "cuma",
-      "gloss": "chat shorthand for cuma (only)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "pdhl",
       "canonical": "padahal",
       "gloss": "chat abbreviation for padahal (even though)",
@@ -50247,15 +50193,6 @@
       "key": "dpt",
       "canonical": "dapat",
       "gloss": "chat abbreviation for dapat (get / can)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "org",
-      "canonical": "orang",
-      "gloss": "chat abbreviation for orang (person)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
@@ -50305,15 +50242,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
-    },
-    {
-      "key": "pap",
-      "canonical": "kirim foto sekarang",
-      "gloss": "acronym: post a picture",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
     },
     {
       "key": "fyi",

@@ -48653,39 +48653,12 @@
       "origin": "web_crossref"
     },
     {
-      "key": "tel.",
-      "canonical": "telefonas",
-      "gloss": "phone",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "žr.",
       "canonical": "žiūrėk",
       "gloss": "see / refer to",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "kt.",
-      "canonical": "kita",
-      "gloss": "other",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "mb",
-      "canonical": "mano bėda",
-      "gloss": "borrowed chat acronym MB",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
       "origin": "web_crossref"
     },
     {

@@ -48545,15 +48545,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "tel.",
-      "canonical": "telefonoa",
-      "gloss": "phone",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "zk.",
       "canonical": "zenbakia",
       "gloss": "number",

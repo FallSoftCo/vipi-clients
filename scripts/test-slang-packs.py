@@ -327,11 +327,61 @@ class TestBuildSafetyGatesAndGoldenVectors(unittest.TestCase):
         }
 
     def test_rejects_banned_sec2_words_and_short_keys(self) -> None:
-        for bad in ("cap", "bet", "fire", "dead", "cool", "padre", "vale", "grave", "chaud", "krass", "a", "the"):
+        for bad in (
+            "cap", "bet", "fire", "dead", "cool", "padre", "vale", "grave",
+            "chaud", "krass", "a", "the",
+            # Units, tech/UI acronyms, bare numbers, and mixed English words
+            "kb", "mb", "tb", "cm", "mm", "hz", "pm", "ft", "mt", "kv",
+            "lg", "cc", "pr", "pb", "tt", "org", "cv", "app", "abs", "qr",
+            "ga", "dc", "toy", "map", "nap", "lap", "fab", "mst",
+            "88", "99", "520", "555", "666", "886", "1314", "2333",
+        ):
             src = self._base_source("es")
             src["shorthand_rewrites"].append({"key": bad, "primary": "replacement"})
             with self.assertRaises(ValueError, msg=f"Should reject Sec 2 key {bad!r}"):
                 BUILD_MOD.compile_source_dict(src, strict=True)
+
+    def test_rejects_slash_alternatives_in_sec2_strict(self) -> None:
+        src = self._base_source("ms")
+        src["shorthand_rewrites"].append(
+            {"key": "huhu", "canonical": "sedih / aduh", "primary": "sedih / aduh"}
+        )
+        with self.assertRaisesRegex(ValueError, "slash alternative"):
+            BUILD_MOD.compile_source_dict(src, strict=True)
+
+    def test_real_sources_negative_corpus_and_no_cyrillic_vi_folded_aliases(self) -> None:
+        # Verify units, tech acronyms, bare numbers, mixed English words, and formal ta/hi
+        # produce ZERO Sec 1 / Sec 2 false positives on the real compiled repo sources.
+        required_langs = [
+            "de", "fr", "es", "id", "ms", "ro", "pt", "it", "nl", "pl",
+            "tr", "sq", "vi", "ht", "zh", "ta", "hi", "fi", "hu", "lt",
+            "is", "ga", "th",
+        ]
+        neg_langs = {lang for lang, _ in BUILD_MOD.NEGATIVE_CORPUS}
+        for lang in required_langs:
+            self.assertIn(lang, neg_langs, msg=f"Missing NEGATIVE_CORPUS coverage for {lang}")
+            src = json.loads((ROOT / f"data/slang/sources/{lang}.json").read_text(encoding="utf-8"))
+            _raw, pack, _meta = BUILD_MOD.compile_source_dict(src, strict=True)
+            self.assertEqual(BUILD_MOD.validate_negative_corpus(pack, lang), [], msg=lang)
+            # Zero slash leaks in any Sec 2 record
+            for rec in pack.iter_section(2):
+                self.assertNotIn(" / ", rec.primary, msg=f"{lang}:{rec.key}")
+                self.assertNotIn(" / ", rec.canon, msg=f"{lang}:{rec.key}")
+
+        # Verify zh standalone numeric slang works in Sec 1 while never firing in Sec 2!
+        zh_src = json.loads((ROOT / "data/slang/sources/zh.json").read_text(encoding="utf-8"))
+        _raw, zh_pack, _meta = BUILD_MOD.compile_source_dict(zh_src, strict=True)
+        self.assertIsNotNone(zh_pack.lookup_utterance("520", section=1, lang="zh"))
+        self.assertIsNotNone(zh_pack.lookup_utterance("88", section=1, lang="zh"))
+        self.assertEqual(zh_pack.apply_shorthand_rewrites("我有 99 个苹果。", lang="zh")[1], [])
+        self.assertEqual(zh_pack.apply_shorthand_rewrites("价格 88 元。", lang="zh")[1], [])
+
+        # Verify Cyrillic (ru, uk, be, bg, mk, sr) and Vietnamese (vi) emit zero folded aliases!
+        for lang in ("ru", "uk", "be", "bg", "mk", "sr", "vi"):
+            src = json.loads((ROOT / f"data/slang/sources/{lang}.json").read_text(encoding="utf-8"))
+            _raw, pack, _meta = BUILD_MOD.compile_source_dict(src, strict=True)
+            folded = [r.key for r in pack.iter_section(1) if r.is_folded_alias]
+            self.assertEqual(folded, [], msg=f"{lang} should emit 0 folded aliases, got {len(folded)}")
 
     def test_rejects_missing_sources_checked(self) -> None:
         src = self._base_source("es")

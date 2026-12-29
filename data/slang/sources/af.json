@@ -47172,15 +47172,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "dis",
-      "canonical": "dit is",
-      "gloss": "dit is (it is / that's)",
-      "register": "casual",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_seed_verified"
-    },
-    {
       "key": "vd",
       "canonical": "van die",
       "gloss": "van die (of the)",

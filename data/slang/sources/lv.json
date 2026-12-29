@@ -48681,33 +48681,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "sk.",
-      "canonical": "skatīt",
-      "gloss": "see / refer to",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "tel.",
-      "canonical": "telefons",
-      "gloss": "phone",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "nr.",
-      "canonical": "numurs",
-      "gloss": "number",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "plkst.",
       "canonical": "pulksten",
       "gloss": "o'clock",

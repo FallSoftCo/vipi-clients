@@ -43367,15 +43367,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "fab",
-      "canonical": "fadhb ar bith",
-      "gloss": "no problem",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "omd",
       "canonical": "ó mo Dhia",
       "gloss": "OMG / oh my God",
@@ -43427,15 +43418,6 @@
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "mst",
-      "canonical": "mo shearc thú",
-      "gloss": "love you",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
       "origin": "web_crossref"
     },
     {

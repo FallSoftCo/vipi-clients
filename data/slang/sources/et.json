@@ -48478,15 +48478,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "nt",
-      "canonical": "näiteks",
-      "gloss": "for example",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "jms",
       "canonical": "ja muu selline",
       "gloss": "and such / etc.",
@@ -48505,47 +48496,11 @@
       "origin": "web_crossref"
     },
     {
-      "key": "st",
-      "canonical": "see tähendab",
-      "gloss": "that is (i.e.)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "sh",
-      "canonical": "sealhulgas",
-      "gloss": "including",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "v.a",
       "canonical": "välja arvatud",
       "gloss": "except for",
       "register": "internet",
       "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "tel",
-      "canonical": "telefon",
-      "gloss": "phone",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "lp",
-      "canonical": "lugupeetud",
-      "gloss": "dear / respected (opening)",
-      "register": "internet",
-      "clause_opener_only": true,
       "accent_fold_safe": true,
       "origin": "web_crossref"
     },

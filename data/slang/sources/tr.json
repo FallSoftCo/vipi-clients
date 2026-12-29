@@ -48323,6 +48323,36 @@
       "polarity": "neutral",
       "accent_fold_safe": true,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "kb",
+      "en": "my bad",
+      "canonical": "kusura bakma",
+      "gloss": "casual Turkish apology",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "hg",
+      "en": "welcome",
+      "canonical": "hoş geldin",
+      "gloss": "Turkish greeting",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
+    },
+    {
+      "key": "hb",
+      "en": "glad to be here",
+      "canonical": "hoş bulduk",
+      "gloss": "reply to hoş geldin",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -48388,15 +48418,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "grammar_seed_verified"
-    },
-    {
-      "key": "kb",
-      "canonical": "kusura bakma",
-      "gloss": "Turkish texting acronym for sorry / my bad",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
     },
     {
       "key": "öd",
@@ -48468,24 +48489,6 @@
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": false,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "hg",
-      "canonical": "hoş geldin",
-      "gloss": "Turkish chat acronym for welcome",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_seed_verified"
-    },
-    {
-      "key": "hb",
-      "canonical": "hoş bulduk",
-      "gloss": "Turkish chat acronym for glad to be here (reply to hg)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
       "origin": "web_crossref"
     },
     {

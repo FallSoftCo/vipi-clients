@@ -48521,24 +48521,6 @@
       "origin": "wiktionary_and_grammar_seed"
     },
     {
-      "key": "tb",
-      "canonical": "también",
-      "gloss": "también (also / too)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
-      "key": "bn",
-      "canonical": "bien",
-      "gloss": "bien (good / well)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
       "key": "finde",
       "canonical": "fin de semana",
       "gloss": "fin de semana (weekend)",
@@ -48593,15 +48575,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "ns",
-      "canonical": "no sé",
-      "gloss": "no sé (I don't know)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "vdd",
       "canonical": "verdad",
       "gloss": "verdad (truth / really)",
@@ -48618,15 +48591,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
-    },
-    {
-      "key": "toy",
-      "canonical": "estoy",
-      "gloss": "estoy (I am)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "grammar_seed_verified"
     },
     {
       "key": "toi",

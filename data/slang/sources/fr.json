@@ -46786,6 +46786,16 @@
       "polarity": "neutral",
       "accent_fold_safe": true,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "cc",
+      "en": "hey there",
+      "canonical": "coucou",
+      "gloss": "casual French greeting",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -46952,15 +46962,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "cc",
-      "canonical": "coucou",
-      "gloss": "coucou (hey there)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
       "key": "a+",
       "canonical": "à plus tard",
       "gloss": "à plus (see you later)",
@@ -46995,15 +46996,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
-    },
-    {
-      "key": "pb",
-      "canonical": "problème",
-      "gloss": "problème (problem)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
     },
     {
       "key": "pbm",
@@ -47045,24 +47037,6 @@
       "key": "tjrs",
       "canonical": "toujours",
       "gloss": "toujours (always)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "tt",
-      "canonical": "tout",
-      "gloss": "tout (all / everything)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "pr",
-      "canonical": "pour",
-      "gloss": "pour (for)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,

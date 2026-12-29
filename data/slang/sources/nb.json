@@ -48243,15 +48243,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "ca",
-      "canonical": "cirka",
-      "gloss": "approximately / about",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "dvs",
       "canonical": "det vil si",
       "gloss": "that is to say",

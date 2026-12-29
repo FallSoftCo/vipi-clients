@@ -48495,15 +48495,6 @@
       "origin": "wiktionary_api"
     },
     {
-      "key": "nt",
-      "canonical": "inte",
-      "gloss": "inte (not)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "asså",
       "canonical": "alltså",
       "gloss": "alltså (honestly / I mean)",

@@ -47509,33 +47509,6 @@
   ],
   "shorthand_rewrites": [
     {
-      "key": "cf",
-      "canonical": "ce faci",
-      "gloss": "ce faci (how's it going / wyd)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
-      "key": "bn",
-      "canonical": "bine",
-      "gloss": "bine (good / well)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "ms",
-      "canonical": "mersi",
-      "gloss": "mersi (thanks)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
       "key": "nuj",
       "canonical": "nu știu",
       "gloss": "nu știu (I don't know)",
@@ -47563,42 +47536,6 @@
       "origin": "wiktionary_api"
     },
     {
-      "key": "dc",
-      "canonical": "de ce",
-      "gloss": "de ce (why)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "pt",
-      "canonical": "pentru",
-      "gloss": "pentru (for)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "cv",
-      "canonical": "ceva",
-      "gloss": "ceva (something)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
-      "key": "vb",
-      "canonical": "vorbim",
-      "gloss": "vorbim / vorbesc (let's talk / talking)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "pwp",
       "canonical": "pup",
       "gloss": "pup (kisses)",
@@ -47606,15 +47543,6 @@
       "clause_opener_only": false,
       "accent_fold_safe": true,
       "origin": "web_crossref"
-    },
-    {
-      "key": "cn",
-      "canonical": "cine",
-      "gloss": "cine (who)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
     },
     {
       "key": "cnv",
@@ -47635,54 +47563,9 @@
       "origin": "wiktionary_api"
     },
     {
-      "key": "ft",
-      "canonical": "foarte",
-      "gloss": "foarte (very)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "mn",
-      "canonical": "mine",
-      "gloss": "mine (me)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "tn",
-      "canonical": "tine",
-      "gloss": "tine (you)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "fct",
       "canonical": "făcut",
       "gloss": "făcut (done / made)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "app",
-      "canonical": "apropo",
-      "gloss": "apropo (by the way)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "inf",
-      "canonical": "în fine",
-      "gloss": "în fine (anyway)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,

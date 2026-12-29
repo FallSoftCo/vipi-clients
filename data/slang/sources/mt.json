@@ -48439,15 +48439,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "tel.",
-      "canonical": "telefown",
-      "gloss": "phone",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "nru.",
       "canonical": "numru",
       "gloss": "number",

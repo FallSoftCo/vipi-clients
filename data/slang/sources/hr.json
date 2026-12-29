@@ -48493,15 +48493,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "nz",
-      "canonical": "ne znam",
-      "gloss": "chat acronym for ne znam (IDK)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "web_crossref"
-    },
-    {
       "key": "nnc",
       "canonical": "nema na čemu",
       "gloss": "chat acronym for nema na čemu (you're welcome)",

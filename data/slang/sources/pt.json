@@ -48426,6 +48426,16 @@
       "polarity": "neutral",
       "accent_fold_safe": true,
       "origin": "vipi_casual_5k_v2"
+    },
+    {
+      "key": "abs",
+      "en": "hugs",
+      "canonical": "abraços",
+      "gloss": "casual Portuguese sign-off",
+      "register": "internet",
+      "polarity": "neutral",
+      "accent_fold_safe": false,
+      "origin": "sec2_promoted_standalone_v2"
     }
   ],
   "shorthand_rewrites": [
@@ -48467,15 +48477,6 @@
     },
     {
       "key": "tbm",
-      "canonical": "também",
-      "gloss": "também (also / too)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_and_grammar_seed"
-    },
-    {
-      "key": "tb",
       "canonical": "também",
       "gloss": "também (also / too)",
       "register": "internet",
@@ -48610,15 +48611,6 @@
       "origin": "web_crossref"
     },
     {
-      "key": "abs",
-      "canonical": "abraços",
-      "gloss": "abraços (hugs)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "bjs",
       "canonical": "beijos",
       "gloss": "beijos (kisses)",
@@ -48676,15 +48668,6 @@
       "key": "qto",
       "canonical": "quanto",
       "gloss": "quanto (how much)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "mt",
-      "canonical": "muito",
-      "gloss": "muito (very / much)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,

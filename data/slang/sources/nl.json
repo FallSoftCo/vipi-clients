@@ -48394,27 +48394,9 @@
       "origin": "wiktionary_api"
     },
     {
-      "key": "hz",
-      "canonical": "hoezo",
-      "gloss": "hoezo (why / how come)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
       "key": "lm",
       "canonical": "laat maar",
       "gloss": "laat maar (never mind)",
-      "register": "internet",
-      "clause_opener_only": false,
-      "accent_fold_safe": true,
-      "origin": "wiktionary_api"
-    },
-    {
-      "key": "pb",
-      "canonical": "privébericht",
-      "gloss": "privébericht (direct message)",
       "register": "internet",
       "clause_opener_only": false,
       "accent_fold_safe": true,
