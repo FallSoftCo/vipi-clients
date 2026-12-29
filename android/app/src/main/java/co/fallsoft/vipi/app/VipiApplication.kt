@@ -29,6 +29,7 @@ import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.NeuralSpeech
+import co.fallsoft.vipi.speech.PronunciationDualHeadOnnx
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import kotlinx.coroutines.CoroutineScope
@@ -144,6 +145,7 @@ class VipiApplication : Application(), Configuration.Provider {
             DrawerThumbnailCache.clear()
             ContactAvatarCache.clear()
             NeuralSpeech.clear()
+            PronunciationDualHeadOnnx.clear()
             NativePronunciationStore.evictInMemoryBucketReaders()
         }
     }

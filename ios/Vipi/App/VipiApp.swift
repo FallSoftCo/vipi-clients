@@ -177,6 +177,7 @@ import VipiCore
                 NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
             ) { _ in
                 NeuralSpeech.shared.clear()
+                PronunciationDualHeadOnnx.shared.clear()
                 NeuralVoiceStore.shared.handleMemoryWarning()
                 NativePronunciationStore.shared.evictInMemoryBucketReaders()
                 ConversationImmersion.evictActiveMemoryCaches()

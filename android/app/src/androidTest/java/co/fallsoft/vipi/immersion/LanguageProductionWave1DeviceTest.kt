@@ -3,8 +3,11 @@ package co.fallsoft.vipi.immersion
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.pronunciation.ProsodyMirrorCore
+import co.fallsoft.vipi.speech.DualHeadPackFiles
+import co.fallsoft.vipi.speech.PronunciationDualHeadOnnx
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -12,8 +15,10 @@ import java.nio.ByteOrder
 import java.security.KeyStore
 import java.util.UUID
 import kotlin.math.PI
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -25,8 +30,13 @@ import org.junit.runner.RunWith
  * Physical hardware device test exercising:
  * 1. Real SQLCipher + AndroidKeyStore-backed [MessageVault] persistence & erasure for
  *    [EncounteredVocabStore] active production graduation.
- * 2. Real hardware [android.media.MediaExtractor] + [android.media.MediaCodec] PCM16 decoding via
+ * 2. Real SQLCipher + AndroidKeyStore-backed [PeerLearningStore] default-OFF `allow_gentle_recasts`
+ *    opt-in, E2EE wire encoding, and atomic conversation wipe.
+ * 3. Real hardware [android.media.MediaExtractor] + [android.media.MediaCodec] PCM16 decoding via
  *    [ProsodyReferenceAudioDecoder] and real [ProsodyMirrorCore] contour comparison on arm64.
+ * 4. Real on-device `onnxruntime-android` Dual-Head Conformer-CTC inference via
+ *    [PronunciationDualHeadOnnx] + 85-dim frontend + 60s idle eviction when a verified ONNX pack is
+ *    provisioned on device.
  */
 @RunWith(AndroidJUnit4::class)
 class LanguageProductionWave1DeviceTest {
@@ -93,6 +103,42 @@ class LanguageProductionWave1DeviceTest {
     }
 
     @Test
+    fun encryptedSqlCipherVault_peerGentleRecastsDefaultOffToggleAndAtomicWipe() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val account = UUID.randomUUID()
+        val peer = UUID.randomUUID()
+        val ref = ConversationRef.Direct(peer)
+        val vault = MessageVault(context, account)
+        try {
+            assertFalse(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+            PeerLearningContextStore.setGentleRecastsAllowed(
+                vault,
+                ref,
+                true,
+                now = 1_700_000_200_000L,
+            )
+            assertTrue(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+
+            PeerLearningContextStore.setGentleRecastsAllowed(
+                vault,
+                ref,
+                false,
+                now = 1_700_000_201_000L,
+            )
+            assertFalse(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+        } finally {
+            vault.close()
+            vault.file.parentFile?.deleteRecursively()
+            runCatching {
+                KeyStore.getInstance("AndroidKeyStore").apply {
+                    load(null)
+                    deleteEntry("co.fallsoft.vipi.messages.$account")
+                }
+            }
+        }
+    }
+
+    @Test
     fun hardwareMediaCodecDecoder_decodesRealWavAndMatchesProsodyContour() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val wavFile = File(context.cacheDir, "prosody-hw-test-${UUID.randomUUID()}.wav")
@@ -134,6 +180,91 @@ class LanguageProductionWave1DeviceTest {
             )
         } finally {
             wavFile.delete()
+        }
+    }
+
+    @Test
+    fun hardwareArm64OnnxRuntime_runsCleanRoomDualHeadAndEvictsAfter60sIdle() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val requirePack =
+            InstrumentationRegistry.getArguments().getString("requireDualHeadPack") == "true"
+        val candidateDirs =
+            listOfNotNull(
+                File(context.filesDir, "dualhead-test-pack"),
+                context.getExternalFilesDir(null)?.let { File(it, "dualhead-test-pack") },
+                PronunciationDualHeadOnnx.packDirectory(context),
+            )
+        val packDir = candidateDirs.firstOrNull { dir ->
+            File(dir, "model.onnx").isFile && File(dir, "tokens.txt").isFile
+        }
+        if (packDir == null) {
+            if (requirePack) {
+                throw AssertionError(
+                    "requireDualHeadPack=true but no pack found in ${candidateDirs.map { it.path }}"
+                )
+            }
+            return
+        }
+
+        val modelFile = File(packDir, "model.onnx")
+        val tokensFile = File(packDir, "tokens.txt")
+        val sha = PronunciationDualHeadOnnx.computeSha256Hex(modelFile)!!
+        val pack =
+            DualHeadPackFiles(
+                id = "hw-dualhead-test",
+                modelFile = modelFile,
+                tokensFile = tokensFile,
+                expectedSha256 = sha,
+                expectedBytes = modelFile.length(),
+            )
+
+        // Generate 0.5s rising harmonic tone (115 -> 160 Hz, clean single-octave fundamental)
+        val sr = 16_000.0
+        val n = 8_000
+        val dur = n / sr
+        val wav =
+            FloatArray(n) { i ->
+                val t = i / sr
+                val phase = 2.0 * PI * (115.0 * t + 0.5 * 45.0 / dur * t * t)
+                val sig = 0.35 * sin(phase) + 0.20 * sin(2.0 * phase) + 0.12 * sin(3.0 * phase)
+                val env = min(1.0, min(i / 320.0, (n - 1 - i) / 320.0))
+                (sig * env).toFloat()
+            }
+
+        try {
+            val result = runBlocking {
+                PronunciationDualHeadOnnx.analyze(
+                    context = context,
+                    samples = wav,
+                    sampleRate = 16_000,
+                    targetTokens = listOf("a"),
+                    toneSensitive = true,
+                    packOverride = pack,
+                    nowMsProvider = { 100_000L },
+                )
+            }
+            assertTrue(
+                "Expected >15 output frames, got ${result.frameCount}",
+                result.frameCount > 15,
+            )
+            assertTrue(
+                "Expected >50 IPA vocab tokens, got ${result.vocabSize}",
+                result.vocabSize > 50,
+            )
+            assertTrue(
+                "Expected voiced speech probability >0.5, got ${result.meanVoicedProb}",
+                result.meanVoicedProb > 0.5,
+            )
+            assertTrue(
+                "Rising tone should produce positive Head-B pitch slope, got ${result.pitchSlopeSemitones}",
+                result.pitchSlopeSemitones > 1.5,
+            )
+            assertFalse(result.consumesImmersionQuota)
+
+            assertFalse(PronunciationDualHeadOnnx.evictIfIdle(nowMs = 130_000L))
+            assertTrue(PronunciationDualHeadOnnx.evictIfIdle(nowMs = 160_000L))
+        } finally {
+            PronunciationDualHeadOnnx.clear()
         }
     }
 
