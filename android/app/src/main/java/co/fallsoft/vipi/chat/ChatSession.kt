@@ -353,6 +353,18 @@ internal class ChatSession(
     var guestOutboundCount by mutableStateOf(0)
         internal set
 
+    var localGuestOutgoingCount by mutableStateOf(0)
+        internal set
+
+    internal fun effectiveGuestMeterCount(): Int =
+        if (!isGuest) 0
+        else
+            co.fallsoft.vipi.auth.effectiveGuestOutboundCount(
+                serverCount = guestOutboundCount,
+                localNonFailedOutgoingCount = localGuestOutgoingCount,
+                cap = guestOutboundCap,
+            )
+
     var guestOutboundCap by mutableStateOf(GuestProtocol.OUTBOUND_MESSAGE_CAP)
         internal set
 
@@ -375,18 +387,21 @@ internal class ChatSession(
             guestOrigin = null
             guestAllowedPeerId = null
             guestOutboundCount = 0
+            localGuestOutgoingCount = 0
             guestOutboundCap = GuestProtocol.OUTBOUND_MESSAGE_CAP
             guestExpiresAtIso = null
             guestCapReached = false
             return
         }
+        val sameGuest = isGuest && userID == record.subject
         isGuest = true
         guestOrigin = record.origin
         guestAllowedPeerId = record.allowedPeerId
-        guestOutboundCount = record.outboundCount
+        guestOutboundCount =
+            if (sameGuest) maxOf(guestOutboundCount, record.outboundCount) else record.outboundCount
         guestOutboundCap = record.outboundCap
         guestExpiresAtIso = record.expiresAtIso
-        guestCapReached = record.capReached
+        guestCapReached = guestOutboundCount >= guestOutboundCap || record.capReached
     }
 
     internal fun recordGuestOutboundCount(count: Int, cap: Int = guestOutboundCap) {
@@ -801,6 +816,7 @@ internal class ChatSession(
             LocalRoutineConfig(schedule = LocalRoutineStore.defaultSchedule(), revision = 0L),
         val peerRoutineHints: Map<UUID, PeerRoutineHint> = emptyMap(),
         val peerTimezoneHints: Map<UUID, PeerTimezoneHint> = emptyMap(),
+        val localGuestOutgoingCount: Int = 0,
     )
 
     internal fun readSessionSnapshot(
@@ -838,6 +854,16 @@ internal class ChatSession(
             val routineConfig = LocalRoutineStore.readConfigInTransaction(store)
             val routineHints = LocalRoutineStore.allPeerRoutineHintsInTransaction(store)
             val tzHints = PeerTimezoneStore.allPeerTimezonesInTransaction(store)
+            val guestLocalCount =
+                if (!isGuest || history == null) 0
+                else
+                    loadedThreads.sumOf { thread ->
+                        history.messages(thread.peer, limit = 32).count {
+                            !it.features.isNonTimelineEvent &&
+                                it.outgoing &&
+                                it.state !in setOf("failed", "expired")
+                        }
+                    }
             ReloadedSessionSnapshot(
                 threads = loadedThreads,
                 importedNames = names.toMap(),
@@ -848,6 +874,7 @@ internal class ChatSession(
                 localRoutineConfig = routineConfig,
                 peerRoutineHints = routineHints,
                 peerTimezoneHints = tzHints,
+                localGuestOutgoingCount = guestLocalCount,
             )
         }
     }
@@ -862,6 +889,7 @@ internal class ChatSession(
         cachedLocalRoutineConfig = snapshot.localRoutineConfig
         peerRoutineHints = snapshot.peerRoutineHints
         peerTimezoneHints = snapshot.peerTimezoneHints
+        localGuestOutgoingCount = snapshot.localGuestOutgoingCount
         revision++
     }
 

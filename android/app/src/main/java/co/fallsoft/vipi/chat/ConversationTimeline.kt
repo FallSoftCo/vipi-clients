@@ -742,6 +742,9 @@ internal fun DirectConversationOpenEffects(
     }
     LaunchedEffect(peer) {
         onRefresh()
+        if (chat.contacts[peer]?.isGuest == true) {
+            launch { suspendRunCatching { chat.refreshPeerProfile(peer) } }
+        }
         onBlockBusyChange(true)
         try {
             // Silent on background block-status check; explicit user block/unblock reports errors.

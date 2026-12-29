@@ -483,7 +483,10 @@ internal object GuestSessionStore {
                     if (
                         meJson.has("guest_outbound_count") && !meJson.isNull("guest_outbound_count")
                     )
-                        meJson.getInt("guest_outbound_count").coerceAtLeast(0)
+                        maxOf(
+                            current.outboundCount,
+                            meJson.getInt("guest_outbound_count").coerceAtLeast(0),
+                        )
                     else current.outboundCount,
                 outboundCap =
                     if (meJson.has("guest_outbound_cap") && !meJson.isNull("guest_outbound_cap"))

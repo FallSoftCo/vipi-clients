@@ -183,7 +183,7 @@ private fun GuestInboxMeterSlot(
     val isGuest = model.authentication.isGuest || chat?.isGuest == true
     if (!isGuest || needsRecovery || needsSignIn || chat?.guestExpired == true) return
     GuestMessageMeterStrip(
-        count = chat?.guestOutboundCount ?: 0,
+        count = chat?.effectiveGuestMeterCount() ?: 0,
         cap = chat?.guestOutboundCap ?: co.fallsoft.vipi.auth.GuestProtocol.OUTBOUND_MESSAGE_CAP,
         onSaveAccount = { model.showGuestClaimSheet = true },
     )

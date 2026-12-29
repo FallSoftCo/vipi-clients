@@ -399,6 +399,7 @@ internal object CircleBroadcastPublisher {
         chat.ensureSenderCertificateFor(core)
         val targets = ArrayList<BroadcastRecipientWireTarget>(eligiblePeers.size)
         for (peer in eligiblePeers) {
+            if (chat.contacts[peer]?.isGuest == true) continue
             val sessionReady = suspendRunCatching { chat.establishPeerSession(peer) }.isSuccess
             if (!sessionReady) continue
             val wrapped =

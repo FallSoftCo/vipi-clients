@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import co.fallsoft.vipi.R
@@ -360,16 +359,24 @@ internal suspend fun resolveGuestCollisionUseExisting(model: VipiModel) {
     model.navigate(Screen.HOME)
 }
 
-internal fun resolveGuestCollisionUseAnotherEmail(model: VipiModel, context: Context) {
-    model.pendingClaimCollision = null
-    val launch = collisionUseAnotherEmailLaunch()
-    model.authentication.error = null
-    model.authentication.signIn(
-        context = context,
-        expectedUser = null,
-        provider = launch.provider,
-        loginHint = launch.loginHint,
-        forceFreshPrompt = launch.forceFreshPrompt,
+internal fun applyGuestCollisionUseAnotherEmailState(
+    authentication: Authentication,
+    clearCollision: () -> Unit,
+    openNativeEmailClaimSheet: () -> Unit,
+) {
+    clearCollision()
+    authentication.clearPendingClaimAuthState()
+    openNativeEmailClaimSheet()
+}
+
+internal fun resolveGuestCollisionUseAnotherEmail(model: VipiModel) {
+    applyGuestCollisionUseAnotherEmailState(
+        authentication = model.authentication,
+        clearCollision = { model.pendingClaimCollision = null },
+        openNativeEmailClaimSheet = {
+            model.guestClaimInitialStep = MagicAuthStep.EMAIL
+            model.showGuestClaimSheet = true
+        },
     )
 }
 
@@ -472,7 +479,6 @@ private fun sha256HexGuest(value: String): String =
 
 @Composable
 internal fun VipiGuestDialogs(model: VipiModel) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isGuest = model.authentication.isGuest
     LaunchedEffect(isGuest) {
@@ -485,12 +491,15 @@ internal fun VipiGuestDialogs(model: VipiModel) {
             model = model,
             signIn = !isGuest,
             saveGuestAccount = isGuest,
+            initialStep = model.guestClaimInitialStep,
             onDismiss = {
                 model.showGuestClaimSheet = false
+                model.guestClaimInitialStep = MagicAuthStep.CHOOSER
                 model.guestNotice = null
             },
             onContinueWithoutAccount = {
                 model.showGuestClaimSheet = false
+                model.guestClaimInitialStep = MagicAuthStep.CHOOSER
                 model.guestNotice = null
             },
         )
@@ -510,7 +519,7 @@ internal fun VipiGuestDialogs(model: VipiModel) {
             },
             dismissButton = {
                 TextButton(
-                    onClick = { resolveGuestCollisionUseAnotherEmail(model, context) },
+                    onClick = { resolveGuestCollisionUseAnotherEmail(model) },
                     modifier = Modifier.testTag("guest-collision-another-email"),
                 ) {
                     Text(stringResource(R.string.guest_collision_use_another))

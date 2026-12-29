@@ -77,7 +77,7 @@ import co.fallsoft.vipi.ui.vipiStepTransition
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import kotlinx.coroutines.launch
 
-private enum class MagicAuthStep {
+internal enum class MagicAuthStep {
     CHOOSER,
     EMAIL,
     CODE,
@@ -102,6 +102,7 @@ internal fun MamboAccountSheet(
     model: VipiModel,
     signIn: Boolean,
     saveGuestAccount: Boolean = false,
+    initialStep: MagicAuthStep = MagicAuthStep.CHOOSER,
     onDismiss: () -> Unit,
     onContinueWithoutAccount: () -> Unit,
 ) {
@@ -118,7 +119,7 @@ internal fun MamboAccountSheet(
     var accepted by rememberSaveable { mutableStateOf(false) }
     var termsPromptVisible by rememberSaveable { mutableStateOf(false) }
     var activeProvider by remember { mutableStateOf<SignInProvider?>(null) }
-    var step by rememberSaveable { mutableStateOf(MagicAuthStep.CHOOSER) }
+    var step by rememberSaveable(saveGuestAccount, initialStep) { mutableStateOf(initialStep) }
     var email by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     var resendCooldownSec by remember { mutableIntStateOf(0) }

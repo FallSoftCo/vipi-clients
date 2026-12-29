@@ -286,6 +286,7 @@ internal constructor(
 
     internal var pendingDeveloperChat by mutableStateOf(false)
     internal var showGuestClaimSheet by mutableStateOf(false)
+    internal var guestClaimInitialStep by mutableStateOf(MagicAuthStep.CHOOSER)
     internal var guestStarting by mutableStateOf(false)
     internal var guestAwaitingInviter by mutableStateOf(false)
     internal var guestInviteUnavailableCode by mutableStateOf<String?>(null)
@@ -1035,6 +1036,7 @@ internal constructor(
         clearPendingNotificationPreviews()
         pendingDeveloperChat = false
         showGuestClaimSheet = false
+        guestClaimInitialStep = MagicAuthStep.CHOOSER
         guestStarting = false
         guestAwaitingInviter = false
         guestInviteUnavailableCode = null

@@ -249,6 +249,11 @@ private suspend fun runRemainingSynchronizeSteps(
     return completed
 }
 
+private fun shouldSkipSealedReceipt(session: ChatSession, peer: UUID): Boolean =
+    peer in session.blockedPeers ||
+        peer in session.peersNeedingRecovery ||
+        session.contacts[peer]?.isGuest == true
+
 private suspend fun schedulePendingOutboxRetryIfNeeded(
     session: ChatSession,
     activeCore: MessagingCore,
@@ -261,9 +266,7 @@ private suspend fun schedulePendingOutboxRetryIfNeeded(
         withContext(Dispatchers.IO) { activeCore.journal.pendingSealedDeliveryReceipts() }
     val hasPendingSealedReceipts =
         pendingSealed.keys.any { peer ->
-            peer !in session.blockedPeers &&
-                peer !in session.peersNeedingRecovery &&
-                session.isTrustedLive(peer)
+            !shouldSkipSealedReceipt(session, peer) && session.isTrustedLive(peer)
         }
     val hasPendingWork =
         hasPendingSealedReceipts ||
@@ -708,14 +711,22 @@ private fun queueUnknownSenderIfEligible(
     unknownSenders: LinkedHashSet<UUID>,
     sender: UUID,
     nowMs: Long = monotonicNowMs(),
+    wallClockNowMs: Long = System.currentTimeMillis(),
 ) {
     if (unknownSenders.size >= UNKNOWN_SENDER_BATCH_LIMIT) return
+    if (sender == session.profile?.id || sender in session.blockedPeers) return
+    val existing = session.contacts[sender]
     if (
-        sender == session.profile?.id ||
-            sender in session.contacts ||
-            sender in session.blockedPeers
-    )
+        existing != null &&
+            !(existing.isGuest &&
+                isPeerContactStaleForRefresh(
+                    existing,
+                    session.contactFetchedAtMs[sender],
+                    wallClockNowMs,
+                ))
+    ) {
         return
+    }
     val retryAt = session.nameLookupAfterMs[sender]
     if (retryAt != null && nowMs < retryAt) return
     unknownSenders.add(sender)
@@ -769,7 +780,8 @@ internal fun selectStaleContactCandidates(
         val retryAt = lookupAfterMs[peer]
         if (retryAt != null && nowMs < retryAt) return
         if (
-            co.fallsoft.vipi.auth.IdentityOnboardingPolicy.isPeerContactStale(
+            isPeerContactStaleForRefresh(
+                contacts[peer],
                 contactFetchedAtMs[peer],
                 staleWallClockNowMs,
             )
@@ -860,24 +872,45 @@ internal suspend fun drainUnknownSenderBatches(
                 includeBackfill = request.includeBackfill,
                 limit = request.limit,
             )
-        val staleCandidates =
-            if (request.includeBackfill && unknownCandidates.size < request.limit) {
+        val guestDirectRefreshCandidates =
+            if (unknownCandidates.size < request.limit && request.directInboxSenders.isNotEmpty()) {
+                val fetchedAt = contactFetchedAtProvider()
+                val wallNowMs = wallClockNowMsProvider()
                 selectStaleContactCandidates(
-                    threadPeers = request.threadPeers,
-                    knownGroupPeers = request.knownGroupPeers,
+                    threadPeers = request.directInboxSenders,
+                    knownGroupPeers = emptyList(),
                     ownAccountId = request.ownAccountId,
-                    contacts = contactsSnapshot,
+                    contacts = contactsSnapshot.filterValues { it.isGuest },
                     blockedPeers = request.blockedPeers,
                     lookupAfterMs = lookupAfterMs,
                     nowMs = nowMs,
-                    contactFetchedAtMs = contactFetchedAtProvider(),
-                    staleWallClockNowMs = wallClockNowMsProvider(),
+                    contactFetchedAtMs = fetchedAt,
+                    staleWallClockNowMs = wallNowMs,
                     limit = request.limit - unknownCandidates.size,
                 )
             } else {
                 emptyList()
             }
-        val candidates = unknownCandidates + staleCandidates
+        val combinedDirect = unknownCandidates + guestDirectRefreshCandidates
+        val staleCandidates =
+            if (request.includeBackfill && combinedDirect.size < request.limit) {
+                selectStaleContactCandidates(
+                        threadPeers = request.threadPeers,
+                        knownGroupPeers = request.knownGroupPeers,
+                        ownAccountId = request.ownAccountId,
+                        contacts = contactsSnapshot,
+                        blockedPeers = request.blockedPeers,
+                        lookupAfterMs = lookupAfterMs,
+                        nowMs = nowMs,
+                        contactFetchedAtMs = contactFetchedAtProvider(),
+                        staleWallClockNowMs = wallClockNowMsProvider(),
+                        limit = request.limit - combinedDirect.size,
+                    )
+                    .filterNot { it in guestDirectRefreshCandidates }
+            } else {
+                emptyList()
+            }
+        val candidates = combinedDirect + staleCandidates
         if (candidates.isEmpty()) return
         val outcome =
             resolveUnknownSenderBatch(
@@ -986,13 +1019,13 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
     if (pendingSealedReceipts.isEmpty()) return true
     val hasTrustedLivePending =
         pendingSealedReceipts.keys.any { peer ->
-            peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer)
+            !shouldSkipSealedReceipt(this, peer) && isTrustedLive(peer)
         }
     return try {
         var allCompleted = true
         if (hasTrustedLivePending) ensureSenderCertificateFor(activeCore)
         for ((peer, ids) in pendingSealedReceipts) {
-            if (peer in blockedPeers || peer in peersNeedingRecovery) {
+            if (shouldSkipSealedReceipt(this, peer)) {
                 withContext(Dispatchers.IO) {
                     store.transaction { SealedReceiptOutbox.purgePeerInTransaction(store, peer) }
                     activeCore.journal.removeSealedDeliveryReceipts(ids)
@@ -1067,11 +1100,18 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
             uploadDraftAttachments(activeCore, draft.attachments)
             if (draft.recipient in blockedPeers || draft.recipient in peersNeedingRecovery) continue
             establishPeerSession(draft.recipient)
-            ensureSenderCertificateFor(activeCore)
+            val recipientIsGuest = contacts[draft.recipient]?.isGuest == true
+            if (!recipientIsGuest) ensureSenderCertificateFor(activeCore)
             if (draft.recipient in blockedPeers) continue
             val selfGuest = isGuest
             withContext(Dispatchers.IO) {
-                queuePreparedDraftInVault(store, activeCore, draft, selfGuest)
+                queuePreparedDraftInVault(
+                    store,
+                    activeCore,
+                    draft,
+                    selfGuest,
+                    bypassSealedSender = recipientIsGuest,
+                )
             }
         } catch (error: CancellationException) {
             throw error
@@ -1118,9 +1158,16 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             if (saved.state == "queued") uploadDraftAttachments(activeCore, saved.attachments)
             if (envelope.recipient in blockedPeers || envelope.recipient in peersNeedingRecovery)
                 continue
+            val recipientIsGuest = contacts[envelope.recipient]?.isGuest == true
             val routed =
                 withContext(Dispatchers.IO) {
-                    prepareRoutedEnvelopeInVault(store, activeCore, envelope, saved)
+                    prepareRoutedEnvelopeInVault(
+                        store,
+                        activeCore,
+                        envelope,
+                        saved,
+                        bypassSealedSender = recipientIsGuest,
+                    )
                 } ?: continue
             val response =
                 sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
@@ -1263,6 +1310,7 @@ private fun queuePreparedDraftInVault(
     activeCore: MessagingCore,
     draft: DraftChat,
     isGuestAccount: Boolean = false,
+    bypassSealedSender: Boolean = false,
 ) {
     if (draft.features.reaction != null) {
         val matches = store.transaction {
@@ -1287,17 +1335,21 @@ private fun queuePreparedDraftInVault(
         store.get("draft", draft.id.toString())?.let(DraftChat::parse)?.state == "queued"
     }
     if (!stillQueued) return
-    activeCore.queue(
-        draft.id,
-        draft.recipient,
-        draft.text,
-        draft.createdAt,
-        ServerClock.shared.effectiveServerNowMs(),
-        draft.attachments,
-        draft.features,
-        silent = draft.silent,
-        certNow = ServerClock.shared.sealedCertCheckNowMs(),
-        isGuestAccount = isGuestAccount,
+    activeCore.queueWithOptions(
+        id = draft.id,
+        peer = draft.recipient,
+        text = draft.text,
+        createdAt = draft.createdAt,
+        now = ServerClock.shared.effectiveServerNowMs(),
+        attachments = draft.attachments,
+        features = draft.features,
+        options =
+            co.fallsoft.vipi.crypto.DirectQueueOptions(
+                silent = draft.silent,
+                certNow = ServerClock.shared.sealedCertCheckNowMs(),
+                isGuestAccount = isGuestAccount,
+                bypassSealedSender = bypassSealedSender,
+            ),
     )
 }
 
@@ -1325,6 +1377,7 @@ private fun prepareRoutedEnvelopeInVault(
     activeCore: MessagingCore,
     envelope: ChatEnvelope,
     saved: StoredChat,
+    bypassSealedSender: Boolean = false,
 ): RoutedMessage? {
     if (saved.features.reaction != null) {
         val bound = store.transaction {
@@ -1338,16 +1391,20 @@ private fun prepareRoutedEnvelopeInVault(
             return null
         }
     }
-    return activeCore.queue(
-        envelope.id,
-        envelope.recipient,
-        saved.text,
-        envelope.createdAt,
-        ServerClock.shared.effectiveServerNowMs(),
-        saved.attachments,
-        saved.features,
-        silent = saved.silent,
-        certNow = ServerClock.shared.sealedCertCheckNowMs(),
+    return activeCore.queueWithOptions(
+        id = envelope.id,
+        peer = envelope.recipient,
+        text = saved.text,
+        createdAt = envelope.createdAt,
+        now = ServerClock.shared.effectiveServerNowMs(),
+        attachments = saved.attachments,
+        features = saved.features,
+        options =
+            co.fallsoft.vipi.crypto.DirectQueueOptions(
+                silent = saved.silent,
+                certNow = ServerClock.shared.sealedCertCheckNowMs(),
+                bypassSealedSender = bypassSealedSender,
+            ),
     )
 }
 

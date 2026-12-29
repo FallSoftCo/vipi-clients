@@ -437,7 +437,10 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
                         }
                     } else emptyList()
                 val activeCore = sessionCore
-                val sealedCapable = activeCore != null && activeCore.hasSession(peer)
+                val sealedCapable =
+                    activeCore != null &&
+                        activeCore.hasSession(peer) &&
+                        contacts[peer]?.isGuest != true
                 if (seenIds.isNotEmpty() && sealedCapable) {
                     val ackedIds = sendSealedReadReceipts(this, store, activeCore, peer, seenIds)
                     val acknowledged = JSONArray(ackedIds.map(UUID::toString))
@@ -495,7 +498,8 @@ internal suspend fun ChatSession.applyServerProfile(response: JSONObject) {
                 if (
                     response.has("guest_outbound_count") && !response.isNull("guest_outbound_count")
                 ) {
-                    guestOutboundCount = response.getInt("guest_outbound_count").coerceAtLeast(0)
+                    val serverCount = response.getInt("guest_outbound_count").coerceAtLeast(0)
+                    guestOutboundCount = maxOf(guestOutboundCount, serverCount)
                 }
                 if (response.has("guest_outbound_cap") && !response.isNull("guest_outbound_cap")) {
                     guestOutboundCap = response.getInt("guest_outbound_cap").coerceAtLeast(1)
