@@ -264,4 +264,22 @@ final class SlangPairPackVectorTests: XCTestCase {
         )
         XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badPath.utf8)))
     }
+
+    func testRealRepoPairsCatalogV2ContainsAllTier1Pairs() throws {
+        let url = Self.repoRoot.appendingPathComponent("data/slang/pairs-catalog-v2.json")
+        let data = try Data(contentsOf: url)
+        let catalog = try XCTUnwrap(SlangPairCatalogParser.parseOrNil(data))
+        XCTAssertGreaterThanOrEqual(catalog.pairCount, 30)
+        XCTAssertEqual(catalog.directionCount, catalog.pairCount * 2)
+
+        for (a, b) in [("ja", "ko"), ("hi", "ta"), ("ml", "ta"), ("es", "pt"), ("ar", "tr"), ("id", "ms"), ("de", "nl"), ("ru", "uk")] {
+            let fwd = try XCTUnwrap(catalog.pack(for: a, and: b), "Missing \(a)-\(b)")
+            let rev = try XCTUnwrap(catalog.pack(for: b, and: a), "Missing reverse \(b)-\(a)")
+            XCTAssertEqual(fwd, rev)
+            XCTAssertGreaterThanOrEqual(fwd.abCount, 5000)
+            XCTAssertGreaterThanOrEqual(fwd.baCount, 5000)
+            XCTAssertGreaterThanOrEqual(fwd.culturalAbCount, 150)
+            XCTAssertGreaterThanOrEqual(fwd.culturalBaCount, 150)
+        }
+    }
 }

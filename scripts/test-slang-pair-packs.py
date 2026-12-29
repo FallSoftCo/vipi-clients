@@ -296,6 +296,42 @@ class TestVsl2SafetyGatesAndGoldenVectors(unittest.TestCase):
                 repo_doc = json.loads(repo_vec.read_text(encoding="utf-8"))
                 self.assertEqual(repo_doc, doc)
 
+    def test_repo_catalog_and_all_tier1_overlays_compile_cleanly(self) -> None:
+        cat_path = ROOT / "data/slang/pairs-catalog-v2.json"
+        self.assertTrue(cat_path.is_file(), "Missing data/slang/pairs-catalog-v2.json")
+        cat = json.loads(cat_path.read_text(encoding="utf-8"))
+        self.assertEqual(cat["schema"], "vipi-slang-pair-cdn-catalog-2")
+        self.assertEqual(cat["version"], 2)
+        expected_pairs = {f"{a}-{b}" for a, b, _ in PAIR_BUILD.FLAGSHIP_TIER1_PAIRS}
+        actual_pairs = {p["pair"] for p in cat["pairs"]}
+        self.assertTrue(
+            expected_pairs.issubset(actual_pairs),
+            f"Missing Tier-1 flagship pairs in catalog: {sorted(expected_pairs - actual_pairs)}",
+        )
+        self.assertEqual(cat["pair_count"], len(cat["pairs"]))
+        self.assertEqual(cat["direction_count"], len(cat["pairs"]) * 2)
+        for p in cat["pairs"]:
+            self.assertLess(p["lang_a"], p["lang_b"])
+            self.assertEqual(p["pair"], f"{p['lang_a']}-{p['lang_b']}")
+            self.assertGreaterEqual(p["cultural_ab_count"], 150)
+            self.assertGreaterEqual(p["cultural_ba_count"], 150)
+            self.assertGreaterEqual(p["ab_count"], 5000)
+            self.assertGreaterEqual(p["ba_count"], 5000)
+            self.assertLess(p["raw_bytes"], PAIR_BUILD.MAX_RAW_PAIR_BYTES)
+            self.assertLessEqual(p["gzip_bytes"], p["raw_bytes"])
+            # Spot-compile flagship non-Latin & Latin overlays to verify real-data QA gate
+            if p["pair"] in ("ja-ko", "hi-ta", "es-pt", "ar-tr", "ru-uk"):
+                ov_path = ROOT / "data/slang/pair_overlays" / f"{p['pair']}.json"
+                ov = json.loads(ov_path.read_text(encoding="utf-8"))
+                raw, gz, pack, meta = PAIR_BUILD.compile_pair_from_overlay(
+                    ov, strict=True
+                )
+                self.assertEqual(len(raw), p["raw_bytes"])
+                self.assertEqual(len(gz), p["gzip_bytes"])
+                self.assertEqual(meta["raw_sha256"], p["raw_sha256"])
+                self.assertEqual(meta["gzip_sha256"], p["gzip_sha256"])
+                self.assertEqual(pack.pair_id, p["pair"])
+
 
 if __name__ == "__main__":
     unittest.main()

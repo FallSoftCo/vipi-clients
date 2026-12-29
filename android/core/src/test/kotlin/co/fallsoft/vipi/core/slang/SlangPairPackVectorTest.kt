@@ -306,4 +306,41 @@ class SlangPairPackVectorTest {
             )
         assertThrowsIllegal("path traversal") { SlangPairCatalog.parse(badPath) }
     }
+
+    @Test
+    fun parsesRealRepoPairsCatalogV2WithAll30Tier1Pairs() {
+        val candidates =
+            listOf(
+                File("../../data/slang/pairs-catalog-v2.json"),
+                File("../data/slang/pairs-catalog-v2.json"),
+                File("data/slang/pairs-catalog-v2.json"),
+            )
+        val file =
+            candidates.firstOrNull { it.isFile }
+                ?: error("Could not locate data/slang/pairs-catalog-v2.json")
+        val catalog = SlangPairCatalog.parse(file.readText(Charsets.UTF_8))
+        assertTrue("Expected >= 30 pairs, got ${catalog.pairs.size}", catalog.pairs.size >= 30)
+
+        val probePairs =
+            listOf(
+                "ja" to "ko",
+                "hi" to "ta",
+                "ml" to "ta",
+                "es" to "pt",
+                "ar" to "tr",
+                "id" to "ms",
+                "de" to "nl",
+                "ru" to "uk",
+            )
+        for ((a, b) in probePairs) {
+            val forward = catalog.specFor(a, b)
+            val reverse = catalog.specFor(b, a)
+            assertNotNull("Missing catalog entry for $a-$b", forward)
+            assertEquals("Bidirectional lookup mismatch for $a-$b", forward, reverse)
+            assertTrue("${forward!!.pair} abCount >= 5000", forward.abCount >= 5000)
+            assertTrue("${forward.pair} baCount >= 5000", forward.baCount >= 5000)
+            assertTrue("${forward.pair} culturalAbCount >= 150", forward.culturalAbCount >= 150)
+            assertTrue("${forward.pair} culturalBaCount >= 150", forward.culturalBaCount >= 150)
+        }
+    }
 }
