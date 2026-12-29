@@ -1141,4 +1141,90 @@ final class Rc6GuestChatTests: XCTestCase {
         XCTAssertNil(chat.onGuestExpired)
         XCTAssertNil(chat.onGuestAccountDeleted)
     }
+
+    @MainActor func testGuestPeerProfileRefreshClearsStaleBadgeAndThrottles() async throws {
+        final class ProfileStubAPI: ChatTransport, @unchecked Sendable {
+            private let lock = NSLock()
+            private var responses: [Data]
+            private(set) var paths: [String] = []
+            init(responses: [Data]) { self.responses = responses }
+            func request<T: Decodable>(
+                _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
+                as type: T.Type
+            ) async throws -> T {
+                let data: Data = lock.withLock {
+                    paths.append("\(method) \(path)")
+                    return responses.isEmpty ? Data() : responses.removeFirst()
+                }
+                return try JSONDecoder().decode(type, from: data)
+            }
+        }
+
+        let host = UUID(), peer = UUID()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            KeychainStore.delete(account: "messages-" + host.uuidString.lowercased())
+        }
+        let vault = try MessageVault(account: host, directory: root)
+        let core = try MessagingCore(vault: vault)
+        let initialGuest = ChatProfile(
+            id: peer, username: "g_7eefb42f434aa962", display_name: "Guest Friend", is_guest: true)
+        let stillGuestJSON = try JSONEncoder().encode(initialGuest)
+        let upgradedJSON = try JSONSerialization.data(withJSONObject: [
+            "id": peer.uuidString.lowercased(),
+            "username": "inspired_katydid_33797",
+            "display_name": "Guest Friend",
+            "is_guest": false,
+            "onboarding_state": "active"
+        ])
+        let api = ProfileStubAPI(responses: [stillGuestJSON, upgradedJSON])
+        let hostProfile = ChatProfile(id: host, username: "host_user", display_name: "Host")
+        let chat = ChatSession(
+            qualificationAPI: api, userID: host.uuidString.lowercased(),
+            profile: hostProfile, vault: vault)
+        chat.core = core
+        defer { try? chat.close() }
+
+        let freshNowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        try vault.transaction {
+            try vault.put("contact", peer.uuidString.lowercased(), stillGuestJSON)
+            try vault.put("contact-fetched-at", peer.uuidString.lowercased(), Data(String(freshNowMs).utf8))
+        }
+        chat.contacts[peer] = initialGuest
+        chat.contactFetchedAtMs[peer] = freshNowMs
+        XCTAssertTrue(chat.isGuestPeer(peer))
+        let initialRevision = chat.revision
+
+        // 1) First call refreshes even though contactFetchedAtMs is fresh (<24h TTL).
+        let t0 = Date()
+        let first = await chat.refreshGuestPeerProfileIfDue(peer, now: t0)
+        XCTAssertEqual(first?.isGuestPeer, true)
+        XCTAssertEqual(api.paths, ["GET /v1/people/by-id/\(peer.uuidString.lowercased())"])
+
+        // 2) Second call within 30s is throttled (no request storm).
+        _ = await chat.refreshGuestPeerProfileIfDue(peer, now: t0.addingTimeInterval(15))
+        XCTAssertEqual(api.paths.count, 1)
+
+        // 3) After 30s, refresh fetches upgraded full account and updates memory + vault.
+        let upgraded = await chat.refreshGuestPeerProfileIfDue(peer, now: t0.addingTimeInterval(31))
+        XCTAssertEqual(api.paths.count, 2)
+        XCTAssertEqual(upgraded?.isGuestPeer, false)
+        XCTAssertEqual(upgraded?.username, "inspired_katydid_33797")
+        XCTAssertFalse(chat.isGuestPeer(peer))
+        XCTAssertEqual(chat.contacts[peer]?.username, "inspired_katydid_33797")
+        XCTAssertGreaterThan(chat.revision, initialRevision)
+        let persisted = try vault.readTransaction {
+            guard let bytes = try vault.get("contact", peer.uuidString.lowercased()) else { return nil as ChatProfile? }
+            return try JSONDecoder().decode(ChatProfile.self, from: bytes)
+        }
+        XCTAssertEqual(persisted?.isGuestPeer, false)
+        XCTAssertEqual(persisted?.username, "inspired_katydid_33797")
+        XCTAssertFalse(
+            try vault.readTransaction { try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer) })
+
+        // 4) Subsequent call after upgrade is a no-op (no more polling).
+        _ = await chat.refreshGuestPeerProfileIfDue(peer, now: t0.addingTimeInterval(120))
+        XCTAssertEqual(api.paths.count, 2)
+    }
 }

@@ -182,6 +182,34 @@ extension ChatSession {
     func name(_ peer: UUID) -> String {
         contacts[peer]?.display_name ?? importedPeers[peer]?.displayName ?? String(localized: "New conversation")
     }
+    static let guestPeerRefreshThrottleSeconds: TimeInterval = 30
+
+    /// Refreshes a currently-marked-guest peer's directory profile at most once per 30s so
+    /// in-place guest -> full-account upgrades clear stale badges/usernames promptly without request storms.
+    func scheduleGuestProfileRefreshIfNeeded(_ peer: UUID) {
+        guard isGuestPeer(peer), !isInBackground, !backgroundGate.isInBackground else { return }
+        Task { @MainActor [weak self] in
+            guard let self, !self.closed else { return }
+            _ = await self.refreshGuestPeerProfileIfDue(peer)
+        }
+    }
+
+    @discardableResult
+    func refreshGuestPeerProfileIfDue(_ peer: UUID, now: Date = Date()) async -> ChatProfile? {
+        guard !closed, !isInBackground, !backgroundGate.isInBackground,
+            isGuestPeer(peer), !blockedPeers.contains(peer)
+        else { return contacts[peer] }
+        if let nextAllowed = guestProfileRefreshAfter[peer], now < nextAllowed {
+            return contacts[peer]
+        }
+        guestProfileRefreshAfter[peer] = now.addingTimeInterval(Self.guestPeerRefreshThrottleSeconds)
+        let updated = await refreshPeerProfile(peer, force: true)
+        if let updated, !updated.isGuestPeer {
+            guestProfileRefreshAfter.removeValue(forKey: peer)
+        }
+        return updated
+    }
+
     @discardableResult
     func refreshPeerProfile(_ peer: UUID, force: Bool = false) async -> ChatProfile? {
         guard !closed, peer != profile?.id, !blockedPeers.contains(peer),
@@ -208,8 +236,15 @@ extension ChatSession {
                 try vault.put("contact-fetched-at", key, Data(String(stampedMs).utf8))
             }
             if !closed {
+                let previous = contacts[peer]
                 contactFetchedAtMs[peer] = stampedMs
                 contacts[peer] = value
+                if !value.isGuestPeer {
+                    guestProfileRefreshAfter.removeValue(forKey: peer)
+                }
+                if previous != value {
+                    revision += 1
+                }
             }
             return value
         } catch is CancellationError {
@@ -221,7 +256,8 @@ extension ChatSession {
 
     /// Display metadata is not a Signal identity assertion. One bounded pass
     /// follows a completed inbox sync; offline and deleted peers retain history.
-    /// Also refreshes known contacts whose cached profile exceeds the 24-hour TTL.
+    /// Also refreshes known contacts whose cached profile exceeds the 24-hour TTL
+    /// and currently-marked-guest peers (throttled per peer to detect account claims).
     func resolveUnknownNames() async throws {
         guard let core, let vault else { return }
         let now = Date()
@@ -232,15 +268,26 @@ extension ChatSession {
             $0 != profile?.id && contacts[$0] == nil && !blockedPeers.contains($0)
                 && (nameLookupAfter[$0] ?? .distantPast) <= now
         }
+        let guestRefresh = allPeers.filter {
+            $0 != profile?.id && isGuestPeer($0) && !blockedPeers.contains($0)
+                && (guestProfileRefreshAfter[$0] ?? .distantPast) <= now
+        }
         let stale = allPeers.filter {
             $0 != profile?.id && contacts[$0] != nil && !blockedPeers.contains($0)
                 && (nameLookupAfter[$0] ?? .distantPast) <= now
                 && IdentityOnboardingPolicy.isPeerContactStale(
                     lastFetchedAtMs: contactFetchedAtMs[$0], nowMs: nowMs)
         }
-        let candidates = (unknown + stale).prefix(20)
+        var seenCandidates = Set<UUID>()
+        let candidates = (unknown + guestRefresh + stale)
+            .filter { seenCandidates.insert($0).inserted }
+            .prefix(20)
         for peer in candidates {
-            nameLookupAfter[peer] = now.addingTimeInterval(300)
+            if isGuestPeer(peer) {
+                guestProfileRefreshAfter[peer] = now.addingTimeInterval(Self.guestPeerRefreshThrottleSeconds)
+            } else {
+                nameLookupAfter[peer] = now.addingTimeInterval(300)
+            }
             do {
                 let value: ChatProfile = try await request(
                     "GET", "/v1/people/by-id/" + peer.uuidString.lowercased(), device: core.device)
@@ -254,11 +301,21 @@ extension ChatSession {
                     try vault.put("contact", key, JSONEncoder().encode(value))
                     try vault.put("contact-fetched-at", key, Data(String(stampedMs).utf8))
                 }
+                let previous = contacts[peer]
                 contactFetchedAtMs[peer] = stampedMs
                 contacts[peer] = value
+                if !value.isGuestPeer {
+                    guestProfileRefreshAfter.removeValue(forKey: peer)
+                }
+                if previous != value {
+                    revision += 1
+                }
             } catch is CancellationError { throw CancellationError() } catch let error as ServiceFailure
                 where error.status == 404
-            { nameLookupAfter[peer] = now.addingTimeInterval(3600) } catch { break }
+            {
+                nameLookupAfter[peer] = now.addingTimeInterval(3600)
+                guestProfileRefreshAfter[peer] = now.addingTimeInterval(3600)
+            } catch { break }
         }
     }
     func report(peer: UUID, message: ChatItem?, reason: HumanReportReason) async throws {

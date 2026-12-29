@@ -339,6 +339,7 @@ struct AuthenticatedChatProfile: Decodable {
     var blockVersions: [UUID: Int] = [:]
     var changingBlocks = Set<UUID>()
     var nameLookupAfter: [UUID: Date] = [:]
+    @ObservationIgnored var guestProfileRefreshAfter: [UUID: Date] = [:]
     var cacheKey: String { "profile-" + userID }
     convenience init(authentication: AuthenticationManager, userID: String, startInBackground: Bool = false) throws {
         try self.init(

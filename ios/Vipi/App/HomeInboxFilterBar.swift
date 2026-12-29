@@ -28,7 +28,12 @@ struct HomeInboxFilterBar: View {
                         }
                     }
                     .padding(.vertical, 2)
+                    .padding(.trailing, 4)
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .clipped()
+                .accessibilityIdentifier("inbox-filter-scroll")
                 Button {
                     if selectionMode {
                         onClearSelection()
@@ -47,6 +52,7 @@ struct HomeInboxFilterBar: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityIdentifier("inbox-select-toggle")
             }
             if selectionMode {

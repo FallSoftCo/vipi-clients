@@ -493,6 +493,11 @@ struct FriendConversationView: View {
                 targetLanguage: languageSelection.target, initialMode: state.immersionMode
             )
             .task(id: "\(peer)-\(isMessageRequest)") { ui.supportsReactions = await chat.reactionSupport(peer) }
+            .task(id: peer) {
+                if chat.isGuestPeer(peer) {
+                    _ = await chat.refreshGuestPeerProfileIfDue(peer)
+                }
+            }
             .onChange(of: ui.selectedActions) { _, selection in
                 if selection != nil { Task { ui.supportsReactions = await chat.reactionSupport(peer) } }
             }

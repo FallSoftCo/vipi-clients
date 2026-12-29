@@ -312,7 +312,10 @@ final class MessagingCore {
                 message: clear, for: address,
                 localAddress: local, sessionStore: store, identityStore: store, context: context)
             try vault.put("outgoing-route", id.uuidString.lowercased(), target)
-            if let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) {
+            let recipientIsGuest = try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer)
+            if !recipientIsGuest,
+                let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow)
+            {
                 let isSilent = MessageJournal.isSilentControlMessage(
                     features: features, collabObj: collabObj, callMe: callMe, callSignal: callSignal)
                 let hint: UnidentifiedSenderMessageContent.ContentHint = isSilent ? .implicit : .default
@@ -323,19 +326,20 @@ final class MessagingCore {
             }
             return (Int(encrypted.messageType.rawValue), encrypted.serialize())
         }
-        let target = try vault.transaction {
+        let (target, recipientIsGuest): (UUID, Bool) = try vault.transaction {
             guard let data = try vault.get("outgoing-route", id.uuidString.lowercased()),
                 let uuid = UUID(uuidString: String(decoding: data, as: UTF8.self))
             else { throw MessageJournal.Failure.invalidMessage }
-            return uuid
+            let isGuest = try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer)
+            return (uuid, isGuest)
         }
         guard let saved = try journal.outgoing(id) else { throw MessageJournal.Failure.missingMessage }
-        let resolvedUrgency = urgency ?? saved.callSignal?.transportUrgency
+        let resolvedUrgency = recipientIsGuest ? nil : (urgency ?? saved.callSignal?.transportUrgency)
         let wirePlan = Self.directWirePlan(for: saved, explicitSilent: silent, urgency: resolvedUrgency)
         return RoutedMessage(
             envelope: envelope, senderDevice: device.id, recipientDevice: target,
             attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
-            requiresChatFeatures: saved.features?.reaction != nil,
+            requiresChatFeatures: !recipientIsGuest && saved.features?.reaction != nil,
             silent: wirePlan.silent,
             urgency: resolvedUrgency,
             wakeBucketAtMs: wirePlan.wakeBucketAtMs,
@@ -361,13 +365,15 @@ final class MessagingCore {
             guard let routeData = try vault.get("outgoing-route", recordKey),
                 let target = UUID(uuidString: String(decoding: routeData, as: UTF8.self))
             else { return .missingRoute }
-            let resolvedUrgency = urgency ?? saved.callSignal?.transportUrgency
+            let recipientIsGuest = try LocalRoutineStore.isGuestPeerInTransaction(
+                vault, peer: saved.envelope.recipient)
+            let resolvedUrgency = recipientIsGuest ? nil : (urgency ?? saved.callSignal?.transportUrgency)
             let wirePlan = Self.directWirePlan(for: saved, explicitSilent: false, urgency: resolvedUrgency)
             return .ready(
                 RoutedMessage(
                     envelope: saved.envelope, senderDevice: device.id, recipientDevice: target,
                     attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
-                    requiresChatFeatures: saved.features?.reaction != nil,
+                    requiresChatFeatures: !recipientIsGuest && saved.features?.reaction != nil,
                     silent: wirePlan.silent,
                     urgency: resolvedUrgency,
                     wakeBucketAtMs: wirePlan.wakeBucketAtMs,
@@ -388,7 +394,8 @@ final class MessagingCore {
         return try vault.readTransaction {
             let peerKey = peer.uuidString.lowercased()
             let address = try ProtocolAddress(name: peerKey, deviceId: 1)
-            guard try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) != nil,
+            guard !(try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer)),
+                try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) != nil,
                 let targetData = try vault.get("peer-device", peerKey),
                 UUID(uuidString: String(decoding: targetData, as: UTF8.self)) != nil,
                 try store.loadSession(for: address, context: context) != nil
@@ -417,7 +424,8 @@ final class MessagingCore {
         ids: [UUID], kind: String, peer: UUID, peerKey: String, now: Int64, certNow: Int64
     ) throws -> (routed: RoutedMessage, targetDevice: UUID, certExpiresMs: Int64)? {
         let address = try ProtocolAddress(name: peerKey, deviceId: 1)
-        guard let cachedCert = try keys.cachedSenderCertificateWithExpiryInTransaction(now: certNow),
+        guard !(try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer)),
+            let cachedCert = try keys.cachedSenderCertificateWithExpiryInTransaction(now: certNow),
             let targetData = try vault.get("peer-device", peerKey),
             let targetDevice = UUID(uuidString: String(decoding: targetData, as: UTF8.self)),
             try store.loadSession(for: address, context: context) != nil
@@ -468,6 +476,10 @@ final class MessagingCore {
         let cacheKey = sealedReceiptCacheKey(kind: kind, peerKey: peerKey)
         let pendingSet = Set(ids)
         return try vault.transaction {
+            if try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer) {
+                try vault.remove(Self.sealedReceiptCacheKind, cacheKey)
+                return nil
+            }
             guard let targetData = try vault.get("peer-device", peerKey),
                 let currentDevice = UUID(uuidString: String(decoding: targetData, as: UTF8.self))
             else { return nil }
@@ -535,7 +547,9 @@ final class MessagingCore {
     ) throws -> Data? {
         let effectiveCertNow = certNow ?? now
         return try vault.transaction {
-            guard let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow) else { return nil }
+            guard !(try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer)),
+                let cert = try keys.cachedSenderCertificateInTransaction(now: effectiveCertNow)
+            else { return nil }
             let peerKey = peer.uuidString.lowercased()
             let address = try ProtocolAddress(name: peerKey, deviceId: 1)
             let encrypted = try signalEncrypt(
@@ -793,7 +807,9 @@ final class MessagingCore {
                 features: outcome.chat.features, collabObj: outcome.chat.collabObj,
                 callMe: outcome.chat.callMe, callSignal: outcome.chat.callSignal,
                 ignoredReactionEvent: outcome.chat.ignoredReactionEvent == true)
-            if outcome.inserted, !isSilent {
+            if outcome.inserted, !isSilent,
+                !(try LocalRoutineStore.isGuestPeerInTransaction(vault, peer: senderUUID))
+            {
                 try journal.queueSealedDeliveryReceiptInTransaction(id: item.id, peer: senderUUID)
             }
             return (ReceivedOutcome(sender: senderUUID, chat: outcome.chat, isReceipt: false), outcome.inserted)
