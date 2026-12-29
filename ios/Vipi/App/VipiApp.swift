@@ -115,6 +115,7 @@ import VipiCore
                     isInPlaceGuestClaim: authentication.consumeInPlaceGuestClaimFlag())
                 if accountSignedOut || accountSwitched {
                     DecodedImageCache.shared.handleMemoryWarning()
+                    HorizonRenderCache.shared.clearAllForAccountErasure()
                     if accountSignedOut {
                         SessionKeepAlive.shared.cancel()
                     }
@@ -184,6 +185,7 @@ import VipiCore
                 TimelineDayDivider.handleMemoryWarning()
                 IndicXlitNormalizer.evictActiveMemoryCaches()
                 DecodedImageCache.shared.handleMemoryWarning()
+                HorizonRenderCache.shared.handleMemoryWarning()
                 Task {
                     await BergamotTranslationEngine.shared.evictAll()
                     await LocalPhotoVision.shared.handleMemoryWarning()

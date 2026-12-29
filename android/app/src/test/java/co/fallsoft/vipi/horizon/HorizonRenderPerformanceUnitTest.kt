@@ -872,4 +872,174 @@ class HorizonRenderPerformanceUnitTest {
         assertEquals(4, HorizonPackRenderCache.WIDTH_BUCKET_STEP_PX)
         assertEquals(10, HorizonPackRenderCache.GLOW_BUCKET_STEPS)
     }
+
+    @Test
+    fun contextAwareFacingFacesEachOtherInChatHeaderAndCenterWhenSolo() {
+        val canvasW = 390f
+        // 1:1 Chat Horizon header (LTR): self on left, peer on right -> face each other!
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_RIGHT,
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt = 84f,
+                visiblePeerXsPt = listOf(292f),
+                canvasWidthPt = canvasW,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 292f,
+                selfXPt = 84f,
+                otherPeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+                expandFraction = 0f,
+                reduceMotion = false,
+                walkFacingRight = true,
+                ambientMotionActive = true,
+            ),
+        )
+
+        // 1:1 Chat Horizon header (RTL): self on right, peer on left -> still face each other!
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt = 304f,
+                visiblePeerXsPt = listOf(96f),
+                canvasWidthPt = canvasW,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_RIGHT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 96f,
+                selfXPt = 304f,
+                otherPeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+                expandFraction = 0f,
+                reduceMotion = false,
+                walkFacingRight = false,
+                ambientMotionActive = true,
+            ),
+        )
+
+        // Solo self faces toward canvas center (<= 52% -> right, > 52% -> left).
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_RIGHT,
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt = 160f,
+                visiblePeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt = 240f,
+                visiblePeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+            ),
+        )
+
+        // Expanded Living Horizon: actively strolling peer follows walk direction;
+        // settled or reduce-motion peer faces toward self (or co-occupant / center if off-screen).
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_RIGHT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 292f,
+                selfXPt = 84f,
+                otherPeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+                expandFraction = 0.75f,
+                reduceMotion = false,
+                walkFacingRight = true,
+                ambientMotionActive = true,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 292f,
+                selfXPt = 84f,
+                otherPeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+                expandFraction = 0.75f,
+                reduceMotion = false,
+                walkFacingRight = true,
+                ambientMotionActive = false,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 292f,
+                selfXPt = 84f,
+                otherPeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+                expandFraction = 0.85f,
+                reduceMotion = true,
+                walkFacingRight = true,
+                ambientMotionActive = true,
+            ),
+        )
+        // Self off-screen -> peer faces nearest co-occupant, or canvas center when alone.
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_RIGHT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 120f,
+                selfXPt = -120f,
+                otherPeerXsPt = listOf(260f),
+                canvasWidthPt = canvasW,
+                expandFraction = 0f,
+                reduceMotion = false,
+                walkFacingRight = false,
+                ambientMotionActive = false,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt = 280f,
+                selfXPt = null,
+                otherPeerXsPt = emptyList(),
+                canvasWidthPt = canvasW,
+                expandFraction = 0f,
+                reduceMotion = false,
+                walkFacingRight = true,
+                ambientMotionActive = false,
+            ),
+        )
+    }
+
+    @Test
+    fun studioTurnaroundRingIsSymmetricSixStop360AndHeaderCharacterPresenceIsRaised() {
+        assertEquals(
+            listOf(
+                co.fallsoft.vipi.mirror.MirrorViewAngle.FRONT,
+                co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_RIGHT,
+                co.fallsoft.vipi.mirror.MirrorViewAngle.PROFILE_RIGHT,
+                co.fallsoft.vipi.mirror.MirrorViewAngle.BACK,
+                co.fallsoft.vipi.mirror.MirrorViewAngle.PROFILE_LEFT,
+                co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            ),
+            co.fallsoft.vipi.mirror.MirrorStudioCatalog.TURNAROUND_RING,
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.PROFILE_LEFT,
+            co.fallsoft.vipi.mirror.MirrorStudioCatalog.stepTurnaroundAngle(
+                co.fallsoft.vipi.mirror.MirrorViewAngle.BACK,
+                +1,
+            ),
+        )
+        assertEquals(
+            co.fallsoft.vipi.mirror.MirrorViewAngle.THREE_QUARTER_LEFT,
+            co.fallsoft.vipi.mirror.MirrorStudioCatalog.stepTurnaroundAngle(
+                co.fallsoft.vipi.mirror.MirrorViewAngle.FRONT,
+                -1,
+            ),
+        )
+        val vpCompact = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 92f, 0f)
+        val vpExpanded = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 540f, 1f)
+        assertEquals(40f, vpCompact.characterHeightPt, 0.01f)
+        assertEquals(68f, vpExpanded.characterHeightPt, 0.01f)
+    }
 }

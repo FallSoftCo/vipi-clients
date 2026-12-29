@@ -118,6 +118,7 @@ internal object ShareInboxStorage {
     private const val MAX_SAFE_VIEW_SLOTS = 8
     private const val EXTRA_DIRECT_SHARE_TARGET_ID = "co.fallsoft.vipi.extra.DIRECT_SHARE_TARGET_ID"
     private val SHARE_ID_PATTERN = Regex("^[a-f0-9-]{36}$")
+    private val targetsWriteLock = Any()
 
     fun hasStreamUris(intent: Intent): Boolean = extractStreamUris(intent).isNotEmpty()
 
@@ -141,15 +142,25 @@ internal object ShareInboxStorage {
     }
 
     fun clearTrustedTargets(noBackupFilesDir: File) {
-        val file = File(inboxDir(noBackupFilesDir), TARGETS_NAME)
-        if (file.exists()) file.delete()
-        val temp = File(inboxDir(noBackupFilesDir), "$TARGETS_NAME.tmp")
-        if (temp.exists()) temp.delete()
+        synchronized(targetsWriteLock) {
+            val base = inboxDir(noBackupFilesDir)
+            val file = File(base, TARGETS_NAME)
+            if (file.exists()) file.delete()
+            val legacyTemp = File(base, "$TARGETS_NAME.tmp")
+            if (legacyTemp.exists()) legacyTemp.delete()
+            base.listFiles()?.forEach { child ->
+                if (
+                    child.isFile &&
+                        child.name.startsWith("$TARGETS_NAME.") &&
+                        child.name.endsWith(".tmp")
+                ) {
+                    child.delete()
+                }
+            }
+        }
     }
 
     fun saveTrustedTargets(noBackupFilesDir: File, targets: List<ShareTargetEntry>) {
-        val base = inboxDir(noBackupFilesDir)
-        ensurePrivateDir(base)
         val arr = JSONArray()
         targets.forEach { target ->
             arr.put(
@@ -161,42 +172,61 @@ internal object ShareInboxStorage {
                     .put("is_me", target.isMe)
             )
         }
-        val payload = JSONObject().put("version", 1).put("targets", arr)
-        val temp = File(base, "$TARGETS_NAME.tmp")
-        val outFile = File(base, TARGETS_NAME)
-        FileOutputStream(temp).use { out ->
-            out.write(payload.toString().toByteArray(Charsets.UTF_8))
-            out.fd.sync()
+        val payloadBytes =
+            JSONObject()
+                .put("version", 1)
+                .put("targets", arr)
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+        synchronized(targetsWriteLock) {
+            val base = inboxDir(noBackupFilesDir)
+            ensurePrivateDir(base)
+            val temp = File(base, "$TARGETS_NAME.${UUID.randomUUID()}.tmp")
+            val outFile = File(base, TARGETS_NAME)
+            var renamed = false
+            try {
+                FileOutputStream(temp).use { out ->
+                    out.write(payloadBytes)
+                    out.fd.sync()
+                }
+                chmodPrivate(temp)
+                renamed = temp.renameTo(outFile)
+                check(renamed) { "Failed to persist share targets" }
+            } finally {
+                if (!renamed && temp.exists()) {
+                    temp.delete()
+                }
+            }
         }
-        chmodPrivate(temp)
-        check(temp.renameTo(outFile)) { "Failed to persist share targets" }
     }
 
-    fun loadTrustedTargets(noBackupFilesDir: File): List<ShareTargetEntry> {
-        val file = File(inboxDir(noBackupFilesDir), TARGETS_NAME)
-        if (!file.isFile) return emptyList()
-        return try {
-            val arr =
-                JSONObject(file.readText(Charsets.UTF_8)).optJSONArray("targets")
-                    ?: return emptyList()
-            (0 until arr.length()).mapNotNull { idx ->
-                val obj = arr.optJSONObject(idx) ?: return@mapNotNull null
-                val id = obj.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val name =
-                    obj.optString("display_name").takeIf { it.isNotBlank() }
-                        ?: return@mapNotNull null
-                ShareTargetEntry(
-                    id = id,
-                    displayName = name,
-                    handle = obj.optString("handle").takeIf { it.isNotBlank() },
-                    isGroup = obj.optBoolean("is_group", false),
-                    isMe = obj.optBoolean("is_me", false),
-                )
+    fun loadTrustedTargets(noBackupFilesDir: File): List<ShareTargetEntry> =
+        synchronized(targetsWriteLock) {
+            val file = File(inboxDir(noBackupFilesDir), TARGETS_NAME)
+            if (!file.isFile) return emptyList()
+            try {
+                val arr =
+                    JSONObject(file.readText(Charsets.UTF_8)).optJSONArray("targets")
+                        ?: return emptyList()
+                (0 until arr.length()).mapNotNull { idx ->
+                    val obj = arr.optJSONObject(idx) ?: return@mapNotNull null
+                    val id =
+                        obj.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val name =
+                        obj.optString("display_name").takeIf { it.isNotBlank() }
+                            ?: return@mapNotNull null
+                    ShareTargetEntry(
+                        id = id,
+                        displayName = name,
+                        handle = obj.optString("handle").takeIf { it.isNotBlank() },
+                        isGroup = obj.optBoolean("is_group", false),
+                        isMe = obj.optBoolean("is_me", false),
+                    )
+                }
+            } catch (_: Exception) {
+                emptyList()
             }
-        } catch (_: Exception) {
-            emptyList()
         }
-    }
 
     fun readHeaderBytes(
         file: File,
@@ -594,8 +624,10 @@ internal object ShareInboxStorage {
         var removed = 0
         base.listFiles()?.forEach { child ->
             if (!child.isDirectory) {
-                if (child.name != TARGETS_NAME) {
-                    child.delete()
+                synchronized(targetsWriteLock) {
+                    if (child.name != TARGETS_NAME && child.exists()) {
+                        child.delete()
+                    }
                 }
                 return@forEach
             }
@@ -622,8 +654,10 @@ internal object ShareInboxStorage {
     }
 
     fun wipeAll(noBackupFilesDir: File) {
-        val base = inboxDir(noBackupFilesDir)
-        if (base.exists()) base.deleteRecursively()
+        synchronized(targetsWriteLock) {
+            val base = inboxDir(noBackupFilesDir)
+            if (base.exists()) base.deleteRecursively()
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.horizon
 
+import co.fallsoft.vipi.mirror.MirrorViewAngle
 import kotlin.math.abs
 
 /**
@@ -613,5 +614,66 @@ object HorizonForegroundBuildingPlanner {
             }
         }
         return cleaned
+    }
+
+    /**
+     * Context-aware facing direction for the user's own promenade character: faces the nearest
+     * visible peer when present, or gently inward toward canvas center when solo.
+     */
+    fun resolveSelfFacingAngle(
+        selfXPt: Float,
+        visiblePeerXsPt: List<Float>,
+        canvasWidthPt: Float,
+    ): MirrorViewAngle {
+        val safeW = canvasWidthPt.coerceAtLeast(160f)
+        val nearestPeerX =
+            visiblePeerXsPt
+                .filter { it.isFinite() && it in -36f..(safeW + 36f) }
+                .minByOrNull { abs(it - selfXPt) }
+        return if (nearestPeerX != null) {
+            if (nearestPeerX >= selfXPt) MirrorViewAngle.THREE_QUARTER_RIGHT
+            else MirrorViewAngle.THREE_QUARTER_LEFT
+        } else {
+            if (selfXPt <= safeW * 0.52f) MirrorViewAngle.THREE_QUARTER_RIGHT
+            else MirrorViewAngle.THREE_QUARTER_LEFT
+        }
+    }
+
+    /**
+     * Context-aware facing direction for a friend promenade character: follows walk direction while
+     * actively strolling in an expanded Horizon, and naturally turns toward self (or nearest
+     * visible co-occupant / canvas center) when settled, reduced-motion, or in compact Chat Horizon
+     * headers.
+     */
+    fun resolvePeerFacingAngle(
+        peerXPt: Float,
+        selfXPt: Float?,
+        otherPeerXsPt: List<Float>,
+        canvasWidthPt: Float,
+        expandFraction: Float,
+        reduceMotion: Boolean,
+        walkFacingRight: Boolean,
+        ambientMotionActive: Boolean = !reduceMotion,
+    ): MirrorViewAngle {
+        if (expandFraction >= 0.45f && ambientMotionActive && !reduceMotion) {
+            return if (walkFacingRight) MirrorViewAngle.THREE_QUARTER_RIGHT
+            else MirrorViewAngle.THREE_QUARTER_LEFT
+        }
+        val safeW = canvasWidthPt.coerceAtLeast(160f)
+        val visibleSelfX = selfXPt?.takeIf { it.isFinite() && it in -36f..(safeW + 36f) }
+        if (visibleSelfX != null) {
+            return if (visibleSelfX >= peerXPt) MirrorViewAngle.THREE_QUARTER_RIGHT
+            else MirrorViewAngle.THREE_QUARTER_LEFT
+        }
+        val nearestCoOccupantX =
+            otherPeerXsPt
+                .filter { it.isFinite() && it in -36f..(safeW + 36f) }
+                .minByOrNull { abs(it - peerXPt) }
+        if (nearestCoOccupantX != null) {
+            return if (nearestCoOccupantX >= peerXPt) MirrorViewAngle.THREE_QUARTER_RIGHT
+            else MirrorViewAngle.THREE_QUARTER_LEFT
+        }
+        return if (peerXPt <= safeW * 0.52f) MirrorViewAngle.THREE_QUARTER_RIGHT
+        else MirrorViewAngle.THREE_QUARTER_LEFT
     }
 }

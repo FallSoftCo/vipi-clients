@@ -231,4 +231,78 @@ final class HorizonForegroundBuildingPlannerTests: XCTestCase {
             XCTAssertEqual(res.buildingId, chosenHomeId, "day=\(day) min=\(min)")
         }
     }
+
+    func testContextAwareHorizonFacingAnglesForSelfAndPeers() {
+        // 1:1 Chat header: self on left, peer on right -> face each other!
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt: 88, visiblePeerXs: [292], canvasWidthPt: 390
+            ),
+            .threeQuarterRight
+        )
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt: 292, selfXPt: 88, coOccupantXs: [], canvasWidthPt: 390,
+                expandFraction: 0.0, walkFacingRight: true, reduceMotion: false
+            ),
+            .threeQuarterLeft
+        )
+        // Reversed / RTL: peer on left, self on right -> still face each other!
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt: 300, visiblePeerXs: [90], canvasWidthPt: 390
+            ),
+            .threeQuarterLeft
+        )
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt: 90, selfXPt: 300, coOccupantXs: [], canvasWidthPt: 390,
+                expandFraction: 0.0, walkFacingRight: false, reduceMotion: false
+            ),
+            .threeQuarterRight
+        )
+        // Solo self faces canvas center.
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt: 180, visiblePeerXs: [], canvasWidthPt: 390
+            ),
+            .threeQuarterRight
+        )
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt: 240, visiblePeerXs: [], canvasWidthPt: 390
+            ),
+            .threeQuarterLeft
+        )
+        // Expanded strolling peer faces walk direction; reduceMotion or paused turns toward self.
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt: 292, selfXPt: 88, coOccupantXs: [], canvasWidthPt: 390,
+                expandFraction: 0.60, walkFacingRight: true, reduceMotion: false, ambientMotionActive: true
+            ),
+            .threeQuarterRight
+        )
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt: 292, selfXPt: 88, coOccupantXs: [], canvasWidthPt: 390,
+                expandFraction: 0.60, walkFacingRight: true, reduceMotion: true, ambientMotionActive: true
+            ),
+            .threeQuarterLeft
+        )
+        // Off-screen self -> peer faces nearest co-occupant, or canvas center if solo.
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt: 290, selfXPt: -120, coOccupantXs: [140], canvasWidthPt: 390,
+                expandFraction: 0.0, walkFacingRight: true, reduceMotion: false
+            ),
+            .threeQuarterLeft
+        )
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+                peerXPt: 120, selfXPt: nil, coOccupantXs: [], canvasWidthPt: 390,
+                expandFraction: 0.0, walkFacingRight: false, reduceMotion: false
+            ),
+            .threeQuarterRight
+        )
+    }
 }

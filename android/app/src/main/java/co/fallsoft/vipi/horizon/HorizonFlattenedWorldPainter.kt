@@ -267,7 +267,7 @@ object HorizonFlattenedWorldPainter {
         val scale = maxOf(widthFitScale, heightTargetScale)
         val originX = (safeW - vbW * scale) * 0.5f
         val originY = footYPt - walkSceneY * scale
-        val charH = HorizonSceneGeometry.lerpFloat(34f, 64f, e)
+        val charH = HorizonSceneGeometry.lerpFloat(40f, 68f, e)
         return HorizonPlaceSceneViewport(
             scalePtPerUnit = scale,
             originXPt = originX,

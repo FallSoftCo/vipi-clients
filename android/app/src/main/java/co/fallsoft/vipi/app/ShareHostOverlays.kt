@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.text.format.Formatter
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,14 +110,20 @@ internal fun ShareRosterSyncEffect(model: VipiModel) {
         groups?.revision,
         groups?.groups?.size,
     ) {
-        withContext(Dispatchers.IO) {
-            ShareDirectShortcuts.syncTrustedTargets(
-                context = context,
-                session = session,
-                isSignedIn = userId != null,
-                isGuest = isGuest,
-                deletionActive = deletionActive,
-            )
+        try {
+            withContext(Dispatchers.IO) {
+                ShareDirectShortcuts.syncTrustedTargets(
+                    context = context,
+                    session = session,
+                    isSignedIn = userId != null,
+                    isGuest = isGuest,
+                    deletionActive = deletionActive,
+                )
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            Log.w("ShareRosterSync", "sync_failed:${error.javaClass.simpleName}")
         }
     }
 }

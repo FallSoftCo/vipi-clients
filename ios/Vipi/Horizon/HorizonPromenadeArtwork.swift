@@ -414,17 +414,180 @@ enum HorizonArtworkPainter {
         }
     }
 
+    /// Soft single-rect vertical atmospheric depth veil behind the promenade character plane so
+    /// foreground figures read effortlessly against richly detailed watercolor facades.
+    static func drawAtmosphericPromenadeVeil(
+        promenadeFootYPt: CGFloat,
+        characterHeightPt: CGFloat,
+        skyWash: HorizonSkyWash,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let startY = promenadeFootYPt - characterHeightPt * 1.45
+        let endY = promenadeFootYPt + 6
+        let clampedTop = max(0, startY)
+        let clampedBot = min(size.height, endY)
+        guard clampedBot > clampedTop else { return }
+
+        let isNight = isNightWash(skyWash)
+        let (veilArgb, peakAlpha, midAlpha): (UInt32, Double, Double)
+        if isNight || skyWash.phase == .twilight {
+            (veilArgb, peakAlpha, midAlpha) = (0xFF15_1228, 0.30, 0.22)
+        } else {
+            switch skyWash.phase {
+            case .dawn:
+                (veilArgb, peakAlpha, midAlpha) = (0xFFFD_F0E6, 0.24, 0.16)
+            case .daylight:
+                (veilArgb, peakAlpha, midAlpha) = (0xFFFB_F7F0, 0.28, 0.18)
+            case .goldenHour:
+                (veilArgb, peakAlpha, midAlpha) = (0xFFFF_EBD4, 0.24, 0.16)
+            case .twilight:
+                (veilArgb, peakAlpha, midAlpha) = (0xFF15_1228, 0.30, 0.22)
+            }
+        }
+        let veilGrad = Gradient(stops: [
+            .init(color: color(veilArgb, opacity: 0.0), location: 0.00),
+            .init(color: color(veilArgb, opacity: peakAlpha), location: 0.42),
+            .init(color: color(veilArgb, opacity: midAlpha), location: 0.78),
+            .init(color: color(veilArgb, opacity: 0.0), location: 1.00)
+        ])
+        context.fill(
+            Path(CGRect(x: 0, y: clampedTop, width: size.width, height: clampedBot - clampedTop)),
+            with: .linearGradient(
+                veilGrad,
+                startPoint: CGPoint(x: 0, y: startY),
+                endPoint: CGPoint(x: 0, y: endY)
+            )
+        )
+    }
+
+    /// Contrast-tuned ambient rim halo + two-stage grounded AO contact shadow (penumbra + tight shoe umbra).
+    static func drawPromenadeContactShadowAndHalo(
+        cx: CGFloat,
+        footY: CGFloat,
+        w: CGFloat,
+        h: CGFloat,
+        wash: HorizonSkyWash,
+        isSelf: Bool,
+        isFocused: Bool,
+        in context: inout GraphicsContext
+    ) {
+        let isNight = isNightWash(wash)
+        let rimR = h * (isFocused ? 0.78 : (isSelf ? 0.64 : 0.60))
+        let rimCy = footY - h * 0.48
+        let haloArgb: UInt32 = isNight ? wash.windowWarmGlowArgb : 0xFFFF_FDF7
+        let haloAlpha: Double
+        if isNight {
+            haloAlpha = isFocused ? 0.62 : (isSelf ? 0.46 : 0.42)
+        } else {
+            haloAlpha = isFocused ? 0.50 : (isSelf ? 0.32 : 0.26)
+        }
+        context.fill(
+            Path(ellipseIn: CGRect(x: cx - rimR, y: rimCy - rimR, width: rimR * 2, height: rimR * 2)),
+            with: .radialGradient(
+                Gradient(colors: [color(haloArgb, opacity: haloAlpha), .clear]),
+                center: CGPoint(x: cx, y: rimCy),
+                startRadius: 1,
+                endRadius: rimR
+            )
+        )
+        if isFocused {
+            let spotRect = CGRect(x: cx - w * 0.58, y: footY - h * 0.08, width: w * 1.16, height: h * 0.17)
+            context.stroke(
+                Path(ellipseIn: spotRect),
+                with: .color(color(0xFFFF_F8EC, opacity: isNight ? 0.74 : 0.82)),
+                lineWidth: 1.6
+            )
+        }
+        // Stage 1: wide soft ambient occlusion penumbra
+        context.fill(
+            Path(
+                ellipseIn: CGRect(
+                    x: cx - w * 0.53,
+                    y: footY - h * 0.06,
+                    width: w * 1.06,
+                    height: h * 0.14
+                )
+            ),
+            with: .color(color(wash.structureInkArgb, opacity: isNight ? 0.30 : 0.18))
+        )
+        // Stage 2: tight crisp contact umbra directly beneath shoes
+        context.fill(
+            Path(
+                ellipseIn: CGRect(
+                    x: cx - w * 0.33,
+                    y: footY - h * 0.035,
+                    width: w * 0.66,
+                    height: h * 0.08
+                )
+            ),
+            with: .color(color(0xFF26_1824, opacity: isNight ? 0.60 : 0.44))
+        )
+    }
+
+    /// Blits a cached `CGImage` promenade character sprite (with baked outer-silhouette storybook paper
+    /// margin) aligned cleanly to `footY`. Returns `false` if the scene cannot compile.
+    static func drawCachedPromenadeCharacterSprite(
+        identity: MirrorIdentityDescriptor,
+        appearance: MirrorAppearance,
+        isWalking: Bool,
+        quantizedMs: Int64,
+        reduceMotion: Bool,
+        viewAngle: MirrorViewAngle,
+        cx: CGFloat,
+        footY: CGFloat,
+        characterHeightPt: CGFloat,
+        renderScale: CGFloat,
+        in context: inout GraphicsContext
+    ) -> Bool {
+        let vbW = CGFloat(MirrorPolicy.fullBodyViewboxWidth)
+        let vbH = CGFloat(MirrorPolicy.fullBodyViewboxHeight)
+        let visFrac = CGFloat((MirrorPolicy.fullBodyGroundY - 18.0) / Double(vbH))
+        let sc = (characterHeightPt / visFrac) / vbH
+        let baseW = vbW * sc
+        let baseH = vbH * sc
+        let groundOff = CGFloat(MirrorPolicy.fullBodyGroundY) * sc
+        guard
+            let sprite = HorizonRenderCache.shared.resolvePromenadeSprite(
+                identity: identity,
+                appearance: appearance,
+                isWalking: isWalking,
+                quantizedMs: quantizedMs,
+                reduceMotion: reduceMotion,
+                viewAngle: viewAngle,
+                targetWidthPt: baseW,
+                targetHeightPt: baseH,
+                scale: renderScale
+            )
+        else { return false }
+        let padPtX = baseW * CGFloat(sprite.padPx) / CGFloat(max(1, sprite.fgWidthPx))
+        let padPtY = baseH * CGFloat(sprite.padPx) / CGFloat(max(1, sprite.fgHeightPx))
+        let paddedRect = CGRect(
+            x: cx - baseW * 0.5 - padPtX,
+            y: footY - groundOff - padPtY,
+            width: baseW + padPtX * 2,
+            height: baseH + padPtY * 2
+        )
+        context.draw(Image(decorative: sprite.image, scale: sprite.scale), in: paddedRect)
+        return true
+    }
+
     static func drawPromenadeFriendCharacter(
         _ orb: HorizonPeerOrbLayout, layout: HorizonSceneLayout,
         phase: CGFloat, reduceMotion: Bool,
         footYPtOverride: CGFloat? = nil,
         characterHeightPtOverride: CGFloat? = nil,
         isFocused: Bool = false,
+        selfXPt: CGFloat? = nil,
+        coOccupantXs: [CGFloat] = [],
+        ambientMotionActive: Bool? = nil,
+        renderScale: CGFloat = 2.0,
         in context: inout GraphicsContext
     ) {
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
             canvasHeightPt: layout.canvasHeightPt, expandFraction: layout.expandFraction
         )
+        let isAmbientActive = ambientMotionActive ?? !reduceMotion
         let pose = HorizonArchitectureCatalog.computeWalkPose(
             peerId: orb.peerId, expandFraction: layout.expandFraction,
             ambientPhase: phase, reduceMotion: reduceMotion
@@ -446,56 +609,38 @@ enum HorizonArtworkPainter {
             context.stroke(
                 Path(ellipseIn: rect), with: .color(color(wash.structureInkArgb, opacity: a * 0.55)), lineWidth: 1.1)
         }
-        // Warm amber rim-light halo harmonizing Mirror character into Dawn / Golden Hour / Night sky
-        let rimR = h * (isFocused ? 0.78 : 0.60)
-        let rimCy = footY - h * 0.48
-        let haloAlpha = isFocused ? 0.58 : (isNight ? 0.40 : 0.18)
-        context.fill(
-            Path(ellipseIn: CGRect(x: cx - rimR, y: rimCy - rimR, width: rimR * 2, height: rimR * 2)),
-            with: .radialGradient(
-                Gradient(colors: [color(wash.windowWarmGlowArgb, opacity: haloAlpha), .clear]),
-                center: CGPoint(x: cx, y: rimCy), startRadius: 1, endRadius: rimR))
-        if isFocused {
-            let spotRect = CGRect(x: cx - w * 0.58, y: footY - h * 0.08, width: w * 1.16, height: h * 0.17)
-            context.stroke(
-                Path(ellipseIn: spotRect),
-                with: .color(color(0xFFFF_F8EC, opacity: isNight ? 0.74 : 0.82)),
-                lineWidth: 1.6)
-        }
-        context.fill(
-            Path(ellipseIn: CGRect(x: cx - w * 0.48, y: footY - h * 0.05, width: w * 0.96, height: h * 0.12)),
-            with: .color(color(wash.structureInkArgb, opacity: isNight ? 0.42 : 0.24)))
+        drawPromenadeContactShadowAndHalo(
+            cx: cx, footY: footY, w: w, h: h, wash: wash, isSelf: false, isFocused: isFocused, in: &context
+        )
 
         let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: orb.avatarSlot)
         let qMs = HorizonRenderCache.promenadeQuantizeMs
         let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / qMs) * qMs
-        let viewAngle: MirrorViewAngle = pose.facingRight ? .threeQuarterRight : .threeQuarterLeft
-        let scene = HorizonRenderCache.shared.resolvePromenadeScene(
+        let isActivelyStrolling = layout.expandFraction >= 0.45 && !reduceMotion && isAmbientActive
+        let viewAngle = HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+            peerXPt: Float(cx),
+            selfXPt: selfXPt.map { Float($0) },
+            coOccupantXs: coOccupantXs.map { Float($0) },
+            canvasWidthPt: Float(layout.canvasWidthPt),
+            expandFraction: Float(layout.expandFraction),
+            walkFacingRight: pose.facingRight,
+            reduceMotion: reduceMotion,
+            ambientMotionActive: isAmbientActive
+        )
+        let drewSprite = drawCachedPromenadeCharacterSprite(
             identity: MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts),
             appearance: isNight ? .dark : .light,
-            isWalking: true,
+            isWalking: isActivelyStrolling,
             quantizedMs: quantizedMs,
             reduceMotion: reduceMotion,
-            viewAngle: viewAngle
+            viewAngle: viewAngle,
+            cx: cx,
+            footY: footY,
+            characterHeightPt: h,
+            renderScale: renderScale,
+            in: &context
         )
-        if scene.valid {
-            let vbW = max(1.0, CGFloat(scene.viewBoxWidth))
-            let vbH = max(1.0, CGFloat(scene.viewBoxHeight))
-            let visFrac = CGFloat((MirrorPolicy.fullBodyGroundY - 18.0) / Double(vbH))
-            let sc = (h / visFrac) / vbH
-            let groundOff = CGFloat(MirrorPolicy.fullBodyGroundY) * sc
-            let flipH = scene.mirrorHorizontal
-            var charCtx = context
-            charCtx.translateBy(x: cx - vbW * sc * 0.5, y: footY - groundOff)
-            charCtx.scaleBy(x: sc, y: sc)
-            if flipH {
-                charCtx.translateBy(x: vbW, y: 0)
-                charCtx.scaleBy(x: -1, y: 1)
-            }
-            for layer in scene.layers where layer.slot != "bg_shape" && layer.slot != "shadow_ground" {
-                MirrorCompiledSceneCanvasView.drawLayer(layer, into: charCtx)
-            }
-        } else {
+        if !drewSprite {
             let ink = color(wash.structureInkArgb, opacity: 0.78)
             let stroke = StrokeStyle(lineWidth: min(max(h * 0.030, 0.8), 1.7), lineCap: .round, lineJoin: .round)
             let archetype = PromenadeFriendArchetype.fromSlot(orb.avatarSlot)

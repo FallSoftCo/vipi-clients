@@ -194,8 +194,8 @@ class SpatialRitualsBroadcastsSyncUnitTest {
             // Verify multi-place normalization + character viewport + focus anchor tether
             val vp0 = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 116f, 0f)
             val vp1 = HorizonFlattenedWorldPainter.computePlaceSceneViewport(390f, 540f, 1f)
-            assertEquals(34f, vp0.characterHeightPt, 0.01f)
-            assertEquals(64f, vp1.characterHeightPt, 0.01f)
+            assertEquals(40f, vp0.characterHeightPt, 0.01f)
+            assertEquals(68f, vp1.characterHeightPt, 0.01f)
 
             val places =
                 HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(

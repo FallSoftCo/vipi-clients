@@ -2,6 +2,7 @@ package co.fallsoft.vipi
 
 import android.content.SharedPreferences
 import android.os.ParcelFileDescriptor
+import android.speech.SpeechRecognizer
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.DraftChat
 import co.fallsoft.vipi.chat.MessageRequests
@@ -14,11 +15,14 @@ import co.fallsoft.vipi.media.AndroidOfflineVoiceTranscriber
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MediaPart
+import co.fallsoft.vipi.media.ParsedRecognitionChunk
 import co.fallsoft.vipi.media.SharedPreferencesVoiceCaptionOptInStore
 import co.fallsoft.vipi.media.VoiceCaptionOptInStore
 import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.media.VoiceNoteTranscriptController
 import co.fallsoft.vipi.media.VoiceNoteTranscriptEngine
+import co.fallsoft.vipi.media.VoiceRecognitionAction
+import co.fallsoft.vipi.media.VoiceRecognitionSessionAccumulator
 import co.fallsoft.vipi.media.VoiceTranscriptCache
 import co.fallsoft.vipi.media.VoiceTranscriptCapability
 import co.fallsoft.vipi.media.VoiceTranscriptCatalog
@@ -669,8 +673,12 @@ class VoiceNoteTranscriptTest {
         assertEquals("android.speech.action.RECOGNIZE_SPEECH", spec33.action)
         assertEquals("free_form", spec33.stringExtras["android.speech.extra.LANGUAGE_MODEL"])
         assertEquals("es-ES", spec33.stringExtras["android.speech.extra.LANGUAGE"])
+        assertEquals(
+            "android.speech.extra.AUDIO_SOURCE",
+            spec33.stringExtras["android.speech.extra.SEGMENTED_SESSION"],
+        )
         assertEquals(true, spec33.booleanExtras["android.speech.extra.PREFER_OFFLINE"])
-        assertEquals(false, spec33.booleanExtras["android.speech.extra.PARTIAL_RESULTS"])
+        assertEquals(true, spec33.booleanExtras["android.speech.extra.PARTIAL_RESULTS"])
         assertEquals(2, spec33.intExtras["android.speech.extra.AUDIO_SOURCE_ENCODING"])
         assertEquals(
             AndroidOfflineVoiceTranscriber.PCM_SAMPLE_RATE_HZ,
@@ -1026,5 +1034,243 @@ class VoiceNoteTranscriptTest {
         assertEquals(VoiceTranscriptTranslationStatus.MODEL_NOT_DOWNLOADED, missingModel.status)
         assertNull(missingModel.translatedText)
         assertEquals(2, translateCalls)
+    }
+
+    @Test
+    fun sodaSessionDefersEarlyEmptyOnResultsUntilSpeechAndFinalResultArrive() {
+        // Case A: leading-silence empty onResults arrives before speech starts, followed by
+        // segmented speech + end of segmented session.
+        val segmentedAcc =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 3_200L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        assertEquals(VoiceRecognitionAction.DeferEmptyResult, segmentedAcc.onResults(null))
+        segmentedAcc.onBeginningOfSpeech()
+        assertEquals(
+            VoiceRecognitionAction.Continue,
+            segmentedAcc.onPartialResults(ParsedRecognitionChunk("Testing")),
+        )
+        assertEquals(
+            VoiceRecognitionAction.Continue,
+            segmentedAcc.onSegmentResults(ParsedRecognitionChunk("Testing one two")),
+        )
+        val segDone = segmentedAcc.onEndOfSegmentedSession() as VoiceRecognitionAction.Complete
+        assertEquals("Testing one two", segDone.metadata.fullText)
+        assertEquals("en", segDone.metadata.languageCode)
+        assertEquals("en-US", segDone.metadata.localeIdentifier)
+
+        // Case B: leading-silence empty onResults followed by non-empty onResults.
+        val directAcc =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_400L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        assertEquals(VoiceRecognitionAction.DeferEmptyResult, directAcc.onResults(null))
+        directAcc.onBeginningOfSpeech()
+        val directDone =
+            directAcc.onResults(ParsedRecognitionChunk("Hello from Pixel"))
+                as VoiceRecognitionAction.Complete
+        assertEquals("Hello from Pixel", directDone.metadata.fullText)
+
+        // Case C: truly silent audio fails cleanly when the empty-result grace window elapses.
+        val silentAcc =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_000L,
+                segmentedMode = true,
+            )
+        assertEquals(VoiceRecognitionAction.DeferEmptyResult, silentAcc.onResults(null))
+        val silentFailure = silentAcc.onEmptyResultGraceElapsed()
+        assertTrue(silentFailure is VoiceRecognitionAction.Fail)
+    }
+
+    @Test
+    fun sodaSessionAccumulatesMultiSegmentResultsWithMonotonicWordTimings() {
+        val acc =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 6_000L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        acc.onBeginningOfSpeech()
+        acc.onPartialResults(ParsedRecognitionChunk("Good"))
+        assertEquals(
+            VoiceRecognitionAction.Continue,
+            acc.onSegmentResults(
+                ParsedRecognitionChunk(
+                    text = "Good morning",
+                    segments =
+                        listOf(
+                            VoiceTranscriptSegment(0, "Good", 100L, 200L),
+                            VoiceTranscriptSegment(1, "morning", 350L, 300L),
+                        ),
+                )
+            ),
+        )
+        acc.onPartialResults(ParsedRecognitionChunk("how are"))
+        // Segment 2 timestamps reset to 0ms relative to segment start -> must shift monotonically.
+        assertEquals(
+            VoiceRecognitionAction.Continue,
+            acc.onSegmentResults(
+                ParsedRecognitionChunk(
+                    text = "how are you",
+                    segments =
+                        listOf(
+                            VoiceTranscriptSegment(0, "how", 0L, 150L),
+                            VoiceTranscriptSegment(1, "are", 180L, 140L),
+                            VoiceTranscriptSegment(2, "you", 360L, 220L),
+                        ),
+                )
+            ),
+        )
+        // Trailing unfinalized partial spoken right before EOF is preserved too.
+        acc.onPartialResults(ParsedRecognitionChunk("today"))
+        val done = acc.onEndOfSegmentedSession() as VoiceRecognitionAction.Complete
+        assertEquals("Good morning how are you today", done.metadata.fullText)
+        assertEquals(6, done.metadata.segments.size)
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), done.metadata.segments.map { it.index })
+        for (i in 1 until done.metadata.segments.size) {
+            assertTrue(
+                "Expected monotonic startMs at index $i",
+                done.metadata.segments[i].startMs >= done.metadata.segments[i - 1].startMs,
+            )
+        }
+    }
+
+    @Test
+    fun sodaSessionFallsBackToPartialResultsWhenFinalBundleOrEofErrorIsEmpty() {
+        // Case 1: SODA delivers partial results, ends speech, and emits empty onResults at EOF.
+        val eofEmptyAcc =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 3_000L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        eofEmptyAcc.onBeginningOfSpeech()
+        eofEmptyAcc.onPartialResults(ParsedRecognitionChunk("Meet me at five"))
+        eofEmptyAcc.onEndOfSpeech()
+        val eofDone = eofEmptyAcc.onResults(null) as VoiceRecognitionAction.Complete
+        assertEquals("Meet me at five", eofDone.metadata.fullText)
+
+        // Case 2: SODA emits partial results and closes segmented session with no segment bundle.
+        val segEmptyAcc =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_500L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        segEmptyAcc.onBeginningOfSpeech()
+        segEmptyAcc.onPartialResults(ParsedRecognitionChunk("See you soon"))
+        val segDone = segEmptyAcc.onEndOfSegmentedSession() as VoiceRecognitionAction.Complete
+        assertEquals("See you soon", segDone.metadata.fullText)
+
+        // Case 3: SODA emits ERROR_NO_MATCH at EOF after delivering non-empty partial results.
+        val noMatchWithPartial =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_000L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        noMatchWithPartial.onBeginningOfSpeech()
+        noMatchWithPartial.onPartialResults(ParsedRecognitionChunk("On my way"))
+        val recovered =
+            noMatchWithPartial.onError(SpeechRecognizer.ERROR_NO_MATCH)
+                as VoiceRecognitionAction.Complete
+        assertEquals("On my way", recovered.metadata.fullText)
+
+        // Case 4: ERROR_NO_MATCH with zero captured speech fails cleanly.
+        val noMatchEmpty =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_000L,
+                segmentedMode = true,
+            )
+        assertTrue(
+            noMatchEmpty.onError(SpeechRecognizer.ERROR_NO_MATCH) is VoiceRecognitionAction.Fail
+        )
+
+        // Case 5: Stable + unstable partial text merging avoids prefix/suffix duplication.
+        assertEquals(
+            "hello world",
+            AndroidOfflineVoiceTranscriber.combinePartialText("hello", "world"),
+        )
+        assertEquals(
+            "hello world",
+            AndroidOfflineVoiceTranscriber.combinePartialText("hello", "hello world"),
+        )
+        assertEquals(
+            "hello world",
+            AndroidOfflineVoiceTranscriber.combinePartialText("hello world", "world"),
+        )
+        assertEquals("hello", AndroidOfflineVoiceTranscriber.combinePartialText("", "hello"))
+    }
+
+    @Test
+    fun sodaSessionDeduplicatesFinalOnResultsAndCompletesImmediatelyWithCapturedSpeech() {
+        // Vendor SODA emitting the same final phrase in both onSegmentResults and onResults must
+        // never duplicate the phrase.
+        val singleSegDup =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_800L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        singleSegDup.onBeginningOfSpeech()
+        singleSegDup.onSegmentResults(ParsedRecognitionChunk("Meet me at five"))
+        val singleDone =
+            singleSegDup.onResults(ParsedRecognitionChunk("Meet me at five"))
+                as VoiceRecognitionAction.Complete
+        assertEquals("Meet me at five", singleDone.metadata.fullText)
+
+        // Multi-segment session echoed in full by onResults also deduplicates cleanly.
+        val multiSegDup =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 4_000L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        multiSegDup.onBeginningOfSpeech()
+        multiSegDup.onSegmentResults(ParsedRecognitionChunk("Good morning"))
+        multiSegDup.onSegmentResults(ParsedRecognitionChunk("everyone"))
+        val multiDone =
+            multiSegDup.onResults(ParsedRecognitionChunk("Good morning everyone"))
+                as VoiceRecognitionAction.Complete
+        assertEquals("Good morning everyone", multiDone.metadata.fullText)
+
+        // When speech has ALREADY been captured (even without onEndOfSpeech), an empty onResults
+        // must complete immediately without deferring for EMPTY_RESULT_GRACE_MS.
+        val immediateFinish =
+            VoiceRecognitionSessionAccumulator(
+                localeIdentifier = "en-US",
+                languageCode = "en",
+                audioDurationMs = 2_200L,
+                segmentedMode = true,
+                clockMs = { 1_765_500_000_000L },
+            )
+        immediateFinish.onBeginningOfSpeech()
+        immediateFinish.onPartialResults(ParsedRecognitionChunk("Quick check"))
+        val immediateDone = immediateFinish.onResults(null) as VoiceRecognitionAction.Complete
+        assertEquals("Quick check", immediateDone.metadata.fullText)
     }
 }

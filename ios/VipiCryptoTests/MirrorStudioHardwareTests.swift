@@ -290,12 +290,14 @@ final class MirrorStudioHardwareTests: XCTestCase {
         // Cream gold snout (#F3DB99 -> R~243, G~219, B~153) has high green (> 190), whereas #873852 has G~56!
         XCTAssertGreaterThan(snoutPixel.g, 190, "EVENODD hijab cutout must expose cream bear snout")
 
-        // 3b. Verify bundled Mirror v4.1 corePackV3 (36 full-body species across 7 families & 5-angle turnaround)
+        // 3b. Verify bundled Mirror v4.1 corePackV3 (36 full-body species across 7 families & 6-angle 360° turnaround)
         // rasterizes cleanly on physical iOS hardware including dinosaurs and sea creatures.
         let v3Catalog = MirrorV3CatalogCodec.corePackV3
         XCTAssertEqual(v3Catalog.species.count, 36)
         for speciesId in ["red_fox", "t_rex", "triceratops", "octopus", "sea_turtle"] {
-            for angle: MirrorViewAngle in [.front, .threeQuarterRight, .threeQuarterLeft, .profileRight, .back] {
+            for angle: MirrorViewAngle in [
+                .front, .threeQuarterRight, .threeQuarterLeft, .profileRight, .profileLeft, .back
+            ] {
                 let v3Scene = MirrorLayerGraph.compileScene(
                     identity: MirrorIdentityDescriptor(revision: 1, speciesId: speciesId),
                     catalog: v3Catalog,
@@ -385,14 +387,20 @@ final class MirrorStudioHardwareTests: XCTestCase {
         }
         XCTAssertEqual(MirrorStudioCatalog.countCustomizableWardrobeItems(catalog: catalog), 38)
 
+        XCTAssertEqual(
+            MirrorStudioCatalog.turnaroundRing,
+            [.front, .threeQuarterRight, .profileRight, .back, .profileLeft, .threeQuarterLeft]
+        )
         var angle: MirrorViewAngle = .front
-        var visited: Set<MirrorViewAngle> = [angle]
-        for _ in 0..<5 {
+        var visited: [MirrorViewAngle] = []
+        for _ in 0..<6 {
+            visited.append(angle)
             angle = MirrorStudioCatalog.stepTurnaroundAngle(angle, delta: 1)
-            visited.insert(angle)
         }
         XCTAssertEqual(angle, .front)
-        XCTAssertEqual(visited.count, 5)
+        XCTAssertEqual(visited, MirrorStudioCatalog.turnaroundRing)
+        XCTAssertEqual(MirrorStudioCatalog.stepTurnaroundAngle(.front, delta: -1), .threeQuarterLeft)
+        XCTAssertEqual(MirrorStudioCatalog.stepTurnaroundAngle(.back, delta: 1), .profileLeft)
 
         for speciesId in ["red_fox", "triceratops", "octopus", "barn_owl"] {
             let identity = MirrorIdentityDescriptor(

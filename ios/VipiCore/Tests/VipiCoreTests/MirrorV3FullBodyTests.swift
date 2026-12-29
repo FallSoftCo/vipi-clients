@@ -430,65 +430,131 @@ final class MirrorV3FullBodyTests: XCTestCase {
         }
     }
 
-  func testMultiAngleWardrobePartsAndBackRigSuppression() throws {
-    let cat = MirrorV3CatalogCodec.corePackV3
-    let equipped = MirrorIdentityDescriptor(
-      revision: 1,
-      speciesId: "red_fox",
-      parts: [
-        "outfit_outer": "trench_editorial",
-        "headwear": "beret_guava",
-        "scarf": "scarf_knit",
-        "shoes": "hiking_boots",
-        "prop_hand": "open_book",
-      ]
-    )
-    let idle = [MirrorActiveClipInstance(clipId: "idle_breathe", startTimeMs: 0)]
-    let front = MirrorLayerGraph.compileScene(
-      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
-      framing: .fullBody, viewAngle: .front)
-    let qRight = MirrorLayerGraph.compileScene(
-      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
-      framing: .fullBody, viewAngle: .threeQuarterRight)
-    let qLeft = MirrorLayerGraph.compileScene(
-      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
-      framing: .fullBody, viewAngle: .threeQuarterLeft)
-    let prof = MirrorLayerGraph.compileScene(
-      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
-      framing: .fullBody, viewAngle: .profileRight)
-    let back = MirrorLayerGraph.compileScene(
-      identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
-      framing: .fullBody, viewAngle: .back)
-    XCTAssertTrue(front.valid && qRight.valid && qLeft.valid && prof.valid && back.valid)
-    XCTAssertEqual(
-      front.layers.first { $0.slot == "outfit_outer" }?.partId,
-      "trench_editorial")
-    XCTAssertEqual(
-      qRight.layers.first { $0.slot == "outfit_outer" }?.partId,
-      "trench_editorial__3q")
-    XCTAssertEqual(
-      qLeft.layers.first { $0.slot == "outfit_outer" }?.partId,
-      "trench_editorial__3q")
-    XCTAssertTrue(qLeft.mirrorHorizontal)
-    XCTAssertEqual(
-      prof.layers.first { $0.slot == "outfit_outer" }?.partId,
-      "trench_editorial__prof")
-    XCTAssertEqual(
-      back.layers.first { $0.slot == "outfit_outer" }?.partId,
-      "trench_editorial__back")
-    XCTAssertEqual(
-      qRight.layers.first { $0.slot == "headwear" }?.partId,
-      "beret_guava__3q")
-    XCTAssertEqual(
-      prof.layers.first { $0.slot == "shoes" }?.partId,
-      "hiking_boots__prof")
-    XCTAssertEqual(
-      back.layers.first { $0.slot == "scarf" }?.partId,
-      "scarf_knit__back")
-    XCTAssertFalse(back.layers.contains { $0.slot == "prop_hand" })
-    XCTAssertFalse(back.layers.contains { $0.slot == "eyes" })
-    XCTAssertEqual(
-      qRight.layers.first { $0.slot == "eyes" }?.partId,
-      "eyes_red_fox_3q")
-  }
+    func testMultiAngleWardrobePartsAndBackRigSuppression() throws {
+        let cat = MirrorV3CatalogCodec.corePackV3
+        let equipped = MirrorIdentityDescriptor(
+            revision: 1,
+            speciesId: "red_fox",
+            parts: [
+                "outfit_outer": "trench_editorial",
+                "headwear": "beret_guava",
+                "scarf": "scarf_knit",
+                "shoes": "hiking_boots",
+                "prop_hand": "open_book"
+            ]
+        )
+        let idle = [MirrorActiveClipInstance(clipId: "idle_breathe", startTimeMs: 0)]
+        let front = MirrorLayerGraph.compileScene(
+            identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+            framing: .fullBody, viewAngle: .front)
+        let qRight = MirrorLayerGraph.compileScene(
+            identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+            framing: .fullBody, viewAngle: .threeQuarterRight)
+        let qLeft = MirrorLayerGraph.compileScene(
+            identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+            framing: .fullBody, viewAngle: .threeQuarterLeft)
+        let prof = MirrorLayerGraph.compileScene(
+            identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+            framing: .fullBody, viewAngle: .profileRight)
+        let back = MirrorLayerGraph.compileScene(
+            identity: equipped, catalog: cat, activeClips: idle, timeMs: 0,
+            framing: .fullBody, viewAngle: .back)
+        XCTAssertTrue(front.valid && qRight.valid && qLeft.valid && prof.valid && back.valid)
+        XCTAssertEqual(
+            front.layers.first { $0.slot == "outfit_outer" }?.partId,
+            "trench_editorial")
+        XCTAssertEqual(
+            qRight.layers.first { $0.slot == "outfit_outer" }?.partId,
+            "trench_editorial__3q")
+        XCTAssertEqual(
+            qLeft.layers.first { $0.slot == "outfit_outer" }?.partId,
+            "trench_editorial__3q")
+        XCTAssertTrue(qLeft.mirrorHorizontal)
+        XCTAssertEqual(
+            prof.layers.first { $0.slot == "outfit_outer" }?.partId,
+            "trench_editorial__prof")
+        XCTAssertEqual(
+            back.layers.first { $0.slot == "outfit_outer" }?.partId,
+            "trench_editorial__back")
+        XCTAssertEqual(
+            qRight.layers.first { $0.slot == "headwear" }?.partId,
+            "beret_guava__3q")
+        XCTAssertEqual(
+            prof.layers.first { $0.slot == "shoes" }?.partId,
+            "hiking_boots__prof")
+        XCTAssertEqual(
+            back.layers.first { $0.slot == "scarf" }?.partId,
+            "scarf_knit__back")
+        XCTAssertFalse(back.layers.contains { $0.slot == "prop_hand" })
+        XCTAssertFalse(back.layers.contains { $0.slot == "eyes" })
+        XCTAssertEqual(
+            qRight.layers.first { $0.slot == "eyes" }?.partId,
+            "eyes_red_fox_3q")
+    }
+
+    func testProfileLeftResolvesToProfileRightMirroredAcrossAll36Species() throws {
+        XCTAssertEqual(MirrorViewAngle.profileLeft.rawValue, "profile_left")
+        XCTAssertEqual(MirrorViewAngle.fromWireName("profile_left"), .profileLeft)
+        XCTAssertTrue(MirrorViewAngle.profileLeft.isMirroredHorizontal)
+        XCTAssertTrue(MirrorViewAngle.threeQuarterLeft.isMirroredHorizontal)
+        XCTAssertFalse(MirrorViewAngle.profileRight.isMirroredHorizontal)
+        XCTAssertEqual(MirrorViewAngle.profileLeft.effectiveAngle(), .profileRight)
+        XCTAssertEqual(MirrorViewAngle.threeQuarterLeft.effectiveAngle(), .threeQuarterRight)
+
+        let cat = MirrorV3CatalogCodec.corePackV3
+        XCTAssertEqual(cat.species.count, 36)
+        XCTAssertEqual(MirrorViewAngle.allCases.count, 6)
+        var compiledMatrixCount = 0
+        for speciesId in cat.species.keys.sorted() {
+            let id = MirrorIdentityDescriptor(
+                revision: 1,
+                speciesId: speciesId,
+                parts: [
+                    "outfit_outer": "trench_editorial",
+                    "headwear": "beret_guava",
+                    "shoes": "hiking_boots",
+                    "glasses": "glasses_round"
+                ]
+            )
+            for angle in MirrorViewAngle.allCases {
+                let scene = MirrorLayerGraph.compileScene(
+                    identity: id, catalog: cat, framing: .fullBody, viewAngle: angle)
+                XCTAssertTrue(scene.valid, "\(speciesId)@\(angle): \(scene.errorReason ?? "")")
+                XCTAssertEqual(scene.viewAngle, angle, "\(speciesId)@\(angle)")
+                XCTAssertEqual(scene.resolvedViewAngle, angle.effectiveAngle(), "\(speciesId)@\(angle)")
+                XCTAssertEqual(scene.mirrorHorizontal, angle.isMirroredHorizontal, "\(speciesId)@\(angle)")
+                XCTAssertFalse(scene.usedAngleFallback, "\(speciesId)@\(angle)")
+                compiledMatrixCount += 1
+            }
+            let profRight = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .profileRight)
+            let profLeft = MirrorLayerGraph.compileScene(
+                identity: id, catalog: cat, framing: .fullBody, viewAngle: .profileLeft)
+            XCTAssertEqual(
+                profLeft.layers.map(\.partId),
+                profRight.layers.map(\.partId),
+                "\(speciesId) profileLeft must match profileRight __prof parts & @profile_right fits"
+            )
+            XCTAssertEqual(
+                profLeft.layers.first { $0.slot == "outfit_outer" }?.partId,
+                "trench_editorial__prof",
+                speciesId
+            )
+        }
+        XCTAssertEqual(compiledMatrixCount, 216)
+
+        // Explicit user/gift override referencing a 0-path placeholder part must NOT bypass sandbox validation.
+        let explicitEmptyOverride = MirrorLayerGraph.compileScene(
+            identity: MirrorIdentityDescriptor(
+                revision: 1,
+                speciesId: "emperor_penguin",
+                parts: ["bottoms": "bottoms_emperor_penguin_prof"]
+            ),
+            catalog: cat,
+            framing: .fullBody,
+            viewAngle: .profileLeft
+        )
+        XCTAssertFalse(explicitEmptyOverride.valid)
+        XCTAssertEqual(explicitEmptyOverride.errorReason, "invalid_path_count")
+    }
 }

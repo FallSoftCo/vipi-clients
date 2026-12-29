@@ -1211,6 +1211,155 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertGreaterThan(cache.buildingSpriteCacheMisses, missesAfter3x)
     }
 
+    func testOneToOneChatHeaderCharactersFaceEachOtherAndExpandedStrollFacesWalkDirection() {
+        let selfX: Float = 96
+        let peerX: Float = 284
+        let canvasW: Float = 390
+
+        // Compact 1:1 Chat Horizon header (expandFraction = 0): self (left) faces right, peer (right) faces left.
+        let selfAngle = HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+            selfXPt: selfX,
+            visiblePeerXs: [peerX],
+            canvasWidthPt: canvasW
+        )
+        let peerAngle = HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+            peerXPt: peerX,
+            selfXPt: selfX,
+            coOccupantXs: [],
+            canvasWidthPt: canvasW,
+            expandFraction: 0.0,
+            walkFacingRight: true,
+            reduceMotion: false,
+            ambientMotionActive: true
+        )
+        XCTAssertEqual(selfAngle, .threeQuarterRight)
+        XCTAssertEqual(peerAngle, .threeQuarterLeft)
+
+        // Expanded Living Horizon actively strolling peer faces walk direction.
+        let strollingRight = HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+            peerXPt: peerX,
+            selfXPt: selfX,
+            coOccupantXs: [],
+            canvasWidthPt: canvasW,
+            expandFraction: 0.75,
+            walkFacingRight: true,
+            reduceMotion: false,
+            ambientMotionActive: true
+        )
+        XCTAssertEqual(strollingRight, .threeQuarterRight)
+
+        // Resting/settled expanded peer (ambientMotionActive = false) or reduceMotion turns back toward self.
+        let settledFacingSelf = HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+            peerXPt: peerX,
+            selfXPt: selfX,
+            coOccupantXs: [],
+            canvasWidthPt: canvasW,
+            expandFraction: 0.75,
+            walkFacingRight: true,
+            reduceMotion: false,
+            ambientMotionActive: false
+        )
+        XCTAssertEqual(settledFacingSelf, .threeQuarterLeft)
+
+        // Solo self on right side faces toward canvas center (left).
+        XCTAssertEqual(
+            HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt: 260,
+                visiblePeerXs: [],
+                canvasWidthPt: canvasW
+            ),
+            .threeQuarterLeft
+        )
+    }
+
+    func testPromenadeCharacterSpriteCacheHitsBakesPaperMarginAndEvictsOnMemoryWarning() throws {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let identity = MirrorIdentityDescriptor(
+            revision: 1,
+            speciesId: "red_fox",
+            parts: ["outfit_outer": "trench_editorial", "shoes": "hiking_boots"]
+        )
+        let sprite1 = try XCTUnwrap(
+            cache.resolvePromenadeSprite(
+                identity: identity,
+                appearance: .light,
+                isWalking: false,
+                quantizedMs: 0,
+                reduceMotion: true,
+                viewAngle: .threeQuarterRight,
+                targetWidthPt: 48,
+                targetHeightPt: 64,
+                scale: 2.0
+            )
+        )
+        XCTAssertEqual(cache.promenadeSpriteCacheMisses, 1)
+        XCTAssertEqual(cache.promenadeSpriteCacheHits, 0)
+        XCTAssertEqual(cache.cachedPromenadeSpriteCount, 1)
+        XCTAssertGreaterThan(cache.cachedPromenadeSpriteBytes, 0)
+        XCTAssertEqual(sprite1.image.width, sprite1.fgWidthPx + sprite1.padPx * 2)
+        XCTAssertEqual(sprite1.image.height, sprite1.fgHeightPx + sprite1.padPx * 2)
+
+        // Second lookup with identical key must hit cache with identical CGImage reference.
+        let sprite2 = try XCTUnwrap(
+            cache.resolvePromenadeSprite(
+                identity: identity,
+                appearance: .light,
+                isWalking: false,
+                quantizedMs: 0,
+                reduceMotion: true,
+                viewAngle: .threeQuarterRight,
+                targetWidthPt: 48,
+                targetHeightPt: 64,
+                scale: 2.0
+            )
+        )
+        XCTAssertTrue(sprite2.image === sprite1.image)
+        XCTAssertEqual(cache.promenadeSpriteCacheHits, 1)
+        XCTAssertEqual(cache.promenadeSpriteCacheMisses, 1)
+
+        // Verify sprite has non-transparent rendered pixels AND warm ivory paper-cut rim pixels.
+        let rgba = try XCTUnwrap(Self.rgbaBytes(of: sprite1.image))
+        let totalPx = sprite1.image.width * sprite1.image.height
+        var opaqueCount = 0
+        var ivoryRimCount = 0
+        for idx in 0..<totalPx {
+            let r = rgba[idx * 4]
+            let g = rgba[idx * 4 + 1]
+            let b = rgba[idx * 4 + 2]
+            let a = rgba[idx * 4 + 3]
+            if a > 200 { opaqueCount += 1 }
+            // Premultiplied warm ivory rim (~0.82 alpha of #FFFBF3): high R/G/B and semi-opaque alpha.
+            if a >= 140 && a <= 230 && r >= 130 && g >= 125 && b >= 115 {
+                ivoryRimCount += 1
+            }
+        }
+        XCTAssertGreaterThan(opaqueCount, 400, "Promenade sprite must contain crisp rendered character pixels")
+        XCTAssertGreaterThan(ivoryRimCount, 40, "Light promenade sprite must bake warm storybook paper rim")
+
+        // Dark mode sprite uses distinct cache key and renders cleanly.
+        let darkSprite = try XCTUnwrap(
+            cache.resolvePromenadeSprite(
+                identity: identity,
+                appearance: .dark,
+                isWalking: false,
+                quantizedMs: 0,
+                reduceMotion: true,
+                viewAngle: .threeQuarterLeft,
+                targetWidthPt: 48,
+                targetHeightPt: 64,
+                scale: 2.0
+            )
+        )
+        XCTAssertNotEqual(ObjectIdentifier(darkSprite.image), ObjectIdentifier(sprite1.image))
+        XCTAssertEqual(cache.cachedPromenadeSpriteCount, 2)
+
+        // Memory warning and account erasure must clear cached sprites & byte accounting to zero.
+        cache.handleMemoryWarning()
+        XCTAssertEqual(cache.cachedPromenadeSpriteCount, 0)
+        XCTAssertEqual(cache.cachedPromenadeSpriteBytes, 0)
+    }
+
     private static func rgbaBytes(of image: CGImage) -> [UInt8]? {
         let w = image.width
         let h = image.height

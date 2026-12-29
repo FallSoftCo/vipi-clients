@@ -171,6 +171,7 @@ targets:
         VipiNotificationKeyGroup: $(AppIdentifierPrefix)co.fallsoft.vipi.notification-access
         NSCameraUsageDescription: Take a photo or video to share with a friend.
         NSMicrophoneUsageDescription: Record audio for a voice message, video, or voice call.
+        NSSpeechRecognitionUsageDescription: Transcribe voice messages into private on-device captions. Audio never leaves this device.
         NSContactsUsageDescription: Choose a phone contact to invite. Names, numbers and email addresses stay on this device.
         WorkOSClientID: $(WORKOS_CLIENT_ID)
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)

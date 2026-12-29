@@ -2,16 +2,22 @@ package co.fallsoft.vipi.mirror
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Bounded thread-safe LRU caches for `MirrorAvatarCanvas` geometry, colors, compiled scenes, and
@@ -23,8 +29,14 @@ object MirrorRenderCache {
     private const val MAX_COLOR_ENTRIES = 256
     private const val MAX_SCENE_ENTRIES = 64
     private const val MAX_SPRITE_ENTRIES = 64
+    private const val MAX_SPRITE_BYTES = 16L * 1024L * 1024L
     const val SMALL_AVATAR_SINGLE_SHADOW_PX = 144f
     const val PROMENADE_QUANTIZE_MS = 100L
+    private val RIM_UNIT_OFFSETS: Array<Pair<Float, Float>> =
+        Array(8) { idx ->
+            val theta = idx * (PI / 4.0)
+            cos(theta).toFloat() to sin(theta).toFloat()
+        }
 
     private data class PathKey(val commands: List<MirrorPathCommand>, val fillRule: MirrorFillRule)
 
@@ -42,6 +54,7 @@ object MirrorRenderCache {
         val sceneKey: CompiledSceneKey,
         val widthPx: Int,
         val heightPx: Int,
+        val padPx: Int,
     )
 
     internal class CachedPromenadeSprite(
@@ -49,9 +62,11 @@ object MirrorRenderCache {
         val widthPx: Int,
         val heightPx: Int,
         val groundOffsetPx: Float,
+        val byteSize: Long = widthPx.toLong() * heightPx.toLong() * 4L,
     )
 
     private val lock = Any()
+    private var spriteBytesTotal: Long = 0L
     private val pathCache =
         object : LinkedHashMap<PathKey, Path>(128, 0.75f, true) {
             override fun removeEldestEntry(
@@ -70,12 +85,7 @@ object MirrorRenderCache {
                 eldest: MutableMap.MutableEntry<CompiledSceneKey, MirrorCompiledScene>?
             ): Boolean = size > MAX_SCENE_ENTRIES
         }
-    private val spriteCache =
-        object : LinkedHashMap<SpriteKey, CachedPromenadeSprite>(32, 0.75f, true) {
-            override fun removeEldestEntry(
-                eldest: MutableMap.MutableEntry<SpriteKey, CachedPromenadeSprite>?
-            ): Boolean = size > MAX_SPRITE_ENTRIES
-        }
+    private val spriteCache = LinkedHashMap<SpriteKey, CachedPromenadeSprite>(32, 0.75f, true)
 
     @Volatile
     var pathCacheHits: Long = 0L
@@ -113,6 +123,7 @@ object MirrorRenderCache {
             colorCache.clear()
             sceneCache.clear()
             spriteCache.clear()
+            spriteBytesTotal = 0L
         }
         pathCacheHits = 0L
         pathCacheMisses = 0L
@@ -246,7 +257,9 @@ object MirrorRenderCache {
         // sharp.
         val bucketW = ((targetW + 1) / 2) * 2
         val bucketH = ((targetH + 1) / 2) * 2
-        val spriteKey = SpriteKey(sceneKey, bucketW, bucketH)
+        val densityScale = density.density.coerceAtLeast(1f)
+        val padPx = ceil(3f * densityScale).toInt().coerceIn(3, 16)
+        val spriteKey = SpriteKey(sceneKey, bucketW, bucketH, padPx)
         synchronized(lock) {
             spriteCache[spriteKey]?.let {
                 spriteCacheHits++
@@ -255,36 +268,160 @@ object MirrorRenderCache {
         }
         val fitScale = minOf(bucketW / vbW, bucketH / vbH)
         val groundOff = (MirrorPolicy.FULL_BODY_GROUND_Y * fitScale).toFloat()
-        val flipH = scene.mirrorHorizontal
-        val bitmap = ImageBitmap(bucketW, bucketH)
-        val canvas = Canvas(bitmap)
-        val drawScope = CanvasDrawScope()
-        drawScope.draw(
-            density = density,
-            layoutDirection = LayoutDirection.Ltr,
-            canvas = canvas,
-            size = Size(bucketW.toFloat(), bucketH.toFloat()),
-        ) {
-            withTransform({
-                scale(scaleX = fitScale, scaleY = fitScale, pivot = Offset.Zero)
-                if (flipH) scale(scaleX = -1f, scaleY = 1f, pivot = Offset(vbW * 0.5f, vbH * 0.5f))
-            }) {
-                for (layer in scene.layers) {
-                    if (layer.slot == "bg_shape" || layer.slot == "shadow_ground") continue
-                    drawMirrorLayer(layer)
-                }
-            }
-        }
-        val entry = CachedPromenadeSprite(bitmap, bucketW, bucketH, groundOff)
+        val entry =
+            bakeStorybookPaperMarginSprite(
+                scene = scene,
+                appearance = appearance,
+                bucketW = bucketW,
+                bucketH = bucketH,
+                padPx = padPx,
+                fitScale = fitScale,
+                groundOff = groundOff,
+                density = density,
+            )
         synchronized(lock) {
             spriteCache[spriteKey]?.let {
                 spriteCacheHits++
+                recycleSafely(entry.bitmap)
                 return it
             }
             spriteCacheMisses++
             spriteCache[spriteKey] = entry
+            spriteBytesTotal += entry.byteSize
+            evictOversizedSpritesLocked()
             return entry
         }
+    }
+
+    /**
+     * Bakes an outer-silhouette "storybook paper margin" rim ONCE per cache miss so every 60/90 FPS
+     * Horizon frame executes a single `drawImage` blit with zero runtime shader or filter overhead.
+     */
+    private fun bakeStorybookPaperMarginSprite(
+        scene: MirrorCompiledScene,
+        appearance: MirrorAppearance,
+        bucketW: Int,
+        bucketH: Int,
+        padPx: Int,
+        fitScale: Float,
+        groundOff: Float,
+        density: Density,
+    ): CachedPromenadeSprite {
+        val vbW = scene.viewBoxWidth.toFloat().coerceAtLeast(1f)
+        val vbH = scene.viewBoxHeight.toFloat().coerceAtLeast(1f)
+        val totalW = bucketW + padPx * 2
+        val totalH = bucketH + padPx * 2
+        val densityScale = density.density.coerceAtLeast(1f)
+        val isDark = appearance == MirrorAppearance.DARK
+        val rimColor = if (isDark) Color(0xFFF4E8D2L) else Color(0xFFFFFBF3L)
+        val rimAlpha = if (isDark) 0.58f else 0.82f
+        val rimRadiusPx =
+            if (isDark) (1.35f * densityScale).coerceIn(1.5f, 4.0f)
+            else (1.45f * densityScale).coerceIn(1.5f, 4.5f)
+        val groundingDyPx = (0.9f * densityScale).coerceIn(0.9f, 3.0f)
+
+        var fgSprite: ImageBitmap? = null
+        var rimMask: ImageBitmap? = null
+        var rimComposite: ImageBitmap? = null
+        var finalBitmap: ImageBitmap? = null
+        var committed = false
+        val drawScope = CanvasDrawScope()
+        try {
+            val fg = ImageBitmap(bucketW, bucketH).also { fgSprite = it }
+            val mask = ImageBitmap(bucketW, bucketH).also { rimMask = it }
+            val composite = ImageBitmap(totalW, totalH).also { rimComposite = it }
+            val result = ImageBitmap(totalW, totalH).also { finalBitmap = it }
+            drawScope.draw(
+                density = density,
+                layoutDirection = LayoutDirection.Ltr,
+                canvas = Canvas(fg),
+                size = Size(bucketW.toFloat(), bucketH.toFloat()),
+            ) {
+                withTransform({
+                    scale(scaleX = fitScale, scaleY = fitScale, pivot = Offset.Zero)
+                    if (scene.mirrorHorizontal) {
+                        scale(scaleX = -1f, scaleY = 1f, pivot = Offset(vbW * 0.5f, vbH * 0.5f))
+                    }
+                }) {
+                    for (layer in scene.layers) {
+                        if (layer.slot == "bg_shape" || layer.slot == "shadow_ground") continue
+                        drawMirrorLayer(layer)
+                    }
+                }
+            }
+            drawScope.draw(
+                density = density,
+                layoutDirection = LayoutDirection.Ltr,
+                canvas = Canvas(mask),
+                size = Size(bucketW.toFloat(), bucketH.toFloat()),
+            ) {
+                drawImage(image = fg, topLeft = Offset.Zero)
+                drawRect(color = rimColor, blendMode = BlendMode.SrcIn)
+            }
+            drawScope.draw(
+                density = density,
+                layoutDirection = LayoutDirection.Ltr,
+                canvas = Canvas(composite),
+                size = Size(totalW.toFloat(), totalH.toFloat()),
+            ) {
+                val baseOff = padPx.toFloat()
+                for ((ux, uy) in RIM_UNIT_OFFSETS) {
+                    drawImage(
+                        image = mask,
+                        topLeft = Offset(baseOff + ux * rimRadiusPx, baseOff + uy * rimRadiusPx),
+                    )
+                }
+            }
+            drawScope.draw(
+                density = density,
+                layoutDirection = LayoutDirection.Ltr,
+                canvas = Canvas(result),
+                size = Size(totalW.toFloat(), totalH.toFloat()),
+            ) {
+                if (!isDark) {
+                    drawImage(
+                        image = composite,
+                        topLeft = Offset(0f, groundingDyPx),
+                        alpha = 0.18f,
+                        colorFilter = ColorFilter.tint(Color(0xFF2A1824L), BlendMode.SrcIn),
+                    )
+                }
+                drawImage(image = composite, topLeft = Offset.Zero, alpha = rimAlpha)
+                drawImage(
+                    image = fg,
+                    topLeft = Offset(padPx.toFloat(), padPx.toFloat()),
+                )
+            }
+            committed = true
+            return CachedPromenadeSprite(
+                bitmap = result,
+                widthPx = totalW,
+                heightPx = totalH,
+                groundOffsetPx = padPx + groundOff,
+            )
+        } finally {
+            fgSprite?.let(::recycleSafely)
+            rimMask?.let(::recycleSafely)
+            rimComposite?.let(::recycleSafely)
+            if (!committed) finalBitmap?.let(::recycleSafely)
+        }
+    }
+
+    private fun evictOversizedSpritesLocked() {
+        val it = spriteCache.entries.iterator()
+        while (
+            (spriteCache.size > MAX_SPRITE_ENTRIES || spriteBytesTotal > MAX_SPRITE_BYTES) &&
+                it.hasNext()
+        ) {
+            val evicted = it.next().value
+            it.remove()
+            spriteBytesTotal = (spriteBytesTotal - evicted.byteSize).coerceAtLeast(0L)
+        }
+    }
+
+    private fun recycleSafely(imageBitmap: ImageBitmap) {
+        val androidBmp = imageBitmap.asAndroidBitmap()
+        if (!androidBmp.isRecycled) androidBmp.recycle()
     }
 
     internal fun buildPathUncached(

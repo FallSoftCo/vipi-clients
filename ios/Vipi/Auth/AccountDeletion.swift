@@ -241,6 +241,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         ChatMediaDrawerThumbnailCache.bumpPurgeEpochSync()
         LocalPhotoVision.bumpPurgeEpochSync()
         DecodedImageCache.shared.handleMemoryWarning()
+        HorizonRenderCache.shared.clearAllForAccountErasure()
         VoiceNotePlaybackController.stopAll()
         PushNotifications.shared.detach(forcePushKitDetach: true)
         PushNotifications.shared.clearInboxPresentation()

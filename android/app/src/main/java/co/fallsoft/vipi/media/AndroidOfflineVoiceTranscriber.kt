@@ -25,6 +25,7 @@ import java.io.FileDescriptor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
@@ -240,6 +241,15 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                                 out.write(pcm16k, offset, count)
                                 offset += count
                             }
+                            // Append brief trailing silence before EOF so SODA's streaming
+                            // acoustic window and endpointer flush the final utterance cleanly.
+                            val silenceChunk = ByteArray(8192)
+                            var remainingSilence = TRAILING_SILENCE_BYTES
+                            while (remainingSilence > 0 && !Thread.currentThread().isInterrupted) {
+                                val count = minOf(silenceChunk.size, remainingSilence)
+                                out.write(silenceChunk, 0, count)
+                                remainingSilence -= count
+                            }
                             out.flush()
                         }
                     } catch (error: Exception) {
@@ -251,52 +261,113 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             )
             .apply { isDaemon = true }
 
+    @RequiresApi(33)
     private fun createRecognitionListener(
         finished: AtomicBoolean,
-        localeIdentifier: String,
-        languageCode: String,
+        mainHandler: Handler,
+        pendingEmptyGrace: AtomicReference<Runnable?>,
+        cancelEmptyGrace: () -> Unit,
+        accumulator: VoiceRecognitionSessionAccumulator,
         audioDurationMs: Long,
-        truncatedAtMs: Long?,
         cleanup: () -> Unit,
         onFailure: (Throwable) -> Unit,
         onSuccess: (VoiceTranscriptMetadata) -> Unit,
-    ): RecognitionListener =
-        object : RecognitionListener {
+    ): RecognitionListener {
+        fun applyAction(action: VoiceRecognitionAction) {
+            when (action) {
+                VoiceRecognitionAction.Continue -> Unit
+                VoiceRecognitionAction.DeferEmptyResult -> {
+                    cancelEmptyGrace()
+                    val graceTask = Runnable {
+                        pendingEmptyGrace.set(null)
+                        if (!finished.get()) {
+                            applyAction(accumulator.onEmptyResultGraceElapsed())
+                        }
+                    }
+                    pendingEmptyGrace.set(graceTask)
+                    mainHandler.postDelayed(graceTask, EMPTY_RESULT_GRACE_MS)
+                }
+                is VoiceRecognitionAction.Complete -> {
+                    cancelEmptyGrace()
+                    if (!finished.compareAndSet(false, true)) return
+                    cleanup()
+                    onSuccess(action.metadata)
+                }
+                is VoiceRecognitionAction.Fail -> {
+                    cancelEmptyGrace()
+                    if (!finished.compareAndSet(false, true)) return
+                    cleanup()
+                    onFailure(action.error)
+                }
+            }
+        }
+
+        return object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = Unit
 
-            override fun onBeginningOfSpeech() = Unit
+            override fun onBeginningOfSpeech() {
+                if (finished.get()) return
+                cancelEmptyGrace()
+                accumulator.onBeginningOfSpeech()
+            }
 
             override fun onRmsChanged(rmsdB: Float) = Unit
 
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
-            override fun onEndOfSpeech() = Unit
+            override fun onEndOfSpeech() {
+                if (finished.get()) return
+                accumulator.onEndOfSpeech()
+            }
 
-            override fun onPartialResults(partialResults: Bundle?) = Unit
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (finished.get()) return
+                val chunk =
+                    extractRecognitionChunk(
+                        results = partialResults,
+                        includeUnstable = true,
+                        audioDurationMs = audioDurationMs,
+                    )
+                if (chunk != null) cancelEmptyGrace()
+                applyAction(accumulator.onPartialResults(chunk))
+            }
+
+            override fun onSegmentResults(segmentResults: Bundle) {
+                if (finished.get()) return
+                val chunk =
+                    extractRecognitionChunk(
+                        results = segmentResults,
+                        includeUnstable = false,
+                        audioDurationMs = audioDurationMs,
+                    )
+                if (chunk != null) cancelEmptyGrace()
+                applyAction(accumulator.onSegmentResults(chunk))
+            }
+
+            override fun onEndOfSegmentedSession() {
+                if (finished.get()) return
+                applyAction(accumulator.onEndOfSegmentedSession())
+            }
 
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
 
             override fun onError(error: Int) {
-                if (!finished.compareAndSet(false, true)) return
-                cleanup()
-                onFailure(IllegalStateException("On-device STT failed (code=$error)"))
+                if (finished.get()) return
+                applyAction(accumulator.onError(error))
             }
 
             override fun onResults(results: Bundle?) {
-                if (!finished.compareAndSet(false, true)) return
-                val metadata =
-                    parseRecognitionBundle(
+                if (finished.get()) return
+                val chunk =
+                    extractRecognitionChunk(
                         results = results,
-                        localeIdentifier = localeIdentifier,
-                        languageCode = languageCode,
+                        includeUnstable = false,
                         audioDurationMs = audioDurationMs,
-                        truncatedAtMs = truncatedAtMs,
                     )
-                cleanup()
-                if (metadata != null) onSuccess(metadata)
-                else onFailure(IllegalStateException("Empty recognition result"))
+                applyAction(accumulator.onResults(chunk))
             }
         }
+    }
 
     @RequiresApi(33)
     private suspend fun recognizePcmOnDeviceApi33(
@@ -331,8 +402,22 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                     val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
                     val finished = AtomicBoolean(false)
                     val destroyed = AtomicBoolean(false)
+                    val pendingEmptyGrace = AtomicReference<Runnable?>(null)
+                    val accumulator =
+                        VoiceRecognitionSessionAccumulator(
+                            localeIdentifier = localeIdentifier,
+                            languageCode = languageCode,
+                            audioDurationMs = audioDurationMs,
+                            truncatedAtMs = truncatedAtMs,
+                            segmentedMode = true,
+                        )
+
+                    fun cancelEmptyGrace() {
+                        pendingEmptyGrace.getAndSet(null)?.let { mainHandler.removeCallbacks(it) }
+                    }
 
                     fun cleanup() {
+                        cancelEmptyGrace()
                         writerThread.interrupt()
                         closeReadOnce()
                         closeWriteIfNeverStarted()
@@ -343,6 +428,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
 
                     cont.invokeOnCancellation {
                         finished.set(true)
+                        cancelEmptyGrace()
                         mainHandler.post {
                             suspendRunCatching { recognizer.cancel() }
                             cleanup()
@@ -352,10 +438,11 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                     recognizer.setRecognitionListener(
                         createRecognitionListener(
                             finished = finished,
-                            localeIdentifier = localeIdentifier,
-                            languageCode = languageCode,
+                            mainHandler = mainHandler,
+                            pendingEmptyGrace = pendingEmptyGrace,
+                            cancelEmptyGrace = ::cancelEmptyGrace,
+                            accumulator = accumulator,
                             audioDurationMs = audioDurationMs,
-                            truncatedAtMs = truncatedAtMs,
                             cleanup = ::cleanup,
                             onFailure = { err -> if (cont.isActive) cont.resumeWithException(err) },
                             onSuccess = { meta -> if (cont.isActive) cont.resume(meta) },
@@ -368,9 +455,17 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             audioSource = readSide,
                             apiLevel = Build.VERSION.SDK_INT,
                         )
+                    if (finished.get() || !cont.isActive) {
+                        cleanup()
+                        return@suspendCancellableCoroutine
+                    }
                     try {
-                        startWriterThreadOnce(writerStarted, writerThread)
                         recognizer.startListening(intent)
+                        if (finished.get() || !cont.isActive) {
+                            cleanup()
+                            return@suspendCancellableCoroutine
+                        }
+                        startWriterThreadOnce(writerStarted, writerThread)
                     } catch (error: Exception) {
                         if (finished.compareAndSet(false, true)) {
                             cleanup()
@@ -460,79 +555,73 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         } ?: empty
     }
 
-    private fun parseRecognitionBundle(
+    private fun extractRecognitionChunk(
         results: Bundle?,
-        localeIdentifier: String,
-        languageCode: String,
+        includeUnstable: Boolean,
         audioDurationMs: Long,
-        truncatedAtMs: Long? = null,
-    ): VoiceTranscriptMetadata? {
+    ): ParsedRecognitionChunk? {
         if (results == null) return null
-        val text =
+        val primary =
             results
                 .getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull()
+                ?.firstOrNull { !it.isNullOrBlank() }
                 ?.trim()
                 .orEmpty()
-        if (text.isEmpty()) return null
+        val unstable =
+            if (includeUnstable) {
+                results
+                    .getStringArrayList(EXTRA_UNSTABLE_TEXT)
+                    ?.firstOrNull { !it.isNullOrBlank() }
+                    ?.trim()
+                    .orEmpty()
+            } else {
+                ""
+            }
+        val combinedText = combinePartialText(primary, unstable)
+        val segments =
+            if (!includeUnstable && Build.VERSION.SDK_INT >= 34) {
+                extractWordPartsApi34(results, audioDurationMs)
+            } else {
+                emptyList()
+            }
+        val resolvedText = combinedText.ifEmpty { segments.joinToString(" ") { it.text }.trim() }
+        if (resolvedText.isEmpty()) return null
+        return ParsedRecognitionChunk(text = resolvedText, segments = segments)
+    }
 
+    @RequiresApi(34)
+    private fun extractWordPartsApi34(
+        results: Bundle,
+        audioDurationMs: Long,
+    ): List<VoiceTranscriptSegment> {
+        val parts = runCatching {
+            results.getParcelableArrayList(
+                SpeechRecognizer.RECOGNITION_PARTS,
+                RecognitionPart::class.java,
+            )
+        }
+            .getOrNull()
+        if (parts.isNullOrEmpty()) return emptyList()
         val segments = mutableListOf<VoiceTranscriptSegment>()
-        if (Build.VERSION.SDK_INT >= 34) {
-            val parts =
-                results.getParcelableArrayList(
-                    SpeechRecognizer.RECOGNITION_PARTS,
-                    RecognitionPart::class.java,
+        for (i in parts.indices) {
+            val part = parts[i]
+            val word = (part.formattedText ?: part.rawText).trim()
+            if (word.isEmpty()) continue
+            val startMs = part.timestampMillis.coerceAtLeast(0L)
+            val nextStartMs =
+                if (i + 1 < parts.size) parts[i + 1].timestampMillis.coerceAtLeast(startMs)
+                else audioDurationMs.coerceAtLeast(startMs + 250L)
+            val durMs = (nextStartMs - startMs).coerceIn(80L, 4_000L)
+            segments +=
+                VoiceTranscriptSegment(
+                    index = segments.size,
+                    text = word,
+                    startMs = startMs,
+                    durationMs = durMs,
+                    confidence = null,
                 )
-            if (!parts.isNullOrEmpty()) {
-                for (i in parts.indices) {
-                    val part = parts[i]
-                    val word = part.formattedText ?: part.rawText
-                    if (word.isBlank()) continue
-                    val startMs = part.timestampMillis.coerceAtLeast(0L)
-                    val nextStartMs =
-                        if (i + 1 < parts.size) parts[i + 1].timestampMillis.coerceAtLeast(startMs)
-                        else audioDurationMs.coerceAtLeast(startMs + 250L)
-                    val durMs = (nextStartMs - startMs).coerceIn(80L, 4_000L)
-                    segments +=
-                        VoiceTranscriptSegment(
-                            index = segments.size,
-                            text = word.trim(),
-                            startMs = startMs,
-                            durationMs = durMs,
-                            confidence = null,
-                        )
-                }
-            }
         }
-
-        // Fallback uniform word pacing when API 33 or OEM engine omits `RECOGNITION_PARTS`.
-        if (segments.isEmpty()) {
-            val tokens = text.split(Regex("\\s+")).filter { it.isNotBlank() }
-            val stepMs =
-                if (tokens.isNotEmpty() && audioDurationMs > 0)
-                    (audioDurationMs / tokens.size).coerceAtLeast(120L)
-                else 350L
-            tokens.forEachIndexed { idx, token ->
-                segments +=
-                    VoiceTranscriptSegment(
-                        index = idx,
-                        text = token,
-                        startMs = idx * stepMs,
-                        durationMs = stepMs,
-                    )
-            }
-        }
-
-        return VoiceTranscriptMetadata(
-            engine = VoiceTranscriptMetadata.ENGINE_ANDROID_ON_DEVICE,
-            languageCode = VoiceTranscriptCatalog.canonicalBaseCode(languageCode),
-            localeIdentifier = localeIdentifier,
-            audioDurationMs = audioDurationMs.coerceAtLeast(0L),
-            truncatedAtMs = truncatedAtMs,
-            segments = segments,
-            fullText = text,
-            generatedAtEpochMs = System.currentTimeMillis(),
-        )
+        return segments
     }
 
     internal enum class TruncationReason {
@@ -682,6 +771,99 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         internal const val DECODE_WALL_LIMIT_MS = 28_000L
         internal const val MAX_DECODE_LOOP_ITERATIONS = 60_000
         internal const val SUPPORT_PROBE_TIMEOUT_MS = 6_000L
+        internal const val TRAILING_SILENCE_MS = 500
+        internal const val TRAILING_SILENCE_BYTES =
+            (PCM_SAMPLE_RATE_HZ * 2 * TRAILING_SILENCE_MS) / 1_000
+        internal const val EMPTY_RESULT_GRACE_MS = 1_200L
+        internal const val EXTRA_UNSTABLE_TEXT = "android.speech.extra.UNSTABLE_TEXT"
+
+        internal fun combinePartialText(primary: String, unstable: String): String {
+            val cleanPrimary = primary.trim()
+            val cleanUnstable = unstable.trim()
+            if (cleanPrimary.isEmpty()) return cleanUnstable
+            if (cleanUnstable.isEmpty()) return cleanPrimary
+            if (cleanUnstable.startsWith(cleanPrimary, ignoreCase = true)) return cleanUnstable
+            if (cleanPrimary.endsWith(cleanUnstable, ignoreCase = true)) return cleanPrimary
+            return "$cleanPrimary $cleanUnstable"
+        }
+
+        internal fun buildMetadataFromChunks(
+            chunks: List<ParsedRecognitionChunk>,
+            localeIdentifier: String,
+            languageCode: String,
+            audioDurationMs: Long,
+            truncatedAtMs: Long? = null,
+            generatedAtEpochMs: Long = System.currentTimeMillis(),
+        ): VoiceTranscriptMetadata {
+            val fullText =
+                chunks.map { it.text.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+            val mergedSegments = mutableListOf<VoiceTranscriptSegment>()
+            val hasExplicitParts = chunks.any { it.segments.isNotEmpty() }
+            if (hasExplicitParts) {
+                var cursorMs = 0L
+                for (chunk in chunks) {
+                    if (chunk.segments.isNotEmpty()) {
+                        val baseOffset =
+                            if (chunk.segments.first().startMs < cursorMs) cursorMs else 0L
+                        for (seg in chunk.segments) {
+                            val shiftedStart = (seg.startMs + baseOffset).coerceAtLeast(cursorMs)
+                            mergedSegments +=
+                                VoiceTranscriptSegment(
+                                    index = mergedSegments.size,
+                                    text = seg.text,
+                                    startMs = shiftedStart,
+                                    durationMs = seg.durationMs,
+                                    confidence = seg.confidence,
+                                )
+                            cursorMs = maxOf(cursorMs, shiftedStart + seg.durationMs)
+                        }
+                    } else {
+                        val tokens = chunk.text.split(Regex("\\s+")).filter { it.isNotBlank() }
+                        val remainingMs = (audioDurationMs - cursorMs).coerceAtLeast(0L)
+                        val stepMs =
+                            if (tokens.isNotEmpty() && remainingMs > 0L)
+                                (remainingMs / tokens.size).coerceAtLeast(120L)
+                            else 350L
+                        for (token in tokens) {
+                            mergedSegments +=
+                                VoiceTranscriptSegment(
+                                    index = mergedSegments.size,
+                                    text = token,
+                                    startMs = cursorMs,
+                                    durationMs = stepMs,
+                                )
+                            cursorMs += stepMs
+                        }
+                    }
+                }
+            }
+            if (mergedSegments.isEmpty()) {
+                val tokens = fullText.split(Regex("\\s+")).filter { it.isNotBlank() }
+                val stepMs =
+                    if (tokens.isNotEmpty() && audioDurationMs > 0L)
+                        (audioDurationMs / tokens.size).coerceAtLeast(120L)
+                    else 350L
+                tokens.forEachIndexed { idx, token ->
+                    mergedSegments +=
+                        VoiceTranscriptSegment(
+                            index = idx,
+                            text = token,
+                            startMs = idx * stepMs,
+                            durationMs = stepMs,
+                        )
+                }
+            }
+            return VoiceTranscriptMetadata(
+                engine = VoiceTranscriptMetadata.ENGINE_ANDROID_ON_DEVICE,
+                languageCode = VoiceTranscriptCatalog.canonicalBaseCode(languageCode),
+                localeIdentifier = localeIdentifier,
+                audioDurationMs = audioDurationMs.coerceAtLeast(0L),
+                truncatedAtMs = truncatedAtMs,
+                segments = mergedSegments,
+                fullText = fullText,
+                generatedAtEpochMs = generatedAtEpochMs,
+            )
+        }
 
         /** Derives STT timeout strictly from actual decoded 16 kHz mono PCM16 byte length. */
         internal fun deriveSttTimeoutMs(pcmByteCount: Int): Long {
@@ -853,7 +1035,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             val boolExtras =
                 linkedMapOf(
                     RecognizerIntent.EXTRA_PREFER_OFFLINE to true,
-                    RecognizerIntent.EXTRA_PARTIAL_RESULTS to false,
+                    RecognizerIntent.EXTRA_PARTIAL_RESULTS to true,
                 )
             if (apiLevel >= 34) {
                 boolExtras[RecognizerIntent.EXTRA_REQUEST_WORD_TIMING] = true
@@ -866,6 +1048,8 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                         RecognizerIntent.EXTRA_LANGUAGE_MODEL to
                             RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                         RecognizerIntent.EXTRA_LANGUAGE to localeIdentifier,
+                        RecognizerIntent.EXTRA_SEGMENTED_SESSION to
+                            RecognizerIntent.EXTRA_AUDIO_SOURCE,
                     ),
                 booleanExtras = boolExtras,
                 intExtras =

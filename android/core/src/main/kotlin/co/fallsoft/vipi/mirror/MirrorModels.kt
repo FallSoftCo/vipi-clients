@@ -438,13 +438,18 @@ enum class MirrorViewAngle(val wireName: String) {
     THREE_QUARTER_RIGHT("three_quarter_right"),
     THREE_QUARTER_LEFT("three_quarter_left"),
     PROFILE_RIGHT("profile_right"),
+    PROFILE_LEFT("profile_left"),
     BACK("back");
 
     val isMirroredHorizontal: Boolean
-        get() = this == THREE_QUARTER_LEFT
+        get() = this == THREE_QUARTER_LEFT || this == PROFILE_LEFT
 
     fun effectiveAngle(): MirrorViewAngle =
-        if (this == THREE_QUARTER_LEFT) THREE_QUARTER_RIGHT else this
+        when (this) {
+            THREE_QUARTER_LEFT -> THREE_QUARTER_RIGHT
+            PROFILE_LEFT -> PROFILE_RIGHT
+            else -> this
+        }
 
     companion object {
         fun fromWireName(raw: String): MirrorViewAngle? = entries.firstOrNull {

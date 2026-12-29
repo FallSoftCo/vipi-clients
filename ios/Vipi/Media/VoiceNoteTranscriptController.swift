@@ -171,18 +171,28 @@ import VipiCore
             return
         }
 
-        let probed = await engine.capability(for: activeLanguageCode)
+        var resolvedLanguage = activeLanguageCode
+        var probed = await engine.capability(for: resolvedLanguage)
         guard !Task.isCancelled, isTrusted, isEnabled else { return }
 
-        let candidateAlternate = activeLanguageCode == targetLanguage ? knownLanguage : targetLanguage
-        if !candidateAlternate.isEmpty && candidateAlternate != activeLanguageCode {
+        let candidateAlternate = resolvedLanguage == targetLanguage ? knownLanguage : targetLanguage
+        if !candidateAlternate.isEmpty && candidateAlternate != resolvedLanguage {
             let altCap = await engine.capability(for: candidateAlternate)
             guard !Task.isCancelled, isTrusted, isEnabled else { return }
-            alternateLanguageCode = altCap.isAvailable ? candidateAlternate : nil
+            if !probed.isAvailable && altCap.isAvailable {
+                resolvedLanguage = candidateAlternate
+                probed = altCap
+                alternateLanguageCode = nil
+            } else {
+                alternateLanguageCode = altCap.isAvailable ? candidateAlternate : nil
+            }
         } else {
             alternateLanguageCode = nil
         }
 
+        if resolvedLanguage != activeLanguageCode {
+            activeLanguageCode = resolvedLanguage
+        }
         capability = probed
         guard activeTask == nil else { return }
         if probed.isAvailable,

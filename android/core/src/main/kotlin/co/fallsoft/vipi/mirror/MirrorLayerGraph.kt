@@ -107,6 +107,7 @@ object MirrorLayerGraph {
                 effectiveCatalog,
                 species.speciesId,
                 angleSel.resolvedAngle,
+                angleSel.baseSlots,
             )
         if (selection.hardError != null) {
             return failedScene(
@@ -310,6 +311,7 @@ object MirrorLayerGraph {
         catalog: MirrorCatalog,
         speciesId: String,
         resolvedAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
+        angleBaseSlots: Map<String, String> = emptyMap(),
     ): SlotPartSelection {
         val equipped = ArrayList<ResolvedPartEntry>()
         val parsedByPart = LinkedHashMap<String, List<List<MirrorPathCommand>>>()
@@ -353,6 +355,17 @@ object MirrorLayerGraph {
                 if (fit.hidden) continue
             }
             val effectivePaths = fit?.paths ?: candidate.paths
+            if (
+                isEmptyAngleDefaultPlaceholder(
+                    resolvedAngle,
+                    effectivePaths,
+                    angleBaseSlots,
+                    slot,
+                    candidate.partId,
+                )
+            ) {
+                continue
+            }
             val effectiveBoneId = fit?.boneId ?: candidate.boneId
             val effectiveZ = candidate.effectiveZ(fit?.zOffset)
             val effectiveMasks = fit?.clipMaskIds ?: candidate.clipMaskIds
@@ -366,26 +379,7 @@ object MirrorLayerGraph {
                 } else {
                     candidate
                 }
-            val fitTransform =
-                if (
-                    fit != null &&
-                        (fit.tx != 0.0 ||
-                            fit.ty != 0.0 ||
-                            fit.scaleX != 1.0 ||
-                            fit.scaleY != 1.0 ||
-                            fit.rotationDeg != 0.0)
-                ) {
-                    MirrorTransform2D.aroundPivot(
-                        pivot = candidate.anchorPoint,
-                        dx = fit.tx,
-                        dy = fit.ty,
-                        rotationDeg = fit.rotationDeg,
-                        scaleX = fit.scaleX,
-                        scaleY = fit.scaleY,
-                    )
-                } else {
-                    null
-                }
+            val fitTransform = buildFitTransform(candidate, fit)
             val sandbox = MirrorPathSandbox.validatePart(effectiveCandidate)
             if (!sandbox.valid) {
                 return SlotPartSelection(
@@ -417,6 +411,39 @@ object MirrorLayerGraph {
             usedFallbackSlots = usedFallbacks,
             appliedSpeciesFits = appliedFits,
             hardError = null,
+        )
+    }
+
+    private fun isEmptyAngleDefaultPlaceholder(
+        resolvedAngle: MirrorViewAngle,
+        effectivePaths: List<MirrorVectorPrimitive>,
+        angleBaseSlots: Map<String, String>,
+        slot: String,
+        partId: String,
+    ): Boolean =
+        resolvedAngle != MirrorViewAngle.FRONT &&
+            effectivePaths.isEmpty() &&
+            angleBaseSlots[slot] == partId
+
+    private fun buildFitTransform(
+        candidate: MirrorPartDefinition,
+        fit: MirrorSpeciesFit?,
+    ): MirrorTransform2D? {
+        if (fit == null) return null
+        val isIdentity =
+            fit.tx == 0.0 &&
+                fit.ty == 0.0 &&
+                fit.scaleX == 1.0 &&
+                fit.scaleY == 1.0 &&
+                fit.rotationDeg == 0.0
+        if (isIdentity) return null
+        return MirrorTransform2D.aroundPivot(
+            pivot = candidate.anchorPoint,
+            dx = fit.tx,
+            dy = fit.ty,
+            rotationDeg = fit.rotationDeg,
+            scaleX = fit.scaleX,
+            scaleY = fit.scaleY,
         )
     }
 

@@ -102,16 +102,17 @@ internal object MirrorStudioCatalog {
         )
 
     /**
-     * Physically continuous 360-degree 5-stop turntable ring (`3/4 L <-> Front <-> 3/4 R <->
-     * Profile <-> Back`).
+     * Physically continuous 360-degree 6-stop turntable ring (`Front <-> 3/4 R <-> Profile R <->
+     * Back <-> Profile L <-> 3/4 L`).
      */
     val TURNAROUND_RING: List<MirrorViewAngle> =
         listOf(
-            MirrorViewAngle.THREE_QUARTER_LEFT,
             MirrorViewAngle.FRONT,
             MirrorViewAngle.THREE_QUARTER_RIGHT,
             MirrorViewAngle.PROFILE_RIGHT,
             MirrorViewAngle.BACK,
+            MirrorViewAngle.PROFILE_LEFT,
+            MirrorViewAngle.THREE_QUARTER_LEFT,
         )
 
     val STUDIO_POSE_CLIPS: List<String> =
@@ -175,7 +176,7 @@ internal object MirrorStudioCatalog {
 
     fun stepTurnaroundAngle(current: MirrorViewAngle, stepDelta: Int): MirrorViewAngle {
         if (stepDelta == 0) return current
-        val idx = TURNAROUND_RING.indexOf(current).let { if (it >= 0) it else 1 }
+        val idx = TURNAROUND_RING.indexOf(current).let { if (it >= 0) it else 0 }
         val nextIdx = Math.floorMod(idx + stepDelta, TURNAROUND_RING.size)
         return TURNAROUND_RING[nextIdx]
     }

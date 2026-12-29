@@ -701,4 +701,54 @@ public enum HorizonForegroundBuildingPlanner: Sendable {
         }
         return cleaned
     }
+
+    /// Context-aware facing direction for the local user on the Living Horizon and Chat Horizon headers:
+    /// faces toward the nearest visible peer, or toward canvas center when solo.
+    public static func resolveSelfFacingAngle(
+        selfXPt: Float,
+        visiblePeerXs: [Float],
+        canvasWidthPt: Float
+    ) -> MirrorViewAngle {
+        let nearestPeerX =
+            visiblePeerXs
+            .filter(\.isFinite)
+            .min(by: { abs($0 - selfXPt) < abs($1 - selfXPt) })
+        if let nearestPeerX {
+            return nearestPeerX >= selfXPt ? .threeQuarterRight : .threeQuarterLeft
+        }
+        return selfXPt <= canvasWidthPt * 0.52 ? .threeQuarterRight : .threeQuarterLeft
+    }
+
+    /// Context-aware facing direction for a friend character on the Living Horizon and Chat Horizon headers:
+    /// faces walk direction when actively strolling in expanded Horizon (`expandFraction >= 0.45` and ambient
+    /// motion active); otherwise faces toward self (when on-screen), nearest co-occupant, or canvas center.
+    public static func resolvePeerFacingAngle(
+        peerXPt: Float,
+        selfXPt: Float?,
+        coOccupantXs: [Float],
+        canvasWidthPt: Float,
+        expandFraction: Float,
+        walkFacingRight: Bool,
+        reduceMotion: Bool,
+        ambientMotionActive: Bool = true
+    ) -> MirrorViewAngle {
+        if expandFraction >= 0.45 && !reduceMotion && ambientMotionActive {
+            return walkFacingRight ? .threeQuarterRight : .threeQuarterLeft
+        }
+        if let selfX = selfXPt,
+            selfX.isFinite,
+            selfX >= -36,
+            selfX <= canvasWidthPt + 36
+        {
+            return selfX >= peerXPt ? .threeQuarterRight : .threeQuarterLeft
+        }
+        let nearestCoX =
+            coOccupantXs
+            .filter({ $0.isFinite && abs($0 - peerXPt) > 0.5 })
+            .min(by: { abs($0 - peerXPt) < abs($1 - peerXPt) })
+        if let nearestCoX {
+            return nearestCoX >= peerXPt ? .threeQuarterRight : .threeQuarterLeft
+        }
+        return peerXPt <= canvasWidthPt * 0.50 ? .threeQuarterRight : .threeQuarterLeft
+    }
 }

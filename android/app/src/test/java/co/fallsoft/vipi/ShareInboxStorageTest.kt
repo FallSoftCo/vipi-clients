@@ -12,6 +12,9 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CyclicBarrier
+import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -265,6 +268,70 @@ class ShareInboxStorageTest {
         assertEquals(SharePayloadKind.AUDIO, item.descriptor.kind)
         assertEquals("audio/mp4", item.descriptor.mimeType)
         assertNull(item.descriptor.durationMs)
+    }
+
+    @Test
+    fun saveTrustedTargetsHandlesEightConcurrentWriterThreadsWithoutError() {
+        val threadCount = 8
+        val iterationsPerThread = 50
+        val barrier = CyclicBarrier(threadCount)
+        val failures = ConcurrentLinkedQueue<Throwable>()
+
+        val workers =
+            (0 until threadCount).map { workerIdx ->
+                thread(name = "share-targets-stress-$workerIdx") {
+                    try {
+                        barrier.await()
+                        repeat(iterationsPerThread) { iter ->
+                            val targets =
+                                listOf(
+                                    ShareTargetEntry(
+                                        id = "me",
+                                        displayName = "Me",
+                                        handle = null,
+                                        isGroup = false,
+                                        isMe = true,
+                                    ),
+                                    ShareTargetEntry(
+                                        id = "peer-$workerIdx-$iter",
+                                        displayName = "Friend $workerIdx-$iter",
+                                        handle = "@friend$workerIdx",
+                                        isGroup = false,
+                                        isMe = false,
+                                    ),
+                                )
+                            ShareInboxStorage.saveTrustedTargets(tempDir, targets)
+                            if (iter % 5 == 0) {
+                                val loaded = ShareInboxStorage.loadTrustedTargets(tempDir)
+                                assertTrue("Loaded targets unexpectedly empty", loaded.isNotEmpty())
+                                assertEquals("me", loaded.first().id)
+                            }
+                            if (iter % 10 == 0) {
+                                ShareInboxStorage.sweepExpired(tempDir)
+                            }
+                        }
+                    } catch (error: Throwable) {
+                        failures.add(error)
+                    }
+                }
+            }
+
+        workers.forEach { it.join() }
+        assertTrue(
+            "Expected zero concurrency failures, got: ${failures.joinToString()}",
+            failures.isEmpty(),
+        )
+        val leftoverTemps =
+            ShareInboxStorage.inboxDir(tempDir).listFiles().orEmpty().filter {
+                it.name.endsWith(".tmp")
+            }
+        assertTrue(
+            "Expected zero leftover .tmp files, found: ${leftoverTemps.map { it.name }}",
+            leftoverTemps.isEmpty(),
+        )
+        val finalTargets = ShareInboxStorage.loadTrustedTargets(tempDir)
+        assertEquals(2, finalTargets.size)
+        assertEquals("me", finalTargets.first().id)
     }
 
     @Test

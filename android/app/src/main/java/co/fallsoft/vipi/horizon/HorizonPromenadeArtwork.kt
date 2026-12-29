@@ -478,6 +478,9 @@ fun DrawScope.drawPromenadeFriendCharacter(
     footYPtOverride: Float? = null,
     characterHeightPtOverride: Float? = null,
     isFocused: Boolean = false,
+    selfXPt: Float? = null,
+    otherPeerXsPt: List<Float> = emptyList(),
+    ambientMotionActive: Boolean = !layout.reduceMotion,
 ) {
     val metrics =
         HorizonArchitectureCatalog.promenadeMetrics(layout.canvasHeightPt, layout.expandFraction)
@@ -489,7 +492,8 @@ fun DrawScope.drawPromenadeFriendCharacter(
             layout.reduceMotion,
         )
     val wash = layout.skyWash
-    val cx = (orb.centerXPt + pose.xOffsetPt).dp.toPx()
+    val peerXPt = orb.centerXPt + pose.xOffsetPt
+    val cx = peerXPt.dp.toPx()
     val baseFootYPt = (footYPtOverride ?: metrics.groundYPt) + if (isFocused) 2.5f else 0f
     val footY = (baseFootYPt + pose.bobYPt).dp.toPx()
     val focusScale = if (isFocused) 1.15f else 1f
@@ -499,22 +503,17 @@ fun DrawScope.drawPromenadeFriendCharacter(
     val isNight = isNightWash(wash)
 
     drawPromenadeFriendRipples(orb, wash, cx, footY, w, ripplePhase, ink)
-    // Warm amber rim-light halo harmonizing Mirror character into Dawn / Golden Hour / Night sky
-    val rimR = h * (if (isFocused) 0.78f else 0.60f)
-    val rimCy = footY - h * 0.48f
-    drawCircle(
-        Brush.radialGradient(
-            listOf(
-                Color(wash.windowWarmGlowArgb)
-                    .copy(alpha = if (isFocused) 0.58f else if (isNight) 0.40f else 0.18f),
-                Color.Transparent,
-            ),
-            Offset(cx, rimCy),
-            rimR,
-        ),
-        rimR,
-        Offset(cx, rimCy),
-    )
+    with(HorizonForegroundBuildingPainter) {
+        drawPromenadeRimHalo(
+            cx = cx,
+            footY = footY,
+            h = h,
+            wash = wash,
+            isNight = isNight,
+            isSelf = false,
+            isFocused = isFocused,
+        )
+    }
     if (isFocused) {
         drawOval(
             Color(0xFFFFF8ECL).copy(alpha = if (isNight) 0.74f else 0.82f),
@@ -523,19 +522,32 @@ fun DrawScope.drawPromenadeFriendCharacter(
             style = Stroke(1.6.dp.toPx()),
         )
     }
-    drawOval(
-        Color(wash.structureInkArgb).copy(alpha = if (isNight) 0.42f else 0.24f),
-        Offset(cx - w * 0.48f, footY - h * 0.05f),
-        Size(w * 0.96f, h * 0.12f),
-    )
+    with(HorizonForegroundBuildingPainter) {
+        drawPromenadeContactShadow(
+            cx = cx,
+            footY = footY,
+            w = w,
+            h = h,
+            wash = wash,
+            isNight = isNight,
+        )
+    }
 
     val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(orb.avatarSlot)
     val qMs = MirrorRenderCache.PROMENADE_QUANTIZE_MS
     val quantizedMs =
         if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / qMs) * qMs)
     val viewAngle =
-        if (pose.facingRight) MirrorViewAngle.THREE_QUARTER_RIGHT
-        else MirrorViewAngle.THREE_QUARTER_LEFT
+        HorizonForegroundBuildingPlanner.resolvePeerFacingAngle(
+            peerXPt = peerXPt,
+            selfXPt = selfXPt,
+            otherPeerXsPt = otherPeerXsPt,
+            canvasWidthPt = layout.canvasWidthPt,
+            expandFraction = layout.expandFraction,
+            reduceMotion = layout.reduceMotion,
+            walkFacingRight = pose.facingRight,
+            ambientMotionActive = ambientMotionActive,
+        )
     val identity =
         MirrorIdentityDescriptor(
             revision = 1L,
@@ -565,7 +577,8 @@ fun DrawScope.drawPromenadeFriendCharacter(
         )
     } else {
         val arch = PromenadeFriendArchetype.fromSlot(orb.avatarSlot)
-        scale(if (pose.facingRight) 1f else -1f, 1f, Offset(cx, footY)) {
+        val facingRight = viewAngle == MirrorViewAngle.THREE_QUARTER_RIGHT
+        scale(if (facingRight) 1f else -1f, 1f, Offset(cx, footY)) {
             drawFriendBodyAndHead(arch, cx, footY, w, h, pose.stridePhase, ink, isNight)
         }
     }

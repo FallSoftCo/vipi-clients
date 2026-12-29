@@ -376,8 +376,8 @@ final class HorizonPlus05HardwareTests: XCTestCase {
         )
         XCTAssertTrue((0.78...0.88).contains(collapsed.promenadeFootFraction))
         XCTAssertTrue((0.78...0.88).contains(expanded.promenadeFootFraction))
-        XCTAssertEqual(collapsed.characterHeightPt, 34, accuracy: 0.01)
-        XCTAssertEqual(expanded.characterHeightPt, 64, accuracy: 0.01)
+        XCTAssertEqual(collapsed.characterHeightPt, 40, accuracy: 0.01)
+        XCTAssertEqual(expanded.characterHeightPt, 68, accuracy: 0.01)
 
         let multiPlaces = HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
             primaryPlaceId: "us/ny/nyc/brooklyn/williamsburg",

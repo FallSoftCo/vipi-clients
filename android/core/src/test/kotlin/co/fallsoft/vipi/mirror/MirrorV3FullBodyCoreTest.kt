@@ -661,4 +661,100 @@ class MirrorV3FullBodyCoreTest {
             qRight.layers.first { it.slot == "eyes" }.partId,
         )
     }
+
+    @Test
+    fun profileLeftResolvesToProfileRightAndMirrorsHorizontallyAcrossAll36Species() {
+        val cat = MirrorV3CatalogCodec.CORE_PACK_V3
+        assertEquals(36, cat.species.size)
+        assertEquals(
+            MirrorViewAngle.PROFILE_LEFT,
+            MirrorViewAngle.fromWireName("profile_left"),
+        )
+        assertTrue(MirrorViewAngle.PROFILE_LEFT.isMirroredHorizontal)
+        assertTrue(MirrorViewAngle.THREE_QUARTER_LEFT.isMirroredHorizontal)
+        assertFalse(MirrorViewAngle.PROFILE_RIGHT.isMirroredHorizontal)
+        assertEquals(MirrorViewAngle.PROFILE_RIGHT, MirrorViewAngle.PROFILE_LEFT.effectiveAngle())
+        assertEquals(
+            MirrorViewAngle.THREE_QUARTER_RIGHT,
+            MirrorViewAngle.THREE_QUARTER_LEFT.effectiveAngle(),
+        )
+
+        for (sid in cat.species.keys.sorted()) {
+            val identity =
+                MirrorIdentityDescriptor(
+                    revision = 1L,
+                    speciesId = sid,
+                    parts =
+                        mapOf(
+                            "outfit_outer" to "trench_editorial",
+                            "shoes" to "hiking_boots",
+                            "glasses" to "glasses_round",
+                        ),
+                )
+            val profRight =
+                MirrorLayerGraph.compileScene(
+                    identity = identity,
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.PROFILE_RIGHT,
+                )
+            val profLeft =
+                MirrorLayerGraph.compileScene(
+                    identity = identity,
+                    catalog = cat,
+                    framing = MirrorFraming.FULL_BODY,
+                    viewAngle = MirrorViewAngle.PROFILE_LEFT,
+                )
+            assertTrue("PROFILE_RIGHT failed for $sid: ${profRight.errorReason}", profRight.valid)
+            assertTrue("PROFILE_LEFT failed for $sid: ${profLeft.errorReason}", profLeft.valid)
+            assertEquals(MirrorViewAngle.PROFILE_LEFT, profLeft.viewAngle)
+            assertEquals(
+                "PROFILE_LEFT must resolve to PROFILE_RIGHT for $sid",
+                MirrorViewAngle.PROFILE_RIGHT,
+                profLeft.resolvedViewAngle,
+            )
+            assertTrue(
+                "PROFILE_LEFT must mirror horizontally for $sid",
+                profLeft.mirrorHorizontal,
+            )
+            assertFalse(
+                "PROFILE_LEFT must not fall back to FRONT for $sid",
+                profLeft.usedAngleFallback,
+            )
+            assertEquals(
+                "trench_editorial__prof",
+                profLeft.layers.first { it.slot == "outfit_outer" }.partId,
+            )
+            assertEquals(
+                profRight.layers.firstOrNull { it.slot == "shoes" }?.partId,
+                profLeft.layers.firstOrNull { it.slot == "shoes" }?.partId,
+            )
+            if (sid !in setOf("emperor_penguin", "octopus", "tree_frog")) {
+                assertEquals(
+                    "hiking_boots__prof",
+                    profLeft.layers.first { it.slot == "shoes" }.partId,
+                )
+            }
+            val rGlasses =
+                profRight.layers.first { it.slot == "glasses" }.primitives.map { it.commands }
+            val lGlasses =
+                profLeft.layers.first { it.slot == "glasses" }.primitives.map { it.commands }
+            assertEquals(
+                "PROFILE_LEFT must share @profile_right glasses fit for $sid",
+                rGlasses,
+                lGlasses,
+            )
+            // Verify all 6 turnaround angles compile cleanly across all 36/36 species.
+            for (angle in MirrorViewAngle.entries) {
+                val sc =
+                    MirrorLayerGraph.compileScene(
+                        identity = identity,
+                        catalog = cat,
+                        framing = MirrorFraming.FULL_BODY,
+                        viewAngle = angle,
+                    )
+                assertTrue("$sid @ $angle failed: ${sc.errorReason}", sc.valid)
+            }
+        }
+    }
 }

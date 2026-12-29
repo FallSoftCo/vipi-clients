@@ -454,7 +454,7 @@ final class BroadcastE2eeRoundtripTests: XCTestCase {
             CircleMomentPayload(
                 mediaBlobId: momentBlobId.uppercased(),
                 mediaSha256: String(repeating: "b", count: 64),
-                mimeType: "video/mp4",
+                mimeType: "image/jpeg",
                 widthPx: 480,
                 heightPx: 480,
                 caption: "Golden hour walk",

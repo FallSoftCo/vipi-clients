@@ -119,7 +119,7 @@ enum HorizonFlattenedWorldPainter {
         let scale = max(widthFitScale, heightTargetScale)
         let originX = (safeW - vbW * scale) * 0.5
         let originY = footYPt - walkSceneY * scale
-        let charH = HorizonSceneGeometry.lerpCGFloat(34, 64, e)
+        let charH = HorizonSceneGeometry.lerpCGFloat(40, 68, e)
         return HorizonPlaceSceneViewport(
             scalePtPerUnit: scale,
             originXPt: originX,

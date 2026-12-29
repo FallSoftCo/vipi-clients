@@ -76,17 +76,32 @@ class SpatialStudioLiveUxProofRendererTest {
             }
             assertEquals(38, MirrorStudioCatalog.countCustomizableWardrobeItems(catalog))
 
+            assertEquals(
+                listOf(
+                    MirrorViewAngle.FRONT,
+                    MirrorViewAngle.THREE_QUARTER_RIGHT,
+                    MirrorViewAngle.PROFILE_RIGHT,
+                    MirrorViewAngle.BACK,
+                    MirrorViewAngle.PROFILE_LEFT,
+                    MirrorViewAngle.THREE_QUARTER_LEFT,
+                ),
+                MirrorStudioCatalog.TURNAROUND_RING,
+            )
             var angle = MirrorViewAngle.FRONT
             val visited = mutableSetOf(angle)
-            repeat(5) {
+            repeat(6) {
                 angle = MirrorStudioCatalog.stepTurnaroundAngle(angle, +1)
                 visited += angle
             }
             assertEquals(MirrorViewAngle.FRONT, angle)
-            assertEquals(5, visited.size)
+            assertEquals(6, visited.size)
             assertEquals(
                 MirrorViewAngle.THREE_QUARTER_LEFT,
                 MirrorStudioCatalog.stepTurnaroundAngle(MirrorViewAngle.FRONT, -1),
+            )
+            assertEquals(
+                MirrorViewAngle.PROFILE_LEFT,
+                MirrorStudioCatalog.stepTurnaroundAngle(MirrorViewAngle.BACK, +1),
             )
 
             for (speciesId in listOf("red_fox", "triceratops", "octopus", "barn_owl")) {
@@ -106,6 +121,8 @@ class SpatialStudioLiveUxProofRendererTest {
                             MirrorViewAngle.FRONT,
                             MirrorViewAngle.THREE_QUARTER_RIGHT,
                             MirrorViewAngle.PROFILE_RIGHT,
+                            MirrorViewAngle.PROFILE_LEFT,
+                            MirrorViewAngle.THREE_QUARTER_LEFT,
                         )) {
                         val scene =
                             MirrorLayerGraph.compileScene(

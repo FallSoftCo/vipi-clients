@@ -15,7 +15,6 @@ import co.fallsoft.vipi.mirror.MirrorActiveClipInstance
 import co.fallsoft.vipi.mirror.MirrorAppearance
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.mirror.MirrorRenderCache
-import co.fallsoft.vipi.mirror.MirrorViewAngle
 import kotlin.math.roundToInt
 
 /**
@@ -454,7 +453,7 @@ object HorizonForegroundBuildingPainter {
         val isNight = isNightWash(skyWash)
         val shadowBase = Color(skyWash.structureInkArgb)
         val warmSpillCol = Color(skyWash.windowWarmGlowArgb)
-        val buildingOpacity = if (aloneTimeActive) 0.90f else 0.98f
+        val buildingOpacity = if (aloneTimeActive) 0.85f else 0.91f
 
         for (placement in plan.placements) {
             val building = pack.byId(placement.buildingId) ?: continue
@@ -502,12 +501,114 @@ object HorizonForegroundBuildingPainter {
 
     private val SELF_IDLE_CLIPS = listOf(MirrorActiveClipInstance(clipId = "idle_alive"))
 
+    /**
+     * Single-rect vertical linear-gradient atmospheric depth veil behind the promenade character
+     * plane so characters separate crisply from detailed architectural facades across Dawn, Day,
+     * Golden Hour / Dusk, and Night with zero extra offscreen passes.
+     */
+    internal fun DrawScope.drawPromenadeAtmosphericVeil(
+        placeViewport: HorizonPlaceSceneViewport,
+        skyWash: HorizonSkyWash,
+    ) {
+        val topY =
+            (placeViewport.promenadeFootYPt - placeViewport.characterHeightPt * 1.45f)
+                .dp
+                .toPx()
+                .coerceAtLeast(0f)
+        val bottomY = (placeViewport.promenadeFootYPt + 6f).dp.toPx().coerceAtMost(size.height)
+        if (bottomY <= topY + 1f) return
+        val isNight = isNightWash(skyWash) || skyWash.phase == HorizonSkyPhase.TWILIGHT
+        val (veilColor, peakAlpha, midAlpha) =
+            if (isNight) {
+                Triple(Color(0xFF151228L), 0.30f, 0.22f)
+            } else {
+                when (skyWash.phase) {
+                    HorizonSkyPhase.DAWN -> Triple(Color(0xFFFDF0E6L), 0.24f, 0.16f)
+                    HorizonSkyPhase.DAYLIGHT -> Triple(Color(0xFFFBF7F0L), 0.28f, 0.18f)
+                    HorizonSkyPhase.GOLDEN_HOUR -> Triple(Color(0xFFFFEBD4L), 0.24f, 0.16f)
+                    HorizonSkyPhase.TWILIGHT -> Triple(Color(0xFF151228L), 0.30f, 0.22f)
+                }
+            }
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0.00f to veilColor.copy(alpha = 0f),
+                    0.42f to veilColor.copy(alpha = peakAlpha),
+                    0.78f to veilColor.copy(alpha = midAlpha),
+                    1.00f to veilColor.copy(alpha = 0f),
+                    startY = topY,
+                    endY = bottomY,
+                ),
+            topLeft = Offset(0f, topY),
+            size = Size(size.width, bottomY - topY),
+        )
+    }
+
+    /** Contrast-tuned radial rim halo behind self & peer promenade characters. */
+    internal fun DrawScope.drawPromenadeRimHalo(
+        cx: Float,
+        footY: Float,
+        h: Float,
+        wash: HorizonSkyWash,
+        isNight: Boolean,
+        isSelf: Boolean,
+        isFocused: Boolean,
+    ) {
+        val rimR =
+            h *
+                when {
+                    isFocused -> 0.78f
+                    isSelf -> 0.64f
+                    else -> 0.60f
+                }
+        val rimCy = footY - h * 0.48f
+        val haloColor = if (isNight) Color(wash.windowWarmGlowArgb) else Color(0xFFFFFDF7L)
+        val haloAlpha =
+            when {
+                isFocused -> if (isNight) 0.62f else 0.50f
+                isSelf -> if (isNight) 0.46f else 0.32f
+                else -> if (isNight) 0.42f else 0.26f
+            }
+        drawCircle(
+            brush =
+                Brush.radialGradient(
+                    colors = listOf(haloColor.copy(alpha = haloAlpha), Color.Transparent),
+                    center = Offset(cx, rimCy),
+                    radius = rimR,
+                ),
+            radius = rimR,
+            center = Offset(cx, rimCy),
+        )
+    }
+
+    /** Two-stage grounded ambient occlusion contact shadow (soft penumbra + tight shoe umbra). */
+    internal fun DrawScope.drawPromenadeContactShadow(
+        cx: Float,
+        footY: Float,
+        w: Float,
+        h: Float,
+        wash: HorizonSkyWash,
+        isNight: Boolean,
+    ) {
+        drawOval(
+            color = Color(wash.structureInkArgb).copy(alpha = if (isNight) 0.30f else 0.18f),
+            topLeft = Offset(cx - w * 0.53f, footY - h * 0.06f),
+            size = Size(w * 1.06f, h * 0.14f),
+        )
+        drawOval(
+            color = Color(0xFF261824L).copy(alpha = if (isNight) 0.60f else 0.44f),
+            topLeft = Offset(cx - w * 0.33f, footY - h * 0.035f),
+            size = Size(w * 0.66f, h * 0.08f),
+        )
+    }
+
     fun DrawScope.drawSelfPromenadeCharacter(
         identity: MirrorIdentityDescriptor,
         plan: HorizonForegroundBuildingPlan,
         placeViewport: HorizonPlaceSceneViewport,
         layout: HorizonSceneLayout,
         ripplePhase: Float,
+        visiblePeerXsPt: List<Float> = layout.peerOrbs.map { it.centerXPt },
     ) {
         val selfPlacements = plan.placements.filter { it.isSelf }
         val anchorXs =
@@ -524,42 +625,43 @@ object HorizonForegroundBuildingPainter {
         val quantizedMs =
             if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / qMs) * qMs)
         val appearance = if (isNight) MirrorAppearance.DARK else MirrorAppearance.LIGHT
-        val sprite =
-            MirrorRenderCache.getOrRenderPromenadeSprite(
-                identity = identity,
-                appearance = appearance,
-                activeClips = SELF_IDLE_CLIPS,
-                quantizedMs = quantizedMs,
-                reduceMotion = layout.reduceMotion,
-                viewAngle = MirrorViewAngle.THREE_QUARTER_RIGHT,
-                characterHeightPx = h,
-                density = this,
-            ) ?: return
 
         for (anchorXPt in anchorXs) {
             val cx = anchorXPt.dp.toPx()
             if (cx < -w || cx > size.width + w) continue
-            val rimR = h * 0.64f
-            val rimCy = footY - h * 0.48f
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        colors =
-                            listOf(
-                                Color(wash.windowWarmGlowArgb)
-                                    .copy(alpha = if (isNight) 0.42f else 0.22f),
-                                Color.Transparent,
-                            ),
-                        center = Offset(cx, rimCy),
-                        radius = rimR,
-                    ),
-                radius = rimR,
-                center = Offset(cx, rimCy),
+            val viewAngle =
+                HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                    selfXPt = anchorXPt,
+                    visiblePeerXsPt = visiblePeerXsPt,
+                    canvasWidthPt = layout.canvasWidthPt,
+                )
+            val sprite =
+                MirrorRenderCache.getOrRenderPromenadeSprite(
+                    identity = identity,
+                    appearance = appearance,
+                    activeClips = SELF_IDLE_CLIPS,
+                    quantizedMs = quantizedMs,
+                    reduceMotion = layout.reduceMotion,
+                    viewAngle = viewAngle,
+                    characterHeightPx = h,
+                    density = this,
+                ) ?: continue
+            drawPromenadeRimHalo(
+                cx = cx,
+                footY = footY,
+                h = h,
+                wash = wash,
+                isNight = isNight,
+                isSelf = true,
+                isFocused = false,
             )
-            drawOval(
-                color = Color(wash.structureInkArgb).copy(alpha = if (isNight) 0.42f else 0.24f),
-                topLeft = Offset(cx - w * 0.48f, footY - h * 0.05f),
-                size = Size(w * 0.96f, h * 0.12f),
+            drawPromenadeContactShadow(
+                cx = cx,
+                footY = footY,
+                w = w,
+                h = h,
+                wash = wash,
+                isNight = isNight,
             )
             drawImage(
                 image = sprite.bitmap,

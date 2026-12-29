@@ -858,29 +858,14 @@ private struct HorizonWatercolorBackdropCanvas: View {
                 if let shimmer = layout.wayfinderShimmer {
                     drawWayfinderShimmer(shimmer, phase: phase, in: &context)
                 }
-                if activeStudioScene, let selfIdentity = state.selfMirrorIdentity {
-                    HorizonForegroundBuildingPainter.drawSelfPromenadeCharacter(
-                        identity: selfIdentity,
-                        plan: foregroundPlan,
-                        placeViewport: placeViewport,
-                        layout: layout,
-                        phase: phase,
-                        reduceMotion: reduceMotion,
-                        in: &context
-                    )
-                }
-                let footY: CGFloat? = activeStudioScene ? placeViewport.promenadeFootYPt : nil
-                let charH: CGFloat? = activeStudioScene ? placeViewport.characterHeightPt : nil
-                for orb in alignedPeerOrbs {
-                    HorizonArtworkPainter.drawPromenadeFriendCharacter(
-                        orb, layout: layout, phase: phase,
-                        reduceMotion: reduceMotion,
-                        footYPtOverride: footY,
-                        characterHeightPtOverride: charH,
-                        isFocused: state.focusedPeerId == orb.peerId,
-                        in: &context
-                    )
-                }
+                drawPromenadeCharacters(
+                    metrics: metrics,
+                    phase: phase,
+                    shouldPause: shouldPause,
+                    safeScale: safeScale,
+                    in: &context,
+                    size: size
+                )
             }
         }
         .task(id: cacheKey) {
@@ -917,6 +902,75 @@ private struct HorizonWatercolorBackdropCanvas: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(skyAccessibilityLabel)
+    }
+
+    private func drawPromenadeCharacters(
+        metrics: PromenadeHorizonMetrics,
+        phase: CGFloat,
+        shouldPause: Bool,
+        safeScale: CGFloat,
+        in context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        let hasPromenadeSelf = activeStudioScene && state.selfMirrorIdentity != nil
+        if hasPromenadeSelf || !alignedPeerOrbs.isEmpty {
+            let veilFootY = activeStudioScene ? placeViewport.promenadeFootYPt : metrics.groundYPt
+            let veilCharH = activeStudioScene ? placeViewport.characterHeightPt : metrics.characterHeightPt
+            HorizonArtworkPainter.drawAtmosphericPromenadeVeil(
+                promenadeFootYPt: veilFootY,
+                characterHeightPt: veilCharH,
+                skyWash: layout.skyWash,
+                in: &context,
+                size: size
+            )
+        }
+        let walkedPeerPositions: [(peerId: String, xPt: CGFloat)] = alignedPeerOrbs.map { orb in
+            let pose = HorizonArchitectureCatalog.computeWalkPose(
+                peerId: orb.peerId,
+                expandFraction: layout.expandFraction,
+                ambientPhase: phase,
+                reduceMotion: reduceMotion
+            )
+            return (orb.peerId, orb.centerXPt + pose.xOffsetPt)
+        }
+        let visiblePeerXs = walkedPeerPositions.map(\.xPt)
+        if activeStudioScene, let selfIdentity = state.selfMirrorIdentity {
+            HorizonForegroundBuildingPainter.drawSelfPromenadeCharacter(
+                identity: selfIdentity,
+                plan: foregroundPlan,
+                placeViewport: placeViewport,
+                layout: layout,
+                phase: phase,
+                reduceMotion: reduceMotion,
+                visiblePeerXs: visiblePeerXs,
+                renderScale: safeScale,
+                in: &context
+            )
+        }
+        let selfXPt: CGFloat? =
+            if hasPromenadeSelf {
+                foregroundPlan.selfPlacement.map { CGFloat($0.selfCharacterCenterXPt) }
+                    ?? (foregroundPlan.totalLotCount == 0 ? layout.canvasWidthPt * 0.48 : nil)
+            } else {
+                nil
+            }
+        let footY: CGFloat? = activeStudioScene ? placeViewport.promenadeFootYPt : nil
+        let charH: CGFloat? = activeStudioScene ? placeViewport.characterHeightPt : nil
+        for orb in alignedPeerOrbs {
+            let coXs = walkedPeerPositions.compactMap { $0.peerId == orb.peerId ? nil : $0.xPt }
+            HorizonArtworkPainter.drawPromenadeFriendCharacter(
+                orb, layout: layout, phase: phase,
+                reduceMotion: reduceMotion,
+                footYPtOverride: footY,
+                characterHeightPtOverride: charH,
+                isFocused: state.focusedPeerId == orb.peerId,
+                selfXPt: selfXPt,
+                coOccupantXs: coXs,
+                ambientMotionActive: !shouldPause,
+                renderScale: safeScale,
+                in: &context
+            )
+        }
     }
 
     private func drawStaticBackdrop(

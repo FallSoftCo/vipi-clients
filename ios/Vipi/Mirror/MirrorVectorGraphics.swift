@@ -371,7 +371,7 @@ enum MirrorVectorGraphics {
         return ctx.makeImage()
     }
 
-    private static func drawLayerInCGContext(
+    static func drawLayerInCGContext(
         _ ctx: CGContext,
         layer: MirrorCompiledLayer,
         colorSpace: CGColorSpace

@@ -127,7 +127,7 @@ struct MirrorWardrobeTileItem: Identifiable, Sendable {
     var id: String { "\(slot)-\(part.partId)" }
 }
 
-/// Pure domain taxonomy, 5-angle turntable stepper, 36-species × 7-family grouping, angle-variant
+/// Pure domain taxonomy, 6-angle 360° turntable stepper, 36-species × 7-family grouping, angle-variant
 /// wardrobe deduplication (`__3q` / `__prof` / `__back`), optical crop zone resolver, and
 /// deterministic look randomizer for Floor `-1` `Your Look`.
 enum MirrorStudioCatalog {
@@ -138,7 +138,7 @@ enum MirrorStudioCatalog {
     ]
 
     static let turnaroundRing: [MirrorViewAngle] = [
-        .threeQuarterLeft, .front, .threeQuarterRight, .profileRight, .back
+        .front, .threeQuarterRight, .profileRight, .back, .profileLeft, .threeQuarterLeft
     ]
 
     static let poseClips: [String] = [
@@ -190,7 +190,7 @@ enum MirrorStudioCatalog {
 
     static func stepTurnaroundAngle(_ current: MirrorViewAngle, delta: Int) -> MirrorViewAngle {
         guard delta != 0 else { return current }
-        let idx = turnaroundRing.firstIndex(of: current) ?? 1
+        let idx = turnaroundRing.firstIndex(of: current) ?? 0
         let count = turnaroundRing.count
         let nextIdx = ((idx + delta) % count + count) % count
         return turnaroundRing[nextIdx]

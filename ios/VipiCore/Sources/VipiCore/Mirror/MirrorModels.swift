@@ -454,14 +454,19 @@ public enum MirrorViewAngle: String, Codable, Sendable, CaseIterable {
     case threeQuarterRight = "three_quarter_right"
     case threeQuarterLeft = "three_quarter_left"
     case profileRight = "profile_right"
+    case profileLeft = "profile_left"
     case back
 
     public var isMirroredHorizontal: Bool {
-        self == .threeQuarterLeft
+        self == .threeQuarterLeft || self == .profileLeft
     }
 
     public func effectiveAngle() -> MirrorViewAngle {
-        self == .threeQuarterLeft ? .threeQuarterRight : self
+        switch self {
+        case .threeQuarterLeft: return .threeQuarterRight
+        case .profileLeft: return .profileRight
+        default: return self
+        }
     }
 
     public static func fromWireName(_ raw: String) -> MirrorViewAngle? {

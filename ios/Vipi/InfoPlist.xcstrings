@@ -264,6 +264,94 @@
           }
         }
       }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخ الرسائل الصوتية إلى نصوص خاصة على الجهاز. لا يغادر الصوت هذا الجهاز أبداً."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkribiere Sprachnachrichten privat auf dem Gerät als Untertitel. Audio verlässt dieses Gerät nie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribe voice messages into private on-device captions. Audio never leaves this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcribe mensajes de voz en subtítulos privados en el dispositivo. El audio nunca sale de este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrivez les messages vocaux en sous-titres privés sur l’appareil. L’audio ne quitte jamais cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascrivi i messaggi vocali in sottotitoli privati sul dispositivo. L’audio non lascia mai questo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声メッセージをデバイス上で安全に文字起こしします。音声がこのデバイスから外に出ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 메시지를 기기 내에서 안전하게 자막으로 변환합니다. 오디오는 이 기기를 떠나지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcreva mensagens de voz em legendas privadas no dispositivo. O áudio nunca sai deste dispositivo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcreva mensagens de voz em legendas privadas no dispositivo. O áudio nunca sai deste dispositivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcreva mensagens de voz em legendas privadas no dispositivo. O áudio nunca sai deste dispositivo."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badilisha ujumbe wa sauti kuwa manukuu ya faragha kwenye kifaa. Sauti haiondoki kamwe kwenye kifaa hiki."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设备本地将语音消息转为私密字幕。音频绝不会离开此设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在裝置本機將語音訊息轉為私密字幕。音訊絕不會離開此裝置。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

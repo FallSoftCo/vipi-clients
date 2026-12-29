@@ -514,7 +514,7 @@ enum HorizonForegroundBuildingPainter {
     ) {
         guard !plan.placements.isEmpty else { return }
         let isNight = HorizonArtworkPainter.isNightWash(skyWash)
-        let buildingOpacity: CGFloat = aloneTimeActive ? 0.90 : 0.98
+        let buildingOpacity: CGFloat = aloneTimeActive ? 0.85 : 0.91
 
         for placement in plan.placements {
             guard let building = pack.byId(placement.buildingId) else { continue }
@@ -587,6 +587,8 @@ enum HorizonForegroundBuildingPainter {
         layout: HorizonSceneLayout,
         phase: CGFloat,
         reduceMotion: Bool,
+        visiblePeerXs: [CGFloat] = [],
+        renderScale: CGFloat = 2.0,
         in context: inout GraphicsContext
     ) {
         let selfPlacements = plan.placements.filter(\.isSelf)
@@ -607,70 +609,34 @@ enum HorizonForegroundBuildingPainter {
 
         let qMs = HorizonRenderCache.promenadeQuantizeMs
         let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / qMs) * qMs
-        let scene = HorizonRenderCache.shared.resolvePromenadeScene(
-            identity: identity,
-            appearance: isNight ? .dark : .light,
-            isWalking: false,
-            quantizedMs: quantizedMs,
-            reduceMotion: reduceMotion,
-            viewAngle: .threeQuarterRight
-        )
-        guard scene.valid else { return }
-        let vbW = max(1.0, CGFloat(scene.viewBoxWidth))
-        let vbH = max(1.0, CGFloat(scene.viewBoxHeight))
-        let visFrac = CGFloat((MirrorPolicy.fullBodyGroundY - 18.0) / Double(vbH))
-        let sc = (h / visFrac) / vbH
-        let groundOff = CGFloat(MirrorPolicy.fullBodyGroundY) * sc
-        let flipH = scene.mirrorHorizontal
+        let peerXs: [Float] =
+            !visiblePeerXs.isEmpty
+            ? visiblePeerXs.map { Float($0) }
+            : plan.visiblePeerIds.compactMap { plan.peerCharacterXOverrides[$0] }
 
         for cx in anchorXs {
             if cx < -w || cx > layout.canvasWidthPt + w { continue }
-            let rimR = h * 0.64
-            let rimCy = footY - h * 0.48
-            context.fill(
-                Path(
-                    ellipseIn: CGRect(
-                        x: cx - rimR, y: rimCy - rimR, width: rimR * 2, height: rimR * 2)
-                ),
-                with: .radialGradient(
-                    Gradient(colors: [
-                        HorizonArtworkPainter.color(
-                            wash.windowWarmGlowArgb,
-                            opacity: isNight ? 0.42 : 0.22
-                        ),
-                        .clear
-                    ]),
-                    center: CGPoint(x: cx, y: rimCy),
-                    startRadius: 1,
-                    endRadius: rimR
-                )
+            let viewAngle = HorizonForegroundBuildingPlanner.resolveSelfFacingAngle(
+                selfXPt: Float(cx),
+                visiblePeerXs: peerXs,
+                canvasWidthPt: Float(layout.canvasWidthPt)
             )
-            context.fill(
-                Path(
-                    ellipseIn: CGRect(
-                        x: cx - w * 0.48,
-                        y: footY - h * 0.05,
-                        width: w * 0.96,
-                        height: h * 0.12
-                    )
-                ),
-                with: .color(
-                    HorizonArtworkPainter.color(
-                        wash.structureInkArgb,
-                        opacity: isNight ? 0.42 : 0.24
-                    )
-                )
+            HorizonArtworkPainter.drawPromenadeContactShadowAndHalo(
+                cx: cx, footY: footY, w: w, h: h, wash: wash, isSelf: true, isFocused: false, in: &context
             )
-            var charCtx = context
-            charCtx.translateBy(x: cx - vbW * sc * 0.5, y: footY - groundOff)
-            charCtx.scaleBy(x: sc, y: sc)
-            if flipH {
-                charCtx.translateBy(x: vbW, y: 0)
-                charCtx.scaleBy(x: -1, y: 1)
-            }
-            for layer in scene.layers where layer.slot != "bg_shape" && layer.slot != "shadow_ground" {
-                MirrorCompiledSceneCanvasView.drawLayer(layer, into: charCtx)
-            }
+            _ = HorizonArtworkPainter.drawCachedPromenadeCharacterSprite(
+                identity: identity,
+                appearance: isNight ? .dark : .light,
+                isWalking: false,
+                quantizedMs: quantizedMs,
+                reduceMotion: reduceMotion,
+                viewAngle: viewAngle,
+                cx: cx,
+                footY: footY,
+                characterHeightPt: h,
+                renderScale: renderScale,
+                in: &context
+            )
         }
     }
 }

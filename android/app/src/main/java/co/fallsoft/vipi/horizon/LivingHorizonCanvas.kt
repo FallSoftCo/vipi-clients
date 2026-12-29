@@ -515,6 +515,7 @@ fun LivingHorizonCanvas(
                         foregroundPlan = foregroundPlan,
                         alignedPeerOrbs = alignedPeerOrbs,
                         effectivePanOffsetPt = effectivePanPt,
+                        ambientMotionActive = !pauseAmbient,
                     ),
             )
             HorizonInteractiveOverlayLayer(
@@ -601,6 +602,7 @@ private data class HorizonBackdropRenderModel(
     val foregroundPlan: HorizonForegroundBuildingPlan,
     val alignedPeerOrbs: List<HorizonPeerOrbLayout>,
     val effectivePanOffsetPt: Float,
+    val ambientMotionActive: Boolean,
 )
 
 private fun resolveEffectiveTimezoneStops(
@@ -739,6 +741,37 @@ private fun HorizonBackdropCanvas(
                                 },
                         )
                     }
+                    if (model.activeStudioScene) {
+                        with(HorizonForegroundBuildingPainter) {
+                            drawPromenadeAtmosphericVeil(
+                                placeViewport = model.placeViewport,
+                                skyWash = layout.skyWash,
+                            )
+                        }
+                    }
+                    val walkedPeerXsPt =
+                        model.alignedPeerOrbs.map { orb ->
+                            val pose =
+                                HorizonArchitectureCatalog.computeWalkPose(
+                                    orb.peerId,
+                                    layout.expandFraction,
+                                    ripplePhase,
+                                    layout.reduceMotion,
+                                )
+                            orb.peerId to (orb.centerXPt + pose.xOffsetPt)
+                        }
+                    val visiblePeerXsPt = walkedPeerXsPt.map { it.second }
+                    val selfCharacterXPt =
+                        if (model.activeStudioScene && state.selfMirrorIdentity != null) {
+                            model.foregroundPlan.selfPlacement?.selfCharacterCenterXPt
+                                ?: if (model.foregroundPlan.totalLotCount == 0) {
+                                    layout.canvasWidthPt * 0.48f
+                                } else {
+                                    null
+                                }
+                        } else {
+                            null
+                        }
                     if (model.activeStudioScene && state.selfMirrorIdentity != null) {
                         with(HorizonForegroundBuildingPainter) {
                             drawSelfPromenadeCharacter(
@@ -747,6 +780,7 @@ private fun HorizonBackdropCanvas(
                                 placeViewport = model.placeViewport,
                                 layout = layout,
                                 ripplePhase = ripplePhase,
+                                visiblePeerXsPt = visiblePeerXsPt,
                             )
                         }
                     }
@@ -758,6 +792,12 @@ private fun HorizonBackdropCanvas(
                             footYPtOverride = model.promenadeFootYPt,
                             characterHeightPtOverride = model.characterHeightPt,
                             isFocused = state.focusedPeerId == orb.peerId,
+                            selfXPt = selfCharacterXPt,
+                            otherPeerXsPt =
+                                walkedPeerXsPt.mapNotNull { (peerId, xPt) ->
+                                    if (peerId != orb.peerId) xPt else null
+                                },
+                            ambientMotionActive = model.ambientMotionActive,
                         )
                     }
                 }

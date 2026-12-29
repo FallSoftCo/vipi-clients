@@ -556,4 +556,40 @@ import XCTest
         XCTAssertGreaterThanOrEqual(fitted.height, 44)
         XCTAssertLessThan(fitted.height, 600)
     }
+
+    func testPracticeLanguageChatFallsBackToKnownLanguageWhenTargetOfflineSttMissing() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        // Only knownLanguage ("en") offline STT is installed; targetLanguage ("es") is missing.
+        let engine = BilingualOfflineEngine(supported: ["en"])
+        let coord = VoiceTranscriptCoordinator()
+        let controller = VoiceNoteTranscriptController(
+            attachmentID: UUID().uuidString.lowercased(),
+            languageCode: "es",
+            knownLanguage: "en",
+            durationMs: 2_000,
+            isTrusted: true,
+            isEnabled: true,
+            vault: nil,
+            immersion: nil,
+            engine: engine,
+            coordinator: coord
+        )
+        await controller.evaluateCapability()
+        XCTAssertTrue(controller.canOfferCaptions, "Caption CTA must fall back to installed knownLanguage 'en'")
+        XCTAssertEqual(controller.activeLanguageCode, "en")
+        XCTAssertNil(controller.alternateLanguageCode)
+
+        let audio = try makeTempAudio(in: folder, name: "fallback-en.m4a")
+        controller.toggleExpanded { audio }
+        try await waitUntil {
+            if case .ready(let meta) = controller.uiState {
+                return meta.languageCode == "en" && meta.fullText == "Good morning"
+            }
+            return false
+        }
+        XCTAssertEqual(engine.calledLanguages, ["en"])
+    }
 }

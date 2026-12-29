@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import SwiftUI
+import UIKit
 import VipiCore
 
 /// Immutable invalidation key for the offscreen static Horizon world backdrop `CGImage`.
@@ -170,12 +171,24 @@ public struct HorizonCachedBackdropSnapshot: Sendable {
     public let scale: CGFloat
 }
 
+/// Cached rasterized promenade character sprite with baked editorial storybook paper-cut outer rim.
+public struct HorizonCachedPromenadeSprite: Sendable {
+    public let image: CGImage
+    public let scale: CGFloat
+    public let fgWidthPx: Int
+    public let fgHeightPx: Int
+    public let padPx: Int
+    public let byteCount: Int
+}
+
 /// Thread-safe bounded LRU cache for tiled grain `CGImage` patterns, compiled Mirror promenade
-/// scenes, and offscreen static Horizon backdrops.
+/// scenes, rasterized promenade character sprites, and offscreen static Horizon backdrops.
 /// Swift 6 strict-concurrency clean (`CGImage` and `MirrorCompiledScene` are immutable & `Sendable`).
 public final class HorizonRenderCache: @unchecked Sendable {
     public static let shared = HorizonRenderCache()
     public static let promenadeQuantizeMs: Int64 = 100
+    public static let maxPromenadeSpriteEntries = 64
+    public static let maxPromenadeSpriteBytes = 20 * 1024 * 1024
 
     private struct GrainTileKey: Hashable {
         let kind: UInt8
@@ -209,18 +222,47 @@ public final class HorizonRenderCache: @unchecked Sendable {
         }
     }
 
+    private struct PromenadeSpriteKey: Hashable {
+        let sceneKey: PromenadeSceneKey
+        let widthBucketPx: Int
+        let heightBucketPx: Int
+        let scaleMilli: Int
+    }
+
     private let maxBackdropEntries = 6
     private let maxPromenadeSceneEntries = 64
     private let lock = NSLock()
+    private var memoryWarningObserver: NSObjectProtocol?
     private var grainTiles: [GrainTileKey: CGImage] = [:]
     private var backdrops: [HorizonBackdropCacheKey: CGImage] = [:]
     private var backdropOrder: [HorizonBackdropCacheKey] = []
     private var promenadeScenes: [PromenadeSceneKey: MirrorCompiledScene] = [:]
     private var promenadeSceneOrder: [PromenadeSceneKey] = []
+    private var promenadeSprites: [PromenadeSpriteKey: HorizonCachedPromenadeSprite] = [:]
+    private var promenadeSpriteOrder: [PromenadeSpriteKey] = []
+    private var promenadeSpriteBytes = 0
     private var backdropHits = 0
     private var backdropMisses = 0
     private var sceneHits = 0
     private var sceneMisses = 0
+    private var spriteHits = 0
+    private var spriteMisses = 0
+
+    public init() {
+        memoryWarningObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.handleMemoryWarning()
+        }
+    }
+
+    deinit {
+        if let memoryWarningObserver {
+            NotificationCenter.default.removeObserver(memoryWarningObserver)
+        }
+    }
 
     public var cachedGrainTileCount: Int {
         lock.lock()
@@ -238,6 +280,18 @@ public final class HorizonRenderCache: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return promenadeScenes.count
+    }
+
+    public var cachedPromenadeSpriteCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return promenadeSprites.count
+    }
+
+    public var cachedPromenadeSpriteBytes: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return promenadeSpriteBytes
     }
 
     public var backdropCacheHits: Int {
@@ -264,6 +318,43 @@ public final class HorizonRenderCache: @unchecked Sendable {
         return sceneMisses
     }
 
+    public var promenadeSpriteCacheHits: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return spriteHits
+    }
+
+    public var promenadeSpriteCacheMisses: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return spriteMisses
+    }
+
+    public func handleMemoryWarning() {
+        lock.lock()
+        defer { lock.unlock() }
+        backdrops.removeAll()
+        backdropOrder.removeAll()
+        promenadeScenes.removeAll()
+        promenadeSceneOrder.removeAll()
+        promenadeSprites.removeAll()
+        promenadeSpriteOrder.removeAll()
+        promenadeSpriteBytes = 0
+    }
+
+    public func clearAllForAccountErasure() {
+        lock.lock()
+        defer { lock.unlock() }
+        grainTiles.removeAll()
+        backdrops.removeAll()
+        backdropOrder.removeAll()
+        promenadeScenes.removeAll()
+        promenadeSceneOrder.removeAll()
+        promenadeSprites.removeAll()
+        promenadeSpriteOrder.removeAll()
+        promenadeSpriteBytes = 0
+    }
+
     public func clearForTests() {
         lock.lock()
         defer { lock.unlock() }
@@ -272,10 +363,15 @@ public final class HorizonRenderCache: @unchecked Sendable {
         backdropOrder.removeAll()
         promenadeScenes.removeAll()
         promenadeSceneOrder.removeAll()
+        promenadeSprites.removeAll()
+        promenadeSpriteOrder.removeAll()
+        promenadeSpriteBytes = 0
         backdropHits = 0
         backdropMisses = 0
         sceneHits = 0
         sceneMisses = 0
+        spriteHits = 0
+        spriteMisses = 0
     }
 
     /// Returns a cached compiled `MirrorCompiledScene` for Horizon promenade characters, eliminating
@@ -341,6 +437,208 @@ public final class HorizonRenderCache: @unchecked Sendable {
         promenadeSceneOrder.append(key)
         lock.unlock()
         return compiled
+    }
+
+    /// Returns a cached rasterized promenade character `CGImage` sprite with a baked outer-silhouette
+    /// editorial storybook paper-cut rim, eliminating per-frame vector redraws during 60/120 Hz frames.
+    public func resolvePromenadeSprite(
+        identity: MirrorIdentityDescriptor,
+        appearance: MirrorAppearance,
+        isWalking: Bool,
+        quantizedMs: Int64,
+        reduceMotion: Bool,
+        viewAngle: MirrorViewAngle,
+        targetWidthPt: CGFloat,
+        targetHeightPt: CGFloat,
+        scale: CGFloat
+    ) -> HorizonCachedPromenadeSprite? {
+        guard targetWidthPt.isFinite, targetHeightPt.isFinite, targetWidthPt > 1, targetHeightPt > 1 else {
+            return nil
+        }
+        let safeScale = (scale.isFinite && scale > 0) ? min(max(scale, 1), 3) : 2
+        let rawW = min(max(Int(ceil(targetWidthPt * safeScale)), 16), 512)
+        let rawH = min(max(Int(ceil(targetHeightPt * safeScale)), 16), 512)
+        let widthBucketPx = ((rawW + 1) / 2) * 2
+        let heightBucketPx = ((rawH + 1) / 2) * 2
+        let scaleMilli = Int((safeScale * 1000).rounded())
+        let sceneKey = PromenadeSceneKey(
+            identity: identity,
+            appearance: appearance,
+            isWalking: isWalking,
+            quantizedMs: quantizedMs,
+            reduceMotion: reduceMotion,
+            viewAngle: viewAngle
+        )
+        let key = PromenadeSpriteKey(
+            sceneKey: sceneKey,
+            widthBucketPx: widthBucketPx,
+            heightBucketPx: heightBucketPx,
+            scaleMilli: scaleMilli
+        )
+        lock.lock()
+        if let cached = promenadeSprites[key] {
+            spriteHits += 1
+            if let idx = promenadeSpriteOrder.firstIndex(of: key) {
+                promenadeSpriteOrder.remove(at: idx)
+                promenadeSpriteOrder.append(key)
+            }
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        let scene = resolvePromenadeScene(
+            identity: identity,
+            appearance: appearance,
+            isWalking: isWalking,
+            quantizedMs: quantizedMs,
+            reduceMotion: reduceMotion,
+            viewAngle: viewAngle
+        )
+        guard scene.valid,
+            let rendered = Self.rasterizePromenadeSprite(
+                scene: scene,
+                appearance: appearance,
+                fgWidthPx: widthBucketPx,
+                fgHeightPx: heightBucketPx,
+                scale: safeScale
+            )
+        else { return nil }
+
+        lock.lock()
+        if let existing = promenadeSprites[key] {
+            spriteHits += 1
+            if let idx = promenadeSpriteOrder.firstIndex(of: key) {
+                promenadeSpriteOrder.remove(at: idx)
+                promenadeSpriteOrder.append(key)
+            }
+            lock.unlock()
+            return existing
+        }
+        spriteMisses += 1
+        while !promenadeSpriteOrder.isEmpty
+            && (promenadeSpriteOrder.count >= Self.maxPromenadeSpriteEntries
+                || promenadeSpriteBytes + rendered.byteCount > Self.maxPromenadeSpriteBytes)
+        {
+            let evictKey = promenadeSpriteOrder.removeFirst()
+            if let evicted = promenadeSprites.removeValue(forKey: evictKey) {
+                promenadeSpriteBytes = max(0, promenadeSpriteBytes - evicted.byteCount)
+            }
+        }
+        promenadeSprites[key] = rendered
+        promenadeSpriteOrder.append(key)
+        promenadeSpriteBytes += rendered.byteCount
+        lock.unlock()
+        return rendered
+    }
+
+    private static func rasterizePromenadeSprite(
+        scene: MirrorCompiledScene,
+        appearance: MirrorAppearance,
+        fgWidthPx: Int,
+        fgHeightPx: Int,
+        scale: CGFloat
+    ) -> HorizonCachedPromenadeSprite? {
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+        guard
+            let fgCtx = CGContext(
+                data: nil,
+                width: fgWidthPx,
+                height: fgHeightPx,
+                bitsPerComponent: 8,
+                bytesPerRow: fgWidthPx * 4,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo
+            )
+        else { return nil }
+
+        // Flip Y into top-down SVG viewBox space so `fgImage` row 0 is visual top (right-side up).
+        fgCtx.translateBy(x: 0, y: CGFloat(fgHeightPx))
+        fgCtx.scaleBy(x: 1, y: -1)
+        fgCtx.setAllowsAntialiasing(true)
+        fgCtx.setShouldAntialias(true)
+
+        let vbW = max(1.0, CGFloat(scene.viewBoxWidth))
+        let vbH = max(1.0, CGFloat(scene.viewBoxHeight))
+        let fitScale = min(CGFloat(fgWidthPx) / vbW, CGFloat(fgHeightPx) / vbH)
+        let ox = (CGFloat(fgWidthPx) - vbW * fitScale) * 0.5
+        let oy = (CGFloat(fgHeightPx) - vbH * fitScale) * 0.5
+        fgCtx.translateBy(x: ox, y: oy)
+        fgCtx.scaleBy(x: fitScale, y: fitScale)
+        if scene.mirrorHorizontal {
+            fgCtx.translateBy(x: vbW, y: 0)
+            fgCtx.scaleBy(x: -1, y: 1)
+        }
+        for layer in scene.layers where layer.slot != "bg_shape" && layer.slot != "shadow_ground" {
+            MirrorVectorGraphics.drawLayerInCGContext(fgCtx, layer: layer, colorSpace: colorSpace)
+        }
+        guard let fgImage = fgCtx.makeImage() else { return nil }
+
+        let padPx = max(2, Int(ceil(3.0 * scale)))
+        let outW = fgWidthPx + padPx * 2
+        let outH = fgHeightPx + padPx * 2
+        guard
+            let outCtx = CGContext(
+                data: nil,
+                width: outW,
+                height: outH,
+                bitsPerComponent: 8,
+                bytesPerRow: outW * 4,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo
+            )
+        else { return nil }
+        outCtx.setAllowsAntialiasing(true)
+        outCtx.setShouldAntialias(true)
+
+        // Unflipped CoreGraphics coordinates (+Y up): both `clip(to:mask:)` and `draw(_:in:)`
+        // orient `fgImage` right-side up; visual downward offset subtracts from `origin.y`.
+        let fullRect = CGRect(x: 0, y: 0, width: CGFloat(outW), height: CGFloat(outH))
+        let fgRect = CGRect(
+            x: CGFloat(padPx), y: CGFloat(padPx), width: CGFloat(fgWidthPx), height: CGFloat(fgHeightPx))
+        let isDark = (appearance == .dark || appearance == .increasedContrastDark)
+        let rimRadius = isDark ? min(max(1.35 * scale, 1.5), 4.0) : min(max(1.45 * scale, 1.5), 4.5)
+        let rimAlpha: CGFloat = isDark ? 0.58 : 0.82
+        let rimR: CGFloat = isDark ? (244.0 / 255.0) : 1.0
+        let rimG: CGFloat = isDark ? (232.0 / 255.0) : (251.0 / 255.0)
+        let rimB: CGFloat = isDark ? (210.0 / 255.0) : (243.0 / 255.0)
+
+        outCtx.saveGState()
+        outCtx.setAlpha(rimAlpha)
+        outCtx.beginTransparencyLayer(auxiliaryInfo: nil)
+        for step in 0..<8 {
+            let theta = CGFloat(step) * (.pi / 4.0)
+            let offsetRect = fgRect.offsetBy(dx: cos(theta) * rimRadius, dy: sin(theta) * rimRadius)
+            outCtx.saveGState()
+            outCtx.clip(to: offsetRect, mask: fgImage)
+            outCtx.setFillColor(red: rimR, green: rimG, blue: rimB, alpha: 1.0)
+            outCtx.fill(fullRect)
+            outCtx.restoreGState()
+        }
+        outCtx.endTransparencyLayer()
+        outCtx.restoreGState()
+
+        if !isDark {
+            outCtx.saveGState()
+            let groundRect = fgRect.offsetBy(dx: 0, dy: -0.9 * scale)
+            outCtx.clip(to: groundRect, mask: fgImage)
+            outCtx.setFillColor(red: 42.0 / 255.0, green: 24.0 / 255.0, blue: 36.0 / 255.0, alpha: 0.18)
+            outCtx.fill(fullRect)
+            outCtx.restoreGState()
+        }
+
+        outCtx.draw(fgImage, in: fgRect)
+        guard let finalImage = outCtx.makeImage() else { return nil }
+        let byteCount = max(1, finalImage.bytesPerRow * finalImage.height)
+        return HorizonCachedPromenadeSprite(
+            image: finalImage,
+            scale: scale,
+            fgWidthPx: fgWidthPx,
+            fgHeightPx: fgHeightPx,
+            padPx: padPx,
+            byteCount: byteCount
+        )
     }
 
     /// Generates & caches a seamless periodic tiled paper grain `CGImage` once per `(inkArgb, alpha)`.

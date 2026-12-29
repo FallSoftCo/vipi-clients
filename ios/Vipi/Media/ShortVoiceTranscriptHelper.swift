@@ -29,7 +29,7 @@ enum ShortVoiceTranscriptHelper: Sendable {
         audioURL: URL,
         durationMs: Int64,
         candidateLanguageCodes: [String],
-        engine: any VoiceNoteTranscriptEngine = AppleOfflineVoiceTranscriber(),
+        engine: any VoiceNoteTranscriptEngine = AppleOfflineVoiceTranscriber(allowAuthorizationPrompt: false),
         timeoutSeconds: TimeInterval = VoiceNoteTranscriptCore.senderTranscriptBudgetSeconds
     ) async -> (preview: String, lang: String)? {
         guard durationMs > 0,
