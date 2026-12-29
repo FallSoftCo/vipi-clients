@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "description": "Canonical cross-platform golden vectors for Wave 2 IntelligibilityIpaDiffCore (OS ASR IPA contrast diff, ImmersionReaderView Karaoke Read-Aloud cursor, and Photo Vision blur-to-recall evaluation).",
+  "ipa_diff_vectors": [
+    {
+      "name": "spanish_trill_vs_tap_perro_pero",
+      "intended_text": "perro",
+      "heard_text": "pero",
+      "intended_ipa": "/ˈpe.ro/",
+      "heard_ipa": "/ˈpe.ɾo/",
+      "expected_exact": false,
+      "expected_score": 0.75,
+      "expected_contrast_kind": "substitution",
+      "expected_intended_phone": "r",
+      "expected_heard_phone": "ɾ"
+    },
+    {
+      "name": "french_rounded_front_u_vs_back_u",
+      "intended_text": "tu",
+      "heard_text": "tout",
+      "intended_ipa": "/ty/",
+      "heard_ipa": "/tu/",
+      "expected_exact": false,
+      "expected_score": 0.5,
+      "expected_contrast_kind": "substitution",
+      "expected_intended_phone": "y",
+      "expected_heard_phone": "u"
+    },
+    {
+      "name": "japanese_geminate_or_long_vowel_preserved_as_single_unit",
+      "intended_text": "おばあさん",
+      "heard_text": "おばさん",
+      "intended_ipa": "/o.baː.saɴ/",
+      "heard_ipa": "/o.ba.saɴ/",
+      "expected_exact": false,
+      "expected_score": 0.833333,
+      "expected_contrast_kind": "substitution",
+      "expected_intended_phone": "aː",
+      "expected_heard_phone": "a"
+    },
+    {
+      "name": "final_consonant_deletion_english",
+      "intended_text": "cat",
+      "heard_text": "ca",
+      "intended_ipa": "/kʰæt/",
+      "heard_ipa": "/kʰæ/",
+      "expected_exact": false,
+      "expected_score": 0.666667,
+      "expected_contrast_kind": "deletion",
+      "expected_intended_phone": "t",
+      "expected_heard_phone": null
+    },
+    {
+      "name": "exact_match_ignores_punctuation_and_case",
+      "intended_text": "¿Dónde estás?",
+      "heard_text": "dónde estás",
+      "intended_ipa": "/ˈdonde esˈtas/",
+      "heard_ipa": "/donde estas/",
+      "expected_exact": true,
+      "expected_score": 1.0,
+      "expected_contrast_kind": null,
+      "expected_intended_phone": null,
+      "expected_heard_phone": null
+    }
+  ],
+  "karaoke_cursor_vectors": [
+    {
+      "name": "advances_monotonically_on_clean_prefix",
+      "expected_words": ["Hoy", "vamos", "al", "mercado", "juntos."],
+      "spoken_transcript": "hoy vamos al",
+      "current_cursor": 0,
+      "lookahead": 3,
+      "expected_next_cursor": 3,
+      "expected_newly_cleared": [0, 1, 2],
+      "expected_completed_fraction": 0.6
+    },
+    {
+      "name": "skips_single_missed_filler_within_lookahead",
+      "expected_words": ["El", "café", "está", "muy", "caliente."],
+      "spoken_transcript": "café caliente",
+      "current_cursor": 0,
+      "lookahead": 3,
+      "expected_next_cursor": 5,
+      "expected_newly_cleared": [0, 1, 2, 3, 4],
+      "expected_completed_fraction": 1.0
+    },
+    {
+      "name": "does_not_jump_past_lookahead_window",
+      "expected_words": ["uno", "dos", "tres", "cuatro", "cinco", "seis"],
+      "spoken_transcript": "seis",
+      "current_cursor": 0,
+      "lookahead": 3,
+      "expected_next_cursor": 0,
+      "expected_newly_cleared": [],
+      "expected_completed_fraction": 0.0
+    },
+    {
+      "name": "diacritic_forgiving_match_for_asr_transcripts",
+      "expected_words": ["Mañana", "lloverá"],
+      "spoken_transcript": "manana llovera",
+      "current_cursor": 0,
+      "lookahead": 3,
+      "expected_next_cursor": 2,
+      "expected_newly_cleared": [0, 1],
+      "expected_completed_fraction": 1.0
+    }
+  ],
+  "blur_recall_vectors": [
+    { "name": "exact_match_case_and_punct", "target": "El café!", "attempt": "el café", "expected_outcome": "exact" },
+    { "name": "close_diacritic_hint", "target": "café", "attempt": "cafe", "expected_outcome": "close_diacritic" },
+    { "name": "wrong_word_retry", "target": "manzana", "attempt": "naranja", "expected_outcome": "retry" },
+    { "name": "empty_attempt_retry", "target": "agua", "attempt": "   ", "expected_outcome": "retry" }
+  ]
+}
