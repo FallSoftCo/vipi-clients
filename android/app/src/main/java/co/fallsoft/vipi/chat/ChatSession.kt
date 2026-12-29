@@ -19,6 +19,7 @@ import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.crypto.VaultWorkRunner
 import co.fallsoft.vipi.etiquette.LocalRoutineEngine
 import co.fallsoft.vipi.etiquette.LocalRoutineSchedule
@@ -65,6 +66,64 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+
+internal fun readSessionSnapshotFromStore(
+    history: ConversationHistory?,
+    store: VaultStore?,
+    blocked: Set<UUID>,
+    isGuest: Boolean,
+): ChatSession.ReloadedSessionSnapshot {
+    val loadedThreads = history?.threads() ?: emptyList()
+    if (store == null) {
+        return ChatSession.ReloadedSessionSnapshot(
+            loadedThreads,
+            emptyMap(),
+            emptyMap(),
+            emptySet(),
+            emptySet(),
+            emptyMap(),
+        )
+    }
+    val guestLocalCount =
+        if (!isGuest || history == null) 0
+        else
+            loadedThreads.sumOf { thread ->
+                history.messages(thread.peer, limit = 32).count {
+                    !it.features.isNonTimelineEvent &&
+                        it.outgoing &&
+                        it.state !in setOf("failed", "expired")
+                }
+            }
+    return store.transaction {
+        val names = mutableMapOf<UUID, String>()
+        val usernames = mutableMapOf<UUID, String>()
+        for (id in store.ids("imported-peer")) {
+            val row =
+                JSONObject(requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8))
+            val peerId = UUID.fromString(id)
+            val (displayName, username) = parseImportedPeerFields(row)
+            if (displayName != null) names[peerId] = displayName
+            if (username != null) usernames[peerId] = username
+        }
+        val classified = MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
+        val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
+        val routineConfig = LocalRoutineStore.readConfigInTransaction(store)
+        val routineHints = LocalRoutineStore.allPeerRoutineHintsInTransaction(store)
+        val tzHints = PeerTimezoneStore.allPeerTimezonesInTransaction(store)
+        ChatSession.ReloadedSessionSnapshot(
+            threads = loadedThreads,
+            importedNames = names.toMap(),
+            importedUsernames = usernames.toMap(),
+            acceptedPeers = classified.first,
+            pendingRequestPeers = classified.second,
+            directListPrefs = listPrefs,
+            localRoutineConfig = routineConfig,
+            peerRoutineHints = routineHints,
+            peerTimezoneHints = tzHints,
+            localGuestOutgoingCount = guestLocalCount,
+        )
+    }
+}
 
 internal fun parseImportedPeerFields(row: JSONObject): Pair<String?, String?> {
     val displayName = if (row.isNull("display_name")) null else row.optString("display_name")
@@ -823,61 +882,8 @@ internal class ChatSession(
         history: ConversationHistory?,
         store: MessageVault?,
         blocked: Set<UUID>,
-    ): ReloadedSessionSnapshot {
-        val loadedThreads = history?.threads() ?: emptyList()
-        if (store == null) {
-            return ReloadedSessionSnapshot(
-                loadedThreads,
-                emptyMap(),
-                emptyMap(),
-                emptySet(),
-                emptySet(),
-                emptyMap(),
-            )
-        }
-        return store.transaction {
-            val names = mutableMapOf<UUID, String>()
-            val usernames = mutableMapOf<UUID, String>()
-            for (id in store.ids("imported-peer")) {
-                val row =
-                    JSONObject(
-                        requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8)
-                    )
-                val peerId = UUID.fromString(id)
-                val (displayName, username) = parseImportedPeerFields(row)
-                if (displayName != null) names[peerId] = displayName
-                if (username != null) usernames[peerId] = username
-            }
-            val classified =
-                MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
-            val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
-            val routineConfig = LocalRoutineStore.readConfigInTransaction(store)
-            val routineHints = LocalRoutineStore.allPeerRoutineHintsInTransaction(store)
-            val tzHints = PeerTimezoneStore.allPeerTimezonesInTransaction(store)
-            val guestLocalCount =
-                if (!isGuest || history == null) 0
-                else
-                    loadedThreads.sumOf { thread ->
-                        history.messages(thread.peer, limit = 32).count {
-                            !it.features.isNonTimelineEvent &&
-                                it.outgoing &&
-                                it.state !in setOf("failed", "expired")
-                        }
-                    }
-            ReloadedSessionSnapshot(
-                threads = loadedThreads,
-                importedNames = names.toMap(),
-                importedUsernames = usernames.toMap(),
-                acceptedPeers = classified.first,
-                pendingRequestPeers = classified.second,
-                directListPrefs = listPrefs,
-                localRoutineConfig = routineConfig,
-                peerRoutineHints = routineHints,
-                peerTimezoneHints = tzHints,
-                localGuestOutgoingCount = guestLocalCount,
-            )
-        }
-    }
+    ): ReloadedSessionSnapshot =
+        readSessionSnapshotFromStore(history, store, blocked, isGuest = isGuest)
 
     internal fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
         threads = snapshot.threads

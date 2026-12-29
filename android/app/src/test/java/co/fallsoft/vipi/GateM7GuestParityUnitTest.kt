@@ -7,11 +7,15 @@ import co.fallsoft.vipi.auth.GuestSessionRecord
 import co.fallsoft.vipi.auth.GuestSessionStore
 import co.fallsoft.vipi.auth.IdentityOnboardingPolicy
 import co.fallsoft.vipi.auth.effectiveGuestOutboundCount
+import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.GUEST_PEER_REFRESH_TTL_MS
+import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.UnknownSenderBackfillRequest
 import co.fallsoft.vipi.chat.drainUnknownSenderBatches
 import co.fallsoft.vipi.chat.isPeerContactStaleForRefresh
+import co.fallsoft.vipi.chat.readSessionSnapshotFromStore
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PrivateRecordKeyProvider
 import co.fallsoft.vipi.crypto.PrivateRecordStorage
@@ -507,5 +511,78 @@ class GateM7GuestParityUnitTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun readSessionSnapshotForGuestWithThreadsNeverNestsVaultTransactionsAndCountsOutgoing() {
+        val account = UUID.randomUUID()
+        val peer = UUID.randomUUID()
+        val nowMs = 1_798_437_600_000L
+        val vault = TestVaultStore(account)
+        val journal = MessageJournal(vault)
+        val history = ConversationHistory(vault)
+
+        val incomingId = UUID.randomUUID()
+        val incomingEnv = ChatEnvelope(incomingId, peer, account, nowMs, 3, ByteArray(48) { 1 })
+        journal.receive(
+            incomingEnv,
+            nowMs,
+            serverAcceptedAtMs = nowMs,
+            validateRoute = {},
+        ) { _, _ ->
+            JSONObject()
+                .put("version", 1)
+                .put("id", incomingId.toString())
+                .put("sender", peer.toString())
+                .put("recipient", account.toString())
+                .put("createdAt", nowMs)
+                .put("text", "Hello from host")
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+        }
+
+        val acceptedOutId = UUID.randomUUID()
+        journal.queue(
+            id = acceptedOutId,
+            recipient = peer,
+            text = "Guest ping 1",
+            createdAt = nowMs + 1_000L,
+            now = nowMs + 1_000L,
+        ) { _ ->
+            3 to ByteArray(48) { 2 }
+        }
+        journal.applyStatus(acceptedOutId, "accepted", serverAcceptedAtMs = nowMs + 1_500L)
+
+        val failedOutId = UUID.randomUUID()
+        journal.queue(
+            id = failedOutId,
+            recipient = peer,
+            text = "Guest failed ping",
+            createdAt = nowMs + 2_000L,
+            now = nowMs + 2_000L,
+        ) { _ ->
+            3 to ByteArray(48) { 3 }
+        }
+        journal.applyStatus(failedOutId, "failed")
+
+        val guestSnapshot =
+            readSessionSnapshotFromStore(
+                history = history,
+                store = vault,
+                blocked = emptySet(),
+                isGuest = true,
+            )
+        assertEquals(1, guestSnapshot.threads.size)
+        assertEquals(1, guestSnapshot.localGuestOutgoingCount)
+        assertTrue(peer in guestSnapshot.acceptedPeers)
+
+        val fullAccountSnapshot =
+            readSessionSnapshotFromStore(
+                history = history,
+                store = vault,
+                blocked = emptySet(),
+                isGuest = false,
+            )
+        assertEquals(0, fullAccountSnapshot.localGuestOutgoingCount)
     }
 }
